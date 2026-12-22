@@ -2,7 +2,8 @@ import { exampleRequest } from '../../features/inicio/quickCase'
 import haberEjemplo from './haberEjemplo.json'
 import {
   CasosError, puedeGuardar, snapshotVersions,
-  type Caso, type Cliente, type Integrante, type Invitacion, type Repositorio, type Rol, type Sesion, type Usuario,
+  type AccesosCaso, type Caso, type Cliente, type Integrante, type Invitacion, type NivelAcceso, type PermisosCaso, type Repositorio, type Rol,
+  type Sesion, type Usuario,
 } from './types'
 import { estaVencidoEnPapelera, fechaReferenciaPapelera } from './papelera'
 import { borradorParaAutoguardar, separar, unir, type Etapa } from './resultados'
@@ -74,8 +75,10 @@ function wizardFields(calculado: boolean) {
   }
 }
 
+const TODO: PermisosCaso = { editar: true, emitir: true, archivar: true, gestionar: true, borrar: true }
+
 function seed(responsable: Usuario): Caso[] {
-  const base = { responsable: { id: responsable.id, nombre: responsable.nombre }, archivado: false, version: 1 }
+  const base = { responsable: { id: responsable.id, nombre: responsable.nombre }, reservado: false, permisos: TODO, archivado: false, version: 1 }
   const calculado = { ...haberEjemplo }
   const anterior = { ...haberEjemplo, version_datos: '2026-10' }
   const casos: Omit<Caso, 'versiones'>[] = [
@@ -119,6 +122,8 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
   let estudio = { id: 'est-01', nombre: 'Estudio Ficticio' }
   let invitaciones: Invitacion[] = []
   let casos = seed(titular)
+  /** Los accesos de cada caso, por persona. */
+  const accesos = new Map<string, Map<string, { nivel: NivelAcceso; otorgadoPor: string; desde: string }>>()
   // El CUIL es de DNI 0, que no existe.
   let clientes: Omit<Cliente, 'casos'>[] = [{
     id: 'cliente-01', nombre: 'López Ficticia, Carmen', cuil: '27000000006', telefono: '11 5555-0100', correo: 'carmen@ejemplo.test',
@@ -188,8 +193,47 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     casos = casos.filter((item) => !(item.archivado && estaVencidoEnPapelera(item, ahora)))
   }
 
+  /** La misma matriz que `backend/api/permisos.py` (T-203). */
+  function permisosDe(caso: Caso, cuenta: Cuenta): PermisosCaso {
+    const borrar = cuenta.rol === 'titular'
+    const gestionar = borrar || caso.responsable.id === cuenta.id
+    const editar = gestionar || accesos.get(caso.id)?.get(cuenta.id)?.nivel === 'edicion'
+    return { editar, emitir: editar, archivar: editar, gestionar, borrar }
+  }
+
+  /** Los casos que ve la persona de la sesión, con lo que puede hacer en cada uno. */
+  const susCasos = () => casos.flatMap((caso) => {
+    const permisos = permisosDe(caso, actual!)
+    return !caso.reservado || permisos.gestionar || accesos.get(caso.id)?.has(actual!.id) ? [{ ...caso, permisos }] : []
+  })
+
+  function casoDe(id: string, accion?: keyof PermisosCaso) {
+    const caso = susCasos().find((item) => item.id === id)
+    if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+    if (!accion || caso.permisos[accion]) return caso
+    const { nombre } = caso.responsable
+    throw new CasosError('SIN_PERMISO', accion === 'borrar' ? 'Solo el titular del estudio puede hacer esto.'
+      : accion === 'gestionar' ? `Solo ${nombre}, que lleva este caso, o el titular del estudio pueden hacerlo.`
+        : `Este caso lo lleva ${nombre}: podés verlo, pero no cambiarlo.`)
+  }
+
+  function accesosDe(id: string): AccesosCaso {
+    const { reservado, responsable } = casoDe(id)
+    const citar = (usuarioId: string) => {
+      const cuenta = cuentas.find((item) => item.id === usuarioId)
+      return cuenta ? { id: cuenta.id, nombre: cuenta.nombre } : null
+    }
+    return {
+      reservado, responsable,
+      accesos: [...accesos.get(id) ?? []].flatMap(([usuarioId, { nivel, otorgadoPor, desde }]) => {
+        const usuario = citar(usuarioId)
+        return usuario ? [{ usuario, nivel, otorgado_por: citar(otorgadoPor), desde }] : []
+      }).sort((a, b) => a.usuario.nombre.localeCompare(b.usuario.nombre, 'es')),
+    }
+  }
+
   const conCasos = (cliente: Omit<Cliente, 'casos'>): Cliente => ({
-    ...cliente, casos: casos.filter((caso) => caso.cliente?.id === cliente.id && !caso.archivado).length,
+    ...cliente, casos: susCasos().filter((caso) => caso.cliente?.id === cliente.id && !caso.archivado).length,
   })
 
   function clienteDe(id: string) {
@@ -315,6 +359,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         const yo = await requerirTitular()
         if (usuarioId === yo.id || !cuentas.some((item) => item.id === usuarioId)) throw new CasosError('NO_ENCONTRADO', 'No encontramos a esa persona en el estudio.')
         cuentas = cuentas.filter((item) => item.id !== usuarioId)
+        for (const personas of accesos.values()) personas.delete(usuarioId)
         casos = casos.map((caso) => caso.responsable.id === usuarioId ? { ...caso, responsable: { id: yo.id, nombre: yo.nombre } } : caso)
       },
       async invitaciones() {
@@ -376,27 +421,26 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       async listar() {
         await requerirSesion()
         purgarVencidos()
-        return copia(casos.filter((caso) => !caso.archivado)).sort((a, b) => b.modificado.localeCompare(a.modificado))
+        return copia(susCasos().filter((caso) => !caso.archivado)).sort((a, b) => b.modificado.localeCompare(a.modificado))
       },
       async listarPapelera() {
         await requerirSesion()
         purgarVencidos()
-        return copia(casos.filter((caso) => caso.archivado))
+        return copia(susCasos().filter((caso) => caso.archivado))
           .sort((a, b) => fechaReferenciaPapelera(b).localeCompare(fechaReferenciaPapelera(a)))
       },
       async obtener(id) {
         await requerirSesion()
         purgarVencidos()
-        const caso = casos.find((item) => item.id === id)
-        if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
-        return copia(caso)
+        return copia(casoDe(id))
       },
-      async crear({ nombre, tramite, snapshot, clienteId }) {
+      async crear({ nombre, tramite, snapshot, clienteId, reservado = false }) {
         const usuario = await requerirGuardar()
         const ahora = new Date().toISOString()
         const cliente = clientes.find((item) => item.id === clienteId)
         const caso: Caso = {
           id: `caso-nuevo-${siguiente++}`, nombre, tramite, cliente: cliente ? { id: cliente.id, nombre: cliente.nombre } : null, responsable: { id: usuario.id, nombre: usuario.nombre },
+          reservado, permisos: { ...TODO, borrar: usuario.rol === 'titular' },
           versiones: snapshotVersions(snapshot), archivado: false, version: 1, creado: ahora, modificado: ahora, snapshot: copia(snapshot),
         }
         casos = [...casos, caso]
@@ -404,8 +448,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       },
       async guardar(id, { snapshot, version, nombre }) {
         await requerirGuardar()
-        const caso = casos.find((item) => item.id === id)
-        if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        const caso = casoDe(id, 'editar')
         if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
         const actualizado: Caso = {
           ...caso,
@@ -420,8 +463,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       },
       async guardarBorrador(id, { snapshot, version, nombre }) {
         await requerirGuardar()
-        const caso = casos.find((item) => item.id === id)
-        if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        const caso = casoDe(id, 'editar')
         if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
         // Como el servidor: cambia el borrador y los resultados quedan los guardados.
         const { resultados } = separar(caso.snapshot)
@@ -434,9 +476,9 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       },
       async modificarFicha(id, { version, cliente_id, responsable_id }) {
         await requerirGuardar()
-        const caso = casos.find((item) => item.id === id)
-        if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        const caso = casoDe(id, 'editar')
         if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
+        if (responsable_id) casoDe(id, 'gestionar')
         const cliente = cliente_id === undefined ? caso.cliente : cliente_id === null ? null : clienteDe(cliente_id)
         const responsable = cuentas.find((cuenta) => cuenta.id === (responsable_id ?? caso.responsable.id)) ?? caso.responsable
         const actualizado: Caso = {
@@ -444,10 +486,13 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
           version: version + 1, modificado: new Date().toISOString(),
         }
         casos = casos.map((item) => item.id === id ? actualizado : item)
-        return copia(actualizado)
+        accesos.get(id)?.delete(responsable.id)
+        // Quien pasa un caso reservado puede dejar de verlo: la respuesta lo trae igual, como el servidor.
+        return copia({ ...actualizado, permisos: permisosDe(actualizado, actual!) })
       },
       async archivar(id, archivado) {
         await requerirSesion()
+        casoDe(id, 'archivar')
         const ahora = new Date().toISOString()
         casos = casos.map((item) =>
           item.id === id
@@ -457,8 +502,32 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       },
       async eliminarDefinitivo(id) {
         await requerirSesion()
-        if (!casos.some((item) => item.id === id)) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        casoDe(id, 'borrar')
         casos = casos.filter((item) => item.id !== id)
+        accesos.delete(id)
+      },
+      async accesos(id) {
+        await requerirSesion()
+        return copia(accesosDe(id))
+      },
+      async darAcceso(id, usuarioId, nivel) {
+        const yo = await requerirSesion()
+        const caso = casoDe(id, 'gestionar')
+        const personas = accesos.get(id) ?? new Map()
+        const persona = cuentas.find((item) => item.id === usuarioId)
+        if (nivel && (!persona || persona.rol === 'titular' || persona.id === caso.responsable.id)) {
+          throw new CasosError('SOLICITUD_INVALIDA', persona ? `${persona.nombre} ya puede cambiarlo.` : 'El acceso se le da a alguien del estudio.')
+        }
+        if (!nivel) personas.delete(usuarioId)
+        else if (personas.get(usuarioId)?.nivel !== nivel) personas.set(usuarioId, { nivel, otorgadoPor: yo.id, desde: new Date().toISOString() })
+        accesos.set(id, personas)
+        return copia(accesosDe(id))
+      },
+      async reservar(id, reservado) {
+        await requerirSesion()
+        casoDe(id, 'gestionar')
+        casos = casos.map((item) => item.id === id ? { ...item, reservado } : item)
+        return copia(accesosDe(id))
       },
     },
     // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.

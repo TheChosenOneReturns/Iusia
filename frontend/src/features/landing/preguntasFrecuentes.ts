@@ -48,7 +48,7 @@ export const PREGUNTAS_GENERALES: readonly Pregunta[] = [
   {
     pregunta: '¿Puedo trabajar con otras personas del estudio?',
     respuesta:
-      'Sí. Quien es titular del estudio invita por correo, y todos los integrantes ven los casos del estudio.',
+      'Sí. Quien es titular del estudio invita por correo, y todos los integrantes ven los casos del estudio, salvo los que se reservan. Cada caso lo cambian quien lo lleva, el titular y las personas que ellos elijan.',
   },
   {
     pregunta: '¿Hay un período de prueba?',

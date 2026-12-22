@@ -29,7 +29,7 @@ Hasta ahora un caso guardado tenía un nombre y nada más. Quien atendía a una 
 - **Datos del cliente** (decisión del humano): nombre, CUIL, teléfono, correo y nota. El nombre queda en claro para buscar; lo demás va cifrado.
 - **Un asunto es un caso.** No se creó otra entidad entre el cliente y sus casos.
 - **El CUIL se busca en la pantalla.** En la dirección quedaría en los registros de un proxy.
-- **Todos los del estudio ven a todos los clientes,** como ya pasa con los casos. Los permisos por caso son E4-02.
+- **Todos los del estudio ven a todos los clientes,** también a los de un caso reservado ([permisos por caso, E4-02](permisos-e4-02.md)).
 
 ## Pruebas
 
@@ -39,7 +39,7 @@ Hasta ahora un caso guardado tenía un nombre y nada más. Quien atendía a una 
 
 ## Afuera de esta entrega
 
-- **Permisos por caso** (E4-02), **documentos y enlaces** (E4-03), **agenda y vencimientos** (E4-04).
+- **Documentos y enlaces** (E4-03), **agenda y vencimientos** (E4-04).
 - **Unir dos clientes repetidos en un paso.** Hoy se pasan los casos de uno al otro y se borra el que sobra.
 - **Tomar el CUIL de la Historia Laboral importada.** El documento lo trae, pero Iusia no lo guarda (decisión de T-65).
 

@@ -2,10 +2,11 @@ import { useCallback } from 'react'
 import { useNavigate } from 'react-router'
 import { caseStages, useCaseStore } from '../../lib/caso/caseStore'
 import { stageInfo } from '../../lib/caso/caseThreadRoutes'
-import { aAbierto, enOrden, guardarYa, loPendiente, seguirCaso, versionVigente } from '../../lib/casos/autoguardado'
+import { aAbierto, actualizarPermisos, enOrden, guardarYa, loPendiente, seguirCaso, versionVigente } from '../../lib/casos/autoguardado'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
-import { useSession } from '../../lib/casos/session'
+import { soloLectura, useSession } from '../../lib/casos/session'
 import type { Caso, ClienteCitado, Tramite } from '../../lib/casos/types'
+import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
 
 export const tramiteLabels: Record<Tramite, string> = {
@@ -63,9 +64,12 @@ export function useOpenCase() {
       store?.restore({ fields: { ...caso.snapshot.fields, ...fields }, stages: caso.snapshot.stages })
       seguirCaso(caso)
       session.setCasoAbierto(aAbierto(caso))
-    } else if (fields) {
-      store?.load(fields)
+    } else {
+      // Es el mismo caso, pero mientras tanto pudieron dar o quitar un acceso (E4-02).
+      actualizarPermisos(session, caso)
+      if (fields) store?.load(fields)
     }
+    if (soloLectura(caso)) showToast(`Solo lectura: lo lleva ${caso.responsable.nombre}. Lo que cambies se guarda en una copia.`, 'info')
     const to = destino ?? caseEntryPath(caso)
     navigateWithTransition((path) => void navigate(path), window.location.pathname, to)
   }, [store, session, navigate])

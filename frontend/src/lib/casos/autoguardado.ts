@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import { useCaseStore, type CaseStore } from '../caso/caseStore'
 import { contenidoDe, firmaDelBorrador, firmaEstable, pisadas, type Contenido } from './contenido'
 import { borradorParaAutoguardar, separar } from './resultados'
-import { useSession, type CasoAbierto, type SessionValue } from './session'
+import { soloLectura, useSession, type CasoAbierto, type SessionValue } from './session'
 import { CasosError, puedeGuardar, type CaseSnapshot, type Caso, type ClienteCitado, type Repositorio, type Tramite } from './types'
 
 /** Espera desde el último cambio antes de guardar: escribir un importe no dispara un guardado por tecla. */
@@ -12,8 +12,12 @@ export const ESPERA_AUTOGUARDADO = 1500
 const PRIMER_REINTENTO = 5_000
 const REINTENTO_MAXIMO = 60_000
 
-/** Por qué se detuvo el autoguardado: cada causa tiene su salida (revisar, reingresar o guardar como nuevo). */
-export type CausaDePausa = 'conflicto' | 'sesion' | 'suscripcion' | 'borrado'
+/**
+ * Por qué se detuvo el autoguardado: cada causa tiene su salida (revisar, reingresar o guardar una copia).
+ * `permiso`: el caso se ve, pero ya no se puede cambiar. `borrado`: no está más, o la persona dejó de verlo; el
+ * servidor responde lo mismo en los dos casos (E4-02).
+ */
+export type CausaDePausa = 'conflicto' | 'sesion' | 'suscripcion' | 'borrado' | 'permiso'
 
 export type EstadoAutoguardado =
   | { estado: 'inactivo' }
@@ -100,8 +104,8 @@ export function seguirCaso(caso: Caso) {
   marcarResultadosGuardados(caso.id, caso.snapshot)
 }
 
-export function aAbierto({ id, nombre, version, cliente, sellos }: Caso): CasoAbierto {
-  return { id, nombre, version, cliente, sellos }
+export function aAbierto({ id, nombre, version, cliente, sellos, responsable, reservado, permisos }: Caso): CasoAbierto {
+  return { id, nombre, version, cliente, sellos, responsable: responsable.nombre, reservado, permisos }
 }
 
 /** El cliente de un caso que se está por crear: el del caso que se copia o, si no hay, el que se eligió al empezar (T-201). */
@@ -163,20 +167,25 @@ function causaDe(error: unknown): CausaDePausa | undefined {
   if (error.codigo === 'SESION_VENCIDA' || error.codigo === 'SIN_SESION') return 'sesion'
   if (error.codigo === 'SUSCRIPCION_VENCIDA') return 'suscripcion'
   if (error.codigo === 'NO_ENCONTRADO') return 'borrado'
+  if (error.codigo === 'SIN_PERMISO') return 'permiso'
   return undefined
 }
 
-const MENSAJES: Record<Exclude<CausaDePausa, 'suscripcion'>, string> = {
+const MENSAJES: Record<Exclude<CausaDePausa, 'suscripcion' | 'permiso'>, string> = {
   conflicto: 'Este caso cambió en otra sesión. Lo tuyo sigue en pantalla: revisá los cambios antes de guardar.',
   sesion: 'Tu sesión venció: ingresá de nuevo para guardar el borrador.',
-  borrado: 'Este caso ya no está en el estudio. Lo tuyo sigue en pantalla: guardalo como un caso nuevo.',
+  borrado: 'Este caso ya no está, o dejaste de tener acceso. Lo tuyo sigue en pantalla: guardá una copia.',
 }
 
 /** Deja el estado que corresponde a un guardado que falló. Devuelve si vale la pena volver a intentar solo. */
 function anotarFallo(error: unknown) {
   const causa = causaDe(error)
   if (causa) {
-    cambiar({ estado: 'pausado', causa, mensaje: causa === 'suscripcion' ? (error as Error).message : MENSAJES[causa] })
+    const { message } = error as Error
+    cambiar({
+      estado: 'pausado', causa,
+      mensaje: causa === 'suscripcion' ? message : causa === 'permiso' ? `${message} Lo tuyo sigue en pantalla: guardá una copia.` : MENSAJES[causa],
+    })
     return false
   }
   const invalida = error instanceof CasosError && error.codigo === 'SOLICITUD_INVALIDA'
@@ -187,7 +196,7 @@ function anotarFallo(error: unknown) {
   return !invalida
 }
 
-type Conexion = Pick<SessionValue, 'conSesion' | 'setCasoAbierto' | 'casoAbierto'>
+type Conexion = Pick<SessionValue, 'conSesion' | 'setCasoAbierto' | 'casoAbierto' | 'sesion'>
 
 /**
  * Escribe sobre la versión vigente del caso. Si otra sesión lo cambió, mira qué: cuando nada de lo suyo se perdería
@@ -238,17 +247,27 @@ function anotarGuardado(session: Conexion, caso: Caso, firma: string) {
   cambiar({ estado: 'guardado', hora: new Date() })
 }
 
+/**
+ * La copia de un caso reservado también lo es: si no, la vería todo el estudio. Con un caso que desapareció no se
+ * sabe si lo borraron o lo reservaron, y ahí también se guarda reservada (E4-02).
+ */
+function copiaReservada(session: Conexion, original: CasoAbierto | null) {
+  const desaparecio = actual.estado === 'pausado' && actual.causa === 'borrado'
+  return Boolean(original?.reservado || (desaparecio && (session.sesion?.estudio.integrantes ?? 1) > 1))
+}
+
 /** Guarda el caso entero, con sus resultados: sobre el abierto, o como uno nuevo si no hay o se pide `aparte`. */
 async function escribirTodo(session: Conexion, store: CaseStore, { nombre, tramite, aparte }: { nombre?: string; tramite: Tramite; aparte?: boolean }) {
   // Lo que se calcule mientras se guarda no entró en este envío: queda como «sin guardar».
   const snapshot = store.snapshot()
   const firma = firmaDelBorrador(snapshot, store.getIniciales())
-  const abierto = aparte ? null : controlador ? seguimiento.abierto : session.casoAbierto
+  const enPantalla = controlador ? seguimiento.abierto : session.casoAbierto
+  const abierto = aparte ? null : enPantalla
   if (!aparte) seguimiento.enviado = contenidoDe(snapshot)
   try {
     const caso = abierto
       ? await sinPisar(session, store, abierto, true, (repo, version) => repo.casos.guardar(abierto.id, { snapshot, version, nombre }))
-      : await session.conSesion((repo) => repo.casos.crear({ nombre: nombre ?? nombreDelBorrador(store), tramite, snapshot, clienteId: clienteDelNuevo(store) }))
+      : await session.conSesion((repo) => repo.casos.crear({ nombre: nombre ?? nombreDelBorrador(store), tramite, snapshot, clienteId: clienteDelNuevo(store), reservado: Boolean(aparte) && copiaReservada(session, enPantalla) }))
     anotarGuardado(session, caso, firma)
     if (nombre) marcarCasoNombrado(caso.id)
     marcarResultadosGuardados(caso.id, snapshot)
@@ -264,9 +283,29 @@ async function escribirTodo(session: Conexion, store: CaseStore, { nombre, trami
   }
 }
 
-/** «Guardar»: el borrador y los resultados, en orden con el autoguardado. */
-export function guardarCaso(session: Conexion, store: CaseStore, opciones: { nombre?: string; tramite: Tramite }) {
+/** «Guardar»: el borrador y los resultados, en orden con el autoguardado. Con `aparte`, en una copia. */
+export function guardarCaso(session: Conexion, store: CaseStore, opciones: { nombre?: string; tramite: Tramite; aparte?: boolean }) {
   return enOrden(() => escribirTodo(session, store, opciones))
+}
+
+/** Lo de la pantalla ya no se puede guardar en el caso abierto: hay que hacer una copia (E4-02). */
+export function useSoloEnCopia(caso: CasoAbierto | null) {
+  const estado = useEstadoAutoguardado()
+  return Boolean(caso) && (soloLectura(caso) || (estado.estado === 'pausado' && (estado.causa === 'permiso' || estado.causa === 'borrado')))
+}
+
+/** Los permisos del caso abierto cambiaron: se dio o se quitó un acceso, se reservó o lo lleva otra persona. */
+export function actualizarPermisos(session: Pick<SessionValue, 'casoAbierto' | 'setCasoAbierto'>, caso: Pick<Caso, 'id' | 'responsable' | 'reservado' | 'permisos'>) {
+  if (session.casoAbierto?.id !== caso.id) return
+  const { responsable, reservado, permisos } = caso
+  const siguiente = { ...session.casoAbierto, responsable: responsable.nombre, reservado, permisos }
+  seguimiento.abierto = siguiente
+  session.setCasoAbierto(siguiente)
+  // Si volvió a poder cambiarlo, lo que había quedado en pausa se guarda.
+  if (permisos.editar && actual.estado === 'pausado' && actual.causa === 'permiso') {
+    cambiar({ estado: 'inactivo' })
+    void guardarYa()
+  }
 }
 
 /**
@@ -357,7 +396,7 @@ export function useAutoguardado() {
       if (s.estado !== 'activa' || !puedeGuardar(s.sesion) || store.get('carga.ejemplo')) return
       const snapshot = store.snapshot()
       const caso = seguimiento.abierto
-      if (!caso && !tieneContenido(snapshot.fields)) return
+      if (soloLectura(caso) || (!caso && !tieneContenido(snapshot.fields))) return
       const firma = firmaDelBorrador(snapshot, store.getIniciales())
       // El nombre que se eligió al importar la Historia Laboral renombra el caso abierto (por ejemplo, «Borrador del …»),
       // salvo que ya estuviera en la versión guardada: ahí el nombre del caso se cambió después, a propósito.

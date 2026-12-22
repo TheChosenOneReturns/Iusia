@@ -1229,8 +1229,8 @@ export interface paths {
         post?: never;
         /**
          * Quita a un integrante del estudio
-         * @description Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular y
-         *     sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+         * @description Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular, se
+         *     borran sus accesos a los demás y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
          *     `vencida`.
          */
         delete: operations["quitarIntegrante"];
@@ -1295,8 +1295,8 @@ export interface paths {
         };
         /**
          * Clientes del estudio
-         * @description Todos los integrantes ven todos los clientes, como los casos. Orden alfabético por nombre. Dos personas pueden
-         *     llamarse igual: el CUIL, si está cargado, las distingue. Los casos de un cliente se piden con
+         * @description Todos los integrantes ven todos los clientes, también si sus casos son reservados; `casos` cuenta solo los que
+         *     la persona puede ver. Orden alfabético por nombre. Dos personas pueden llamarse igual: el CUIL, si está cargado, las distingue. Los casos de un cliente se piden con
          *     `GET /v1/casos?cliente={id}`. Paginado por cursor, como `listarCasos`.
          */
         get: operations["listarClientes"];
@@ -1350,8 +1350,18 @@ export interface paths {
         };
         /**
          * Casos del estudio
-         * @description Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta de trabajo, no un
-         *     permiso. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
+         * @description Los casos del estudio que la persona puede ver: los abiertos y, de los reservados, los que lleva o en los que
+         *     tiene un acceso. El titular los ve todos. Cada uno trae sus `permisos` (E4-02):
+         *
+         *     | | Titular | Quien lo lleva | Con `edicion` | Con `lectura` | Otro integrante | Otro estudio |
+         *     | --- | --- | --- | --- | --- | --- | --- |
+         *     | Ver un caso abierto y sus constancias | sí | sí | sí | sí | sí | 404 |
+         *     | Ver un caso reservado y sus constancias | sí | sí | sí | sí | 404 | 404 |
+         *     | Editar, guardar resultados, emitir y archivar | sí | sí | sí | 403 | 403 | 404 |
+         *     | Reservar, dar accesos y cambiar el responsable | sí | sí | 403 | 403 | 403 | 404 |
+         *     | Borrar un caso archivado | sí | 403 | 403 | 403 | 403 | 404 |
+         *
+         *     Un caso que la persona no puede ver responde siempre 404, como si no existiera. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
          *     Paginado por cursor: si `siguiente` no es `null`, se pide la página que sigue con `cursor=siguiente`.
          */
         get: operations["listarCasos"];
@@ -1359,7 +1369,7 @@ export interface paths {
         /**
          * Crea un caso
          * @description El responsable es quien lo crea, salvo que llegue `responsable_id`. Con `cliente_id`, queda vinculado a ese
-         *     cliente. Con la suscripción vencida, 402.
+         *     cliente. Con `reservado: true`, nace reservado. Con la suscripción vencida, 402.
          */
         post: operations["crearCaso"];
         delete?: never;
@@ -1390,6 +1400,9 @@ export interface paths {
          * Cambia el nombre, el cliente, el responsable o el borrador
          * @description `cliente_id` vincula el caso a un cliente del estudio (422 si no es de este estudio) y `cliente_id: null` lo
          *     desvincula. Ninguno de los dos cambia el borrador, los resultados ni las constancias.
+         *     Necesita `permisos.editar` y, para `responsable_id`, también `permisos.gestionar`; si no, 403 y el caso no se
+         *     toca. Quien deja de llevar el caso conserva solo el acceso que se le haya dado; si el responsable nuevo tenía
+         *     uno, se quita, porque ya puede todo. La respuesta trae los `permisos` que quedaron.
          *     Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
          *     cambió después, 409 `CONFLICTO` y el caso no se toca; sin `If-Match`, 428 `PRECONDICION_REQUERIDA`.
          *     `borrador: null` lo vacía. Con la suscripción vencida, 402.
@@ -1409,14 +1422,14 @@ export interface paths {
          * Guarda el resultado de una etapa
          * @description Guarda la solicitud y la respuesta de un cálculo tal como llegaron, y reemplaza el resultado anterior de esa
          *     etapa. El backend no recalcula. `version_datos` es la de la respuesta del cálculo: si la respuesta trae
-         *     `version_datos` y no coincide, 422. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
+         *     `version_datos` y no coincide, 422. Necesita `permisos.editar`. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
          *     vencida, 402.
          */
         put: operations["guardarResultado"];
         post?: never;
         /**
          * Quita el resultado de una etapa
-         * @description Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Con la suscripción vencida, 402.
+         * @description Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Necesita `permisos.editar`. Con la suscripción vencida, 402.
          */
         delete: operations["borrarResultado"];
         options?: never;
@@ -1435,14 +1448,95 @@ export interface paths {
         put?: never;
         /**
          * Archiva un caso
-         * @description Lo saca de la lista principal sin borrar nada. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
+         * @description Lo saca de la lista principal sin borrar nada. Necesita `permisos.archivar`. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
          */
         post: operations["archivarCaso"];
         /**
          * Restaura un caso archivado
-         * @description Lo devuelve a la lista principal. Se puede con la suscripción vencida.
+         * @description Lo devuelve a la lista principal. Necesita `permisos.archivar`. Se puede con la suscripción vencida.
          */
         delete: operations["restaurarCaso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/accesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quién puede ver y cambiar un caso
+         * @description La reserva del caso, quién lo lleva y los accesos que se dieron. Lo ve cualquiera que pueda ver el caso. El
+         *     titular del estudio puede todo y no figura en `accesos`.
+         */
+        get: operations["obtenerAccesos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/accesos/{usuario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Da o cambia el acceso de una persona al caso
+         * @description Solo el titular o quien lleva el caso; si no, 403. `lectura` deja verlo aunque sea reservado; `edicion`, además,
+         *     editarlo, emitir constancias y archivarlo. En un caso abierto, que ya ven todos, `lectura` no cambia nada hasta que
+         *     se reserve.
+         *
+         *     La persona tiene que ser del estudio, y no el titular ni quien lleva el caso, que ya pueden todo: si no, 422. Se
+         *     puede con la suscripción vencida. No cambia la `version` ni el `modificado` del caso.
+         */
+        put: operations["darAcceso"];
+        post?: never;
+        /**
+         * Quita el acceso de una persona al caso
+         * @description Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Quitar un acceso que no estaba no
+         *     cambia nada. Solo el titular o quien lleva el caso. Se puede con la suscripción vencida.
+         */
+        delete: operations["quitarAcceso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/reserva": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reserva un caso
+         * @description Desde acá lo ven solo el titular, quien lo lleva y quienes tengan un acceso. Para el resto del estudio responde
+         *     404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`. Los datos del cliente los siguen viendo
+         *     todos.
+         *
+         *     Solo el titular o quien lleva el caso. Se puede con la suscripción vencida. Reservar uno ya reservado no cambia
+         *     nada.
+         */
+        post: operations["reservarCaso"];
+        /**
+         * Vuelve a abrir un caso reservado a todo el estudio
+         * @description Lo ven todos los integrantes. Los accesos que se dieron quedan como estaban. Solo el titular o quien lleva el
+         *     caso. Se puede con la suscripción vencida.
+         */
+        delete: operations["abrirCaso"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1468,6 +1562,7 @@ export interface paths {
          *     etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
          *     constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
          *
+         *     - Necesita `permisos.emitir`; si no, 403.
          *     - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
          *     - No cambia la `version` del caso: la constancia se agrega a su cuenta corriente. Para que una etapa
          *       muestre el resultado, se guarda con `guardarResultado`, citando la constancia en `constancias`.
@@ -5302,6 +5397,9 @@ export interface components {
             tramite: components["schemas"]["Tramite"];
             cliente: components["schemas"]["ClienteDelCaso"];
             responsable: components["schemas"]["ResponsableCaso"];
+            /** @description Lo ven solo el titular, quien lo lleva y quienes tengan un acceso. */
+            reservado: boolean;
+            permisos: components["schemas"]["PermisosCaso"];
             estado: components["schemas"]["EstadoCaso"];
             archivado: boolean;
             /** @description Etapas con resultado guardado, en el orden del enum `Etapa`. */
@@ -5343,6 +5441,9 @@ export interface components {
             tramite: components["schemas"]["Tramite"];
             cliente: components["schemas"]["ClienteDelCaso"];
             responsable: components["schemas"]["ResponsableCaso"];
+            /** @description Lo ven solo el titular, quien lo lleva y quienes tengan un acceso. */
+            reservado: boolean;
+            permisos: components["schemas"]["PermisosCaso"];
             estado: components["schemas"]["EstadoCaso"];
             archivado: boolean;
             etapas: components["schemas"]["Etapa"][];
@@ -5356,6 +5457,45 @@ export interface components {
             borrador: components["schemas"]["ObjetoLibre"] | null;
             resultados: components["schemas"]["ResultadosCaso"];
         };
+        /**
+         * @description Qué puede hacer con el caso la persona de la sesión. Los calcula el servidor: la interfaz muestra u oculta
+         *     acciones con esto y no repite la regla. Ver no figura, porque un caso que no se puede ver no llega.
+         */
+        PermisosCaso: {
+            /** @description Cambiar el nombre, el cliente y el borrador, y guardar o quitar resultados. */
+            editar: boolean;
+            /** @description Emitir constancias. */
+            emitir: boolean;
+            /** @description Archivarlo y restaurarlo. */
+            archivar: boolean;
+            /** @description Reservarlo o abrirlo, dar y quitar accesos y cambiar el responsable. */
+            gestionar: boolean;
+            /** @description Borrarlo una vez archivado. Solo el titular. */
+            borrar: boolean;
+        };
+        /**
+         * @description `lectura`: ver el caso, sus constancias y sus documentos aunque sea reservado. `edicion`: además, editarlo,
+         *     emitir constancias y archivarlo.
+         * @enum {string}
+         */
+        NivelAcceso: "lectura" | "edicion";
+        AccesoEntrada: {
+            nivel: components["schemas"]["NivelAcceso"];
+        };
+        AccesoCaso: {
+            usuario: components["schemas"]["ResponsableCaso"];
+            nivel: components["schemas"]["NivelAcceso"];
+            /** @description Quién dio el acceso, o `null` si esa persona ya no tiene cuenta. */
+            otorgado_por: components["schemas"]["ResponsableCaso"] | null;
+            /** @description Cuándo se dio o se cambió por última vez. */
+            desde: components["schemas"]["Instante"];
+        };
+        AccesosCaso: {
+            reservado: boolean;
+            responsable: components["schemas"]["ResponsableCaso"];
+            /** @description Los accesos que se dieron, por nombre. No incluye al titular ni a quien lleva el caso. */
+            accesos: components["schemas"]["AccesoCaso"][];
+        };
         ListaCasos: {
             casos: components["schemas"]["CasoResumen"][];
             /** @description Cursor de la página siguiente, o `null` si no hay más. */
@@ -5368,6 +5508,11 @@ export interface components {
             responsable_id?: components["schemas"]["Identificador"];
             /** @description Un cliente del estudio. Si falta, el caso queda sin cliente. */
             cliente_id?: components["schemas"]["Identificador"];
+            /**
+             * @description Con `true`, el caso nace reservado. Por ejemplo, la copia de un caso reservado.
+             * @default false
+             */
+            reservado?: boolean;
             borrador?: components["schemas"]["ObjetoLibre"];
         };
         CasoModificacion: {
@@ -6119,7 +6264,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description `SIN_PERMISO` (por ejemplo, un integrante que intenta borrar un caso) o `CSRF_INVALIDO`. */
+        /** @description `SIN_PERMISO` (por ejemplo, cambiar un caso que lleva otra persona o borrarlo sin ser el titular) o `CSRF_INVALIDO`. */
         SinPermiso: {
             headers: {
                 [name: string]: unknown;
@@ -6128,7 +6273,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description `NO_ENCONTRADO`: no existe o es de otro estudio; las dos cosas se responden igual. */
+        /** @description `NO_ENCONTRADO`: no existe, es de otro estudio o es un caso reservado que la persona no puede ver. Se responde siempre igual. */
         NoEncontrado: {
             headers: {
                 [name: string]: unknown;
@@ -6202,6 +6347,8 @@ export interface components {
         PeriodoEnRuta: components["schemas"]["Periodo"];
         ClienteEnRuta: components["schemas"]["Identificador"];
         CasoEnRuta: components["schemas"]["Identificador"];
+        /** @description Id de un integrante del estudio. */
+        UsuarioConAccesoEnRuta: components["schemas"]["Identificador"];
         EtapaEnRuta: components["schemas"]["Etapa"];
         ConstanciaEnRuta: components["schemas"]["Identificador"];
         /** @description La constancia con que se compara (B), del mismo caso y del mismo cálculo. */
@@ -7783,6 +7930,139 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    obtenerAccesos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quién puede ver y cambiar el caso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccesosCaso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    darAcceso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                /** @description Id de un integrante del estudio. */
+                usuario_id: components["parameters"]["UsuarioConAccesoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccesoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Quién puede ver y cambiar el caso, después del cambio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccesosCaso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    quitarAcceso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                /** @description Id de un integrante del estudio. */
+                usuario_id: components["parameters"]["UsuarioConAccesoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quién puede ver y cambiar el caso, después del cambio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccesosCaso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    reservarCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quién puede ver y cambiar el caso, después del cambio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccesosCaso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    abrirCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quién puede ver y cambiar el caso, después del cambio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccesosCaso"];
                 };
             };
             401: components["responses"]["SinSesion"];

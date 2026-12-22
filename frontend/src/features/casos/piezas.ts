@@ -1,3 +1,4 @@
+import { LockKeyhole } from 'lucide-react'
 import { createElement } from 'react'
 import { Navigate } from 'react-router'
 import { useSession } from '../../lib/casos/session'
@@ -14,6 +15,14 @@ export function whenModified(iso: string) {
     : Math.abs(minutes) < 60 * 24 ? relative.format(Math.round(minutes / 60), 'hour')
       : relative.format(Math.round(minutes / 1440), 'day')
   return createElement('time', { dateTime: iso, title: absolute.format(new Date(iso)) }, text)
+}
+
+/** El candado de un caso reservado, junto a su nombre: lo dice también al lector de pantalla (E4-02). */
+export function marcaReservado({ reservado }: { reservado?: boolean }) {
+  return reservado
+    ? createElement('span', { className: 'caso-reservado', title: 'Reservado: solo lo ven las personas con acceso' },
+      createElement(LockKeyhole, { 'aria-hidden': true, size: 14, strokeWidth: 2 }), createElement('span', { className: 'visually-hidden' }, 'Reservado'))
+    : null
 }
 
 /** Las pantallas de casos y clientes piden sesión; sin ella, llevan a ingresar y vuelven acá. */

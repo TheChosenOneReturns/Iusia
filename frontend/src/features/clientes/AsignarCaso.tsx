@@ -46,6 +46,9 @@ export function AsignarCaso({ caso, onListo, onClose }: { caso: CasoResumen; onL
   const actual = clientes?.find(({ id }) => id === elegido)
   const visibles = encontrados.slice(0, A_LA_VISTA)
   if (actual && !visibles.includes(actual)) visibles.unshift(actual)
+  const { gestionar } = caso.permisos
+  /** Lo pasa a otra persona alguien que después no lo va a poder cambiar (E4-02). */
+  const loDeja = responsable !== caso.responsable.id && session.sesion?.rol !== 'titular' && responsable !== session.sesion?.usuario.id
   const iguales = homonimos(clientes ?? [], nombreNuevo).length
 
   async function guardar(event: FormEvent<HTMLFormElement>, cerrar: () => void) {
@@ -109,7 +112,7 @@ export function AsignarCaso({ caso, onListo, onClose }: { caso: CasoResumen; onL
             {opcion(NINGUNO, <strong>Sin cliente</strong>)}
           </fieldset>
           {encontrados.length > A_LA_VISTA && <p role="status" className="m-0 text-sm text-slate-700">Hay {encontrados.length - A_LA_VISTA} más: escribí para encontrarlos.</p>}
-          {integrantes.length > 1 && (
+          {gestionar && integrantes.length > 1 && (
             <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="asignar-responsable">
               Responsable
               <div className="campo-desplegable">
@@ -120,6 +123,13 @@ export function AsignarCaso({ caso, onListo, onClose }: { caso: CasoResumen; onL
                 <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
               </div>
             </label>
+          )}
+          {loDeja && (
+            <p role="status" className="callout-banner is-warning m-0">
+              {caso.reservado
+                ? 'Es un caso reservado: cuando lo lleve otra persona, dejás de verlo hasta que te dé acceso.'
+                : 'Cuando lo lleve otra persona, lo vas a poder ver, pero no cambiar, hasta que te dé acceso.'}
+            </p>
           )}
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">

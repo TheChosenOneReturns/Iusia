@@ -54,6 +54,8 @@ function resumen(caso: CasoResumenApi): CasoResumen {
     tramite: caso.tramite,
     cliente: caso.cliente,
     responsable: caso.responsable,
+    reservado: caso.reservado,
+    permisos: caso.permisos,
     estado: caso.estado,
     versiones: [],
     archivado: caso.archivado,
@@ -327,6 +329,8 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const vigentes: CasoResumen[] = []
         for (const caso of archivados) {
           if (estaVencidoEnPapelera(caso)) {
+            // Lo borra el titular cuando entra; a los demás ya no se les muestra.
+            if (!caso.permisos.borrar) continue
             try {
               await pedir('DELETE', `/v1/casos/${encodeURIComponent(caso.id)}`)
             } catch (error) {
@@ -343,9 +347,9 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       async obtener(id) {
         return completo(await pedir<CasoApi>('GET', `/v1/casos/${encodeURIComponent(id)}`))
       },
-      async crear({ nombre, tramite, snapshot, clienteId }) {
+      async crear({ nombre, tramite, snapshot, clienteId, reservado }) {
         const { borrador, resultados } = separar(snapshot)
-        const cuerpo = { nombre: nombre.trim(), tramite, borrador }
+        const cuerpo = { nombre: nombre.trim(), tramite, borrador, ...(reservado ? { reservado } : {}) }
         const creado = await pedir<CasoApi>('POST', '/v1/casos', { cuerpo: { ...cuerpo, ...(clienteId ? { cliente_id: clienteId } : {}) } })
           .catch((error: unknown) => {
             // El cliente se pudo borrar mientras tanto: lo cargado se guarda igual, sin cliente.
@@ -374,6 +378,16 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       },
       async eliminarDefinitivo(id) {
         await pedir('DELETE', `/v1/casos/${encodeURIComponent(id)}`)
+      },
+      async accesos(id) {
+        return pedir<S['AccesosCaso']>('GET', `/v1/casos/${encodeURIComponent(id)}/accesos`)
+      },
+      async darAcceso(id, usuarioId, nivel) {
+        const ruta = `/v1/casos/${encodeURIComponent(id)}/accesos/${encodeURIComponent(usuarioId)}`
+        return pedir<S['AccesosCaso']>(nivel ? 'PUT' : 'DELETE', ruta, nivel ? { cuerpo: { nivel } } : {})
+      },
+      async reservar(id, reservado) {
+        return pedir<S['AccesosCaso']>(reservado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/reserva`)
       },
     },
     constancias: {

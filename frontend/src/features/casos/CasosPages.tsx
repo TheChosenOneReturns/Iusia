@@ -1,6 +1,6 @@
 import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ArrowRight, Check, ChevronDown, Clock, ContactRound, FolderOpen, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clock, ContactRound, FolderOpen, LockKeyhole, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
@@ -8,9 +8,10 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
 import { caseStages } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
+import { actualizarPermisos } from '../../lib/casos/autoguardado'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
-import { caseState, puedeGuardar, type Caso, type CasoResumen } from '../../lib/casos/types'
+import { caseState, CasosError, puedeGuardar, type Caso, type CasoResumen } from '../../lib/casos/types'
 import { diasRestantesPapelera, DIAS_RETENCION_PAPELERA, etiquetaVencimientoPapelera } from '../../lib/casos/papelera'
 import { etapaDelHilo, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
@@ -19,8 +20,9 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { lastStage, caseEntryPath, tramiteLabels, useEmpezarCaso, useOpenCase } from './caseActions'
 import { AsignarCaso } from '../clientes/AsignarCaso'
 import { contiene } from '../clientes/cuil'
+import { AccesosDelCaso } from './AccesosDelCaso'
 import { CuentaCorriente } from './CuentaCorriente'
-import { stateLabels, stateTones, useRequireSession, whenModified } from './piezas'
+import { marcaReservado, stateLabels, stateTones, useRequireSession, whenModified } from './piezas'
 import { RowMenu } from './RowMenu'
 
 const SIN_CLIENTE = 'sin-cliente'
@@ -139,11 +141,14 @@ export function CasosPage() {
     }
   }
 
+  /** Borra el titular: a los demás no se les ofrece vaciar la papelera. */
+  const borrables = (papelera ?? []).filter((caso) => caso.permisos.borrar)
+
   async function emptyTrash() {
-    if (!papelera || papelera.length === 0) return
+    if (borrables.length === 0) return
     try {
       await conSesion(async (repo) => {
-        for (const item of papelera) {
+        for (const item of borrables) {
           await repo.casos.eliminarDefinitivo(item.id)
         }
       })
@@ -197,7 +202,7 @@ export function CasosPage() {
             </button>
           </div>
 
-          {vista === 'papelera' && papelera && papelera.length > 0 && (
+          {vista === 'papelera' && borrables.length > 0 && (
             <button type="button" className="casos-accion is-peligro" onClick={() => void emptyTrash()}>
               <Trash2 aria-hidden="true" size={15} /> Vaciar papelera
             </button>
@@ -293,6 +298,7 @@ export function CasosPage() {
                       onClick={(event) => { if (!(event.target as HTMLElement).closest('a, button, [role="group"]')) void open(caso) }}>
                       <th scope="row" className="text-start">
                         <Link to={`/casos/${caso.id}`} className={`font-semibold text-link underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
+                        {marcaReservado(caso)}
                         <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
                         <span className={`casos-abajo ${ajeno ? 'is-private' : ''}`}>{caso.cliente ? caso.cliente.nombre : 'Sin cliente'} · {etapa ? stageInfo[etapa].label : 'Sin calcular'}</span>
                       </th>
@@ -308,10 +314,10 @@ export function CasosPage() {
                       <td data-celda="acciones">
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
                           <button type="button" className="casos-accion" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
-                            <FolderOpen aria-hidden="true" size={15} /> {estado === 'borrador' ? 'Continuar carga' : 'Ver resultado'}
+                            <FolderOpen aria-hidden="true" size={15} /> {estado !== 'borrador' ? 'Ver resultado' : caso.permisos.editar ? 'Continuar carga' : 'Ver carga'}
                           </button>
-                          <RowMenu label={`Más acciones de ${caso.nombre}`}>
-                            {puedeGuardar(session.sesion) && (
+                          {caso.permisos.archivar && <RowMenu label={`Más acciones de ${caso.nombre}`}>
+                            {puedeGuardar(session.sesion) && caso.permisos.editar && (
                               <button type="button" className="fila-menu-opcion" onClick={() => setAsignando(caso)}>
                                 <ContactRound aria-hidden="true" size={15} /> Cliente y responsable
                               </button>
@@ -319,7 +325,7 @@ export function CasosPage() {
                             <button type="button" className="fila-menu-opcion" onClick={() => void moveToTrash(caso)} aria-label={`Mover a la papelera ${caso.nombre}`}>
                               <Trash2 aria-hidden="true" size={15} /> Mover a la papelera
                             </button>
-                          </RowMenu>
+                          </RowMenu>}
                         </span>
                       </td>
                     </tr>
@@ -373,6 +379,7 @@ export function CasosPage() {
                         <tr key={caso.id} className="casos-fila">
                           <th scope="row" className="text-start">
                             <span className={`font-semibold text-slate-900 ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</span>
+                            {marcaReservado(caso)}
                             <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
                           </th>
                           <td data-celda="estado"><StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill></td>
@@ -383,12 +390,13 @@ export function CasosPage() {
                           </td>
                           <td data-celda="acciones">
                             <span className="flex flex-wrap items-center justify-end gap-1.5">
-                              <button type="button" className="casos-accion" onClick={() => void restore(caso)} aria-label={`Restaurar ${caso.nombre}`}>
+                              {caso.permisos.archivar && <button type="button" className="casos-accion" onClick={() => void restore(caso)} aria-label={`Restaurar ${caso.nombre}`}>
                                 <RotateCcw aria-hidden="true" size={14} /> Restaurar
-                              </button>
-                              <button type="button" className="casos-accion is-peligro" onClick={() => void deleteForever(caso)} aria-label={`Eliminar definitivamente ${caso.nombre}`}>
+                              </button>}
+                              {caso.permisos.borrar && <button type="button" className="casos-accion is-peligro" onClick={() => void deleteForever(caso)} aria-label={`Eliminar definitivamente ${caso.nombre}`}>
                                 <Trash2 aria-hidden="true" size={14} /> Eliminar
-                              </button>
+                              </button>}
+                              {!caso.permisos.archivar && <span className="text-sm text-slate-600">Lo lleva {caso.responsable.nombre}</span>}
                             </span>
                           </td>
                         </tr>
@@ -419,6 +427,7 @@ export function CasoPortadaPage() {
   const gate = useRequireSession(`/casos/${id}`)
   const vigente = useDataVersion()
   const openCase = useOpenCase()
+  const navigate = useNavigate()
   const [caso, setCaso] = useState<Caso>()
   const [error, setError] = useState('')
   const [asignando, setAsignando] = useState(false)
@@ -435,7 +444,30 @@ export function CasoPortadaPage() {
   if (error) return <p role="alert" className="callout-banner is-danger m-0">{error}</p>
   if (!caso) return <CalculatingState label="Abriendo el caso" />
 
+  /** Lo que cambió en la portada vale también para el caso que está abierto. */
+  function cambio(nuevo: Caso) {
+    setCaso(nuevo)
+    actualizarPermisos(session, nuevo)
+  }
+
+  /** Quien pasa un caso reservado a otra persona puede dejar de verlo: no queda en una pantalla que ya no es suya. */
+  async function reasignado(nuevo: Caso) {
+    if (!nuevo.permisos.editar && nuevo.reservado) {
+      try {
+        await conSesion((repo) => repo.casos.obtener(id))
+      } catch (problem) {
+        if (problem instanceof CasosError && problem.codigo === 'NO_ENCONTRADO') {
+          showToast(`«${nuevo.nombre}» ahora lo lleva ${nuevo.responsable.nombre}. Es reservado: ya no lo ves.`, 'info')
+          void navigate('/casos', { replace: true })
+          return
+        }
+      }
+    }
+    setCaso(nuevo)
+  }
+
   const estado = caseState(caso, vigente)
+  const editable = caso.permisos.editar
   const entry = caseEntryPath(caso)
   const nextStage = mainPath.find((stage) => !caso.snapshot.stages[stage])
   const sealedStages = new Set(Object.keys(caso.sellos ?? {}).map((etapa) => etapaDelHilo[etapa as Etapa].stage))
@@ -448,13 +480,14 @@ export function CasoPortadaPage() {
         <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">
           {tramiteLabels[caso.tramite]} · modificado {whenModified(caso.modificado)}
           <StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill>
+          {caso.reservado && <StatusPill tone="warning" icon={LockKeyhole}>Reservado</StatusPill>}
         </p>
         <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700">
           <span>Cliente: {caso.cliente
             ? <Link to={`/clientes/${caso.cliente.id}`} className="font-semibold text-link underline">{caso.cliente.nombre}</Link>
             : <strong>sin asignar</strong>}</span>
           <span>Responsable: <strong>{caso.responsable.nombre}</strong></span>
-          {puedeGuardar(session.sesion) && (
+          {puedeGuardar(session.sesion) && editable && (
             <button type="button" className="casos-accion" onClick={() => setAsignando(true)}>
               <ContactRound aria-hidden="true" size={15} /> {caso.cliente ? 'Cambiar' : 'Asignar cliente'}
             </button>
@@ -462,14 +495,20 @@ export function CasoPortadaPage() {
         </p>
       </header>
 
+      {!editable && (
+        <p className="callout-banner is-warning m-0">
+          <span><strong>Solo lectura.</strong> Lo lleva {caso.responsable.nombre}. Podés abrirlo, descargar sus constancias y guardar una copia. Para cambiarlo, pedile acceso.</span>
+        </p>
+      )}
+
       {estado === 'desactualizado' && vigente && (
         <div className="callout-banner is-warning m-0 grid gap-2">
           <p className="m-0 font-medium">
-            Este caso se calculó con datos anteriores a los vigentes ({formatPeriodo(vigente)}). Iusia no lo recalcula solo: revisá la carga y volvé a calcular.
+            Este caso se calculó con datos anteriores a los vigentes ({formatPeriodo(vigente)}). Iusia no lo recalcula solo: {editable ? 'revisá la carga y volvé a calcular.' : `lo tiene que recalcular ${caso.responsable.nombre}.`}
           </p>
-          <button type="button" className="inicio-primario justify-self-start" onClick={() => void openCase(caso, '/caso', { 'carga.paso': 3 })}>
+          {editable && <button type="button" className="inicio-primario justify-self-start" onClick={() => void openCase(caso, '/caso', { 'carga.paso': 3 })}>
             <RotateCcw aria-hidden="true" size={16} /> Recalcular desde la revisión
-          </button>
+          </button>}
         </div>
       )}
 
@@ -511,16 +550,17 @@ export function CasoPortadaPage() {
           <button type="button" className="inicio-primario" onClick={() => void openCase(caso, entry)}>
             {entry !== '/caso'
               ? 'Ver resultado'
-              : nextStage
+              : !editable ? 'Ver la carga' : nextStage
                 ? `Abrir y seguir con ${stageInfo[nextStage].label.toLowerCase()}`
                 : 'Abrir y continuar'} <ArrowRight aria-hidden="true" size={16} />
           </button>
-          <button type="button" className="inicio-secundario" onClick={() => void openCase(caso, '/caso')}>Ir a la carga</button>
+          {(editable || entry !== '/caso') && <button type="button" className="inicio-secundario" onClick={() => void openCase(caso, '/caso')}>Ir a la carga</button>}
         </div>
       </section>
 
+      <AccesosDelCaso caso={caso} onCambio={cambio} />
       <CuentaCorriente casoId={caso.id} />
-      {asignando && <AsignarCaso caso={caso} onListo={setCaso} onClose={() => setAsignando(false)} />}
+      {asignando && <AsignarCaso caso={caso} onListo={(nuevo) => void reasignado(nuevo)} onClose={() => setAsignando(false)} />}
     </div>
   )
 }

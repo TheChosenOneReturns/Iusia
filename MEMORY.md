@@ -27,6 +27,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t204-frontend-permisos · pantallas de los permisos por caso (T-204, #529)
+
+- **Contexto:** E4-02 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-202 (#530) y T-203 (#531): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/permisos-e4-02.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0606-E4-02.md).
+- **Decisión:** la pantalla no deduce permisos. Usa `caso.permisos`, y `useSaveCaseAction` ya cambia «Guardar» por «Guardar una copia» (DESIGN.md §11.4 y §21.1ba).
+- **Decisión:** si le quitan el permiso a alguien con el caso abierto, el guardado se detiene, lo cargado sigue en pantalla y se guarda en una copia. La de un caso reservado, o de uno que desapareció, nace reservada.
+- **Verificación:**
+  - Tipos, lint, builds de la app y del sitio. 964 unitarias, 11 nuevas.
+  - En Chrome: 77 de 77 con FastAPI, piloto 20 de 20 y 98 de 100 con Prism; las dos que fallan corrieron con el servidor frío y pasan al repetirlas.
+  - Tres cuentas reales, cada una en su navegador: ver, dar permiso, quitarlo con el caso abierto, reservar, copiar y reingresar.
+  - Capturas a 1440, 1024, 768, 390 y 360 px, en claro y oscuro, sin desborde ni errores en la consola.
+- **Aviso:** el paquete principal quedó en 499,4 kB. Lo próximo que entre en el marco tiene que sacar algo.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** una pantalla nueva que cambie un caso tiene que mirar `caso.permisos`. Un enlace o un documento nuevo (E4-03) tiene que pasar por `_buscar`, en el servidor.
 ### 2026-12-22 · claude/t203-backend-permisos · el servidor aplica los permisos por caso (T-203, #529)
 
 - **Decisión:** la regla está una sola vez, en `api/permisos.py`: `visibles` para las consultas y `ACCIONES` para lo que puede hacer cada persona. Toda ruta de un caso pasa por `_buscar(con, ctx, caso_id, accion)`, que responde 404 o 403.

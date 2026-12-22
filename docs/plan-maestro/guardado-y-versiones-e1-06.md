@@ -33,7 +33,7 @@ Cada punto se reprodujo con una prueba antes de corregirlo. El servidor ya recha
 
 **La decisión es de la persona.** El diálogo muestra, por sección, el dato en pantalla, el guardado y de qué lado cambió. Guardar lo propio aparte deja los dos casos. Reemplazar escribe sobre la versión que se revisó: si volvió a cambiar, no escribe y muestra los cambios nuevos. Usar la guardada trae la del servidor.
 
-**Cada pausa tiene una salida.** Conflicto, «Revisar cambios». Sesión vencida, «Volver a ingresar», y lo pendiente se guarda solo. Caso borrado en otro lado, «Guardar como nuevo». Sin conexión vuelve a intentar a los 5 segundos, cada vez más espaciado, y enseguida cuando la conexión vuelve.
+**Cada pausa tiene una salida.** Conflicto, «Revisar cambios». Sesión vencida, «Volver a ingresar», y lo pendiente se guarda solo. Caso borrado en otro lado, o sin permiso para cambiarlo, «Guardar una copia» ([E4-02](permisos-e4-02.md)). Sin conexión vuelve a intentar a los 5 segundos, cada vez más espaciado, y enseguida cuando la conexión vuelve.
 
 **Dejar un caso.** Abrir otro, empezar uno nuevo, archivar el abierto y salir de la cuenta guardan antes el borrador. Si queda un resultado sin guardar o el borrador no se pudo mandar, se pregunta.
 

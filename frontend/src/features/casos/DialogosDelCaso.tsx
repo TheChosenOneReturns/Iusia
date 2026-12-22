@@ -5,7 +5,7 @@ import { Dialogo } from '../../components/ui/Dialogo'
 import { StatusPill, type StatusTone } from '../../components/ui/StatusPill'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import {
-  guardarCaso, posponerConflicto, resolverConflicto, useConflictoEnRevision, useEstadoAutoguardado, type Conflicto,
+  guardarCaso, posponerConflicto, resolverConflicto, useConflictoEnRevision, useEstadoAutoguardado, useSoloEnCopia, type Conflicto,
 } from '../../lib/casos/autoguardado'
 import { usePreguntaDeSalida, type PreguntaDeSalida } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
@@ -118,13 +118,14 @@ function SalirDelCaso({ pregunta }: { pregunta: PreguntaDeSalida }) {
   const nombre = session.casoAbierto?.nombre
   const conflicto = autoguardado.estado === 'pausado' && autoguardado.causa === 'conflicto'
   const puede = puedeGuardar(session.sesion)
+  const enCopia = useSoloEnCopia(session.casoAbierto)
 
   async function guardar() {
     if (!store || busy) return
     setBusy(true)
     setError('')
     try {
-      const caso = await guardarCaso(session, store, { tramite: tramiteFor(pathname) })
+      const caso = await guardarCaso(session, store, { tramite: tramiteFor(pathname), ...(enCopia ? { aparte: true, nombre: `${nombre} (copia)` } : {}) })
       showToast(`Caso guardado: ${caso.nombre}`)
       pregunta.responder(true)
     } catch (problem) {
@@ -146,7 +147,7 @@ function SalirDelCaso({ pregunta }: { pregunta: PreguntaDeSalida }) {
               <p className="m-0">{nombre ? <>El resultado que calculaste todavía no está en «{nombre}».</> : 'El resultado que calculaste todavía no está en ningún caso.'}</p>
             )}
             {pregunta.borrador && (
-              <p className="m-0">Lo último que cargaste no se pudo guardar.{'mensaje' in autoguardado ? ` ${autoguardado.mensaje}` : ''}</p>
+              <p className="m-0">{enCopia ? 'Lo que cambiaste no se guarda en este caso: solo en una copia.' : 'Lo último que cargaste no se pudo guardar.'}{'mensaje' in autoguardado ? ` ${autoguardado.mensaje}` : ''}</p>
             )}
             <p className="m-0">Si seguís sin guardar, se pierde.</p>
           </div>
@@ -155,7 +156,7 @@ function SalirDelCaso({ pregunta }: { pregunta: PreguntaDeSalida }) {
             <button type="button" className="inicio-secundario" onClick={cerrar}>Volver al caso</button>
             <button type="button" className="inicio-secundario" onClick={() => pregunta.responder(true)}>Seguir sin guardar</button>
             {puede && !conflicto && (
-              <button type="button" className="inicio-primario" aria-disabled={busy} onClick={() => void guardar()}>{busy ? 'Guardando…' : 'Guardar y seguir'}</button>
+              <button type="button" className="inicio-primario" aria-disabled={busy} onClick={() => void guardar()}>{busy ? 'Guardando…' : enCopia ? 'Guardar una copia y seguir' : 'Guardar y seguir'}</button>
             )}
           </div>
         </div>

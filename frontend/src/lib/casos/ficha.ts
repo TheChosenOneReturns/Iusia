@@ -27,7 +27,10 @@ export function cambiarFicha(
         return repo.casos.modificarFicha(caso.id, { ...cambios, version: vigente.version })
       }
     })
-    if (abierto) session.setCasoAbierto({ ...abierto, cliente: guardado.cliente })
+    if (abierto) {
+      const { cliente, responsable, reservado, permisos } = guardado
+      session.setCasoAbierto({ ...abierto, cliente, responsable: responsable.nombre, reservado, permisos })
+    }
     return guardado
   })
 }

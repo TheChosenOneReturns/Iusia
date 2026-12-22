@@ -14,7 +14,7 @@ import { caseState, puedeGuardar, type CasoResumen, type Cliente, type ClienteRe
 import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { lastStage, tramiteLabels, useEmpezarCaso, useOpenCase } from '../casos/caseActions'
-import { stateLabels, stateTones, useRequireSession, whenModified } from '../casos/piezas'
+import { marcaReservado, stateLabels, stateTones, useRequireSession, whenModified } from '../casos/piezas'
 import { RowMenu } from '../casos/RowMenu'
 import { ClienteDialogo } from './ClienteDialogo'
 import { buscarClientes, contiene, formatCuil, homonimos } from './cuil'
@@ -144,7 +144,7 @@ function VincularCasos({ cliente, casos, onListo, onClose }: { cliente: Cliente;
   const [busy, setBusy] = useState(false)
   const apellido = cliente.nombre.split(/[\s,]+/)[0]
   const parecido = (caso: CasoResumen) => Number(contiene(caso.nombre, apellido))
-  const sueltos = casos.filter((caso) => !caso.cliente).sort((a, b) => parecido(b) - parecido(a))
+  const sueltos = casos.filter((caso) => !caso.cliente && caso.permisos.editar).sort((a, b) => parecido(b) - parecido(a))
   const visibles = sueltos.filter((caso) => contiene(caso.nombre, texto) || elegidos.includes(caso.id))
 
   async function guardar(event: FormEvent<HTMLFormElement>, cerrar: () => void) {
@@ -179,9 +179,9 @@ function VincularCasos({ cliente, casos, onListo, onClose }: { cliente: Cliente;
             <h2 id="vincular-titulo" className="surface-heading m-0">Vincular casos</h2>
           </div>
           <p id="vincular-detalle" className="m-0 text-sm text-slate-700">
-            Elegí los casos de <strong>{cliente.nombre}</strong>. Solo aparecen los que no tienen cliente. Lo cargado y los resultados quedan como están.
+            Elegí los casos de <strong>{cliente.nombre}</strong>. Solo aparecen los que no tienen cliente y podés cambiar. Lo cargado y los resultados quedan como están.
           </p>
-          {sueltos.length === 0 ? <p className="m-0 font-semibold text-slate-900">Todos los casos del estudio ya tienen cliente.</p> : (
+          {sueltos.length === 0 ? <p className="m-0 font-semibold text-slate-900">No hay casos sin cliente que puedas cambiar.</p> : (
             <>
               <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="vincular-buscar">
                 Buscar caso por nombre
@@ -387,6 +387,7 @@ export function ClientePage() {
                     <tr key={caso.id}>
                       <th scope="row" className="text-start">
                         <Link to={`/casos/${caso.id}`} className="font-semibold text-link underline">{caso.nombre}</Link>
+                        {marcaReservado(caso)}
                         <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
                       </th>
                       <td data-celda="etapa">{etapa ? stageInfo[etapa].label : 'Sin calcular'}</td>
@@ -396,7 +397,7 @@ export function ClientePage() {
                       <td data-celda="acciones">
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
                           <button type="button" className="casos-accion" onClick={() => void abrir(caso)} aria-label={`Abrir ${caso.nombre}`}><FolderOpen aria-hidden="true" size={15} /> Abrir</button>
-                          {guarda && (
+                          {guarda && caso.permisos.editar && (
                             <RowMenu label={`Más acciones de ${caso.nombre}`}>
                               <button type="button" className="fila-menu-opcion" onClick={() => void desvincular(caso)}><Link2Off aria-hidden="true" size={15} /> Quitar de este cliente</button>
                             </RowMenu>

@@ -1,7 +1,7 @@
 import { FilePlus2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCaseStore } from '../../lib/caso/caseStore'
-import { useSession } from '../../lib/casos/session'
+import { soloLectura, useSession } from '../../lib/casos/session'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
 import { useEmpezarCaso } from '../casos/caseActions'
@@ -36,10 +36,10 @@ function Confirmar({ onConfirmar, onClose }: { onConfirmar: (archivar: boolean) 
         <h2 id="nuevo-caso-titulo" className="surface-heading m-0">¿Empezar un caso nuevo?</h2>
         <p id="nuevo-caso-detalle" className="m-0 text-sm text-slate-700">
           {caso
-            ? <>«{caso.nombre}» queda en Casos guardados, con lo último que cargaste. La pantalla queda vacía para el próximo.</>
+            ? <>«{caso.nombre}» queda en Casos guardados, {soloLectura(caso) ? 'como estaba' : 'con lo último que cargaste'}. La pantalla queda vacía para el próximo.</>
             : <>Se borra lo que cargaste: este caso no está guardado.</>}
         </p>
-        {caso && (
+        {caso && caso.permisos?.archivar !== false && (
           <label className="flex min-h-10 items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={archivar} onChange={(event) => setArchivar(event.target.checked)} />
             <span>

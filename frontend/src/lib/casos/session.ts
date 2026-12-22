@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { SellosDelCaso } from './resultados'
-import type { ClienteCitado, Repositorio, Sesion } from './types'
+import type { ClienteCitado, PermisosCaso, Repositorio, Sesion } from './types'
 
 export interface CasoAbierto {
   id: string
@@ -9,6 +9,15 @@ export interface CasoAbierto {
   cliente?: ClienteCitado | null
   /** Las constancias de cada etapa guardada, para imprimir sus códigos en el expediente (T-58). */
   sellos?: SellosDelCaso
+  /** Quién lo lleva, si es reservado y qué puede hacer con él la persona de la sesión (T-202). */
+  responsable?: string
+  reservado?: boolean
+  permisos?: PermisosCaso
+}
+
+/** El caso se ve pero no se puede cambiar: lo de la pantalla solo se guarda en una copia (E4-02). */
+export function soloLectura(caso: Pick<CasoAbierto, 'permisos'> | null | undefined) {
+  return caso?.permisos?.editar === false
 }
 
 /** Para imprimir: de quién es el caso y cuál es. Si se llaman igual, una sola vez. */

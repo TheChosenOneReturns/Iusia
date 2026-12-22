@@ -34,7 +34,7 @@ export function HistoryPrivacyHelp({ id, dragging, soloRemuneraciones }: {
           </p>
           <p className="m-0">
             {conCuenta
-              ? 'El borrador incluye lo que ya tenía el caso. Los integrantes de tu estudio pueden ver los casos guardados.'
+              ? 'El borrador incluye lo que ya tenía el caso. Los integrantes de tu estudio pueden ver los casos guardados, salvo los que reserves.'
               : 'Al recargar podés perder los cambios. Usá datos ficticios.'}
             {' '}Al calcular, Iusia envía al servidor los datos necesarios para el cálculo.
           </p>
