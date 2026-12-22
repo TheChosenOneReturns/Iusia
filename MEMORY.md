@@ -27,6 +27,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · humano/t197-pantallas-topes · topes y quitas en el comparativo y en Liquidación (T-197, #519, pedido por el humano)
+
+- **Contexto:** E3-04 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-195 (#520) y T-196 (#521): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/topes-e3-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0148-E3-04.md).
+- **Decisión:** el comparativo suma «Topes y quitas» y los topes del haber inicial en el detalle de cada alternativa (`features/topes/`, DESIGN.md §21.1ax). Un resultado guardado antes se ve como siempre, sin la sección.
+- **Decisión:** `LiquidacionHandoff.mes` abre el detalle de ese mes después del primer cálculo, una sola vez. Lo usa «Liquidar y abrir 06/2024».
+- **Cambio de comportamiento:** con el tope aplicado, Liquidación ya no dice «Rige el piso legal» si los importes coinciden. Pasa cuando el haber inicial ya era el máximo.
+- **Cambio de texto:** la pastilla del mes dice cuánto se pierde («Tope aplicado · 12,56 %»). Si la sentencia lo invalida, «Tope invalidado», donde antes no decía nada.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 912 unitarias, 20 nuevas.
+  - En Chrome, 75 de 75 recorridos con FastAPI y 93 de 94 con Prism: `calculadoras.spec.ts` venció con el servidor recién arrancado y pasa al repetirla. Desde la pantalla salen exactos los dos ejemplos de T-195.
+  - Capturas a 1440 y 390 px, en claro y oscuro, y a 360 px por prueba, sin desborde ni errores en la consola. En A4, los topes plegados salen abiertos.
+- **No verificado:** contra una liquidación real en la que haya regido el haber máximo.
+- **Aviso:** el paquete principal quedó en 499,87 kB, a 0,13 kB del aviso de Vite.
+- **Para correr las unitarias:** dos mitades a la vez, con los servidores levantados, saturan la PC y vencen pruebas que pasan solas. Con `--maxWorkers=4` no.
+- **Pendiente para la otra parte:** revisar el PR. Siguen E3-07, el informe para el cliente, y E3-02, que necesita una definición profesional.
 ### 2026-12-21 · claude/t196-motor-topes · el motor mide los topes y el comparativo se contrasta con Liquidación (T-196, #519)
 
 - **Decisión:** `motor/topes_del_haber.py` mide los cinco topes una sola vez. De ahí salen los reclamos posibles del haber y `topes_del_haber` del comparativo, así un tope no puede tener dos quitas. La medida depende de la alternativa: sin el haber máximo, un tope de la PC que no se notaba pasa a bajar el haber.
