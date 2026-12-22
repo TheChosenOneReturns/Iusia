@@ -41,6 +41,8 @@ Tres reglas valen en todas las pantallas:
 | `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
+| `/derecho` | Derecho a jubilarse | Saber si puede jubilarse, por qué vía y cuánto cobraría | Verde azulado |
+| `/encuadre` | Comparar regímenes | Ver todas las vías de una persona con trabajos de más de un régimen | Verde azulado |
 | `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
 | `/conciliacion` | Comparar con ANSES | Ver en qué difiere lo que otorgó ANSES de lo que calcula Iusia, y por qué | Jade |
 | `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
@@ -48,6 +50,7 @@ Tres reglas valen en todas las pantallas:
 | `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
 | `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
+| `/calculadoras` | Calculadoras | Intereses, actualización y montos de un mes, sin armar un caso | Ocre |
 | `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
 | `/entrega` | Entrega del expediente | Imprimir el resumen para el cliente y el expediente técnico | — |
 | `/casos/…/entregas/…` | Lo entregado | Volver a leer o imprimir un documento como salió, aunque el caso haya cambiado | — |
@@ -332,6 +335,27 @@ Muestra la solicitud completa tal como viajará al motor. Desde ahí podés **de
 **Si algo falla:** el resumen de errores te lleva al campo. Si el motor rechaza la solicitud, el formulario queda como estaba y muestra el motivo.
 
 ---
+
+## Derecho a jubilarse (`/derecho`)
+
+Para la primera consulta: responde si puede jubilarse y cuánto cobraría, antes de cargar el caso completo.
+
+1. Cargá la **fecha** en que querés evaluarlo, el sexo y la fecha de nacimiento.
+2. Sumá los servicios: con la Historia Laboral, desde una planilla o a mano.
+3. Tocá **Evaluar derecho**.
+
+El resultado dice si cumple, qué le falta y qué otras vías tiene.
+
+**Haber estimado.** Si cumple una vía, debajo aparece cuánto cobraría el primer mes y cuánto le quedaría en mano.
+
+- Si importaste la Historia Laboral o cargaste remuneraciones, sale solo.
+- Si no, escribí el **promedio actualizado** ahí mismo. Podés probar con otros: el último queda en el caso.
+- **Qué tener en cuenta** junta las advertencias del cálculo.
+- Es el mismo importe que da el paso siguiente, **Calcular primer haber con estos datos**, que además trae cada cuenta con su norma.
+- Si no cumple ninguna vía, no hay importe. La PUAM tiene un valor fijo, que se muestra en su tarjeta.
+- Con un régimen especial cargado en el caso no estima: esta consulta evalúa el general.
+
+Es orientativo: ANSES verifica los servicios y resuelve.
 
 ## Comparar regímenes (`/encuadre`)
 

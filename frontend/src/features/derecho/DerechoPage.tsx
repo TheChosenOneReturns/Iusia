@@ -20,6 +20,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { z, type ZodIssue } from 'zod'
 import { apiClient, apiEnv } from '../../api/client'
+import { useDataVersion } from '../../api/useDataVersion'
 import type { components } from '../../api/schema'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
@@ -34,6 +35,8 @@ import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatIsoDate } from '../../lib/format'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { CondicionesVia } from './CondicionesVia'
+import { altaDespuesDe } from './estimacion'
+import { EstimacionDelHaber } from './EstimacionDelHaber'
 import { estadoVia, requisitosDeVia } from './evaluacionVia'
 import { ReferenciaPuam } from './ReferenciaPuam'
 import { EscudoDerechoSvg } from './EscudoDerechoSvg'
@@ -170,25 +173,30 @@ function lecturaDerecho(result: DerechoResultado) {
   }
 }
 
+/** La vía jubilatoria que se cumple, para calcular su haber. La PUAM no: tiene un importe fijo y condiciones propias. */
+function viaParaElHaber(result: DerechoResultado) {
+  const { estado, alternativa } = lecturaDerecho(result)
+  if (estado === 'cumple') return result.prestacion
+  const via = alternativa?.prestacion
+  return via === 'edad_avanzada' || via === 'jubilacion_ordinaria' ? via : undefined
+}
+
 function DerechoVerdict({
   result,
   onGoToHaber,
   onGoToMoratoria,
   onRevisarPuam,
-  sinBase,
 }: {
   result: DerechoResultado
   onGoToHaber: (via?: 'edad_avanzada' | 'jubilacion_ordinaria') => void
   onGoToMoratoria: () => void
   onRevisarPuam: () => void
-  sinBase: boolean
 }) {
   const { estado, titulo, detalle, alternativa } = lecturaDerecho(result)
   const revisarPuam = alternativa?.prestacion === 'puam'
   const cumple = estado === 'cumple'
   const variant = cumple ? 'is-cumple' : alternativa ? 'is-alternativa' : 'is-sin-derecho'
-  const via = alternativa?.prestacion
-  const simular = via === 'edad_avanzada' || via === 'jubilacion_ordinaria' ? via : undefined
+  const simular = cumple ? undefined : viaParaElHaber(result) as 'edad_avanzada' | 'jubilacion_ordinaria' | undefined
 
   return (
     <section className={`surface derecho-veredicto ${variant}`} aria-labelledby="derecho-veredicto-titulo">
@@ -214,9 +222,6 @@ function DerechoVerdict({
             <p className="m-0 text-sm text-white/90">{detalle}</p>
           </div>
 
-          {sinBase && (cumple || simular) && (
-            <p className="m-0 text-sm text-white">Para estimar el haber, cargá las remuneraciones o un promedio actualizado en el siguiente paso.</p>
-          )}
           {apiEnv.mode === 'backend' && <div className="derecho-acciones no-print">
             {revisarPuam && (
               <button type="button" className="verdict-next-link is-principal" onClick={onRevisarPuam}>
@@ -403,8 +408,8 @@ export function DerechoPage() {
   const [caseName, setCaseName] = useCaseField<string | undefined>('carga.nombre', undefined)
   const [, setWizardStep] = useCaseField('carga.paso', 0)
   const [, setSavedRequest] = useCaseField<unknown>('carga.solicitud', undefined)
-  const [average] = useCaseField('carga.promedio', '')
-  const [caseMode, setCaseMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
+  const [, setCaseMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
+  const ultimoMes = useDataVersion()
   const [fechaEval, setFechaEval] = useCaseField<string>('derecho.fecha', () => caseDetails.fecha_cese || hoyIso())
   const [guardado, setResultado] = useCaseField<DerechoResultado | undefined>('derecho.resultado', undefined)
   const [solicitud, setSolicitud] = useCaseField<DerechoSolicitud | undefined>('derecho.solicitud', undefined)
@@ -564,6 +569,7 @@ export function DerechoPage() {
     && guardado.prestacion === solicitud.prestacion
     && JSON.stringify(solicitud) === JSON.stringify(prepararConsulta().body)
   const resultado = vigente ? guardado : undefined
+  const viaDelHaber = resultado && viaParaElHaber(resultado)
   useEffect(() => {
     if (!resultado) return
     resultRef.current?.focus({ preventScroll: true })
@@ -592,7 +598,7 @@ export function DerechoPage() {
       ...current,
       prestacion: nextPrestacion,
       fecha_cese: current.fecha_cese || fechaEval,
-      periodo_alta: current.periodo_alta || (fechaEval ? fechaEval.slice(0, 7) : ''),
+      periodo_alta: current.periodo_alta || altaDespuesDe(current.fecha_cese || fechaEval, ultimoMes),
       ...(nextPrestacion === 'jubilacion_ley_27675' && fechaEval ? { fecha_solicitud: fechaEval } : {}),
     }))
     setSavedRequest(undefined)
@@ -1022,8 +1028,13 @@ export function DerechoPage() {
             onGoToHaber={goToHaber}
             onGoToMoratoria={goToMoratoria}
             onRevisarPuam={revisarPuam}
-            sinBase={caseMode === 'simulacion' ? !average.trim() : !payRows.length}
           />
+          {apiEnv.mode === 'backend' && viaDelHaber && (
+            <EstimacionDelHaber key={viaDelHaber} evaluada={solicitud!} via={viaDelHaber} datos={caseDetails}
+              alta={caseDetails.fecha_cese === solicitud!.fecha_evaluacion && caseDetails.periodo_alta
+                ? caseDetails.periodo_alta : altaDespuesDe(solicitud!.fecha_evaluacion, ultimoMes)}
+              onContinuar={() => goToHaber(viaDelHaber === resultado.prestacion ? undefined : viaDelHaber as 'edad_avanzada' | 'jubilacion_ordinaria')} />
+          )}
           {/* En papel no va el formulario: estos son los datos con que se evaluó. */}
           <p className="solo-impresion m-0 text-sm">
             Datos declarados: {solicitud?.afiliado.sexo === 'mujer' ? 'mujer' : 'varón'}, nacimiento {formatIsoDate(solicitud!.afiliado.fecha_nacimiento)}

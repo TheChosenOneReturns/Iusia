@@ -15,7 +15,9 @@ const get = vi.hoisted(() => vi.fn())
 const post = vi.hoisted(() => vi.fn())
 vi.mock('../../src/api/client', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../src/api/client')>()
-  return { ...original, apiEnv: { mode: 'backend' }, apiClient: { ...original.apiClient, GET: get, POST: post } }
+  // `/v1/salud` es una consulta de toda la aplicación: acá solo interesan las de esta pantalla.
+  const GET = (ruta: string, opciones: unknown) => ruta === '/v1/salud' ? Promise.resolve({ data: undefined }) : get(ruta, opciones)
+  return { ...original, apiEnv: { mode: 'backend' }, apiClient: { ...original.apiClient, GET, POST: post } }
 })
 
 function renderDerecho(store: CaseStore) {
@@ -161,7 +163,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
       }),
     }))
     expect(await screen.findByText('Cumple lo evaluado')).toBeInTheDocument()
-    expect(screen.getByText(/Para estimar el haber, cargá las remuneraciones/)).toBeVisible()
+    expect(screen.getByText(/Para saber cuánto cobraría falta la base/)).toBeVisible()
     expect(document.querySelector('.derecho-svg[data-estado="cumple"]')).not.toBeNull()
     expect(screen.getByRole('heading', { name: /Cumple los requisitos evaluados para jubilación ordinaria/ })).toBeInTheDocument()
 
@@ -169,7 +171,8 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(await screen.findByRole('heading', { name: 'Pantalla carga del caso' })).toBeInTheDocument()
     expect(store.get<{ fecha_cese: string; periodo_alta: string }>('carga.datos')).toMatchObject({
       fecha_cese: '2026-10-31',
-      periodo_alta: '2026-10',
+      // Cesa el último día del mes: cobra desde el siguiente.
+      periodo_alta: '2026-11',
     })
   })
 
