@@ -116,6 +116,14 @@ test('calcula, guarda con su constancia y entrega el PDF y la planilla', async (
   expect(cookie).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Lax', path: '/v1' })
 })
 
+/** El original se dibuja al lado, con el renglón marcado. */
+async function verOriginal(page: Page) {
+  const dialogo = page.getByRole('dialog')
+  await dialogo.getByRole('tab', { name: /Remuneraciones/ }).click()
+  await dialogo.getByRole('button', { name: /^Ver en el original: 06\/2026/ }).first().click()
+  await expect(dialogo.locator('.visor-marca')).toBeVisible()
+}
+
 test('lee una Historia Laboral en PDF y en foto, dentro del navegador', async ({ page, browser }) => {
   const papel = await browser.newPage({ viewport: { width: 1100, height: 1240 }, deviceScaleFactor: 2 })
   const hojas = [1, 2, 3].map((n) => `<section>${historiaFicticia().filter((f) => f.page === n).map((f) => `<div>${f.text}</div>`).join('')}</section>`)
@@ -130,8 +138,10 @@ test('lee una Historia Laboral en PDF y en foto, dentro del navegador', async ({
   const dialogo = page.getByRole('dialog')
   await page.getByLabel('Elegir el archivo').setInputFiles({ name: 'historia.pdf', mimeType: 'application/pdf', buffer: pdf })
   await expect(dialogo.getByText(/3 páginas · texto digital/)).toBeVisible()
+  await verOriginal(page)
 
   await page.goto('/caso')
   await page.getByLabel('Elegir el archivo').setInputFiles({ name: 'historia.png', mimeType: 'image/png', buffer: foto })
   await expect(dialogo.getByText(/1 página · leída en parte con OCR/)).toBeVisible({ timeout: 100_000 })
+  await verOriginal(page)
 })

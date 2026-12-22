@@ -34,7 +34,7 @@ services:
       IUSIA_GOOGLE_URL_RETORNO: ${IUSIA_GOOGLE_CLIENT_ID:+https://${IUSIA_DOMINIO}/v1/cuentas/google/retorno}
       # Solo se le cree al proxy de dónde viene cada solicitud: de eso dependen la cookie y los
       # límites de intentos por persona. La API no publica ningún puerto.
-      FORWARDED_ALLOW_IPS: 172.30.53.2
+      FORWARDED_ALLOW_IPS: 172.30.53.200
     healthcheck: { start_period: 40s, start_interval: 2s }
 
   web:
@@ -55,7 +55,7 @@ services:
       - certificados:/data
       - archivos:/srv/assets
     networks:
-      default: { ipv4_address: 172.30.53.2 }
+      default: { ipv4_address: 172.30.53.200 }
     healthcheck:
       test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:2019/config/"]
       interval: 30s
@@ -77,7 +77,8 @@ services:
 networks:
   default:
     ipam:
-      config: [{ subnet: 172.30.53.0/24 }]
+      # La del proxy queda fuera de lo que Docker reparte: si no, la API la puede tomar antes.
+      config: [{ subnet: 172.30.53.0/24, ip_range: 172.30.53.0/25 }]
 
 volumes:
   datos:

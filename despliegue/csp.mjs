@@ -16,11 +16,11 @@ const politica = {
   'default-src': ["'none'"],
   // wasm-unsafe-eval: el lector de fotos (Tesseract) es WebAssembly. No habilita eval.
   'script-src': ["'self'", "'wasm-unsafe-eval'", ...huellas],
-  'worker-src': ["'self'", 'blob:'],
+  'worker-src': ["'self'"],
   // React y el lector de PDF ponen estilos en los elementos.
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:', 'blob:'],
-  'font-src': ["'self'", 'data:'],
+  'font-src': ["'self'"],
   'connect-src': ["'self'"],
   'form-action': ["'self'"],
   'base-uri': ["'none'"],
