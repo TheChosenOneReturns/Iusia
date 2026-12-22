@@ -218,6 +218,8 @@ export const payDetailsSchema = z.discriminatedUnion('modo', [
   z.object({
     modo: z.literal('simulacion'),
     promedio_actualizado: money,
+    /** El de las rentas, con servicios en dependencia y como autónomo (contrato T-218). Vacío no viaja. */
+    promedio_autonomo: optionalNonNegativeMoney,
   }),
 ])
 
@@ -246,7 +248,10 @@ export function prepareCase(
       detalle_promedio: true,
       ...(pay.modo_promedio === 'ultimos_10_anios_calendario' ? { modo_promedio: pay.modo_promedio } : {}),
     } : {}),
-    ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
+    ...(pay.modo === 'simulacion' ? {
+      promedio_actualizado: pay.promedio_actualizado,
+      ...(pay.promedio_autonomo !== undefined ? { promedio_autonomo: pay.promedio_autonomo } : {}),
+    } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
     ...(otherBenefits !== undefined ? { otras_prestaciones: otherBenefits } : {}),
     ...(zona ? { zona_austral: zona } : {}),

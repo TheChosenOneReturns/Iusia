@@ -5,6 +5,7 @@ import { CondicionesVia } from '../derecho/CondicionesVia'
 import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
+import { promedioDeAutonomo } from './caseSummaryData'
 import { percentText, viaDelRegimenGeneral, viaLabel } from './haberLabels'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
@@ -52,7 +53,7 @@ export function HaberChain({ result, onCobroClick }: { result: HaberInicialResul
       ))}
       {result.tasa_sustitucion && (
         <div className="liquidacion-cadena-eslabon">
-          <dt>Del promedio actualizado</dt>
+          <dt>{promedioDeAutonomo(result) ? 'Del promedio en dependencia' : 'Del promedio actualizado'}</dt>
           <dd className="tabular-amount">{percentText(result.tasa_sustitucion)}</dd>
         </div>
       )}

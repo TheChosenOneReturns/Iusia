@@ -28,6 +28,10 @@ export const ayudas = {
     efecto: 'El promedio de los sueldos ya actualizado al cese. La PC y la PAP son el 1,5 % de este importe por cada año.',
     ejemplo: 'Con $ 2.000.000,00 y 35 años: $ 1.050.000,00 entre las dos.',
   },
+  promedioAutonomo: {
+    efecto: 'El promedio de las rentas de las categorías, a valores del cese. Se usa solo para el tiempo como autónomo. Si algún mes trabajó de las dos formas, los dos promedios van sin lo que la suma pasa de la base imponible máxima.',
+    ejemplo: 'Con 20 años en dependencia, 10 como autónomo y promedios de $ 2.000.000,00 y $ 1.000.000,00: $ 600.000,00 y $ 150.000,00.',
+  },
   haberMovilidad: {
     efecto: 'El haber del período base, sin bonos ni suplementos: no se arrastran de un mes al otro.',
   },

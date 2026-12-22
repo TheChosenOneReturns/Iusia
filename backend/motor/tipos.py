@@ -305,6 +305,10 @@ class SolicitudHaberInicial:
     servicios: tuple[Servicio, ...]
     remuneraciones: tuple[Remuneracion, ...] = ()
     promedio_actualizado: Decimal | None = None
+    """Modo simulación: el promedio de las dos clases de servicios o, con `promedio_autonomo`, el de
+    dependencia."""
+    promedio_autonomo: Decimal | None = None
+    """Modo simulación: el promedio de las rentas de referencia de autónomo (T-218)."""
     criterio_actualizacion: CriterioActualizacion = "oficial"
     regimen: Regimen = "general"
     regimen_especial: DatosRegimenEspecial | None = None

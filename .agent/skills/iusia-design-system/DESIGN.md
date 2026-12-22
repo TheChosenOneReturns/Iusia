@@ -2169,6 +2169,13 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **«Caso nuevo» va en toda pantalla donde se empieza con una persona,** no solo en la carga.
 - **En el teléfono, la barra lleva dos cosas como mucho.** Con el caso vacío, «Retomar» reemplaza a «Guardar».
 
+### 21.1bh Un promedio de cada clase (T-220, B14)
+
+- **El segundo importe aparece solo si hace falta:** con servicios en dependencia y como autónomo que entren en la PC o la PAP (`tieneLasDosClases`). La carga y Derecho usan el mismo campo, `PromedioAutonomoInput`, y arman la base con `pagosDeLaBase`.
+- **Es opcional y dice qué pasa si queda vacío.** Un caso guardado con un solo promedio sigue dando lo mismo.
+- **Un dato escondido no viaja.** Si los servicios cambian, el importe queda en el borrador, pero la solicitud no lo lleva.
+- **En el resultado, el promedio grande es el de dependencia** y el detalle dice cuánto es el de autónomo. Donde se muestra un porcentaje del promedio, se aclara de cuál. Vale también para la carga mes por mes.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

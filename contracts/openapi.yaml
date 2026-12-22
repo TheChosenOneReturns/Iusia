@@ -250,6 +250,7 @@ paths:
       description: |
         Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
         Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
+        Con servicios en dependencia y como autónomo, `promedio_autonomo` informa el segundo promedio (T-218).
         Si no llega ninguno de los dos, responde 422.
 
         Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
@@ -360,6 +361,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-detalle.solicitud.json'
               servicios_simultaneos:
                 $ref: './ejemplos/haber-inicial-simultaneos.solicitud.json'
+              dos_promedios:
+                $ref: './ejemplos/haber-inicial-dos-promedios.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -439,6 +442,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-detalle.resultado.json'
                 servicios_simultaneos:
                   $ref: './ejemplos/haber-inicial-simultaneos.resultado.json'
+                dos_promedios:
+                  $ref: './ejemplos/haber-inicial-dos-promedios.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -5251,6 +5256,8 @@ components:
             $ref: '#/components/schemas/Remuneracion'
         promedio_actualizado:
           $ref: '#/components/schemas/Monto'
+        promedio_autonomo:
+          $ref: '#/components/schemas/MontoNoNegativo'
         regimenes:
           type: array
           default: []
@@ -5769,7 +5776,21 @@ components:
             $ref: '#/components/schemas/Remuneracion'
         promedio_actualizado:
           $ref: '#/components/schemas/Monto'
-          description: Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`.
+          description: |
+            Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`. Vale para todos los
+            servicios o, si además llega `promedio_autonomo`, solo para los de dependencia.
+        promedio_autonomo:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Modo simulación, con servicios en dependencia y como autónomo (T-218): el promedio de las rentas de
+            referencia a valores del cese (Ley 24.241 art. 24 inc. b). Cada promedio se aplica al tiempo de su clase,
+            igual que con la carga mes por mes.
+            - Exige `promedio_actualizado`, que pasa a ser el de dependencia, y servicios con aportes de las dos clases
+              (si no, 422). Sin este campo, `promedio_actualizado` vale para las dos.
+            - Si hay meses trabajados de las dos formas a la vez, los dos promedios tienen que venir con el excedente
+              sobre la base imponible máxima ya descontado (Res. SSS 3/2021 ap. 7). Una advertencia lo recuerda.
+            - En la respuesta, `promedio_actualizado` es el de dependencia y el de autónomo va en `trazabilidad`, igual
+              que con `remuneraciones`.
         regimen:
           $ref: '#/components/schemas/Regimen'
         regimen_especial:

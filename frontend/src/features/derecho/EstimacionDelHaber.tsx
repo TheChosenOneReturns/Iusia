@@ -7,13 +7,15 @@ import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
-import { contractMoney } from '../../lib/contractFields'
+import { contractMoney, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatDecimal, formatIsoDate, formatPeriodo } from '../../lib/format'
 import { ayudas } from '../caso/ayudas'
 import { CaseInput, secondaryButton } from '../caso/CaseFields'
 import { benefits, criteria, type CaseDetails, type CaseRequest, type PayInput } from '../caso/caseDraft'
-import { detallePromedio } from '../haber-inicial/caseSummaryData'
+import { tieneLasDosClases } from '../caso/dosPromedios'
+import { PromedioAutonomoInput } from '../caso/PromedioAutonomoInput'
+import { detallePromedio, promedioDeAutonomo } from '../haber-inicial/caseSummaryData'
 import { prepararEstimacion, type ViaDeJubilacion } from './estimacion'
 
 type Resultado = components['schemas']['HaberInicialResultado']
@@ -38,29 +40,31 @@ export function EstimacionDelHaber({ evaluada, via, alta, datos, onContinuar }: 
   const [modo, setModo] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
   const [modoPromedio] = useCaseField<'ultimas_120_remuneraciones' | 'ultimos_10_anios_calendario'>('carga.modo_promedio', 'ultimas_120_remuneraciones')
   const [promedio, setPromedio] = useCaseField('carga.promedio', '')
+  const [promedioAutonomo, setPromedioAutonomo] = useCaseField('carga.promedio_autonomo', '')
   const [remuneraciones] = useCaseField<PayInput[]>('carga.remuneraciones', [])
   const [regimen] = useCaseField<{ regimen?: string } | undefined>('carga.regimen', undefined)
   const [, setGuardada] = useCaseField<unknown>('carga.solicitud', undefined)
   const [escrito, setEscrito] = useState(promedio)
-  const [error, setError] = useState<string>()
+  const [escritoAutonomo, setEscritoAutonomo] = useState(promedioAutonomo)
+  const [errores, setErrores] = useState<{ promedio?: string; autonomo?: string }>({})
   const titulo = useId()
 
   const { solicitud, falta } = prepararEstimacion({
-    evaluada, via, alta, datos, base: { modo, modoPromedio, promedio, remuneraciones }, regimen: regimen?.regimen,
+    evaluada, via, alta, datos, base: { modo, modoPromedio, promedio, promedioAutonomo, remuneraciones }, regimen: regimen?.regimen,
   })
   // Sin remuneraciones, la base se escribe acá mismo. Queda en el caso: al continuar no hay que repetirla.
+  const dosClases = tieneLasDosClases(evaluada.servicios)
   const pideElPromedio = falta !== 'regimen' && (modo === 'simulacion' || remuneraciones.length === 0)
 
   function estimar(event: FormEvent) {
     event.preventDefault()
     const leido = contractMoney.safeParse(escrito)
-    if (!leido.success) {
-      setError(leido.error.issues[0].message)
-      return
-    }
-    setError(undefined)
+    const autonomo = optionalNonNegativeMoney.safeParse(dosClases ? escritoAutonomo : '')
+    setErrores({ promedio: leido.error?.issues[0].message, autonomo: autonomo.error?.issues[0].message })
+    if (!leido.success || !autonomo.success) return
     setModo('simulacion')
     setPromedio(escrito)
+    if (dosClases) setPromedioAutonomo(escritoAutonomo)
     setGuardada(undefined)
   }
 
@@ -92,9 +96,15 @@ export function EstimacionDelHaber({ evaluada, via, alta, datos, onContinuar }: 
 
       {pideElPromedio && (
         <form noValidate className="derecho-estimacion-base no-print" onSubmit={estimar}>
-          <CaseInput id="derecho-promedio" label={falta ? 'Promedio actualizado' : 'Probar con otro promedio'} inputMode="decimal" ayuda={ayudas.promedio}
-            hint="Importe en pesos sin separador de miles. Admite coma o punto decimal."
-            value={escrito} error={error} onChange={(valor) => { setEscrito(valor); setError(undefined) }} />
+          <CaseInput id="derecho-promedio" label={falta ? (dosClases ? 'Promedio en dependencia' : 'Promedio actualizado') : `Probar con otro promedio${dosClases ? ' en dependencia' : ''}`}
+            inputMode="decimal" ayuda={ayudas.promedio}
+            hint={`${dosClases ? 'Ya actualizado al cese. ' : ''}Importe en pesos sin separador de miles. Admite coma o punto decimal.`}
+            value={escrito} error={errores.promedio}
+            onChange={(valor) => { setEscrito(valor); setErrores((previos) => ({ ...previos, promedio: undefined })) }} />
+          {dosClases && (
+            <PromedioAutonomoInput id="derecho-promedio-autonomo" value={escritoAutonomo} error={errores.autonomo}
+              onChange={(valor) => { setEscritoAutonomo(valor); setErrores((previos) => ({ ...previos, autonomo: undefined })) }} />
+          )}
           <button type="submit" className={secondaryButton}>{falta === 'base' ? 'Estimar el haber' : 'Volver a estimar'}</button>
         </form>
       )}
@@ -163,7 +173,7 @@ function Estimado({ resultado, solicitud }: { resultado: Resultado; solicitud: C
         {neto && <div><dt>En mano</dt><dd><MoneyDisplay amount={neto.neto} /></dd><dd>Estimado, después del aporte a PAMI</dd></div>}
         <div>
           <dt>Promedio actualizado</dt><dd><MoneyDisplay amount={resultado.promedio_actualizado} /></dd>
-          <dd>{promedio}{tasa && <>{promedio && '. '}El haber es el {formatDecimal(tasa)} % del promedio</>}</dd>
+          <dd>{promedio}{tasa && <>{promedio && '. '}El haber es el {formatDecimal(tasa)} % {promedioDeAutonomo(resultado) ? 'del promedio en dependencia' : 'del promedio'}</>}</dd>
         </div>
       </dl>
       {avisos.length > 0 && (

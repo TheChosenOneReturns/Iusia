@@ -56,6 +56,7 @@ const CAMPOS: Record<string, string> = {
   'carga.modo': 'Forma de cargar la base',
   'carga.modo_promedio': 'Meses del promedio',
   'carga.promedio': 'Promedio actualizado',
+  'carga.promedio_autonomo': 'Promedio de autónomo',
   'carga.fechaSolicitud': 'Fecha de la solicitud',
   'carga.comparar': 'Comparar criterios',
   'retiro.ingreso': 'Ingreso base',

@@ -10,6 +10,7 @@ import { condicionesDeVia, estadoVia, importeDeVia, requisitosDeVia } from '../d
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { criteriosDeEscenarios, escenariosDelComparativo, revisionDe, sinRegistro, type Escenario } from '../../lib/criterios'
+import { promedioDeAutonomo } from '../haber-inicial/caseSummaryData'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { topeLabels } from '../topes/topeLabels'
@@ -137,6 +138,7 @@ export function criteriaSheets(...escenarios: Escenario[]): ReportSheet[] {
 
 export function initialReport({ result, criterion, comparison }: InitialCalculation, mock: boolean): WorkbookReport {
   const sheets: ReportSheet[] = []
+  const autonomo = promedioDeAutonomo(result)
   const special = result.regimen_especial
   const differential = result.regimen_diferencial
   if (criterion && comparison?.result) {
@@ -168,7 +170,8 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Haber mínimo', money(result.haber_minimo)],
         ['Haber máximo', money(result.haber_maximo)],
         ['Tope aplicado', topeNames[result.tope_aplicado]],
-        ['Promedio actualizado', money(result.promedio_actualizado)],
+        [autonomo ? 'Promedio actualizado en dependencia' : 'Promedio actualizado', money(result.promedio_actualizado)],
+        ...(autonomo ? [['Promedio de autónomo', money(autonomo)]] : []),
         ...(result.tasa_sustitucion ? [['Tasa de sustitución', exactPercentage(result.tasa_sustitucion)]] : []),
         ['Años computados', result.anios_computados.total],
         ...(special ? [
