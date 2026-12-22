@@ -9797,7 +9797,48 @@ components:
             - $ref: '#/components/schemas/ObjetoLibre'
             - type: 'null'
         resultados:
-          $ref: '#/components/schemas/ResultadosCaso'
+          $ref: '#/components/schemas/ResultadosEntregados'
+
+    ResultadosEntregados:
+      type: object
+      additionalProperties: false
+      description: Un resultado por etapa, como estaba al entregarlo; las etapas sin resultado no aparecen.
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        comparacion:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        retiro_invalidez:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        pension:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        movilidad:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        liquidacion:
+          $ref: '#/components/schemas/ResultadoEntregado'
+
+    ResultadoEntregado:
+      type: object
+      additionalProperties: false
+      required: [solicitud, resultado, version_datos, calculado]
+      description: |
+        Como `ResultadoGuardado`, sin quién lo guardó: la copia no conserva el nombre de una persona que después dé de
+        baja su cuenta. Quién entregó está en `Entrega.por`.
+      properties:
+        solicitud:
+          $ref: '#/components/schemas/ObjetoLibre'
+        resultado:
+          $ref: '#/components/schemas/ObjetoLibre'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        calculado:
+          $ref: '#/components/schemas/Instante'
+          description: Cuándo se guardó.
+        constancias:
+          type: array
+          description: Las constancias que lo respaldaban. Falta si no tenía.
+          items:
+            $ref: '#/components/schemas/ConstanciaCitada'
 
     EntregasDelCaso:
       type: object
