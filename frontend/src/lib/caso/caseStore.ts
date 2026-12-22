@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useState, useSyncExternalStore,
  * profesional puede estar en una computadora compartida. Con los casos guardados (§3.7) se carga desde la API.
  */
 
-export const caseStages = ['carga', 'haber', 'comparacion', 'movilidad', 'liquidacion', 'entrega'] as const
+export const caseStages = ['derecho', 'carga', 'haber', 'comparacion', 'movilidad', 'liquidacion', 'entrega'] as const
 export type CaseStage = (typeof caseStages)[number]
 
 export interface StageRecord {

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -329,6 +329,31 @@ describe('Cuenta y casos guardados', () => {
 
     const seccion = await screen.findByRole('region', { name: 'Constancias de cálculo' })
     expect(await within(seccion).findByText(/En la demostración los cálculos no se sellan/)).toBeInTheDocument()
+  })
+
+  it('la portada muestra la consulta de derecho solo si se hizo, y la abre (T-217)', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/casos/caso-calculado', repo)
+    const etapas = () => within(screen.getByRole('region', { name: 'Etapas del expediente' }))
+    await screen.findByRole('region', { name: 'Etapas del expediente' })
+    expect(etapas().getAllByRole('listitem')).toHaveLength(6)
+    expect(etapas().queryByText('Derecho')).not.toBeInTheDocument()
+    cleanup()
+
+    const caso = await repo.casos.obtener('caso-calculado')
+    await repo.casos.guardar(caso.id, {
+      snapshot: { ...caso.snapshot, stages: { ...caso.snapshot.stages, derecho: { at: '2026-12-22T10:00:00-03:00', path: '/derecho' } } },
+      version: caso.version,
+    })
+    renderApp('/casos/caso-calculado', repo)
+    await screen.findByRole('region', { name: 'Etapas del expediente' })
+    const [primera, ...resto] = etapas().getAllByRole('listitem')
+    expect(resto).toHaveLength(6)
+    expect(primera).toHaveTextContent(/^Derecho.*Hecha/)
+    await user.click(within(primera).getByRole('button', { name: 'Abrir' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Derecho a jubilarse' })).toBeInTheDocument()
   })
 
   it('un caso que no está o al que no hay acceso dice qué hacer y deja volver', async () => {

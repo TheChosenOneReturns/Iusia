@@ -38,6 +38,8 @@ export function caseEntryPath(caso: Pick<Caso, 'snapshot'>) {
   if (fields['retiro.resultado']) return '/retiro-invalidez'
   if (fields['pension.resultado']) return '/pension'
   const stage = lastStage(caso)
+  // Después de la consulta de derecho se siguió con la carga: se retoma ahí (T-217).
+  if (stage === 'derecho' && Number(fields['carga.paso'] ?? 0) >= 2) return '/caso'
   return (stage ? caso.snapshot.stages[stage]?.path ?? stageInfo[stage].path : undefined) ?? '/caso'
 }
 

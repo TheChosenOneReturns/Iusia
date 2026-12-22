@@ -63,7 +63,7 @@ function Confirmar({ onConfirmar, onClose }: { onConfirmar: (archivar: boolean) 
  * «Caso nuevo» (T-65): vacía la carga para empezar otro. Antes guarda lo pendiente y, si queda algo sin guardar, lo
  * pregunta (E1-06). El caso queda guardado y se puede archivar.
  */
-export function NuevoCaso({ onNuevo }: { onNuevo: () => void }) {
+export function NuevoCaso({ onNuevo }: { onNuevo?: () => void }) {
   const store = useCaseStore()
   const session = useSession()
   const empezarCaso = useEmpezarCaso()
@@ -73,7 +73,7 @@ export function NuevoCaso({ onNuevo }: { onNuevo: () => void }) {
   async function empezar(archivar: boolean) {
     const caso = session.casoAbierto
     if (!(await empezarCaso({ descartar: !caso }))) return
-    onNuevo()
+    onNuevo?.()
     if (archivar && caso) {
       try {
         await session.conSesion((repo) => repo.casos.archivar(caso.id, true))

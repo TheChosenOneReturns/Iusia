@@ -58,6 +58,19 @@ for (const caso of CASOS) {
     await expect(page.getByRole('main').getByText(formatear(caso.alta)).first()).toBeVisible()
     await page.getByRole('main').getByRole('button', { name: 'Calcular haber inicial' }).click()
     await expect(page.locator('.result-primary .result-total')).toHaveText(estimado!)
+
+    // La consulta quedó como una etapa del caso, y vuelve como estaba (T-217).
+    const hilo = page.getByRole('navigation', { name: 'Etapas del caso' })
+    await hilo.getByRole('button', { name: 'Haber inicial · 3 de 7' }).click()
+    await expect(hilo.getByText('Desactualizado')).toHaveCount(0)
+    await hilo.getByRole('link', { name: /^Derecho \(hecha el/ }).click()
+    await page.waitForURL('**/derecho')
+    await expect(page.locator('#derecho-veredicto-titulo')).toBeVisible()
+    await expect(page.getByText(/La evaluación anterior no corresponde/)).toHaveCount(0)
+    // Con un servicio menos, lo evaluado ya no vale y la barra lo dice.
+    await page.getByRole('button', { name: 'Quitar servicio 1' }).click()
+    await hilo.getByRole('button', { name: 'Derecho · 1 de 7' }).click()
+    await expect(hilo.getByRole('listitem').filter({ hasText: /^Derecho/ })).toContainText('Desactualizado')
   })
 }
 

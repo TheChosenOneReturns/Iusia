@@ -82,9 +82,9 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 
 ### El hilo del caso
 
-Debajo de la barra, en las pantallas de cálculo, una línea con las etapas del expediente: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas.
+Abajo a la derecha, en las pantallas del caso, un botón con la etapa en la que estás. Al tocarlo se ven todas: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. **Derecho** se suma adelante si hiciste esa consulta. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas. También lo dice si después de una consulta de derecho cambiaron los servicios o los datos de la persona.
 
-A la derecha, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio, y sella cada resultado con su constancia. Mientras cargás, el borrador se guarda solo (sin sellar): al lado del botón dice **Borrador guardado**, o **Borrador sin guardar** si algo lo impidió.
+Al lado, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio, y sella cada resultado con su constancia. Mientras cargás, el borrador se guarda solo (sin sellar): al lado del botón dice **Borrador guardado**, o **Borrador sin guardar** si algo lo impidió.
 
 ### Colores que significan algo
 
@@ -230,7 +230,7 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 **Para qué:** ver de un vistazo en qué etapa está un caso.
 
 - Encabezado: nombre del caso, trámite, cliente, responsable, última modificación y estado. **Asignar cliente** lo vincula; si no lo cargaste todavía, propone crearlo con el nombre del caso.
-- **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
+- **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente. La consulta de derecho aparece primera, si la hiciste.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
 - **Tareas y vencimientos:** lo que falta en este caso, con su fecha y su responsable, y lo que ya se hizo. **Nueva tarea** suma una. También están en la agenda.
@@ -354,6 +354,8 @@ El resultado dice si cumple, qué le falta y qué otras vías tiene.
 - Es el mismo importe que da el paso siguiente, **Calcular primer haber con estos datos**, que además trae cada cuenta con su norma.
 - Si no cumple ninguna vía, no hay importe. La PUAM tiene un valor fijo, que se muestra en su tarjeta.
 - Con un régimen especial cargado en el caso no estima: esta consulta evalúa el general.
+
+**Queda en el caso.** La consulta se guarda con él y vuelve como estaba, aunque hayas seguido por otra vía. Para otra persona, tocá **Caso nuevo**: así no pisás los datos del caso abierto.
 
 Es orientativo: ANSES verifica los servicios y resuelve.
 

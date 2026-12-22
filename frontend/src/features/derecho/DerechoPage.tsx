@@ -29,7 +29,7 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { useCaseField } from '../../lib/caso/caseStore'
+import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { contractDate, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatIsoDate } from '../../lib/format'
@@ -41,6 +41,7 @@ import { estadoVia, requisitosDeVia } from './evaluacionVia'
 import { ReferenciaPuam } from './ReferenciaPuam'
 import { EscudoDerechoSvg } from './EscudoDerechoSvg'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from '../caso/CaseFields'
+import { NuevoCaso } from '../caso/NuevoCaso'
 import {
   benefits,
   normalizeServiceMoratoria,
@@ -402,6 +403,8 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
  */
 export function DerechoPage() {
   const navigate = useNavigate()
+  const store = useCaseStore()
+  const markStage = useMarkStage()
   const [caseDetails, setCaseDetails] = useCaseField<CaseDetails>('carga.datos', emptyDetails)
   const [services, setServices] = useCaseField<Row<ServiceInput>[]>('carga.servicios', [])
   const [payRows, setPayRows] = useCaseField<Row<PayInput>[]>('carga.remuneraciones', [])
@@ -413,6 +416,10 @@ export function DerechoPage() {
   const [fechaEval, setFechaEval] = useCaseField<string>('derecho.fecha', () => caseDetails.fecha_cese || hoyIso())
   const [guardado, setResultado] = useCaseField<DerechoResultado | undefined>('derecho.resultado', undefined)
   const [solicitud, setSolicitud] = useCaseField<DerechoSolicitud | undefined>('derecho.solicitud', undefined)
+  // La prestación se comparte con la carga hasta que el caso sigue por otra vía: la consulta conserva la suya, así
+  // al volver se ve como quedó (T-217).
+  const [consultada, setConsultada] = useCaseField<CaseDetails['prestacion'] | undefined>('derecho.prestacion', undefined)
+  const prestacion = consultada ?? caseDetails.prestacion
   const [servicesOpen, setServicesOpen] = useState<boolean | null>(null)
   const [busyImport, setBusyImport] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -428,7 +435,7 @@ export function DerechoPage() {
   const differential = useDifferentialDraft({
     services,
     changeService: (index, change) => setServices((rows) => rows.map((row, pos) => (pos === index ? { ...row, ...change } : row))),
-    proratesAll: caseDetails.prestacion === 'jubilacion_ordinaria',
+    proratesAll: prestacion === 'jubilacion_ordinaria',
   })
 
   const mutation = useMutation({
@@ -438,6 +445,7 @@ export function DerechoPage() {
       if (!data || data.fecha_evaluacion !== body.fecha_evaluacion || data.prestacion !== body.prestacion) return
       setSolicitud(body)
       setResultado(data)
+      markStage('derecho', '/derecho')
       setOpenModules({
         requisitos: lecturaDerecho(data).estado !== 'cumple',
         alternativas: data.alternativas.length > 0,
@@ -450,6 +458,12 @@ export function DerechoPage() {
   const showServicesList = servicesOpen ?? (services.length <= 2 || hasServiceErrors)
   const hasDifferential = services.some((row) => row.regimen_diferencial)
 
+  function olvidarResultado() {
+    setResultado(undefined)
+    setSolicitud(undefined)
+    store?.clearStages('derecho')
+  }
+
   const cotejo: CotejoServicios = {
     filas: services,
     aplicar: (resolucion) => {
@@ -460,8 +474,7 @@ export function DerechoPage() {
         setSavedRequest(undefined)
         setWizardStep(1)
         mutation.reset()
-        setResultado(undefined)
-        setSolicitud(undefined)
+        olvidarResultado()
         setErrors({})
       }
     },
@@ -475,8 +488,7 @@ export function DerechoPage() {
     setSavedRequest(undefined)
     setWizardStep(1)
     mutation.reset()
-    setResultado(undefined)
-    setSolicitud(undefined)
+    olvidarResultado()
     setErrors({})
   }
 
@@ -499,6 +511,7 @@ export function DerechoPage() {
 
   function changeBenefit(prestacion: CaseDetails['prestacion']) {
     const keepsDiagnosis = prestacion === 'jubilacion_ley_27675'
+    setConsultada(undefined)
     setCaseDetails((current) => ({
       ...current,
       prestacion,
@@ -520,10 +533,10 @@ export function DerechoPage() {
   function prepararConsulta(): { issues: ZodIssue[]; body?: DerechoSolicitud } {
     const parsedDetails = rightSchema.safeParse({
       fecha_evaluacion: fechaEval,
-      prestacion: caseDetails.prestacion,
+      prestacion,
       afiliado: caseDetails.afiliado,
       otras_prestaciones: caseDetails.otras_prestaciones,
-      fecha_diagnostico: caseDetails.prestacion === 'jubilacion_ley_27675' ? caseDetails.fecha_diagnostico : undefined,
+      fecha_diagnostico: prestacion === 'jubilacion_ley_27675' ? caseDetails.fecha_diagnostico : undefined,
     })
     const useDiff = hasDifferential
     const normalizedServices = services.map((row): ServiceInput => {
@@ -545,14 +558,14 @@ export function DerechoPage() {
     ]
     if (issues.length || !parsedDetails.success || !parsedList.success) return { issues }
 
-    const { afiliado, fecha_evaluacion, prestacion, otras_prestaciones, fecha_diagnostico } = parsedDetails.data
+    const { afiliado, fecha_evaluacion, prestacion: pedida, otras_prestaciones, fecha_diagnostico } = parsedDetails.data
     const { hijos, ...baseAfiliado } = afiliado
     const hayHijos = !hasDifferential && baseAfiliado.sexo === 'mujer' && hijos && Object.values(hijos).some((v) => v !== undefined)
     const diffData = parsedDiff?.success ? parsedDiff.data : undefined
 
     const body: DerechoSolicitud = {
       fecha_evaluacion,
-      prestacion,
+      prestacion: pedida,
       afiliado: hayHijos ? { ...baseAfiliado, hijos } : baseAfiliado,
       servicios: parsedList.data.servicios,
       ...(otras_prestaciones !== undefined ? { otras_prestaciones } : {}),
@@ -585,15 +598,15 @@ export function DerechoPage() {
       return
     }
     setErrors({})
-    setResultado(undefined)
-    setSolicitud(undefined)
+    olvidarResultado()
     mutation.mutate(body)
   }
 
   function goToHaber(overridePrestacion?: 'edad_avanzada' | 'jubilacion_ordinaria') {
     const nextPrestacion = overridePrestacion === 'jubilacion_ordinaria' || overridePrestacion === 'edad_avanzada'
       ? overridePrestacion
-      : caseDetails.prestacion
+      : prestacion
+    if (nextPrestacion !== prestacion) setConsultada(prestacion)
     setCaseDetails((current) => ({
       ...current,
       prestacion: nextPrestacion,
@@ -637,7 +650,7 @@ export function DerechoPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={ShieldCheck} title="Derecho a jubilarse" vineta="escudo">
+      <PageHeader icon={ShieldCheck} title="Derecho a jubilarse" vineta="escudo" actions={<NuevoCaso />}>
         Verificá edad, servicios declarados y vías posibles antes de liquidar el primer haber.
       </PageHeader>
 
@@ -726,7 +739,7 @@ export function DerechoPage() {
             label="Prestación a evaluar"
             required
             options={benefits}
-            value={caseDetails.prestacion}
+            value={prestacion}
             onChange={changeBenefit}
           />
           <CaseSelect
@@ -748,7 +761,7 @@ export function DerechoPage() {
             error={errors['afiliado.fecha_nacimiento']}
             onChange={(value) => changeDetails('afiliado', { ...caseDetails.afiliado, fecha_nacimiento: value })}
           />
-          {caseDetails.prestacion === 'jubilacion_ley_27675' && (
+          {prestacion === 'jubilacion_ley_27675' && (
             <CaseInput
               id="derecho-diagnostico"
               label="Fecha de diagnóstico"
@@ -977,7 +990,7 @@ export function DerechoPage() {
 
           {hasDifferential && (
             <DifferentialSection
-              note={differentialNote(caseDetails.prestacion, 'general')}
+              note={differentialNote(prestacion, 'general')}
               draft={differential}
               sex={caseDetails.afiliado.sexo}
               errors={errors}
