@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from fractions import Fraction
+from typing import Literal
 
 from motor import criterios, formato, ley_27675
 from motor.actualizacion import (
@@ -88,11 +89,13 @@ from motor.tipos import (
     TipoServicio,
 )
 from motor.topes import FUENTE_BO, aplicar_topes
+from motor.topes_del_haber import SIN_PC, Limitacion, NoRige, Tope, TopesDelHaber
 from motor.varias_actividades import aplicar_diferenciales
 from motor.zona_austral import AVISO_ZONA_AUSTRAL, bonificacion_zona_austral
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
+from tablas.remuneraciones import periodo_de_cese
 
 TASA_POR_ANIO = Decimal("0.015")
 TOPE_ANIOS = 35
@@ -560,89 +563,137 @@ def _tope_pc(haber_minimo: Decimal, anios: int) -> Decimal:
     return formato.redondear(TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO * haber_minimo * anios)
 
 
-def _criterios_judiciales(
-    computo: Computo,
-    promedios: dict[TipoServicio, Decimal],
-    recortado: bool,
-    pc: Decimal,
-    pc_sin_tope_26: Decimal,
-    pbu: Decimal,
-    pap: Decimal,
-    haber: Decimal,
-    sin_topes: Decimal,
-    tope: str,
-    montos: MontosMensuales | MontosHistoricos,
-) -> tuple[CriterioJudicial, ...]:
-    """El haber sin cada tope que se aplicó (motor/analisis_haber.py), si eso lo cambia.
-
-    Cada criterio quita un solo tope y deja los demás: sin los 35 años, la PC sigue con el tope del
-    art. 26 calculado con todos los años, y el haber, con el mínimo y el máximo.
-    """
-    criterios = []
-
-    def con_topes(pc_alternativa: Decimal) -> Decimal:
-        return aplicar_topes(pbu + pc_alternativa + pap, montos, "").haber
-
-    if recortado:
-        anios = computo.pc.anios
-        todos, _ = _componente(computo.pc, promedios)
-        pc_todos = min(todos, _tope_pc(montos.haber_minimo, anios))
-        alternativo = con_topes(pc_todos)
-        if alternativo != haber:
-            criterios.append(sin_tope_de_anios(anios, pc, pc_todos, alternativo, haber))
-    if pc_sin_tope_26 > pc:
-        alternativo = con_topes(pc_sin_tope_26)
-        if alternativo != haber:
-            criterios.append(sin_tope_de_la_pc(pc, pc_sin_tope_26, alternativo, haber))
-    if tope == "maximo":
-        criterios.append(sin_tope_maximo(sin_topes, montos.haber_maximo))
-    return tuple(criterios)
-
-
-def _reclamos_por_los_topes_del_promedio(
+def _topes_del_haber(
     s: SolicitudHaberInicial,
     promedios: _Promedios,
     computo: Computo,
+    recortado: bool,
+    compensatoria: _PrestacionCompensatoria,
     pbu: Decimal,
-    haber: Decimal,
+    pap: Decimal,
     montos: MontosMensuales | MontosHistoricos,
-) -> tuple[CriterioJudicial, ...]:
-    """El haber sin cada uno de los topes del promedio que rigieron, si eso lo cambia.
+) -> TopesDelHaber:
+    """El haber sin cada tope de la cuenta que rigió, dejando los demás (motor/topes_del_haber.py).
 
-    Son el tope a la remuneración ya actualizada y el de la suma de servicios simultáneos. Cada
-    reclamo quita uno; los demás siguen: el de cada mes, el de la PC y los del haber.
+    Sin los 35 años, la PC sigue con el tope del art. 26 calculado con todos los años.
     """
-    detalle = promedios.detalle
-    if detalle is None or detalle.tope_al_cese is None:
-        return ()
+    pc, anios = compensatoria.valor, computo.pc.anios
 
-    def con(otros: dict[TipoServicio, Decimal] | None) -> Decimal | None:
-        if otros is None:
-            return None
-        tiempo_pc, _ = _aplicar_tope_de_anios(computo, promedios.por_tipo | otros)
-        pc = _prestacion_compensatoria(
-            tiempo_pc, promedios.por_tipo | otros, montos.haber_minimo, s.fecha_cese
+    def con_la_pc(pc_alternativa: Decimal) -> Decimal:
+        return pbu + pc_alternativa + pap
+
+    def con_los_promedios(otros: dict[TipoServicio, Decimal]) -> Decimal:
+        por_tipo = promedios.por_tipo | otros
+        tiempo_pc, _ = _aplicar_tope_de_anios(computo, por_tipo)
+        otra_pc = _prestacion_compensatoria(
+            tiempo_pc, por_tipo, montos.haber_minimo, s.fecha_cese
         ).valor
-        pap, _ = _componente(computo.pap, promedios.por_tipo | otros)
-        alternativo = aplicar_topes(pbu + pc + pap, montos, "").haber
-        return alternativo if alternativo > haber else None
+        return pbu + otra_pc + _componente(computo.pap, por_tipo)[0]
 
+    if recortado:
+        todos, _ = _componente(computo.pc, promedios.por_tipo)
+        pc_todos = min(todos, _tope_pc(montos.haber_minimo, anios))
+        de_anios = Limitacion("anios_pc", con_la_pc(pc_todos), pc_todos, pc)
+    else:
+        de_anios = NoRige(
+            "anios_pc",
+            f"La PC computa {anios} {'año' if anios == 1 else 'años'}: el tope es de {TOPE_ANIOS}."
+            if anios
+            else SIN_PC,
+        )
+    if compensatoria.sin_tope > pc:
+        sin_26 = compensatoria.sin_tope
+        del_26 = Limitacion("pc", con_la_pc(sin_26), sin_26, pc, periodo=s.periodo_alta)
+    elif anios:
+        tope_26 = _tope_pc(montos.haber_minimo, min(anios, TOPE_ANIOS))
+        del_26 = NoRige(
+            "pc",
+            f"La PC ({formato.pesos(pc)}) no supera 0,208 haberes mínimos por año "
+            f"({formato.pesos(tope_26)}).",
+        )
+    else:
+        del_26 = NoRige("pc", SIN_PC)
+
+    detalle = promedios.detalle
+    if promedios.sin_tope_al_cese is not None:
+        al_cese = Limitacion(
+            "remuneracion_actualizada",
+            con_los_promedios(promedios.sin_tope_al_cese),
+            periodo=periodo_de_cese(s.fecha_cese),
+            meses=detalle.meses_con_tope_al_cese,
+        )
+    else:
+        al_cese = NoRige("remuneracion_actualizada", _por_que_no_rigio(detalle, s, "al_cese"))
+    if promedios.por_separado is not None and detalle.tope_al_cese is not None:
+        a_la_suma = Limitacion(
+            "servicios_simultaneos",
+            con_los_promedios(promedios.por_separado),
+            meses=detalle.meses_con_tope_a_la_suma,
+        )
+    else:
+        a_la_suma = NoRige("servicios_simultaneos", _por_que_no_rigio(detalle, s, "a_la_suma"))
+    return TopesDelHaber(
+        con_la_pc(pc), montos, s.periodo_alta, (de_anios, del_26, al_cese, a_la_suma)
+    )
+
+
+def _por_que_no_rigio(
+    detalle: DetallePromedio | None,
+    s: SolicitudHaberInicial,
+    tope: Literal["al_cese", "a_la_suma"],
+) -> str:
+    """Por qué un tope del promedio no limitó ningún mes."""
+    if s.promedio_actualizado is not None:
+        return "El promedio se informó ya calculado: no se sabe si algún mes quedó limitado."
+    if detalle is None or detalle.tope_al_cese is None:
+        return "El promedio sale solo de rentas de autónomo, que no llevan este tope."
+    if tope == "a_la_suma":
+        return "En ningún mes la suma de los trabajos superó la base imponible máxima."
+    return (
+        "Ninguna remuneración actualizada supera la base imponible máxima del cese "
+        f"({formato.pesos(detalle.tope_al_cese)})."
+    )
+
+
+def _criterios_judiciales(
+    s: SolicitudHaberInicial, topes: TopesDelHaber, promedios: _Promedios, computo: Computo
+) -> tuple[CriterioJudicial, ...]:
+    """El haber sin cada tope que rigió (motor/analisis_haber.py), si eso lo cambia.
+
+    Cada criterio quita un solo tope y deja los demás.
+    """
     reclamos = []
-    if (alternativo := con(promedios.sin_tope_al_cese)) is not None:
+    haber = topes.haber()
+
+    def sin(tope: Tope) -> tuple[Limitacion | None, Decimal]:
+        limitacion = topes.limitacion(tope)
+        return limitacion, haber if limitacion is None else topes.haber(limitacion.haber_general)
+
+    de_anios, alternativo = sin("anios_pc")
+    if alternativo != haber:
+        reclamos.append(
+            sin_tope_de_anios(computo.pc.anios, de_anios.limite, de_anios.base, alternativo, haber)
+        )
+    del_26, alternativo = sin("pc")
+    if alternativo != haber:
+        reclamos.append(sin_tope_de_la_pc(del_26.limite, del_26.base, alternativo, haber))
+    if topes.haber_general > topes.montos.haber_maximo:
+        reclamos.append(sin_tope_maximo(topes.haber_general, topes.montos.haber_maximo))
+    al_cese, alternativo = sin("remuneracion_actualizada")
+    if alternativo > haber:
         reclamos.append(
             sin_tope_al_cese(
                 alternativo,
                 haber,
-                detalle.meses_con_tope_al_cese,
-                detalle.tope_al_cese,
+                al_cese.meses,
+                promedios.detalle.tope_al_cese,
                 norma_tope_al_cese(s.fecha_cese),
             )
         )
-    if (alternativo := con(promedios.por_separado)) is not None:
+    a_la_suma, alternativo = sin("servicios_simultaneos")
+    if alternativo > haber:
         reclamos.append(
-            sin_tope_a_la_suma(
-                alternativo, haber, detalle.meses_con_tope_a_la_suma, _norma_de_la_suma(s)
-            )
+            sin_tope_a_la_suma(alternativo, haber, a_la_suma.meses, _norma_de_la_suma(s))
         )
     return tuple(reclamos)
 
@@ -1046,24 +1097,14 @@ def calcular_haber_inicial(
         advertencias.append(AVISO_ZONA_AUSTRAL)
         if garantias.bono is not None:
             criterios.aplicar(criterios.BONO_SIN_ZONA_AUSTRAL)
-    judiciales = (
-        _criterios_judiciales(
-            del_haber,
-            promedios.por_tipo,
-            recortado,
-            pc,
-            compensatoria.sin_tope,
-            pbu,
-            pap,
-            haber,
-            sin_topes,
-            tope,
-            montos,
+    # El haber de un régimen especial o en proporción no se forma con estos topes.
+    medidos = None
+    judiciales: tuple[CriterioJudicial, ...] = ()
+    if especial is None and prorrata is None:
+        medidos = _topes_del_haber(
+            s, promedios, del_haber, recortado, compensatoria, pbu, pap, montos
         )
-        + _reclamos_por_los_topes_del_promedio(s, promedios, del_haber, pbu, haber, montos)
-        if especial is None and prorrata is None
-        else ()
-    )
+        judiciales = _criterios_judiciales(s, medidos, promedios, del_haber)
     if con_equivalencia and prorrata is None:
         judiciales += _reclamos_por_equivalencia(
             diferencial,
@@ -1104,6 +1145,7 @@ def calcular_haber_inicial(
         tasa_sustitucion=tasa_sustitucion(haber, formato.redondear(promedios.general)),
         alternativas=alternativas,
         criterios_judiciales=judiciales,
+        topes=medidos,
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,

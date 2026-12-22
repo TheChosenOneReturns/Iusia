@@ -47,10 +47,10 @@ from motor.tipos import (
     texto_decimal,
     texto_monto,
 )
+from motor.topes import UMBRAL_RAPISARDA
 
 PORCENTAJE = Decimal("0.01")
 HABERES_MINIMOS_GANANCIAS = 8
-UMBRAL_RAPISARDA = Decimal(15)
 
 NORMA_EDAD_AVANZADA = "Ley 24.241 art. 34 bis"
 NORMA_ORDINARIA = "Ley 24.241 arts. 17, 19 y 20"

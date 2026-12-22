@@ -115,7 +115,16 @@
     "tope": {
       "quita_maxima": "0.00",
       "supera_umbral": false,
-      "aplicado": false
+      "aplicado": false,
+      "meses_con_quita": 0,
+      "meses_sobre_umbral": 0,
+      "ultima": {
+        "periodo": "2026-08",
+        "base": "600882.82",
+        "limite": "2824694.49",
+        "perdida": "0.00",
+        "porcentaje": "0.00"
+      }
     },
     "trazabilidad": [
       {

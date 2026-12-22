@@ -195,14 +195,14 @@ def test_tope_con_quita_mayor_al_15_por_ciento(liquidar, montos):
     con_tope = liquidar(**datos)
     assert con_tope.meses[0].tope_aplicado
     assert con_tope.meses[0].haber_reajustado == maximo
-    assert con_tope.quita_maxima == Decimal("16.67")
-    assert con_tope.supera_umbral and con_tope.tope_aplicado
+    assert con_tope.tope.quita_maxima == Decimal("16.67")
+    assert con_tope.tope.supera_umbral and con_tope.tope.aplicado
     assert any("Rapisarda" in a for a in con_tope.advertencias)
 
     sin_tope = liquidar(**datos, tope_declarado_inconstitucional=True)
     assert not sin_tope.meses[0].tope_aplicado
     assert sin_tope.meses[0].haber_reajustado == sentencia
-    assert sin_tope.supera_umbral and not sin_tope.tope_aplicado
+    assert sin_tope.tope.supera_umbral and not sin_tope.tope.aplicado
     assert not any("Rapisarda" in a for a in sin_tope.advertencias)
 
 

@@ -347,6 +347,8 @@ def test_el_haber_del_regimen_no_lleva_el_tope_del_haber_maximo(cliente):
         "quita_maxima": "0.00",
         "supera_umbral": False,
         "aplicado": False,
+        "meses_con_quita": 0,
+        "meses_sobre_umbral": 0,
     }
     assert [m["haber_reajustado"] for m in resultado["meses"]] == [
         "3690000.00",

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from motor.analisis_haber import Alternativa, CriterioJudicial, NetoEstimado
     from motor.garantias import BonoPrevisional, SuplementoSmvm
     from motor.reciprocidad import Reciprocidad
+    from motor.topes_del_haber import TopesDelHaber
     from motor.zona_austral import BonificacionZonaAustral
 
 Sexo = Literal["mujer", "varon"]
@@ -632,6 +633,9 @@ class ResultadoHaberInicial:
     detalle_promedio: "DetallePromedio | None" = None
     reciprocidad: "Reciprocidad | None" = None
     """Solo con servicios con aportes en otra caja."""
+    topes: "TopesDelHaber | None" = None
+    """Para medir cada tope en el comparativo (T-196). La respuesta del haber no los trae. Falta en
+    un régimen especial y en un haber en proporción."""
 
     @property
     def cumple_requisitos(self) -> bool:

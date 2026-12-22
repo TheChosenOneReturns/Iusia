@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/t196-motor-topes · el motor mide los topes y el comparativo se contrasta con Liquidación (T-196, #519)
+
+- **Decisión:** `motor/topes_del_haber.py` mide los cinco topes una sola vez. De ahí salen los reclamos posibles del haber y `topes_del_haber` del comparativo, así un tope no puede tener dos quitas. La medida depende de la alternativa: sin el haber máximo, un tope de la PC que no se notaba pasa a bajar el haber.
+- **Decisión:** `QuitaDelTope` y `TopeEnLaLiquidacion` (`motor/topes.py`) guardan la quita de cada mes con su base. Los meses prescriptos no cuentan.
+- **Arreglo:** cuando rige el piso legal, el paso «Mayor quita del tope del haber máximo» mostraba la cuenta con la curva de la sentencia. El porcentaje estaba bien; la fórmula, no.
+- **E3-03:** `tests/test_comparativo_contra_liquidacion.py` compara cada escenario con `/v1/liquidacion`, con lo cobrado informado y estimado y con las alternativas en otro orden. No se encontraron diferencias. El orden cambia los importes solo si lo cobrado se estima.
+- **Versión del motor 1.17.0.** La respuesta del haber inicial no cambia. En 780 casos al azar, lo que ya existía sale idéntico al motor 1.16.1, y las cuentas nuevas coinciden con una hecha aparte.
+- **No verificado:** contra una liquidación real con el haber máximo.
+- **Pendiente para la otra parte:** la pantalla de T-197 puede llamar al backend real.
 ### 2026-12-21 · claude/t195-contrato-topes · topes y quitas por alternativa (T-195, #519)
 
 - **Contexto:** E3-04 del Plan maestro (B06, B18, B19 y B33 de la matriz). El comparativo informaba 0,00 % de quita en una alternativa cuyo haber inicial ya salía recortado por el haber máximo.

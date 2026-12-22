@@ -46,7 +46,7 @@ de julio 2024. De abril 1995 a agosto 2004 no hubo movilidad: rige el mismo máx
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
@@ -98,6 +98,7 @@ from motor.pagos_a_cuenta import (
 )
 from motor.regimenes_especiales import DEFINICIONES
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto, ubicar
+from motor.topes import UMBRAL_RAPISARDA, QuitaDelTope, TopeEnLaLiquidacion
 from motor.zona_austral import AVISO_ZONA_LIQUIDACION
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_PAUTA
@@ -110,7 +111,6 @@ from tablas.tasa_pasiva import FUENTE, FUENTE_URL, VARIABLE_BCRA, TasaPasiva, ul
 from tablas.tasas_arca import TablaTasasArca
 from tablas.zona_austral import ZONAS, ZonaAustralDesde, tabla_zona_austral
 
-UMBRAL_RAPISARDA = Decimal(15)
 MESES_PRESCRIPCION = 24
 DIGITOS_COEFICIENTE = Decimal("0.000001")
 MESES_AGUINALDO = {"06", "12"}
@@ -181,8 +181,8 @@ class MesLiquidacion:
     """Parte de la diferencia que corresponde al aguinaldo (junio y diciembre)."""
     prescripto: bool
     tope_aplicado: bool
-    quita_tope: Decimal
-    """Porcentaje que el haber máximo le quita al haber reajustado (0 si no lo supera)."""
+    quita_tope: QuitaDelTope | None
+    """Lo que el haber máximo le saca, se aplique o no. None si el haber no lleva ese tope."""
     coeficiente_interes: Decimal
     interes: Decimal
     total: Decimal
@@ -242,6 +242,13 @@ class MesLiquidacion:
                 "diferencia": texto_monto(self.diferencia),
                 "prescripto": self.prescripto,
                 "tope_aplicado": self.tope_aplicado,
+            }
+            | (
+                {"quita_tope": self.quita_tope.a_contrato()}
+                if self.quita_tope is not None and self.quita_tope.perdida
+                else {}
+            )
+            | {
                 "coeficiente_interes": format(self.coeficiente_interes, "f"),
                 "interes": texto_monto(self.interes),
                 "total": texto_monto(self.total),
@@ -267,9 +274,7 @@ class ResultadoLiquidacion:
     total: Decimal
     periodo_desde: str
     criterio_prescripcion: str
-    quita_maxima: Decimal
-    supera_umbral: bool
-    tope_aplicado: bool
+    tope: TopeEnLaLiquidacion
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
     version_datos: str
@@ -308,11 +313,7 @@ class ResultadoLiquidacion:
                 "periodo_desde": self.periodo_desde,
                 "criterio": self.criterio_prescripcion,
             },
-            "tope": {
-                "quita_maxima": texto_decimal(self.quita_maxima),
-                "supera_umbral": self.supera_umbral,
-                "aplicado": self.tope_aplicado,
-            },
+            "tope": self.tope.a_contrato(),
             "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
             "advertencias": list(self.advertencias),
             "version_datos": self.version_datos,
@@ -609,9 +610,8 @@ def liquidar_sentencia(
             sentencia = minimo_mes
             meses_al_minimo += 1
         # El haber máximo no recorta el haber de un régimen especial.
-        supera = sentencia > maximo and s.regimen_especial is None
-        quita = (sentencia - maximo) / sentencia * 100 if supera else Decimal(0)
-        tope = supera and not s.tope_declarado_inconstitucional
+        quita = QuitaDelTope(periodo, sentencia, maximo) if s.regimen_especial is None else None
+        tope = bool(quita and quita.perdida) and not s.tope_declarado_inconstitucional
         a_pagar = maximo if tope else sentencia
         ordinaria = max(Decimal(0), a_pagar - haber_cobrado)
         aguinaldo = Decimal(0)
@@ -705,14 +705,11 @@ def liquidar_sentencia(
     vigentes = [m for m in meses if not m.prescripto]
     capital = sum((m.diferencia for m in vigentes), Decimal(0))
     intereses = sum((m.interes for m in vigentes), Decimal(0))
-    mayor_quita = max(vigentes, key=lambda m: m.quita_tope, default=None)
-    quita_maxima = (
-        mayor_quita.quita_tope.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if mayor_quita
-        else Decimal("0.00")
+    del_maximo = TopeEnLaLiquidacion(
+        tuple(m.quita_tope for m in vigentes if m.quita_tope is not None),
+        aplicado=any(m.tope_aplicado for m in vigentes),
     )
-    supera_umbral = quita_maxima >= UMBRAL_RAPISARDA
-    if quita_maxima > 0:
+    if del_maximo.quita_maxima > 0:
         criterios.aplicar(criterios.TOPE_MAXIMO_RAPISARDA)
     if vigentes:
         criterios.aplicar(criterios.INTERES_DESDE_FIN_DE_MES)
@@ -727,7 +724,6 @@ def liquidar_sentencia(
         s,
         movilidad,
         reajustado,
-        maximos,
         historica,
         meses,
         vigentes,
@@ -736,8 +732,7 @@ def liquidar_sentencia(
         indice_final,
         capital,
         intereses,
-        mayor_quita,
-        quita_maxima,
+        del_maximo,
         criterio_interes,
     )
     pasos[2:2] = (
@@ -754,9 +749,7 @@ def liquidar_sentencia(
         pasos.insert(
             indice_capital, paso_del_adicional(s.adicional_titulo, "el último día de cada mes")
         )
-    advertencias = _advertencias(
-        s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
-    )
+    advertencias = _advertencias(s, meses, vigentes, del_maximo, subsidios, pagos, suplementos)
     imputacion = None
     if s.pagos_a_cuenta:
         criterios.aplicar(criterios.IMPUTACION_DE_PAGOS_A_CUENTA)
@@ -796,9 +789,7 @@ def liquidar_sentencia(
         total=capital + intereses,
         periodo_desde=desde,
         criterio_prescripcion=criterio,
-        quita_maxima=quita_maxima,
-        supera_umbral=supera_umbral,
-        tope_aplicado=any(m.tope_aplicado for m in vigentes),
+        tope=del_maximo,
         trazabilidad=tuple(pasos),
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.ultimo_periodo,
@@ -1252,19 +1243,15 @@ def _paso_del_regimen_reajustado(
 
 def _paso_del_tope(
     s: SolicitudLiquidacion,
-    reajustado: dict[str, Decimal],
-    maximos: dict[str, Decimal],
-    mayor_quita: MesLiquidacion | None,
-    quita_maxima: Decimal,
+    del_maximo: TopeEnLaLiquidacion,
     historica: TablaMovilidadHistorica,
 ) -> Paso:
     ancla = next(a for a in historica if a.haber_maximo)
-    if mayor_quita and mayor_quita.quita_tope > 0:
-        p = mayor_quita.periodo
+    if (mayor := del_maximo.maxima) is not None:
         formula = (
-            f"(haber de la sentencia − haber máximo) / haber de la sentencia; en {p}: "
-            f"({formato.pesos(reajustado[p])} − {formato.pesos(maximos[p])}) / "
-            f"{formato.pesos(reajustado[p])}"
+            "(haber de la sentencia − haber máximo) / haber de la sentencia; en "
+            f"{mayor.periodo}: ({formato.pesos(mayor.base)} − {formato.pesos(mayor.limite)}) / "
+            f"{formato.pesos(mayor.base)}"
         )
     else:
         formula = "El haber de la sentencia no supera el haber máximo en los meses que se pagan"
@@ -1273,7 +1260,7 @@ def _paso_del_tope(
         norma += "; la sentencia lo declaró inconstitucional y no se aplica"
     return Paso(
         paso="Mayor quita del tope del haber máximo",
-        valor=texto_decimal(quita_maxima),
+        valor=texto_decimal(del_maximo.quita_maxima),
         unidad="porcentaje",
         formula=formula,
         norma=norma,
@@ -1286,7 +1273,6 @@ def _trazabilidad(
     s,
     movilidad,
     reajustado,
-    maximos,
     historica,
     meses,
     vigentes,
@@ -1295,8 +1281,7 @@ def _trazabilidad(
     indice_final,
     capital,
     intereses,
-    mayor_quita,
-    quita_maxima,
+    del_maximo: TopeEnLaLiquidacion,
     criterio_interes: Tasa | None = None,
 ) -> list[Paso]:
     ultimo = meses[-1].periodo
@@ -1329,7 +1314,7 @@ def _trazabilidad(
         ),
     ]
     if s.regimen_especial is None:
-        pasos.append(_paso_del_tope(s, reajustado, maximos, mayor_quita, quita_maxima, historica))
+        pasos.append(_paso_del_tope(s, del_maximo, historica))
     pasos += [
         Paso(
             paso="Primer período no prescripto",
@@ -1449,18 +1434,20 @@ def _en_meses(periodos: list[str]) -> str:
 
 
 def _advertencias(
-    s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
+    s, meses, vigentes, del_maximo: TopeEnLaLiquidacion, subsidios, pagos, suplementos
 ) -> list[str]:
     advertencias = []
+    quita_maxima = del_maximo.quita_maxima
     if not vigentes:
         advertencias.append(
             "Todos los meses cargados están prescriptos: no hay diferencias para cobrar."
         )
-    if supera_umbral and not s.tope_declarado_inconstitucional:
+    if del_maximo.supera_umbral and not s.tope_declarado_inconstitucional:
         advertencias.append(
             f"El tope del haber máximo quita {formato.decimal_coma(quita_maxima)} % en "
-            f"{mayor_quita.periodo}: llega al umbral del 15 % de Rapisarda y se puede plantear su "
-            "inconstitucionalidad. La liquidación lo aplica porque la sentencia no lo invalidó."
+            f"{del_maximo.maxima.periodo}: llega al umbral del 15 % de Rapisarda y se puede "
+            "plantear su inconstitucionalidad. La liquidación lo aplica porque la sentencia no lo "
+            "invalidó."
         )
     if s.tope_declarado_inconstitucional and 0 < quita_maxima < UMBRAL_RAPISARDA:
         advertencias.append(
