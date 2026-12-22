@@ -21,10 +21,10 @@ from api.esquemas import Salud
 from api.estudio import estudio
 from api.google import google
 from api.observabilidad import Observabilidad
-from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
+from api.tareas import tareas
 from motor import VERSION_MOTOR
 from motor.actualizacion import FuenteOficial
 from persistencia import Almacen
@@ -144,7 +144,7 @@ def crear_app(
     app.include_router(clientes)
     app.include_router(casos)
     app.include_router(accesos)
-    app.include_router(pendientes)
+    app.include_router(tareas)
     app.include_router(cuenta)
     app.include_router(constancias)
 

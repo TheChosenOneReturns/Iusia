@@ -101,6 +101,7 @@ LECTURAS = {
     ("GET", CASO): {},
     ("GET", f"{CASO}/accesos"): {},
     ("GET", f"{CASO}/constancias"): {},
+    ("GET", f"{CASO}/tareas"): {},
     ("GET", CONSTANCIA): {},
     ("GET", f"{CONSTANCIA}/documento"): {},
     ("POST", f"{CONSTANCIA}/reproduccion"): {},
@@ -111,6 +112,7 @@ CAMBIOS = {
     ("PUT", f"{CASO}/resultados/{{etapa}}"): {"json": RESULTADO},
     ("DELETE", f"{CASO}/resultados/{{etapa}}"): {},
     ("POST", f"{CASO}/constancias"): {"json": SELLO},
+    ("POST", f"{CASO}/tareas"): {"json": {"titulo": "Pedir el recibo"}},
     ("POST", f"{CASO}/archivo"): {},
     ("DELETE", f"{CASO}/archivo"): {},
 }
@@ -137,8 +139,7 @@ def test_toda_ruta_de_un_caso_esta_en_la_matriz(app):
     rutas = {
         (metodo.upper(), ruta)
         for ruta, metodos in app.openapi()["paths"].items()
-        # Las tareas del caso se suman a la matriz con su servidor (T-206).
-        if ruta.startswith(CASO) and not ruta.endswith("/tareas")
+        if ruta.startswith(CASO)
         for metodo in metodos
     }
     # Abrir un caso reservado se prueba aparte: cambia lo que ven los demás.
@@ -170,7 +171,11 @@ def test_la_matriz_completa(estudio, reservado):
             if metodo == "DELETE" and plantilla == CASO and persona == "titular":
                 estudio.http["titular"].post(f"{estudio.ruta}/archivo")
                 esperado = 204
-            elif metodo == "POST" and plantilla.endswith("/constancias") and esperado == 200:
+            elif (
+                metodo == "POST"
+                and plantilla.endswith(("/constancias", "/tareas"))
+                and esperado == 200
+            ):
                 esperado = 201
             antes = estudio.http["titular"].get(estudio.ruta).json()
             encabezados = version(estudio) if metodo == "PATCH" else {}

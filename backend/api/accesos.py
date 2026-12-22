@@ -13,7 +13,7 @@ from fastapi import APIRouter, Path, Request
 from api.casos import IdCaso, _buscar, _invalida, _iso
 from api.cuentas import _Estricto
 from api.estudio import PATRON_ID
-from api.permisos import Nivel
+from api.permisos import Nivel, soltar_tareas
 from api.sesion import Contexto, Servicios, autenticar, servicios
 
 IdUsuario = Annotated[str, Path(pattern=PATRON_ID)]
@@ -61,6 +61,7 @@ def _gestionar(
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         cambio(srv, con, ctx, _buscar(con, ctx, caso_id, "gestionar"))
+        soltar_tareas(con, ctx.estudio["id"])
         return _a_contrato(con, ctx, caso_id)
 
 

@@ -436,7 +436,7 @@ def test_rotar_la_clave_conserva_los_clientes(app, titular):
     servicios = app.state.servicios
     nuevo = Cifrador(generar_clave())
 
-    assert rotar(servicios.almacen, servicios.cifrador, nuevo) == (0, 0, 1)
+    assert rotar(servicios.almacen, servicios.cifrador, nuevo) == (0, 0, 1, 0)
     servicios._cifrador = nuevo
 
     assert titular.get(f"/v1/clientes/{juan['id']}").json() == juan

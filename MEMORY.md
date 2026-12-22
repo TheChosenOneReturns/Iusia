@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t206-backend-agenda · servidor de las tareas y la agenda (T-206, #533)
+
+- **Decisión:** `api/tareas.py` tiene las siete operaciones. La tarea sigue los permisos de su caso (`api/permisos.py`) y no cambia su versión: completar una no choca con el caso abierto en otra pantalla.
+- **Decisión:** `soltar_tareas` deja sin responsable lo pendiente de quien ya no ve el caso. Corre al quitar un acceso, reservar, cambiar quién lo lleva, quitar a alguien del estudio y reabrir una tarea. Lo hecho conserva su historia.
+- **Decisión:** el título, la nota y el detalle de la fecha van cifrados. Migración 8, tabla `tareas`. `rotar_clave` también los vuelve a cifrar.
+- **Decisión:** si alguien corre una fecha o cambia su origen, queda como su autor. Repetir la misma fecha no cambia nada.
+- **Decisión:** con la suscripción vencida se completa, se reabre y se borra, pero no se crea ni se modifica. Hasta 200 tareas por caso.
+- **Decisión:** `VERSION_MOTOR` no cambia.
+- **Verificación:** la suite completa y ruff. De trece errores puestos a propósito en una copia, las pruebas detectan los trece. Con 20.000 tareas, la agenda tarda 28 ms.
+- **Pendiente para la otra parte:** la pantalla de T-207 puede llamar al backend real.
 ### 2026-12-22 · claude/t205-contrato-agenda · tareas y vencimientos de cada caso (T-205, #533)
 
 - **Contexto:** E4-04 del Plan maestro, a pedido del humano. Sigue a los permisos por caso (#532).
