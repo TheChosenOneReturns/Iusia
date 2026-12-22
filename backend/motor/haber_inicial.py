@@ -103,6 +103,8 @@ TOPE_ANIOS = 35
 TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO = Decimal("0.208")
 """Haber máximo de la PC por año de servicios con aportes (Res. SSS 3/2021, ap. 8)."""
 PROPORCION_PBU_EDAD_AVANZADA = Decimal("0.70")
+PASO_RENTAS = "Promedio de rentas de referencia (autónomos)"
+NORMA_RENTAS = "Ley 24.241 art. 24 inc. b) · Res. SSS 3/2021 ap. 6"
 
 EDAD_JUBILACION = {"mujer": 60, "varon": 65}
 EDAD_AVANZADA = 70
@@ -115,6 +117,15 @@ ANIOS_AFILIACION_AUTONOMO = 5
 AVISO_SIMULACION = (
     "Modo simulación: el promedio de remuneraciones fue informado por el usuario "
     "y no se recalculó desde la historia laboral."
+)
+AVISO_SIMULACION_DOS = (
+    "Modo simulación: los promedios en dependencia y como autónomo fueron informados por el "
+    "usuario y no se recalcularon desde la historia laboral."
+)
+AVISO_SIMULACION_SIMULTANEA = (
+    "Hay meses en dependencia y como autónomo a la vez. Los promedios informados tienen que traer "
+    "ya descontado lo que la suma de esos meses pasa de la base imponible máxima (Res. SSS 3/2021 "
+    "ap. 7): con dos promedios no se puede controlar mes por mes."
 )
 AVISO_TOPE_ANIOS = (
     "Hay más de 35 años con aportes antes del 01/07/1994: la PC computa los 35 más favorables, "
@@ -226,19 +237,57 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
     ]
 
 
+def _promedio_informado(tipo: TipoServicio, valor: Decimal) -> Paso:
+    nombre, norma = {
+        "dependencia": (
+            "Promedio de remuneraciones actualizado",
+            "Ley 24.241 art. 24 inc. a)",
+        ),
+        "autonomo": (PASO_RENTAS, NORMA_RENTAS),
+    }[tipo]
+    return Paso(
+        paso=nombre,
+        valor=str(formato.redondear(valor)),
+        unidad="pesos",
+        formula="Informado por el usuario (modo simulación)",
+        norma=norma,
+        fuente="Dato de entrada",
+    )
+
+
+def _dos_promedios_informados(
+    s: SolicitudHaberInicial, computo: Computo, tipos: set[TipoServicio]
+) -> _Promedios:
+    """Modo simulación con un promedio de cada clase de servicios (T-218).
+
+    Una clase que no entra ni en la PC ni en la PAP (por ejemplo, solo meses de moratoria de la Ley
+    27.705) no usa su promedio, y el resultado lo avisa.
+    """
+    informados: dict[TipoServicio, Decimal] = {
+        "dependencia": s.promedio_actualizado,
+        "autonomo": s.promedio_autonomo,
+    }
+    por_tipo = {t: v for t, v in informados.items() if t in (tipos or {"dependencia"})}
+    advertencias = [AVISO_SIMULACION_DOS]
+    if computo.pc.simultaneo or computo.pap.simultaneo:
+        advertencias.append(AVISO_SIMULACION_SIMULTANEA)
+    advertencias += [
+        f"El promedio {NOMBRE_CLASE[t]} no se usó: esos servicios no entran en la PC ni en la PAP."
+        for t in informados
+        if t not in por_tipo
+    ]
+    pasos = tuple(_promedio_informado(t, v) for t, v in por_tipo.items())
+    return _Promedios(por_tipo, pasos, tuple(advertencias))
+
+
 def _promedios(
     s: SolicitudHaberInicial, computo: Computo, fuente: FuenteDeActualizacion
 ) -> _Promedios:
     tipos = {*computo.pc.clases, *computo.pap.clases}
     if s.promedio_actualizado is not None:
-        paso = Paso(
-            paso="Promedio de remuneraciones actualizado",
-            valor=str(formato.redondear(s.promedio_actualizado)),
-            unidad="pesos",
-            formula="Informado por el usuario (modo simulación)",
-            norma="Ley 24.241 art. 24 inc. a)",
-            fuente="Dato de entrada",
-        )
+        if s.promedio_autonomo is not None:
+            return _dos_promedios_informados(s, computo, tipos)
+        paso = _promedio_informado("dependencia", s.promedio_actualizado)
         por_tipo = {t: s.promedio_actualizado for t in tipos or {"dependencia"}}
         return _Promedios(por_tipo, (paso,), (AVISO_SIMULACION,))
 
@@ -305,7 +354,7 @@ def _promedios(
         con_excedente = detalle.meses_con_excedente if detalle else 0
         pasos.append(
             Paso(
-                paso="Promedio de rentas de referencia (autónomos)",
+                paso=PASO_RENTAS,
                 valor=str(formato.redondear(aut.valor)),
                 unidad="pesos",
                 formula=(
@@ -316,7 +365,7 @@ def _promedios(
                         * bool(con_excedente)
                     )
                 ),
-                norma="Ley 24.241 art. 24 inc. b) · Res. SSS 3/2021 ap. 6"
+                norma=NORMA_RENTAS
                 + (f" · {norma_servicios_simultaneos(s.fecha_cese)}" if con_excedente else ""),
                 fuente="Dato de entrada",
             )

@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t219-backend-dos-promedios · el motor con un promedio de cada clase (T-219, #553)
+
+- **Decisión:** cada promedio entra donde entraba el de la carga mes por mes (`_dos_promedios_informados`, en `motor/haber_inicial.py`). La fórmula, los topes y los 35 años no cambian. La conciliación, el comparativo y el encuadre lo toman sin cambios propios.
+- **Decisión:** si una clase no entra en la PC ni en la PAP (moratoria de la Ley 27.705, caja profesional), su promedio no se usa y el resultado lo avisa.
+- **Decisión:** `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Verificación:**
+  - Suite completa y ruff, con 39 pruebas nuevas. Ocho errores puestos a propósito, los ocho detectados.
+  - 420 casos al azar contra la carga mes por mes, con meses simultáneos, excedente y recorte a 35 años: la PC y la PAP difieren en un centavo como mucho, porque el promedio se informa redondeado.
+- **No verificado:** contra un detalle del beneficio real.
+- **Pendiente para la otra parte:** la pantalla de T-220 puede llamar al backend real.
+
 ### 2026-12-22 · claude/t218-contrato-dos-promedios · un promedio en dependencia y otro de autónomo (T-218, #553)
 
 - **Contexto:** B14 de la matriz del plan, pedido por el humano. La simulación admitía un solo promedio y lo usaba para las dos clases de servicios.

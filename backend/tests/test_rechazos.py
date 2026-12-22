@@ -83,6 +83,14 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ({"servicios.1.declaracion_insalubridad": DECLARACION}, IGUAL),
         ({"servicios.1.actividad_diferencial": "ley_20888"}, IGUAL),
         ({"servicios.1.horas_vuelo": HORAS}, IGUAL),
+        ({"promedio_autonomo": "1.00"}, IGUAL),
+    ],
+    "haber-inicial-dos-promedios": [
+        ({"promedio_actualizado": QUITAR}, IGUAL),
+        ({"promedio_autonomo": "-1.00"}, IGUAL),
+        ({"servicios.0.tipo": "autonomo"}, "promedio_autonomo"),
+        ({"servicios.1.tipo": "dependencia"}, "promedio_autonomo"),
+        ({"servicios.1.con_aportes": False}, "promedio_autonomo"),
     ],
     "haber-inicial-detalle": [
         ({"fecha_cese": "2020-10-31"}, IGUAL),
@@ -104,6 +112,8 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ({"haber_inicial.fecha_cese": "2020-10-31"}, IGUAL),
         ({"haber_inicial.regimen": "docente"}, f"haber_inicial.{ESPECIAL}"),
         ({"haber_inicial.actividad_diferencial": "ley_20888"}, IGUAL),
+        ({"haber_inicial.promedio_actualizado": "1.00", "haber_inicial.promedio_autonomo": "1.00"},
+         "haber_inicial.promedio_autonomo"),
     ],
     "encuadre": [
         ({"fecha_diagnostico": "2010-01-01"}, "fecha_solicitud"),
@@ -118,6 +128,7 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ({"servicios.0.escuela_desfavorable": True}, IGUAL),
         ({"actividad_diferencial": "ley_20888"}, IGUAL),
         ({"promedio_actualizado": QUITAR}, "remuneraciones"),
+        ({"promedio_autonomo": "1.00"}, IGUAL),
     ],
     "haber-inicial-ley-27675": [
         ({"fecha_solicitud": QUITAR}, IGUAL),

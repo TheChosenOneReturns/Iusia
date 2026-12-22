@@ -454,6 +454,24 @@ def _verificar_servicios_diferenciales(
         )
 
 
+def _verificar_dos_promedios(solicitud: "HaberInicialEntrada | EncuadreEntrada") -> None:
+    """El promedio de autónomo acompaña al de dependencia, en un caso con las dos clases."""
+    if solicitud.promedio_autonomo is None:
+        return
+    if solicitud.promedio_actualizado is None:
+        raise incoherente(
+            "promedio_actualizado",
+            "Falta el promedio en dependencia, que va junto con el de autónomo.",
+        )
+    clases = {s.tipo for s in solicitud.servicios if s.con_aportes}
+    if clases != {"dependencia", "autonomo"}:
+        raise incoherente(
+            "promedio_autonomo",
+            "El promedio de autónomo va aparte solo si hay servicios con aportes en dependencia y "
+            "como autónomo. Con una sola clase va un solo promedio.",
+        )
+
+
 class HaberInicialEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_cese: date
@@ -463,6 +481,8 @@ class HaberInicialEntrada(_Estricto):
     servicios: list[ServicioEntrada] = Field(min_length=1)
     remuneraciones: list[RemuneracionEntrada] = []
     promedio_actualizado: Monto | None = None
+    promedio_autonomo: MontoNoNegativo | None = None
+    """Modo simulación con un promedio de cada clase de servicios (T-218)."""
     regimen: Regimen = "general"
     regimen_especial: RegimenEspecialEntrada | None = None
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
@@ -480,6 +500,11 @@ class HaberInicialEntrada(_Estricto):
     """Pide el promedio de dependencia mes por mes en el resultado (T-85)."""
     modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
     """Últimas 120 remuneraciones efectivas o últimos 10 años calendario previos al cese."""
+
+    @model_validator(mode="after")
+    def _dos_promedios(self):
+        _verificar_dos_promedios(self)
+        return self
 
     def verificar_diferencial(self) -> None:
         _verificar_servicios_diferenciales(
@@ -584,6 +609,7 @@ class HaberInicialEntrada(_Estricto):
             promedio_actualizado=(
                 Decimal(self.promedio_actualizado) if self.promedio_actualizado else None
             ),
+            promedio_autonomo=Decimal(self.promedio_autonomo) if self.promedio_autonomo else None,
             regimen=self.regimen,
             regimen_especial=self._regimen_al_motor(),
             requisitos_diferenciales=(
@@ -647,6 +673,7 @@ class EncuadreEntrada(_Estricto):
     servicios: list[ServicioEntrada] = Field(min_length=1)
     remuneraciones: list[RemuneracionEntrada] = []
     promedio_actualizado: Monto | None = None
+    promedio_autonomo: MontoNoNegativo | None = None
     regimenes: list[EncuadreRegimenEntrada] = Field(default=[], max_length=5)
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
     actividad_diferencial: ActividadDiferencial | None = None
@@ -665,6 +692,11 @@ class EncuadreEntrada(_Estricto):
                     f"regimenes.{i}.regimen", "Cada régimen especial va una sola vez."
                 )
             vistos.add(pedido.regimen)
+        return self
+
+    @model_validator(mode="after")
+    def _dos_promedios(self):
+        _verificar_dos_promedios(self)
         return self
 
     def _comun(self) -> dict:
