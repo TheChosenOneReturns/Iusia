@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t209-backend-actividad · el servidor calcula las señales y registra las entregas (T-209, #537)
+
+- **Decisión:** `senales()` (`api/casos.py`) es el único lugar que decide qué cuenta cada número. Sale de datos que ya estaban en claro: `modificado`, la fecha de los resultados, las tareas de revisión y las entregas.
+- **Decisión:** `api/entregas.py` registra el hecho y no toca la versión del caso. Repetir la misma en diez minutos devuelve la que ya estaba, salvo que en el medio se haya vuelto a calcular.
+- **Decisión:** se puede registrar una entrega con la suscripción vencida, porque leer y descargar lo guardado también se puede.
+- **Migración 9:** `tareas.tipo` y la tabla `entregas`. Las tareas de antes quedan como `tarea`. Lo que se imprimió antes no figura.
+- **Verificación:**
+  - Suite completa y ruff. `tests/test_actividad.py` compara, para seis personas, cada contador con los casos que esa persona puede abrir.
+  - La matriz de permisos suma las dos operaciones. Se detectan 14 errores puestos a propósito.
+  - La lista tarda 1 ms con 5.000 casos, 20.000 tareas y 20.000 entregas.
+- **Pendiente para la otra parte:** la pantalla de T-210 puede llamar al backend real.
 ### 2026-12-22 · claude/t208-contrato-actividad · actividad del estudio (T-208, #537)
 
 - **Contexto:** E4-05 del Plan maestro (observación B29), a pedido del humano. Sigue a la agenda (#536).

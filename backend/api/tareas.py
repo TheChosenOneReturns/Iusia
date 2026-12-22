@@ -50,6 +50,7 @@ class VencimientoEntrada(_Estricto):
 
 
 class TareaCreacionEntrada(_Estricto):
+    tipo: Literal["tarea", "revision"] = "tarea"
     titulo: Titulo
     nota: Nota | None = None
     responsable_id: IdPersona | None = None
@@ -134,7 +135,7 @@ def _a_contrato(srv: Servicios, ctx: Contexto, fila: sqlite3.Row, hoy: date) -> 
     editar = permisos_de(ctx, _caso_de(fila))["editar"]
     return {
         "id": fila["id"],
-        "tipo": "tarea",
+        "tipo": fila["tipo"],
         "caso": {
             "id": fila["caso_id"],
             "nombre": fila["caso_nombre"],
@@ -322,12 +323,13 @@ def crear_tarea(request: Request, caso_id: IdCaso, datos: TareaCreacionEntrada):
         tarea_id, yo, ahora = nuevo_id("tar"), ctx.usuario["id"], srv.ahora().isoformat()
         vence = datos.vencimiento
         con.execute(
-            "INSERT INTO tareas (id, caso_id, contenido, responsable_id, vence, origen, "
+            "INSERT INTO tareas (id, caso_id, tipo, contenido, responsable_id, vence, origen, "
             "puesto_por, puesto_el, version, creada_por, creada, modificada) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
             (
                 tarea_id,
                 caso_id,
+                datos.tipo,
                 _contenido(
                     srv.cifrador,
                     tarea_id,

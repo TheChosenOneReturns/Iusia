@@ -16,12 +16,12 @@ from api.correo import Correo, correo_desde_entorno
 from api.criterios import rutas_criterios
 from api.cuenta import cuenta
 from api.cuentas import cuentas
+from api.entregas import entregas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
 from api.google import google
 from api.observabilidad import Observabilidad
-from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
@@ -146,7 +146,7 @@ def crear_app(
     app.include_router(casos)
     app.include_router(accesos)
     app.include_router(tareas)
-    app.include_router(pendientes)
+    app.include_router(entregas)
     app.include_router(cuenta)
     app.include_router(constancias)
 
