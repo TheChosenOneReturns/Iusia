@@ -168,6 +168,14 @@ jobs:
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'
           sesion POST /v1/casos caso.creacion.json | jq -e '.estado == "borrador" and .version == 1'
           sesion PATCH /v1/casos/caso_7f3a9c2e41 caso.modificacion.json -H 'If-Match: "4"' | jq -e '.estado == "calculado"'
+          # T-199: los clientes y sus casos.
+          curl -sf "$base/v1/clientes" -H "$C" | jq -e '[.clientes[].nombre] == ["Gómez Ficticia, Ana", "Pérez Ficticio, Juan", "Pérez Ficticio, Juan"] and (.clientes[2] | has("cuil") | not)'
+          sesion POST /v1/clientes cliente.creacion.json | jq -e '.casos == 0 and .version == 1 and .cuil == "20000000001"'
+          curl -sf "$base/v1/clientes/cli_5b8d2f6a91" -H "$C" | jq -e '.casos == 2 and .correo == "juan@ejemplo.test"'
+          sesion PATCH /v1/clientes/cli_5b8d2f6a91 cliente.modificacion.json -H 'If-Match: "1"' | jq -e '.version == 2 and (.nota | length) > 0'
+          curl -sf -X DELETE "$base/v1/clientes/cli_5b8d2f6a91" -H "$C" -H "$X" -o /dev/null -w '%{http_code}' | grep -qx 204
+          curl -sf "$base/v1/casos?cliente=cli_5b8d2f6a91" -H "$C" | jq -e '[.casos[].cliente.nombre] == [null, "Pérez Ficticio, Juan", null]'
+          sesion PATCH /v1/casos/caso_7f3a9c2e41 caso.modificacion-cliente.json -H 'If-Match: "4"' | jq -e '.cliente.id == "cli_5b8d2f6a91"'
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).

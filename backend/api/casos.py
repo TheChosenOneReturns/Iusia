@@ -166,6 +166,7 @@ def _resumen(fila: sqlite3.Row, vigente: str) -> dict:
         "id": fila["id"],
         "nombre": fila["nombre"],
         "tramite": fila["tramite"],
+        "cliente": None,  # T-200 (#525): todavía no hay clientes
         "responsable": {"id": fila["responsable_id"], "nombre": fila["responsable_nombre"]},
         "estado": estado,
         "archivado": bool(fila["archivado"]),

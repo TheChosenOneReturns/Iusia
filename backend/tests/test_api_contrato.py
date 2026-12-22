@@ -2392,6 +2392,28 @@ def test_ejemplos_de_casos_cumplen_el_contrato(nombre):
     assert errores_contra(esquema, ejemplo(nombre)) == []
 
 
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("clientes.json", "ListaClientes"),
+        ("cliente.json", "Cliente"),
+        ("cliente-nuevo.json", "Cliente"),
+        ("cliente.creacion.json", "ClienteCreacion"),
+        ("cliente.modificacion.json", "ClienteModificacion"),
+        ("caso.modificacion-cliente.json", "CasoModificacion"),
+    ],
+)
+def test_ejemplos_de_clientes_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_el_cuil_viaja_sin_guiones_y_null_lo_vacia():
+    assert errores_contra("ClienteCreacion", {"nombre": "Ana", "cuil": "20-00000000-1"}) != []
+    assert errores_contra("ClienteCreacion", {"nombre": "Ana", "cuil": None}) != []
+    assert errores_contra("ClienteModificacion", {"cuil": None}) == []
+    assert errores_contra("ClienteModificacion", {"nombre": None}) != []
+
+
 def test_ejemplo_de_invitacion_recibida_cumple_el_contrato():
     recibida = ejemplo("invitacion-recibida.json")
 
