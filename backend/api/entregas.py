@@ -51,6 +51,7 @@ def _a_contrato(fila: sqlite3.Row) -> dict:
         "cuando": _iso(fila["cuando"]),
         "vigente": fila["ultimo_resultado"] is not None
         and fila["cuando"] >= fila["ultimo_resultado"],
+        "recuperable": False,
     }
 
 

@@ -1,0 +1,8 @@
+{
+  "summary": "La planilla de un solo resultado",
+  "value": {
+    "alcance": "resultado",
+    "seccion": "haber_inicial",
+    "formato": "xlsx"
+  }
+}

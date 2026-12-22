@@ -2460,7 +2460,10 @@ def test_una_fecha_siempre_dice_su_origen_y_su_autor():
     ("nombre", "esquema"),
     [
         ("entrega.creacion.json", "EntregaCreacion"),
+        ("entrega-resultado.creacion.json", "EntregaCreacion"),
         ("entrega.json", "Entrega"),
+        ("entrega-detalle.json", "EntregaDetalle"),
+        ("entrega-sin-copia.json", "EntregaDetalle"),
         ("caso-entregas.json", "EntregasDelCaso"),
         ("tarea.creacion-revision.json", "TareaCreacion"),
     ],
@@ -2471,9 +2474,27 @@ def test_ejemplos_de_la_actividad_cumplen_el_contrato(nombre, esquema):
 
 def test_una_entrega_solo_acepta_lo_que_describe():
     creacion = ejemplo("entrega.creacion.json")
-    for cambio in ({"alcance": "caso"}, {"formato": "docx"}, {"version_calculo": "abc"}):
+    for cambio in (
+        {"alcance": "caso"},
+        {"formato": "docx"},
+        {"version_calculo": "abc"},
+        {"seccion": "comparacion"},
+        {"recomendacion": ""},
+        {"recomendacion": "a" * 601},
+        {"para": "Juan"},
+    ):
         assert errores_contra("EntregaCreacion", {**creacion, **cambio}) != []
-    assert errores_contra("EntregaCreacion", {**creacion, "para": "Juan"}) != []
+
+
+def test_lo_entregado_trae_el_caso_como_estaba():
+    """El ejemplo guarda el caso dorado; el nombre del cliente es texto, no su ficha."""
+    entregado, caso = ejemplo("entrega-detalle.json")["caso"], ejemplo("caso.json")
+
+    assert entregado["resultados"] == caso["resultados"]
+    assert entregado["cliente"] == caso["cliente"]["nombre"]
+    assert "caso" not in ejemplo("entrega-sin-copia.json")
+    del entregado["resultados"]
+    assert errores_contra("CasoEntregado", entregado) != []
 
 
 def test_un_caso_llega_siempre_con_sus_permisos():

@@ -192,7 +192,11 @@ jobs:
           curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].senales] == [["borrador_detenido"], ["en_revision", "sin_entregar"], ["entregado"]]'
           sesion POST /v1/casos/caso_7f3a9c2e41/tareas tarea.creacion-revision.json | jq -e '.tipo == "tarea"'
           sesion POST /v1/casos/caso_7f3a9c2e41/entregas entrega.creacion.json | jq -e '.vigente and .version_calculo == "7KQ2-M9XD"'
-          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas" -H "$C" | jq -e '[.entregas[].vigente] == [true, false]'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas" -H "$C" | jq -e '[.entregas[] | [.vigente, .recuperable]] == [[true, true], [false, true], [false, false]]'
+          # T-213: la planilla de un solo resultado y abrir lo entregado, con copia y sin ella.
+          sesion POST /v1/casos/caso_7f3a9c2e41/entregas entrega-resultado.creacion.json -o /dev/null
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas/ent_3w9x5y2z7a" -H "$C" | jq -e '.vigente == false and .caso.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas/ent_8n4d1h6j0s" -H "$C" -H 'Prefer: example=sin_copia' | jq -e '.recuperable == false and (has("caso") | not)'
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).

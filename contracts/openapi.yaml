@@ -49,8 +49,8 @@ tags:
       título, la nota y el detalle de la fecha se guardan cifrados.
   - name: entregas
     description: |
-      Qué se imprimió o descargó de cada caso, quién y cuándo (T-208). Siguen los permisos del caso (T-202). Registran el
-      hecho, no guardan el documento.
+      Qué se imprimió o descargó de cada caso, quién y cuándo (T-208). Siguen los permisos del caso (T-202). No guardan el
+      archivo: guardan los datos con que se armó, para volver a mostrarlo (T-213).
   - name: constancias
     description: |
       Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
@@ -2963,7 +2963,7 @@ paths:
       summary: Entregas registradas de un caso
       description: |
         Las 50 más recientes, la última primero. Las ve cualquiera que pueda ver el caso, también si está archivado. No
-        incluye lo que se imprimió antes de que el servidor las registrara.
+        incluye lo que se imprimió antes de que el servidor las registrara. Cada una se abre con `obtenerEntrega`.
       security:
         - sesion: []
       parameters:
@@ -2992,13 +2992,19 @@ paths:
         guardados no tiene qué entregar: 422. Se puede con la suscripción vencida. No cambia la `version` ni el
         `modificado` del caso.
 
-        Repetir la misma entrega (misma persona, alcance, formato y versión) dentro de los diez minutos, sin haber
-        vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
+        El servidor copia, cifrado, lo que el caso tiene guardado en ese momento: el borrador y los resultados. Con esa
+        copia `obtenerEntrega` vuelve a mostrar lo entregado aunque después se recalcule (T-213). Vive lo mismo que el
+        caso y se borra con él. `If-Match` es opcional: si llega y el caso ya cambió, 409, porque la copia no sería lo
+        que se imprimió.
+
+        Repetir la misma entrega (misma persona, alcance, sección, formato, versión y recomendación) dentro de los diez
+        minutos, sin haber vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
       security:
         - sesion: []
           csrf: []
       parameters:
         - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/IfMatchOpcional'
       requestBody:
         required: true
         content:
@@ -3008,6 +3014,8 @@ paths:
             examples:
               expediente:
                 $ref: './ejemplos/entrega.creacion.json'
+              un_resultado:
+                $ref: './ejemplos/entrega-resultado.creacion.json'
       responses:
         '200':
           description: La misma entrega, registrada hace menos de diez minutos.
@@ -3020,6 +3028,11 @@ paths:
                   $ref: './ejemplos/entrega.json'
         '201':
           description: Entrega registrada.
+          headers:
+            Location:
+              description: Ruta de la entrega.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -3033,8 +3046,44 @@ paths:
           $ref: '#/components/responses/SinPermiso'
         '404':
           $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}/entregas/{entrega_id}:
+    get:
+      operationId: obtenerEntrega
+      tags: [entregas]
+      summary: Lo que se entregó, tal como estaba
+      description: |
+        La entrega con la copia de lo que el caso tenía guardado al generarla, para volver a mostrar el mismo documento
+        aunque después se haya recalculado (T-213). El backend no recalcula: devuelve lo guardado.
+
+        La abre cualquiera que pueda ver el caso, también si está archivado o con la suscripción vencida. A quien no lo
+        puede ver le responde 404, igual que si no existiera. Una entrega anterior a T-214 no tiene copia:
+        `recuperable` es `false` y `caso` falta.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/EntregaEnRuta'
+      responses:
+        '200':
+          description: La entrega y su copia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntregaDetalle'
+              examples:
+                de_un_calculo_anterior:
+                  $ref: './ejemplos/entrega-detalle.json'
+                sin_copia:
+                  $ref: './ejemplos/entrega-sin-copia.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
 
   /v1/casos/{caso_id}/tareas:
     get:
@@ -3722,6 +3771,12 @@ components:
         $ref: '#/components/schemas/Identificador'
     CasoEnRuta:
       name: caso_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    EntregaEnRuta:
+      name: entrega_id
       in: path
       required: true
       schema:
@@ -9647,6 +9702,13 @@ components:
         El código que la interfaz imprime en el resumen y en el expediente (E3-07), para saber qué papel es. Identifica,
         no prueba: para eso está la constancia sellada.
 
+    SeccionDelExpediente:
+      type: string
+      enum: [haber_inicial, retiro_invalidez, pension, comparativo, movilidad, liquidacion]
+      description: |
+        Cada resultado que puede ir en un documento. No es `Etapa`: los dos criterios del haber van dentro de
+        `haber_inicial`, y `comparativo` son los escenarios de `/v1/comparativo`, que viajan en el borrador.
+
     EntregaCreacion:
       type: object
       additionalProperties: false
@@ -9654,19 +9716,36 @@ components:
       properties:
         alcance:
           $ref: '#/components/schemas/AlcanceEntrega'
+        seccion:
+          $ref: '#/components/schemas/SeccionDelExpediente'
+          description: Qué resultado se entregó. Solo con `alcance` `resultado`; con otro, 422.
         formato:
           $ref: '#/components/schemas/FormatoEntrega'
         version_calculo:
           $ref: '#/components/schemas/VersionDelCalculo'
+        recomendacion:
+          $ref: '#/components/schemas/RecomendacionDelEstudio'
+          description: |
+            La recomendación, tal como salió impresa. Solo con `alcance` `resumen` o `ambos`; con otro, 422. Va aparte
+            del borrador porque puede no haberse guardado todavía. Si salió sin recomendación, no se manda.
+
+    RecomendacionDelEstudio:
+      type: string
+      minLength: 1
+      maxLength: 600
+      description: Lo que el estudio le escribió al cliente en el resumen. No la calcula Iusia.
 
     Entrega:
       type: object
-      required: [id, alcance, formato, por, cuando, vigente]
+      required: [id, alcance, formato, por, cuando, vigente, recuperable]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
         alcance:
           $ref: '#/components/schemas/AlcanceEntrega'
+        seccion:
+          $ref: '#/components/schemas/SeccionDelExpediente'
+          description: Qué resultado se entregó. Falta si el alcance es otro o si no se mandó.
         formato:
           $ref: '#/components/schemas/FormatoEntrega'
         version_calculo:
@@ -9682,6 +9761,43 @@ components:
         vigente:
           type: boolean
           description: '`false` si después se guardó otro resultado: lo entregado ya no es lo que dice el caso.'
+        recuperable:
+          type: boolean
+          description: '`true` si `obtenerEntrega` trae la copia de lo entregado. Es `false` en las anteriores a T-214.'
+
+    EntregaDetalle:
+      description: Una entrega con lo que el caso tenía guardado al generarla.
+      allOf:
+        - $ref: '#/components/schemas/Entrega'
+        - type: object
+          properties:
+            recomendacion:
+              $ref: '#/components/schemas/RecomendacionDelEstudio'
+              description: Falta si el documento salió sin recomendación.
+            caso:
+              $ref: '#/components/schemas/CasoEntregado'
+
+    CasoEntregado:
+      type: object
+      description: |
+        El caso como estaba al entregarlo. Los nombres también son los de ese momento. Falta si la entrega no tiene
+        copia.
+      required: [nombre, cliente, estudio, borrador, resultados]
+      properties:
+        nombre:
+          type: string
+        cliente:
+          description: El nombre del cliente, o `null` si el caso no tenía.
+          type: ['string', 'null']
+        estudio:
+          type: string
+          description: El nombre del estudio, como salió en el documento.
+        borrador:
+          oneOf:
+            - $ref: '#/components/schemas/ObjetoLibre'
+            - type: 'null'
+        resultados:
+          $ref: '#/components/schemas/ResultadosCaso'
 
     EntregasDelCaso:
       type: object
