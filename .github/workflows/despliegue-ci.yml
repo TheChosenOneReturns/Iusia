@@ -40,6 +40,9 @@ jobs:
             -e 's|^IUSIA_SMTP_HOST=$|IUSIA_SMTP_HOST=correo.ejemplo.test|' \
             -e 's|^IUSIA_SMTP_REMITENTE=$|IUSIA_SMTP_REMITENTE=Iusia <no-responder@ejemplo.test>|' despliegue/.env
 
+      - name: Qué usa los puertos 80 y 443
+        run: sudo ss -ltnp '( sport = :80 or sport = :443 )'
+
       - name: Publicar
         run: sh despliegue/publicar.sh
 

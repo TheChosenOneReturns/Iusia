@@ -1,5 +1,6 @@
 """Cifrado, contraseñas, límite de intentos, correo y configuración de la persistencia (T-34)."""
 
+import smtplib
 import sqlite3
 import ssl
 from dataclasses import replace
@@ -16,6 +17,7 @@ from persistencia.base import MIGRACIONES
 from persistencia.cifrado import ClaveInvalida, generar_clave
 from persistencia.secretos import hashear_contrasena, verificar_contrasena
 from persistencia.sellos import generar_clave_firma
+from scripts import probar_correo
 from tests.conftest import CLAVE_DE_PRUEBA
 
 
@@ -192,3 +194,36 @@ def test_correo_por_smtp(monkeypatch):
         ("login", "iusia"),
         ("mensaje", "laura@ejemplo.test", "Asunto ficticio"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("error", "dice"),
+    [
+        (None, "aceptó el correo"),
+        (smtplib.SMTPAuthenticationError(535, b"clave-ficticia incorrecta"), "IUSIA_SMTP_USUARIO"),
+        (smtplib.SMTPNotSupportedError("STARTTLS"), "IUSIA_SMTP_PUERTO"),
+        (smtplib.SMTPSenderRefused(550, b"no", "x"), "IUSIA_SMTP_REMITENTE"),
+        (smtplib.SMTPRecipientsRefused({}), "la dirección de destino"),
+        (smtplib.SMTPServerDisconnected("se fue"), "SMTPServerDisconnected"),
+        (ssl.SSLCertVerificationError("no vale"), "el certificado"),
+        (TimeoutError("tardó demasiado"), "no se pudo conectar"),
+    ],
+)
+def test_probar_el_correo_dice_que_revisar(error, dice, monkeypatch, capsys):
+    def enviar(self, mensaje):
+        assert mensaje.para == "vos@ejemplo.test"
+        if error:
+            raise error
+
+    monkeypatch.setattr(CorreoSmtp, "enviar", enviar)
+    monkeypatch.setenv("IUSIA_SMTP_HOST", "smtp.ejemplo.test")
+    monkeypatch.setattr("sys.argv", ["probar_correo", "vos@ejemplo.test"])
+    if error is None:
+        probar_correo.main()
+        texto = capsys.readouterr().out
+    else:
+        with pytest.raises(SystemExit) as salida:
+            probar_correo.main()
+        texto = str(salida.value)
+        assert texto.startswith("El correo no salió: smtp.ejemplo.test ")
+    assert dice in texto and "clave-ficticia" not in texto
