@@ -16044,6 +16044,13 @@ body:has(.case-bar) {
   text-overflow: ellipsis;
 }
 
+/* En el teléfono no entran las tres cosas. «Retomar» sale solo con el caso vacío, cuando no hay nada que guardar. */
+@media (max-width: 39.99rem) {
+  .case-bar:has(.case-retomar) .case-save:not(.case-retomar) { display: none; }
+  .case-bar:has(.case-retomar) .case-thread { flex: none; }
+  .case-bar:has(.case-retomar) :is(.case-bar-actions, .case-retomar) { min-inline-size: 0; }
+}
+
 .reauth-dialog.is-ancho { inline-size: min(46rem, calc(100% - 2rem)); }
 
 .cambios-lista {

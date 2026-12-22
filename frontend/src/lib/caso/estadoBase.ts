@@ -396,6 +396,39 @@ export function resultadosDesactualizadosPorBase(store: CaseStore | null): Resul
   return items
 }
 
+type DerechoSolicitud = components['schemas']['DerechoSolicitud']
+type ServicioMinimo = Partial<DerechoSolicitud['servicios'] extends (infer S)[] | undefined ? S : never>
+type AfiliadoMinimo = { sexo?: string; fecha_nacimiento?: string; hijos?: Record<string, unknown> }
+
+/** Lo que decide el derecho de cada servicio, sin importar el orden ni de qué documento salió. */
+const serviciosDelDerecho = (servicios: readonly ServicioMinimo[] = []) => servicios.map((s) => [
+  s.desde, s.hasta, s.tipo, Boolean(s.con_aportes), Boolean(s.moratoria), (s.moratoria && s.regimen_moratoria) || '',
+  s.regimen_diferencial ?? '', s.regimen_especial ?? '', s.caja ?? '',
+].join('|')).sort().join('\n')
+const hijosDelDerecho = (hijos: Record<string, unknown> | undefined) =>
+  Object.entries(hijos ?? {}).filter(([, valor]) => Number(valor) > 0).map(([clave, valor]) => `${clave}:${Number(valor)}`).sort().join()
+
+/**
+ * Por qué la consulta de derecho del caso ya no vale (T-217): después de evaluarla cambiaron la persona, la fecha o
+ * los servicios. Va aparte de los resultados de arriba porque no es parte de lo que se entrega. La pantalla compara
+ * la solicitud entera; acá alcanza con lo que decide el derecho, sin cargar sus validaciones.
+ */
+export function derechoDesactualizado(store: CaseStore | null): string | undefined {
+  const evaluada = store?.get<DerechoSolicitud | undefined>('derecho.solicitud')
+  if (!store || !evaluada || !store.get('derecho.resultado')) return undefined
+  const afiliado = store.get<{ afiliado?: AfiliadoMinimo } | undefined>('carga.datos')?.afiliado
+  const servicios = store.get<ServicioMinimo[] | undefined>('carga.servicios')
+  // Los años por hijos no viajan con servicios diferenciales: ahí no son un cambio.
+  const conHijos = afiliado?.sexo === 'mujer' && !servicios?.some((s) => s.regimen_diferencial)
+  if (afiliado?.sexo !== evaluada.afiliado.sexo || afiliado?.fecha_nacimiento !== evaluada.afiliado.fecha_nacimiento
+    || (conHijos && hijosDelDerecho(afiliado?.hijos) !== hijosDelDerecho(evaluada.afiliado.hijos))) {
+    return 'cambiaron los datos de la persona después de evaluarlo'
+  }
+  if (serviciosDelDerecho(servicios) !== serviciosDelDerecho(evaluada.servicios)) return 'cambiaron los servicios después de evaluarlo'
+  const fecha = store.get<string | undefined>('derecho.fecha')
+  return fecha && fecha !== evaluada.fecha_evaluacion ? 'cambió la fecha después de evaluarlo' : undefined
+}
+
 const sinSuscripcion = () => () => undefined
 const versionCero = () => 0
 const sinDesactualizados: ResultadoDesactualizado[] = []

@@ -6,8 +6,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useDataVersion } from '../../api/useDataVersion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
-import { caseStages } from '../../lib/caso/caseStore'
-import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
+import { etapasDelCaso, mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { actualizarPermisos, enOrden, versionVigente } from '../../lib/casos/autoguardado'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
@@ -576,7 +575,7 @@ export function CasoPortadaPage() {
       <section aria-labelledby="portada-etapas" className="surface grid gap-4 p-4 sm:p-6">
         <h2 id="portada-etapas" className="surface-heading m-0">Etapas del expediente</h2>
         <ol className="portada-etapas m-0 p-0">
-          {caseStages.map((stage) => {
+          {etapasDelCaso(caso.snapshot.stages).map((stage) => {
             const record = caso.snapshot.stages[stage]
             const outdated = record?.versionDatos && vigente && record.versionDatos < vigente
             const isNext = stage === nextStage

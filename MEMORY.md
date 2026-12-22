@@ -27,6 +27,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t217-derecho-en-el-caso · la consulta de derecho como parte del caso (T-217, #551, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Es B30 de la matriz del plan. Sin cambios de contrato ni de motor.
+- **Decisión:** `derecho` es una etapa del hilo, primera y opcional: figura si se hizo o si se está ahí. `/encuadre` y `/moratoria` también llevan la barra del caso.
+- **Decisión:** si después cambian la persona, la fecha o los servicios, la barra lo dice (`derechoDesactualizado`). No entra en los avisos de lo que se entrega.
+- **Decisión:** `derecho.prestacion` guarda la prestación consultada cuando el caso sigue por otra. Antes, seguir por la edad avanzada hacía ver la consulta como vencida.
+- **Arreglo:** en el teléfono, con el caso vacío, «Retomar» y «Guardar» se encimaban en la barra. Pasaba en la carga desde E1-06.
+- **Corrección:** `revision-matriz.md` daba B31 por pendiente y está hecha desde E2-04.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 1.053 unitarias: con todas las suites a la vez, 19 fallaron por carga; sola, la suite pasa entera. e2e: 104 con Prism y 82 con FastAPI. Piloto, 20 de 20, y 9 recorridos de estudio, uno nuevo.
+  - Contra el motor: se evalúa, se calcula el haber y se vuelve a la consulta como estaba, también por edad avanzada. Con una base real, se guarda, se reabre desde la portada y otra consulta no toca el caso.
+  - Ocho errores puestos a propósito, los ocho detectados. Mirado a 1280, 820 y 390 px.
+- **No verificado:** con un caso real.
+- **Pendiente para la otra parte:** una pantalla nueva del caso suma su ruta en `stageInfo` (`caseThreadRoutes.ts`), en la etapa a la que ayuda.
+
 ### 2026-12-22 · humano/t216-estimacion-en-derecho · el haber estimado en la consulta de derecho (T-216, #549, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Es B25 de la matriz del plan. Sin cambios de contrato ni de motor.

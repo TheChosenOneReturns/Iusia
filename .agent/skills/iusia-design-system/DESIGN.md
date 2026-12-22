@@ -2160,6 +2160,15 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **`altaDespuesDe`** es la única regla para proponer el período de alta desde un cese: el mes del día siguiente.
 - **El tono `ink` de `StatusPill` es para fondos oscuros.** En una tarjeta clara no se lee. Y los avisos plegados llevan `avisos-plegados`, que los abre en papel.
 
+### 21.1bg La consulta de derecho en el caso (T-217, B30)
+
+- **Una etapa opcional, y primera.** `derecho` está en `caseStages`, pero `etapasDelCaso` la muestra solo si se hizo o si se está ahí. No es «Siguiente» de nadie: el recorrido obligatorio sigue siendo `mainPath`.
+- **Las pantallas de apoyo llevan la barra de su etapa:** `/encuadre` y `/conciliacion`, la del haber; `/moratoria`, la de la carga. Desde ellas, la etapa actual es un enlace a su pantalla.
+- **`derechoDesactualizado`** compara lo que decide el derecho (persona, fecha y servicios), no toda la carga. Va aparte de `resultadosDesactualizadosPorBase` porque la consulta no se entrega.
+- **La consulta conserva su prestación.** Si el caso sigue por otra vía, `derecho.prestacion` guarda la consultada: al volver se ve lo evaluado.
+- **«Caso nuevo» va en toda pantalla donde se empieza con una persona,** no solo en la carga.
+- **En el teléfono, la barra lleva dos cosas como mucho.** Con el caso vacío, «Retomar» reemplaza a «Guardar».
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
