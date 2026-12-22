@@ -10,8 +10,8 @@ import { promisify } from 'node:util'
 export const WEB = 'http://localhost:5179'
 export const API = 'http://localhost:8071'
 
-const BACKEND = fileURLToPath(new URL('../../../backend/', import.meta.url))
-const python = process.env.IUSIA_PYTHON
+export const BACKEND = fileURLToPath(new URL('../../../backend/', import.meta.url))
+export const python = process.env.IUSIA_PYTHON
   ?? [path.join(BACKEND, '.venv/Scripts/python.exe'), path.join(BACKEND, '.venv/bin/python')].find((ruta) => existsSync(ruta))
   ?? 'python'
 

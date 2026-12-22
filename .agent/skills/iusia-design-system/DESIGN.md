@@ -127,7 +127,7 @@ Estos términos se usan tal cual, sin traducir ni simplificar. El profesional lo
 3. **Oficial y judicial se distinguen sin leer.** Jade es oficial y legal; azul de sello es judicial. El violeta es de Iusia: la marca, la acción y la navegación. Vale en los dos temas, en pantalla y en el PDF, donde además se distinguen por patrón.
 4. **Sobriedad que da confianza.** Iusia se parece a un documento de valor, no a una app de consumo: un solo momento de lujo por pantalla, colores planos en la marca y en los datos, nada que distraiga de la cifra.
 5. **Plegar sin esconder.** Lo primero que se ve es lo que se decide; el respaldo está a un clic, nunca a una pantalla. Lo plegado dice qué hay adentro y se imprime abierto (§10.2).
-6. **Volver nunca borra.** El borrador sobrevive a la navegación, a un error del motor, a una sesión vencida y a un cambio de modalidad.
+6. **Volver nunca borra.** El borrador sobrevive a la navegación, a un error del motor, a una sesión vencida y a un cambio de modalidad. Un cálculo que encuentra la sesión vencida pide la contraseña y termina solo (T-227).
 7. **Rápido cuando hace falta.** La carga en modo simulación, con el promedio ya actualizado, da un haber frente al cliente en un minuto.
 8. **El color orienta o significa, nunca las dos cosas.** Los tonos de módulo ubican; los semánticos informan (§5.9).
 9. **Lo conocido gana.** Es una herramienta de trabajo (modo *Operate*): tablas, formularios y navegación se comportan como el profesional espera.

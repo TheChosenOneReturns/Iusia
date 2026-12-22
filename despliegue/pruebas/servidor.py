@@ -105,6 +105,11 @@ def cabeceras_y_archivos() -> None:
 def quien_puede() -> None:
     r, _ = pedir("/v1/salud", Origin="http://localhost:5173")
     controlar("otro origen no recibe permiso", r.getheader("Access-Control-Allow-Origin") is None)
+    r, _ = pedir("/v1/haber-inicial", "POST", {})
+    controlar("sin cuenta no se calcula", r.status == 401, r.status)
+    for ruta in ("/v1/montos/2026-11", "/v1/indices/ripte", "/v1/criterios"):
+        r, _ = pedir(ruta)
+        controlar(f"{ruta} no pide cuenta", r.status == 200, r.status)
     for puerto in (8000, 2019):
         try:
             http.client.HTTPConnection(URL.hostname, puerto, timeout=3).connect()

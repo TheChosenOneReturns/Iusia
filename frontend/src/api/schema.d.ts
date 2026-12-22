@@ -1740,7 +1740,7 @@ export interface paths {
          * Calcula en el servidor y sella el cálculo
          * @description El servidor valida `solicitud` con el esquema del cálculo (`HaberInicialSolicitud`, `MovilidadSolicitud`,
          *     etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
-         *     constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
+         *     constancia con su `resultado`, que es la misma respuesta que daría el endpoint del cálculo.
          *
          *     - Necesita `permisos.emitir`; si no, 403.
          *     - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
@@ -6015,7 +6015,7 @@ export interface components {
             constancias?: components["schemas"]["Identificador"][];
         };
         /**
-         * @description El cálculo que corre el servidor, uno por endpoint público: `POST /v1/haber-inicial`,
+         * @description El cálculo que corre el servidor, uno por endpoint: `POST /v1/haber-inicial`,
          *     `/v1/retiro-invalidez`, `/v1/pension`, `/v1/movilidad`, `/v1/liquidacion` y `/v1/moratoria`.
          * @enum {string}
          */
@@ -6048,7 +6048,7 @@ export interface components {
              */
             verificacion_url: string;
             calculo: components["schemas"]["CalculoSellable"];
-            /** @description El endpoint público equivalente, por ejemplo `/v1/haber-inicial`. */
+            /** @description El endpoint equivalente, por ejemplo `/v1/haber-inicial`. */
             endpoint: string;
             /** @description Lugar en la cadena del estudio. */
             secuencia: number;
@@ -6075,7 +6075,7 @@ export interface components {
         };
         ConstanciaDetalle: components["schemas"]["Constancia"] & {
             solicitud: components["schemas"]["ObjetoLibre"];
-            /** @description La respuesta del motor, igual a la del endpoint público del cálculo. */
+            /** @description La respuesta del motor, igual a la del endpoint del cálculo. */
             resultado: components["schemas"]["ObjetoLibre"];
         };
         ListaConstancias: {
@@ -6218,7 +6218,7 @@ export interface components {
             motor: components["schemas"]["DiferenciasMotor"];
             datos: components["schemas"]["DiferenciasDatos"];
             respuesta: components["schemas"]["DiferenciasRespuesta"];
-            /** @description La respuesta nueva del motor, igual a la que daría hoy el endpoint público del cálculo. */
+            /** @description La respuesta nueva del motor, igual a la que daría hoy el endpoint del cálculo. */
             resultado: components["schemas"]["ObjetoLibre"];
             /** @description Por ejemplo, que con el mismo motor y los mismos datos la respuesta no salió idéntica. */
             advertencias: string[];
@@ -7022,6 +7022,7 @@ export interface operations {
                     "application/json": components["schemas"]["HaberInicialResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7050,6 +7051,7 @@ export interface operations {
                     "application/json": components["schemas"]["FechasDeCeseResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7078,6 +7080,7 @@ export interface operations {
                     "application/json": components["schemas"]["ConciliacionResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7106,6 +7109,7 @@ export interface operations {
                     "application/json": components["schemas"]["EncuadreResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7134,6 +7138,7 @@ export interface operations {
                     "application/json": components["schemas"]["DerechoResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             422: components["responses"]["SolicitudInvalida"];
         };
     };
@@ -7161,6 +7166,7 @@ export interface operations {
                     "application/json": components["schemas"]["RetiroInvalidezResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7189,6 +7195,7 @@ export interface operations {
                     "application/json": components["schemas"]["MoratoriaResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7217,6 +7224,7 @@ export interface operations {
                     "application/json": components["schemas"]["PensionResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7245,6 +7253,7 @@ export interface operations {
                     "application/json": components["schemas"]["MovilidadResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7273,6 +7282,7 @@ export interface operations {
                     "application/json": components["schemas"]["LiquidacionResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7299,6 +7309,7 @@ export interface operations {
                     "application/json": components["schemas"]["ComparativoResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7327,6 +7338,7 @@ export interface operations {
                     "application/json": components["schemas"]["InteresesResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7355,6 +7367,7 @@ export interface operations {
                     "application/json": components["schemas"]["ActualizacionResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
         };
@@ -7383,6 +7396,7 @@ export interface operations {
                     "application/json": components["schemas"]["ReciboResultado"];
                 };
             };
+            401: components["responses"]["SinSesion"];
             422: components["responses"]["SolicitudInvalida"];
         };
     };

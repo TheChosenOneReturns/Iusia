@@ -44,7 +44,7 @@
 
 ### Sesión vencida sin perder el borrador
 
-Cualquier operación con sesión puede responder 401 `SESION_VENCIDA`. También `SIN_SESION`: salir en otra pestaña borra la cookie, que es del navegador y no de la pestaña. Si la pestaña tenía una sesión, los dos códigos se atienden igual: `conSesion` abre el diálogo de reingreso, llama a `POST /v1/sesion`, reemplaza el `csrf` en memoria y reintenta la acción una vez. El borrador en memoria no se toca.
+Cualquier operación con sesión, también los cálculos, puede responder 401 `SESION_VENCIDA`. De los cálculos se ocupa `fetchConCuenta` (`src/api/client.ts`): pide el reingreso y repite el pedido una vez, sin que la pantalla haga nada. También `SIN_SESION`: salir en otra pestaña borra la cookie, que es del navegador y no de la pestaña. Si la pestaña tenía una sesión, los dos códigos se atienden igual: `conSesion` abre el diálogo de reingreso, llama a `POST /v1/sesion`, reemplaza el `csrf` en memoria y reintenta la acción una vez. El borrador en memoria no se toca.
 
 ### Reingreso en otra pestaña
 
@@ -165,6 +165,7 @@ Todos con el esquema `Error`; el `mensaje` se puede mostrar tal cual.
 ## 7. Probar contra el backend local
 
 1. `cd backend` y `.venv\Scripts\python -m uvicorn api.main:app --reload --port 8000`. La base queda en `backend/var/` y no se versiona.
+   Con `IUSIA_CASOS=mock`, sumar `$env:IUSIA_CALCULOS_SIN_CUENTA = '1'` antes: las cuentas de demostración no existen en el servidor, y sin eso los cálculos responden 401.
 2. Crear la cuenta desde la interfaz. Sin SMTP, el correo se imprime en la consola de uvicorn: copiar el enlace `http://localhost:5173/verificar#token=…` y abrirlo.
 3. Para probar la suscripción vencida: `.venv\Scripts\python -m scripts.suscripcion laura@ejemplo.test vencida`.
 

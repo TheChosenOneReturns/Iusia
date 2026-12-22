@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { alPedirCuenta } from '../../api/client'
 import { ReauthDialog } from '../../routes'
 import { useCaseStore } from '../caso/caseStore'
 import { crearRepositorio, casosModo } from '.'
@@ -120,6 +121,20 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
   useEffect(() => {
     tenia.current = sesion !== null
   }, [sesion])
+  /** Lo que venza mientras el diálogo está abierto espera al mismo ingreso, y todo sigue junto. */
+  const reingreso = useRef<Promise<void> | null>(null)
+  const pedirReingreso = useCallback((motivo: Motivo) => {
+    reingreso.current ??= new Promise<void>((resolve, reject) => setPendiente({ resolve, reject, motivo }))
+      .finally(() => { reingreso.current = null })
+    return reingreso.current
+  }, [])
+  // En la demostración no: sus cuentas no existen en el servidor.
+  const conCuentas = casosModo === 'api' || Boolean(repositorio)
+  useEffect(() => {
+    if (!conCuentas) return
+    alPedirCuenta(async () => tenia.current && pedirReingreso('vencida').then(() => true, () => false))
+    return () => alPedirCuenta(null)
+  }, [conCuentas, pedirReingreso])
   const conSesion = useCallback(async <T,>(accion: (repo: Repositorio) => Promise<T>, opciones?: { reingresar?: boolean }): Promise<T> => {
     const created = await obtenerRepo()
     try {
@@ -129,10 +144,10 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
       const reingresar = opciones?.reingresar !== false && error instanceof CasosError
         && (error.codigo === 'SESION_VENCIDA' || (error.codigo === 'SIN_SESION' && tenia.current) || confirmar)
       if (!reingresar) throw error
-      await new Promise<void>((resolve, reject) => setPendiente({ resolve, reject, motivo: confirmar ? 'confirmar' : 'vencida' }))
+      await pedirReingreso(confirmar ? 'confirmar' : 'vencida')
       return accion(created)
     }
-  }, [obtenerRepo])
+  }, [obtenerRepo, pedirReingreso])
 
   const value = useMemo<SessionValue>(() => ({
     estado, sesion, salio, ingresar, ingresarConGoogle, google, salir, establecer, refrescar, terminar, conSesion, casoAbierto, setCasoAbierto, privado, setPrivado,
