@@ -1,8 +1,8 @@
 import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ArrowRight, Check, ChevronDown, Clock, FolderOpen, MoreHorizontal, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { ArrowRight, Check, ChevronDown, Clock, ContactRound, FolderOpen, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
@@ -17,28 +17,20 @@ import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { lastStage, caseEntryPath, tramiteLabels, useEmpezarCaso, useOpenCase } from './caseActions'
+import { AsignarCaso } from '../clientes/AsignarCaso'
+import { contiene } from '../clientes/cuil'
 import { CuentaCorriente } from './CuentaCorriente'
+import { stateLabels, stateTones, useRequireSession, whenModified } from './piezas'
+import { RowMenu } from './RowMenu'
 
-const stateLabels = { borrador: 'Borrador', calculado: 'Calculado', desactualizado: 'Desactualizado' } as const
-const stateTones = { borrador: 'prescribed', calculado: 'official', desactualizado: 'warning' } as const
+const SIN_CLIENTE = 'sin-cliente'
 
-const absolute = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' })
-const relative = new Intl.RelativeTimeFormat('es-AR', { numeric: 'auto' })
+/** Busca en el nombre del caso y en el de su cliente, sin mirar acentos ni mayúsculas. */
+const coincide = (caso: CasoResumen, texto: string) => contiene(caso.nombre, texto) || Boolean(caso.cliente && contiene(caso.cliente.nombre, texto))
 
-function whenModified(iso: string) {
-  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60000)
-  const text = Math.abs(minutes) < 60 ? relative.format(minutes, 'minute')
-    : Math.abs(minutes) < 60 * 24 ? relative.format(Math.round(minutes / 60), 'hour')
-      : relative.format(Math.round(minutes / 1440), 'day')
-  return <time dateTime={iso} title={absolute.format(new Date(iso))}>{text}</time>
-}
-
-/** Las pantallas de casos piden sesión; sin ella, llevan a ingresar y vuelven acá. */
-function useRequireSession(path: string) {
-  const session = useSession()
-  if (session.estado === 'cargando') return { ready: false, redirect: null }
-  if (session.estado === 'sin-sesion') return { ready: false, redirect: <Navigate to={`/ingresar?volver=${encodeURIComponent(path)}`} replace /> }
-  return { ready: true, redirect: null }
+/** Personas distintas, por nombre, para un filtro. */
+function opciones(personas: { id: string; nombre: string }[]) {
+  return [...new Map(personas.map((persona) => [persona.id, persona])).values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
 
 /** Lista de casos (DESIGN.md §8.7): buscar, filtrar, abrir y papelera con retención automática de 10 días. */
@@ -55,6 +47,9 @@ export function CasosPage() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [filtro, setFiltro] = useState<'todos' | keyof typeof stateLabels>('todos')
+  const [responsable, setResponsable] = useState('todos')
+  const [cliente, setCliente] = useState('todos')
+  const [asignando, setAsignando] = useState<CasoResumen>()
   const conSesion = session.conSesion
 
   const load = useCallback(() => {
@@ -75,15 +70,21 @@ export function CasosPage() {
     if (gate.ready) load()
   }, [gate.ready, load])
 
-  const visibles = useMemo(() => (casos ?? []).filter((caso) => {
-    if (query.trim() && !caso.nombre.toLowerCase().includes(query.trim().toLowerCase())) return false
-    return filtro === 'todos' || caseState(caso, vigente) === filtro
-  }), [casos, query, filtro, vigente])
+  // Se ofrece lo que hay en la lista. Si lo elegido ya no está (se quitó de su último caso), vuelve a «Todos».
+  const responsables = useMemo(() => opciones((casos ?? []).map((caso) => caso.responsable)), [casos])
+  const clientes = useMemo(() => opciones((casos ?? []).flatMap((caso) => caso.cliente ?? [])), [casos])
+  const haySueltos = casos?.some((caso) => !caso.cliente)
+  const responsableElegido = responsables.some(({ id }) => id === responsable) ? responsable : 'todos'
+  const clienteElegido = (cliente === SIN_CLIENTE ? haySueltos : clientes.some(({ id }) => id === cliente)) ? cliente : 'todos'
 
-  const visiblesPapelera = useMemo(() => (papelera ?? []).filter((caso) => {
-    if (query.trim() && !caso.nombre.toLowerCase().includes(query.trim().toLowerCase())) return false
-    return true
-  }), [papelera, query])
+  const visibles = useMemo(() => (casos ?? []).filter((caso) => {
+    if (!coincide(caso, query)) return false
+    if (responsableElegido !== 'todos' && caso.responsable.id !== responsableElegido) return false
+    if (clienteElegido !== 'todos' && (caso.cliente?.id ?? SIN_CLIENTE) !== clienteElegido) return false
+    return filtro === 'todos' || caseState(caso, vigente) === filtro
+  }), [casos, query, filtro, responsableElegido, clienteElegido, vigente])
+
+  const visiblesPapelera = useMemo(() => (papelera ?? []).filter((caso) => coincide(caso, query)), [papelera, query])
 
   if (gate.redirect) return gate.redirect
 
@@ -205,7 +206,7 @@ export function CasosPage() {
 
         <div className="casos-controles">
           <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-buscar">
-            Buscar por nombre
+            Buscar por caso o cliente
             <input id="casos-buscar" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
               className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950" />
           </label>
@@ -221,6 +222,33 @@ export function CasosPage() {
                 <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
               </div>
             </label>
+          )}
+          {vista === 'activos' && clientes.length > 0 && (
+              <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-cliente">
+                Cliente
+                <div className="campo-desplegable">
+                  <select id="casos-cliente" value={clienteElegido} onChange={(event) => setCliente(event.target.value)}
+                    className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                    <option value="todos">Todos</option>
+                    {haySueltos && <option value={SIN_CLIENTE}>Sin cliente</option>}
+                    {clientes.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+                </div>
+              </label>
+          )}
+          {vista === 'activos' && responsables.length > 1 && (
+              <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-responsable">
+                Responsable
+                <div className="campo-desplegable">
+                  <select id="casos-responsable" value={responsableElegido} onChange={(event) => setResponsable(event.target.value)}
+                    className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                    <option value="todos">Todos</option>
+                    {responsables.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+                </div>
+              </label>
           )}
           <p role="status" className="m-0 self-end text-xs text-slate-600">
             {totalActual !== undefined ? `${listaActual.length} de ${totalActual} casos` : ''}
@@ -245,7 +273,8 @@ export function CasosPage() {
               <thead>
                 <tr>
                   <th scope="col" className="text-start">Caso</th>
-                  <th scope="col" className="text-start">Etapa</th>
+                  <th scope="col" data-junta className="text-start">Cliente</th>
+                  <th scope="col" data-junta className="text-start">Etapa</th>
                   <th scope="col" className="text-start">Estado</th>
                   {showResponsable && <th scope="col" className="text-start">Responsable</th>}
                   <th scope="col" className="text-start">Modificado</th>
@@ -265,17 +294,28 @@ export function CasosPage() {
                       <th scope="row" className="text-start">
                         <Link to={`/casos/${caso.id}`} className={`font-semibold text-link underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
                         <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
+                        <span className={`casos-abajo ${ajeno ? 'is-private' : ''}`}>{caso.cliente ? caso.cliente.nombre : 'Sin cliente'} · {etapa ? stageInfo[etapa].label : 'Sin calcular'}</span>
                       </th>
-                      <td>{etapa ? stageInfo[etapa].label : 'Sin calcular'}</td>
-                      <td><StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill></td>
-                      {showResponsable && <td className={ajeno ? 'is-private' : undefined}>{caso.responsable.nombre}</td>}
-                      <td className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
-                      <td>
+                      <td data-celda="cliente" data-junta className={ajeno ? 'is-private' : undefined}>
+                        {caso.cliente
+                          ? <Link to={`/clientes/${caso.cliente.id}`} className="text-link underline">{caso.cliente.nombre}</Link>
+                          : <span className="text-slate-600">Sin cliente</span>}
+                      </td>
+                      <td data-celda="etapa" data-junta>{etapa ? stageInfo[etapa].label : 'Sin calcular'}</td>
+                      <td data-celda="estado"><StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill></td>
+                      {showResponsable && <td data-celda="responsable" className={ajeno ? 'is-private' : undefined}>{caso.responsable.nombre}</td>}
+                      <td data-celda="modificado" className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
+                      <td data-celda="acciones">
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
                           <button type="button" className="casos-accion" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
                             <FolderOpen aria-hidden="true" size={15} /> {estado === 'borrador' ? 'Continuar carga' : 'Ver resultado'}
                           </button>
                           <RowMenu label={`Más acciones de ${caso.nombre}`}>
+                            {puedeGuardar(session.sesion) && (
+                              <button type="button" className="fila-menu-opcion" onClick={() => setAsignando(caso)}>
+                                <ContactRound aria-hidden="true" size={15} /> Cliente y responsable
+                              </button>
+                            )}
                             <button type="button" className="fila-menu-opcion" onClick={() => void moveToTrash(caso)} aria-label={`Mover a la papelera ${caso.nombre}`}>
                               <Trash2 aria-hidden="true" size={15} /> Mover a la papelera
                             </button>
@@ -286,7 +326,7 @@ export function CasosPage() {
                   )
                 })}
                 {visibles.length === 0 && (
-                  <tr><td colSpan={showResponsable ? 6 : 5} className="table-empty">
+                  <tr><td colSpan={showResponsable ? 7 : 6} className="table-empty">
                     <StateIllustration name="sin-coincidencias" size={88} />
                     <span>Ningún caso coincide con la búsqueda.</span>
                   </td></tr>
@@ -335,13 +375,13 @@ export function CasosPage() {
                             <span className={`font-semibold text-slate-900 ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</span>
                             <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
                           </th>
-                          <td><StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill></td>
-                          <td>
+                          <td data-celda="estado"><StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill></td>
+                          <td data-celda="modificado">
                             <StatusPill tone={diasRestantes <= 2 ? 'warning' : 'prescribed'}>
                               {etiquetaVencimientoPapelera(caso)}
                             </StatusPill>
                           </td>
-                          <td>
+                          <td data-celda="acciones">
                             <span className="flex flex-wrap items-center justify-end gap-1.5">
                               <button type="button" className="casos-accion" onClick={() => void restore(caso)} aria-label={`Restaurar ${caso.nombre}`}>
                                 <RotateCcw aria-hidden="true" size={14} /> Restaurar
@@ -367,34 +407,8 @@ export function CasosPage() {
           </>
         )}
       </section>
+      {asignando && <AsignarCaso caso={asignando} onListo={load} onClose={() => setAsignando(undefined)} />}
     </div>
-  )
-}
-
-/** Un menú de fila: las acciones menos frecuentes (archivar) no compiten con el nombre del caso. */
-function RowMenu({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    root.current?.querySelector<HTMLButtonElement>('.fila-menu-opcion')?.focus()
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !root.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', close)
-    document.addEventListener('pointerdown', close)
-    return () => {
-      document.removeEventListener('keydown', close)
-      document.removeEventListener('pointerdown', close)
-    }
-  }, [open])
-  return (
-    <span ref={root} className="fila-menu">
-      <button type="button" className="casos-accion is-icono" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <MoreHorizontal aria-hidden="true" size={16} />
-      </button>
-      {open && <span role="group" aria-label={label} className="fila-menu-lista" onClick={() => setOpen(false)}>{children}</span>}
-    </span>
   )
 }
 
@@ -407,6 +421,7 @@ export function CasoPortadaPage() {
   const openCase = useOpenCase()
   const [caso, setCaso] = useState<Caso>()
   const [error, setError] = useState('')
+  const [asignando, setAsignando] = useState(false)
   const conSesion = session.conSesion
 
   useEffect(() => {
@@ -431,8 +446,19 @@ export function CasoPortadaPage() {
         <Link to="/casos" className="text-sm font-semibold text-link underline">Volver a los casos</Link>
         <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{caso.nombre}</h1>
         <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">
-          {tramiteLabels[caso.tramite]} · {caso.responsable.nombre} · modificado {whenModified(caso.modificado)}
+          {tramiteLabels[caso.tramite]} · modificado {whenModified(caso.modificado)}
           <StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill>
+        </p>
+        <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700">
+          <span>Cliente: {caso.cliente
+            ? <Link to={`/clientes/${caso.cliente.id}`} className="font-semibold text-link underline">{caso.cliente.nombre}</Link>
+            : <strong>sin asignar</strong>}</span>
+          <span>Responsable: <strong>{caso.responsable.nombre}</strong></span>
+          {puedeGuardar(session.sesion) && (
+            <button type="button" className="casos-accion" onClick={() => setAsignando(true)}>
+              <ContactRound aria-hidden="true" size={15} /> {caso.cliente ? 'Cambiar' : 'Asignar cliente'}
+            </button>
+          )}
         </p>
       </header>
 
@@ -494,6 +520,7 @@ export function CasoPortadaPage() {
       </section>
 
       <CuentaCorriente casoId={caso.id} />
+      {asignando && <AsignarCaso caso={caso} onListo={setCaso} onClose={() => setAsignando(false)} />}
     </div>
   )
 }

@@ -13,6 +13,8 @@ import {
   CasoPage,
   CasoPortadaPage,
   CasosPage,
+  ClientePage,
+  ClientesPage,
   CrearCuentaPage,
   CuentaPage,
   DerechoPage,
@@ -132,6 +134,8 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/indices" element={<IndicesPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />
+          <Route path="/clientes" element={<ClientesPage />} />
+          <Route path="/clientes/:id" element={<ClientePage />} />
           <Route path="/cuenta" element={<CuentaPage />} />
           <Route path="/entrega" element={<EntregaPage />} />
           <Route path="*" element={<Navigate to="/inicio" replace />} />

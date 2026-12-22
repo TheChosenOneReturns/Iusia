@@ -50,10 +50,27 @@ export interface CaseSnapshot {
 
 export type EstadoCaso = 'borrador' | 'calculado' | 'desactualizado'
 
+/** El cliente de un caso: lo justo para nombrarlo (contrato T-199). */
+export type ClienteCitado = components['schemas']['ClienteCitado']
+/** Un cliente en la lista: con su CUIL, si está cargado, y cuántos casos activos tiene. */
+export type ClienteResumen = components['schemas']['ClienteResumen']
+/** La ficha del cliente, con sus datos de contacto. */
+export type Cliente = components['schemas']['Cliente']
+export type DatosDelCliente = components['schemas']['ClienteCreacion']
+/** Solo lo que cambia; `null` vacía un dato. */
+export type CambiosDelCliente = components['schemas']['ClienteModificacion']
+
+/** Lo que se cambia de un caso sin tocar su contenido: de quién es y quién lo lleva. */
+export interface CambiosDeFicha {
+  cliente_id?: string | null
+  responsable_id?: string
+}
+
 export interface CasoResumen {
   id: string
   nombre: string
   tramite: Tramite
+  cliente: ClienteCitado | null
   responsable: { id: string; nombre: string }
   /** Lo informa la API en cada lectura. El mock no lo trae y se calcula con `caseState`. */
   estado?: EstadoCaso
@@ -189,14 +206,26 @@ export interface Repositorio {
     invitar(correo: string): Promise<Invitacion>
     cancelarInvitacion(id: string): Promise<void>
   }
+  clientes: {
+    /** Todos los del estudio, por nombre. */
+    listar(): Promise<ClienteResumen[]>
+    obtener(id: string): Promise<Cliente>
+    crear(datos: DatosDelCliente): Promise<Cliente>
+    modificar(id: string, datos: { cambios: CambiosDelCliente; version: number }): Promise<Cliente>
+    /** Solo el titular. Sus casos quedan sin cliente. */
+    borrar(id: string): Promise<void>
+  }
   casos: {
     listar(): Promise<CasoResumen[]>
     listarPapelera(): Promise<CasoResumen[]>
     obtener(id: string): Promise<Caso>
-    crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot }): Promise<Caso>
+    /** Con `clienteId`, queda vinculado; si ese cliente ya no está en el estudio, se crea sin cliente. */
+    crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot; clienteId?: string }): Promise<Caso>
     guardar(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
     /** Solo el borrador, sin sellar resultados: lo usa el autoguardado de la carga (T-65). Con `nombre`, lo renombra. */
     guardarBorrador(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
+    /** El cliente o el responsable (T-201). No cambia el borrador, los resultados ni las constancias. */
+    modificarFicha(id: string, datos: CambiosDeFicha & { version: number }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
     eliminarDefinitivo(id: string): Promise<void>
   }

@@ -4,7 +4,7 @@ import { useCaseStore, type CaseStore } from '../caso/caseStore'
 import { contenidoDe, firmaDelBorrador, firmaEstable, pisadas, type Contenido } from './contenido'
 import { borradorParaAutoguardar, separar } from './resultados'
 import { useSession, type CasoAbierto, type SessionValue } from './session'
-import { CasosError, puedeGuardar, type CaseSnapshot, type Caso, type Repositorio, type Tramite } from './types'
+import { CasosError, puedeGuardar, type CaseSnapshot, type Caso, type ClienteCitado, type Repositorio, type Tramite } from './types'
 
 /** Espera desde el último cambio antes de guardar: escribir un importe no dispara un guardado por tecla. */
 export const ESPERA_AUTOGUARDADO = 1500
@@ -100,8 +100,14 @@ export function seguirCaso(caso: Caso) {
   marcarResultadosGuardados(caso.id, caso.snapshot)
 }
 
-function aAbierto({ id, nombre, version, sellos }: Caso): CasoAbierto {
-  return { id, nombre, version, sellos }
+export function aAbierto({ id, nombre, version, cliente, sellos }: Caso): CasoAbierto {
+  return { id, nombre, version, cliente, sellos }
+}
+
+/** El cliente de un caso que se está por crear: el del caso que se copia o, si no hay, el que se eligió al empezar (T-201). */
+function clienteDelNuevo(store: CaseStore) {
+  const { abierto } = seguimiento
+  return (abierto ? abierto.cliente : store.get<ClienteCitado | undefined>('carga.cliente'))?.id
 }
 
 let cola: Promise<unknown> = Promise.resolve()
@@ -242,7 +248,7 @@ async function escribirTodo(session: Conexion, store: CaseStore, { nombre, trami
   try {
     const caso = abierto
       ? await sinPisar(session, store, abierto, true, (repo, version) => repo.casos.guardar(abierto.id, { snapshot, version, nombre }))
-      : await session.conSesion((repo) => repo.casos.crear({ nombre: nombre ?? nombreDelBorrador(store), tramite, snapshot }))
+      : await session.conSesion((repo) => repo.casos.crear({ nombre: nombre ?? nombreDelBorrador(store), tramite, snapshot, clienteId: clienteDelNuevo(store) }))
     anotarGuardado(session, caso, firma)
     if (nombre) marcarCasoNombrado(caso.id)
     marcarResultadosGuardados(caso.id, snapshot)
@@ -367,7 +373,7 @@ export function useAutoguardado() {
       try {
         const guardado = caso
           ? await sinPisar(s, store, caso, reingresar, (repo, version) => repo.casos.guardarBorrador(caso.id, { snapshot, version, nombre: renombre }))
-          : await s.conSesion((repo) => repo.casos.crear({ nombre: nombreDelBorrador(store), tramite: tramiteDe(ruta.current), snapshot: borrador }), { reingresar })
+          : await s.conSesion((repo) => repo.casos.crear({ nombre: nombreDelBorrador(store), tramite: tramiteDe(ruta.current), snapshot: borrador, clienteId: clienteDelNuevo(store) }), { reingresar })
         fallos = 0
         anotarGuardado(sesion.current, guardado, firma)
         if (!caso && !elegido) {

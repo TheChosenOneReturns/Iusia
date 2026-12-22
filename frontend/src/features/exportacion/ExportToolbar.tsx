@@ -5,7 +5,7 @@ import { conVigencia } from './expediente'
 import { conCaso, type WorkbookReport } from './reportData'
 import type { Etapa } from '../../lib/casos/resultados'
 import { casosModo } from '../../lib/casos'
-import { useSession } from '../../lib/casos/session'
+import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { useConstanciasVigentes } from './constanciasVigentes'
 import { showToast } from '../../lib/toast'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
@@ -33,7 +33,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
       etapa !== 'comparacion' && etapas.includes(etapa === 'haber' ? 'haber_inicial' : etapa))
     return conVigencia(buildReport(), aviso)
   }
-  const caso = useSession().casoAbierto?.nombre
+  const caso = nombreCompleto(useSession().casoAbierto)
   const constancias = useConstanciasVigentes(etapas)
   // La demostración no sella: ahí no se promete ni se pide nada.
   const detalleImpresion = etapas.length === 0 || casosModo !== 'api'

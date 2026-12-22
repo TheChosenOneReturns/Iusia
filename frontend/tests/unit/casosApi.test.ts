@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
+import clienteEjemplo from '../../../contracts/ejemplos/cliente.json'
+import clientesEjemplo from '../../../contracts/ejemplos/clientes.json'
 import sesionEjemplo from '../../../contracts/ejemplos/sesion.json'
 import sesionGoogle from '../../../contracts/ejemplos/sesion-google.json'
 import reproduccionEjemplo from '../../../contracts/ejemplos/reproduccion.json'
@@ -56,7 +58,7 @@ function servidor({ sellar = respuestaDe as (calculo: string, solicitud: Record<
   let emitidas = 0
   let csrf = 'csrf-uno'
   let rechazarCsrfUnaVez = false
-  const casos = new Map<string, { version: number; borrador: unknown; resultados: Record<string, Record<string, unknown>> }>()
+  const casos = new Map<string, { version: number; borrador: unknown; cliente?: { id: string; nombre: string } | null; resultados: Record<string, Record<string, unknown>> }>()
 
   const json = (estado: number, cuerpo: unknown, headers: Record<string, string> = {}) =>
     new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status: estado, headers: { 'Content-Type': 'application/json', ...headers } })
@@ -74,7 +76,7 @@ function servidor({ sellar = respuestaDe as (calculo: string, solicitud: Record<
       ...(Array.isArray(constancias) ? { constancias: constancias.map((cid: string) => citada(cid)) } : {}),
     }]))
     return {
-      id, nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria', responsable,
+      id, nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria', cliente: guardado.cliente ?? null, responsable,
       estado: Object.keys(resultados).length ? 'calculado' : 'borrador', archivado: false,
       etapas: Object.keys(resultados), version: guardado.version,
       creado: '2026-12-03T10:00:00-03:00', modificado: '2026-12-03T10:00:00-03:00',
@@ -97,8 +99,15 @@ function servidor({ sellar = respuestaDe as (calculo: string, solicitud: Record<
       csrf = 'csrf-dos'
       return error(403, 'CSRF_INVALIDO', 'La sesión cambió en otra pestaña. Volvé a intentar.')
     }
+    if (ruta.startsWith('/v1/clientes?') && metodo === 'GET') {
+      const segunda = ruta.includes('cursor=')
+      return json(200, { clientes: segunda ? [clienteEjemplo.value] : clientesEjemplo.value.clientes, siguiente: segunda ? null : 'cursor+1' })
+    }
+    if (/^\/v1\/clientes/.test(ruta)) return metodo === 'DELETE' ? json(204, undefined) : json(metodo === 'POST' ? 201 : 200, clienteEjemplo.value)
     if (ruta === '/v1/casos' && metodo === 'POST') {
-      casos.set('caso_nuevo01', { version: 1, borrador: (cuerpo as { borrador: unknown }).borrador ?? null, resultados: {} })
+      const pedido = (cuerpo as { cliente_id?: string }).cliente_id
+      if (pedido === 'cliente_borrado') return error(422, 'SOLICITUD_INVALIDA', 'No encontramos ese cliente en el estudio.')
+      casos.set('caso_nuevo01', { version: 1, borrador: (cuerpo as { borrador: unknown }).borrador ?? null, cliente: pedido ? { id: pedido, nombre: 'Pérez Ficticio, Juan' } : null, resultados: {} })
       return json(201, caso('caso_nuevo01'))
     }
     const constancia = /^\/v1\/casos\/(\w+)\/constancias$/.exec(ruta)
@@ -120,7 +129,11 @@ function servidor({ sellar = respuestaDe as (calculo: string, solicitud: Record<
       if (metodo === 'PATCH' && !pedida) return error(428, 'PRECONDICION_REQUERIDA', 'Falta If-Match.')
       if (pedida && pedida !== `"${guardado.version}"`) return error(409, 'CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
       guardado.version += 1
-      if (metodo === 'PATCH') guardado.borrador = (cuerpo as { borrador: unknown }).borrador
+      if (metodo === 'PATCH' && 'borrador' in (cuerpo as object)) guardado.borrador = (cuerpo as { borrador: unknown }).borrador
+      if (metodo === 'PATCH' && 'cliente_id' in (cuerpo as object)) {
+        const nuevo = (cuerpo as { cliente_id: string | null }).cliente_id
+        guardado.cliente = nuevo ? { id: nuevo, nombre: 'Pérez Ficticio, Juan' } : null
+      }
       if (metodo === 'PUT') guardado.resultados[etapa] = cuerpo as Record<string, unknown>
       if (metodo === 'DELETE') delete guardado.resultados[etapa]
       return json(200, caso(id))
@@ -536,5 +549,53 @@ describe('Documento de una constancia (T-120)', () => {
     const repo = createApiRepositorio('https://api.test', fetcher as unknown as typeof fetch)
 
     await expect(repo.constancias.documento('caso', 'cst_x', 'xlsx')).rejects.toThrow('No hay una constancia con ese id.')
+  })
+})
+
+describe('Clientes contra el backend (T-201)', () => {
+  const entrar = async (fake = servidor()) => {
+    const repo = createApiRepositorio(BASE, fake.fetcher)
+    await repo.sesion.ingresar('laura@ejemplo.test', 'contrasena-ficticia-2026')
+    return { fake, repo }
+  }
+
+  it('recorre todas las páginas, y el CUIL nunca va en la dirección', async () => {
+    const { fake, repo } = await entrar()
+    const clientes = await repo.clientes.listar()
+    expect(clientes).toHaveLength(clientesEjemplo.value.clientes.length + 1)
+    await repo.clientes.crear({ nombre: 'Pérez Ficticio, Juan', cuil: '20000000001' })
+    await repo.clientes.modificar('cliente_1', { cambios: { cuil: null }, version: 3 })
+    await repo.clientes.borrar('cliente_1')
+
+    expect(fake.pedidos.filter(({ ruta }) => ruta.startsWith('/v1/clientes')).map(({ ruta }) => ruta).slice(0, 2))
+      .toEqual(['/v1/clientes?limite=100', '/v1/clientes?limite=100&cursor=cursor%2B1'])
+    expect(fake.pedidos.some(({ ruta }) => ruta.includes('20000000001'))).toBe(false)
+    expect(fake.escrituras().slice(1)).toEqual(['POST /v1/clientes', 'PATCH /v1/clientes/cliente_1 "3"', 'DELETE /v1/clientes/cliente_1'])
+    expect(fake.pedidos.find(({ metodo }) => metodo === 'PATCH')?.cuerpo).toEqual({ cuil: null })
+  })
+
+  it('crea el caso a nombre del cliente y, si ya no está, lo guarda igual sin cliente', async () => {
+    const { fake, repo } = await entrar()
+    const nuevo = { nombre: 'Reajuste', tramite: 'jubilacion_ordinaria' as const, snapshot: { fields: { 'carga.paso': 1 }, stages: {} } }
+    expect((await repo.casos.crear({ ...nuevo, clienteId: 'cliente_1' })).cliente?.id).toBe('cliente_1')
+
+    const suelto = await repo.casos.crear({ ...nuevo, clienteId: 'cliente_borrado' })
+    expect(suelto.cliente).toBeNull()
+    expect(suelto.snapshot.fields['carga.paso']).toBe(1)
+    expect(fake.pedidos.filter(({ ruta, metodo }) => ruta === '/v1/casos' && metodo === 'POST').map(({ cuerpo }) => (cuerpo as { cliente_id?: string }).cliente_id))
+      .toEqual(['cliente_1', 'cliente_borrado', undefined])
+  })
+
+  it('cambiar el cliente manda solo ese dato, con la versión, y conserva los resultados', async () => {
+    const { fake, repo } = await entrar()
+    const caso = await repo.casos.crear({ nombre: 'Reajuste', tramite: 'jubilacion_ordinaria', snapshot: snapshot() })
+    const vinculado = await repo.casos.modificarFicha(caso.id, { cliente_id: 'cliente_1', version: caso.version })
+
+    const ultimo = fake.pedidos[fake.pedidos.length - 1]
+    expect(ultimo).toMatchObject({ metodo: 'PATCH', cuerpo: { cliente_id: 'cliente_1' } })
+    expect(ultimo.headers['If-Match']).toBe(`"${caso.version}"`)
+    expect(vinculado).toMatchObject({ cliente: { id: 'cliente_1' }, version: caso.version + 1 })
+    expect(vinculado.snapshot).toEqual(caso.snapshot)
+    expect((await repo.casos.modificarFicha(caso.id, { cliente_id: null, version: vinculado.version })).cliente).toBeNull()
   })
 })

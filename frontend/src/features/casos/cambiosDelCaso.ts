@@ -50,6 +50,7 @@ const SECCIONES: { titulo: string; es: (clave: string) => boolean }[] = [
 /** Los campos del formulario que no tienen el nombre de un dato de la API. */
 const CAMPOS: Record<string, string> = {
   'carga.nombre': 'Nombre elegido al importar',
+  'carga.cliente': 'Cliente',
   'carga.modo': 'Forma de cargar la base',
   'carga.modo_promedio': 'Meses del promedio',
   'carga.promedio': 'Promedio actualizado',

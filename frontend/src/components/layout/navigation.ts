@@ -1,4 +1,4 @@
-import { Calculator, CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, GitCompareArrows, HeartPulse, FolderOpen, House, Scale, ShieldCheck, Signpost, TrendingUp, Users, WalletCards } from 'lucide-react'
+import { Calculator, CalendarClock, ChartNoAxesCombined, ClipboardList, ContactRound, FileCheck2, GitCompareArrows, HeartPulse, FolderOpen, House, Scale, ShieldCheck, Signpost, TrendingUp, Users, WalletCards } from 'lucide-react'
 
 /**
  * Módulos de Iusia. Cada uno tiene su denominación de color (DESIGN.md §5.6): solo en íconos,
@@ -17,6 +17,7 @@ export const navGroups = [
   {
     group: 'Caso',
     items: [
+      { to: '/clientes', modulo: 'casos', label: 'Clientes', short: 'Clientes', pageTitle: 'Clientes', icon: ContactRound },
       { to: '/casos', modulo: 'casos', label: 'Casos guardados', short: 'Casos', pageTitle: 'Casos', icon: FolderOpen },
       { to: '/caso', modulo: 'carga', label: 'Carga del caso', short: 'Caso', pageTitle: 'Carga del caso', icon: ClipboardList },
     ],

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { apiEnv } from '../../api/client'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
-import { useSession } from '../../lib/casos/session'
+import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { useDialogExit } from '../../lib/useDialogExit'
@@ -39,7 +39,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const [error, setError] = useState('')
-  const nombre = session.casoAbierto?.nombre ?? 'Caso sin guardar'
+  const nombre = nombreCompleto(session.casoAbierto) ?? 'Caso sin guardar'
   const version = dataVersionOf(file)
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
     try {
       const report = conCaso(alcance === 'resultado'
         ? buildReport()
-        : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`, avisosDelExpediente(store)), session.casoAbierto?.nombre, versionDelCalculo(store))
+        : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`, avisosDelExpediente(store)), nombreCompleto(session.casoAbierto), versionDelCalculo(store))
       await downloadWorkbook(report)
       markStage('entrega', window.location.pathname)
       showToast(`Planilla descargada: ${report.filename}`)
