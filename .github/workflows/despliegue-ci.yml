@@ -21,6 +21,8 @@ jobs:
     env:
       # El certificado del ensayo es del propio Caddy: curl no lo conoce.
       CURL_HOME: ${{ github.workspace }}/despliegue/pruebas
+      # La toma publicar.sh, que trabaja desde despliegue/.
+      COMPOSE_FILE: compose.yaml:pruebas/puertos.yaml
     steps:
       - uses: actions/checkout@v5
 
@@ -65,7 +67,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' https://localhost/assets/muy-vieja.js)" = 404
 
       - name: Pasar el correo al registro
-        run: docker compose -f despliegue/compose.yaml -f despliegue/pruebas/compose.yaml up -d --wait
+        run: docker compose -f despliegue/compose.yaml -f despliegue/pruebas/puertos.yaml -f despliegue/pruebas/compose.yaml up -d --wait
 
       - name: Navegador de las pruebas (Playwright)
         working-directory: frontend
@@ -90,7 +92,7 @@ jobs:
           iusia stop web copias api
           iusia run --rm --no-deps -T api sh -c 'mkdir /datos/danada && mv /datos/iusia.sqlite3* /datos/danada/'
           iusia run --rm --no-deps -T api python -m scripts.restaurar "$copia" --definitiva
-          docker compose -f despliegue/compose.yaml -f despliegue/pruebas/compose.yaml up -d --wait
+          docker compose -f despliegue/compose.yaml -f despliegue/pruebas/puertos.yaml -f despliegue/pruebas/compose.yaml up -d --wait
           test "$(contar)" = "$antes"
 
       - name: Límites por persona

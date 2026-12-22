@@ -1,0 +1,4 @@
+# Solo para el CI: los equipos de GitHub usan el puerto 443 en otra dirección local.
+services:
+  web:
+    ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]

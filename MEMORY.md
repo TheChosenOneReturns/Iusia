@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t224-publicar-con-https · Iusia en un servidor con https (T-224, #561, B-01 a B-03)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `backend/`, `frontend/` y la carpeta nueva `despliegue/`. Los pasos para publicar están en `docs/guia-despliegue.md`.
+- **Decisión:** `despliegue/` levanta la API, Caddy y las copias con Compose. Caddy sirve el frontend y pasa `/v1` en el mismo dominio, con el certificado automático. `sh despliegue/publicar.sh` publica y actualiza, y hace una copia de la base antes.
+- **Decisión:** el frontend publicado lleva una política de seguridad (CSP) que arma `despliegue/csp.mjs`. Solo ejecuta y consulta lo del propio dominio, también en los procesos que leen los PDF y las fotos. El script del tema de `index.html` va por su huella.
+- **Decisión:** los archivos de versiones anteriores se sirven 30 días más, para las pestañas que quedaron abiertas.
+- **Arreglos en el backend:** STARTTLS comprueba el certificado del correo (antes aceptaba cualquiera); en producción no se admite `localhost:5173` como origen si no se configura, y la base se crea y se migra al arrancar. `scripts.respaldo` suma `--cada` y `--conservar`, y `scripts.probar_correo` dice por qué no sale un correo.
+- **CI:** `despliegue-ci` publica con el mismo comando, controla desde afuera, actualiza, pierde la base y la recupera, y recorre la aplicación en Chrome por https (`npm run test:publicado`).
+- **No verificado:** en un servidor y un dominio reales, con correo real ni en otro navegador que Chrome.
+- **Pendiente para la otra parte (antigravity):** un recurso de otro dominio, un script escrito en `index.html` o un `eval` no van a andar publicados aunque anden en desarrollo. `despliegue-ci` lo detecta.
+
 ### 2026-12-22 · humano/t221-bono-comparativo · el bono en las dos partes, en pantalla (T-223, #557, B48)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-221 (#559) y T-222 (#560): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-22-2050-B48.md).
