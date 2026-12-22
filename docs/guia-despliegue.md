@@ -8,7 +8,7 @@ Publicar y actualizar es el mismo comando: `sh despliegue/publicar.sh`. Lo que h
 
 | Qué | Cómo elegirlo |
 | --- | --- |
-| **Un servidor** | Una máquina virtual con Linux (Ubuntu o Debian), una sola, con @MEMORIA@ de memoria y 20 GB de disco. Conviene en São Paulo o Buenos Aires, si el proveedor tiene |
+| **Un servidor** | Una máquina virtual con Linux (Ubuntu o Debian), una sola, con 4 GB de memoria (construir una versión pide más de 1 GB, con Iusia andando) y 20 GB de disco. Conviene en São Paulo o Buenos Aires, si el proveedor tiene |
 | **Un dominio** | Por ejemplo, `app.midominio.com.ar`. En el DNS, un registro `A` con la IP del servidor |
 | **Un servicio de correo** | Manda los enlaces para verificar la cuenta, recuperar la contraseña e invitar. Tiene que dar SMTP con STARTTLS (puerto 587) y permitir verificar el dominio, para que los correos no caigan en spam |
 | **Dónde guardar las claves** | Un gestor de contraseñas, fuera del servidor. Sin `IUSIA_CLAVE_DATOS`, nadie puede volver a leer los casos |
@@ -40,7 +40,13 @@ Tarda unos minutos: construye todo, lo levanta y comprueba que `https://tu-domin
 
 Para «Continuar con Google», completá las dos variables opcionales siguiendo la [guía de Google](guia-ingreso-google.md). La dirección de retorno es `https://tu-dominio/v1/cuentas/google/retorno`.
 
-**Después de publicar,** creá una cuenta de prueba desde la página. Si el correo no llega, `docker compose -f despliegue/compose.yaml logs api` dice por qué.
+**Después de publicar,** probá el correo. Si falla, dice qué dato revisar:
+
+```bash
+docker compose -f despliegue/compose.yaml exec api python -m scripts.probar_correo tu@correo
+```
+
+Si llegó, creá tu cuenta desde la página.
 
 ## 3. Actualizar
 
@@ -79,6 +85,19 @@ Una vez por mes, [ensayar la restauración](plan-maestro/restauracion-e4-07.md#e
 ```bash
 docker compose -f despliegue/compose.yaml exec copias sh -c 'python -m scripts.restaurar "$(ls /datos/respaldos/*.sqlite3 | tail -n 1)"'
 ```
+
+### Si se pierde la base
+
+Leé antes [qué se pierde y qué revisar después](plan-maestro/restauracion-e4-07.md#recuperación). Con `X`, la última copia buena:
+
+```bash
+docker compose -f despliegue/compose.yaml stop web copias api
+docker compose -f despliegue/compose.yaml run --rm --no-deps api sh -c 'mkdir /datos/danada && mv /datos/iusia.sqlite3* /datos/danada/'
+docker compose -f despliegue/compose.yaml run --rm --no-deps api python -m scripts.restaurar /datos/respaldos/iusia-X.sqlite3 --definitiva
+docker compose -f despliegue/compose.yaml up --detach --wait
+```
+
+Si la copia estaba fuera del servidor, primero traela: `docker compose -f despliegue/compose.yaml cp iusia-X.sqlite3 copias:/datos/respaldos/`, y lo mismo con su ficha `.json`.
 
 ## 5. Saber si anda
 

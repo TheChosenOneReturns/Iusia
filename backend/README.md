@@ -73,6 +73,8 @@ Las reglas están en `tablas/frescura.py`: los montos y el bono de ANSES tienen 
 
 ## Producción
 
+**Para publicar Iusia entera, con https, frontend y copias: [`docs/guia-despliegue.md`](../docs/guia-despliegue.md) y `sh despliegue/publicar.sh`.** Lo que sigue es la imagen de la API sola.
+
 La imagen está en `backend/Dockerfile`: Python 3.12 slim, usuario sin privilegios, la base en el volumen `/datos` y un healthcheck sobre `/v1/salud`.
 
 ```bash
@@ -85,7 +87,9 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 - **Mismo origen:** el proxy (Caddy, nginx o el balanceador) sirve el frontend y pasa `/v1` al backend. Así la cookie `iusia_sesion` (`Secure`, `SameSite=Lax`, ruta `/v1`) no necesita CORS.
 - **TLS en el proxy:** la cookie es `Secure`. uvicorn toma `X-Forwarded-Proto` solo de las IP de `FORWARDED_ALLOW_IPS`; con otra IP la sesión no funciona.
 - **Un solo proceso:** la base es SQLite y el límite de intentos vive en memoria.
-- **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo y su ficha (`.json`) fuera del servidor.
+- **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo y su ficha (`.json`) fuera del servidor. `python -m scripts.respaldo --cada 60 --conservar 30` hace una por hora: deja todas las de los últimos dos días y una por día de los últimos 30.
+- **La base al arrancar:** en producción se crea y se migra al arrancar. Si no se puede, el servicio no arranca.
+- **El correo:** STARTTLS comprueba el certificado del servidor. `python -m scripts.probar_correo <dirección>` manda uno de prueba y, si falla, dice qué variable revisar.
 - **Que las copias sirvan:** `python -m scripts.restaurar <copia>` ensaya la restauración en una carpeta temporal y sale con 1 si algo no cierra; no toca la base. Con `--definitiva` y el servicio detenido, la pone en `IUSIA_BASE_DATOS`. `python -m scripts.respaldo --controlar <carpeta> --horas 24` sale con 1 si la última copia es vieja, para un cron. Los pasos, los responsables y qué revisar después están en [`docs/plan-maestro/restauracion-e4-07.md`](../docs/plan-maestro/restauracion-e4-07.md).
 - **Constancias:** `docker exec <contenedor> python -m scripts.verificar_cadena` recorre la cadena de cada estudio y sale con 1 si una constancia no cierra (orden, enlace, huella, firma o contenido). Al emitir, el servidor también guarda el manifiesto de cada huella de datos (`manifiestos_datos`): con él, comparar o reproducir constancias dice qué tablas cambiaron.
 - **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva: las tablas se leen al arrancar, así que cada PR de datos mergeado (el del job `datos` o una resolución cargada a mano) pide construir la imagen y reiniciar el contenedor. Con un mes de montos nuevo, los resultados guardados con la versión anterior pasan a desactualizados.
@@ -101,7 +105,7 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
-| `IUSIA_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos, separados por coma (frontend local de antigravity) |
+| `IUSIA_CORS_ORIGINS` | `http://localhost:5173`; en producción, ninguno | Orígenes permitidos, separados por coma (frontend local de antigravity). En producción el frontend sale del mismo dominio y no hace falta |
 | `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informan `/v1/salud` y cada cálculo (`version_datos`) |
 | `IUSIA_ENTORNO` | `desarrollo` (`produccion` en la imagen de Docker) | Con `produccion`, exige al arrancar `IUSIA_CLAVE_DATOS`, `IUSIA_SMTP_HOST` y un `IUSIA_URL_FRONTEND` con `https://` |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |

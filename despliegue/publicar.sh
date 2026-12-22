@@ -40,7 +40,7 @@ case "$dominio" in
   *://* | */*) falla "IUSIA_DOMINIO va sin https:// y sin barras: por ejemplo, app.midominio.com.ar." ;;
 esac
 
-# La versión queda en cada constancia de cálculo y en el nombre de las imágenes.
+# La versión queda en cada constancia de cálculo.
 IUSIA_COMMIT=$(git rev-parse --short HEAD)
 export IUSIA_COMMIT
 [ -z "$(git status --porcelain)" ] || echo "Aviso: hay cambios sin commitear. Las constancias van a decir $IUSIA_COMMIT igual."
@@ -58,6 +58,9 @@ if ! docker compose up --detach --wait --wait-timeout 180 --remove-orphans; then
   docker compose logs --tail 40 api web copias
   falla "Algo no arrancó: el motivo está arriba. Cómo volver atrás: docs/guia-despliegue.md."
 fi
+
+# Las imágenes de la versión anterior ya no se usan. Solo las de Iusia.
+docker image prune --force --filter label=ar.iusia >/dev/null
 
 docker compose exec -T api python -c "
 import json, urllib.request

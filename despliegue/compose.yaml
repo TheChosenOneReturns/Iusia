@@ -4,7 +4,7 @@
 name: iusia
 
 x-api: &api
-  image: iusia-api:${IUSIA_COMMIT:-local}
+  image: iusia-api
   restart: unless-stopped
   init: true
   cap_drop: [ALL]
@@ -19,6 +19,7 @@ services:
     build:
       context: ../backend
       args: { IUSIA_COMMIT: "${IUSIA_COMMIT:-}" }
+      labels: { ar.iusia: api }
     environment:
       IUSIA_ENTORNO: produccion
       IUSIA_CLAVE_DATOS: ${IUSIA_CLAVE_DATOS:?falta en despliegue/.env}
@@ -38,10 +39,11 @@ services:
     healthcheck: { start_period: 40s, start_interval: 2s }
 
   web:
-    image: iusia-web:${IUSIA_COMMIT:-local}
+    image: iusia-web
     build:
       context: ..
       dockerfile: despliegue/web.Dockerfile
+      labels: { ar.iusia: web }
     restart: unless-stopped
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]

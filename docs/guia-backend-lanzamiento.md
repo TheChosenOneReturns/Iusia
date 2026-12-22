@@ -37,7 +37,6 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 
 | Limitación | Dónde | Tarea |
 | --- | --- | --- |
-| Sin contenedor ni configuración de producción | — | B-01, B-02 |
 | Logs mínimos, sin identificador de solicitud ni métricas | `api/` | B-05 |
 | Endpoints de cálculo abiertos y sin límite de uso | `api/rutas.py` | B-04 |
 | Limitador en memoria: una sola instancia | `api/limites.py` | B-03, B-29 |
@@ -60,13 +59,13 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 
 | ID | Tarea | Fase | Prioridad | Contrato | Criterio | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| B-01 | Contenedor y arranque de producción | 0 | P0 | No | No | En curso |
-| B-02 | Topología de despliegue y dominio | 0 | P0 | No | Proveedor | — |
-| B-03 | Base de datos, migraciones y copias | 0 | P0 | No | No | — |
+| B-01 | Contenedor y arranque de producción | 0 | P0 | No | No | Hecho (T-224) |
+| B-02 | Topología de despliegue y dominio | 0 | P0 | No | Proveedor | Armado y probado (T-224); faltan el servidor y el dominio |
+| B-03 | Base de datos, migraciones y copias | 0 | P0 | No | No | En curso: copias cada hora y restauración (T-211, T-224); falta llevarlas fuera del servidor |
 | B-04 | Acceso y límites en los cálculos | 0 | P0 | Sí (429) | Plan gratuito | — |
 | B-05 | Observabilidad | 0 | P0 | No | No | En curso |
 | B-06 | Tablas oficiales automáticas y alertas | 0 | P0 | No | No | En curso |
-| B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | — |
+| B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | En curso: un comando publica, actualiza y vuelve atrás (T-224); falta que salga solo al mergear |
 | B-08 | Suscripción, pagos y facturación | 0 | P0 | Sí | Precios | — |
 | B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | — |
 | B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
@@ -120,6 +119,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
   - `https://<dominio>/` carga el frontend y `https://<dominio>/v1/salud` responde;
   - el certificado se renueva solo;
   - el puerto de la API no es accesible desde afuera.
+- **Hecho (T-224):** `despliegue/` levanta todo junto con `sh despliegue/publicar.sh`, y `despliegue-ci` lo prueba en cada PR. Los pasos están en la [guía de despliegue](guia-despliegue.md). Falta elegir dónde.
 
 ### B-03 · Base de datos, migraciones y copias
 
