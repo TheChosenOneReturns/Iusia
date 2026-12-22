@@ -19,7 +19,8 @@ npm run dev
 # En otra terminal: Prism sirve los ejemplos del contrato en http://localhost:4010
 npm run mock:api
 
-# Apuntar al backend FastAPI real en puerto 8000:
+# Apuntar al backend FastAPI real en puerto 8000, con las cuentas de demostración. El backend tiene que arrancar
+# con IUSIA_CALCULOS_SIN_CUENTA=1: esas cuentas no existen ahí, y los cálculos piden la sesión.
 # PowerShell: $env:IUSIA_API_URL="http://localhost:8000"; npm run dev
 
 # Cuentas y casos guardados en el backend real (por defecto, un mock en memoria):
@@ -106,7 +107,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Para probar el haber inicial, la liquidación, el retiro y la pensión contra FastAPI, iniciá el backend de `main` con las instrucciones de [backend](../backend/README.md) en el puerto 8000 y ejecutá `npm run test:e2e:integration` desde `frontend/`. Si ya hay una instancia de Vite en el puerto 5173, las pruebas la reutilizan y verifican que esté en modo integración.
+Para probar el haber inicial, la liquidación, el retiro y la pensión contra FastAPI, ejecutá `npm run test:e2e:integration` desde `frontend/`, con el entorno del [backend](../backend/README.md) instalado: la corrida levanta FastAPI en el puerto 8000 con los cálculos abiertos. Si ya hay un backend en ese puerto, lo usa, y tiene que haber arrancado con `IUSIA_CALCULOS_SIN_CUENTA=1`. Si ya hay una instancia de Vite en el puerto 5173, las pruebas la reutilizan y verifican que esté en modo integración.
 
 El piloto del Plan maestro (`npm run test:piloto`) hace 20 recorridos con cuenta, guardado y reapertura contra FastAPI. Levanta sus propios servidores, con una base temporal. Cómo se lee: [informe del piloto](../docs/plan-maestro/piloto-e1-09.md).
 

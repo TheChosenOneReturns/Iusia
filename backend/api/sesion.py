@@ -126,17 +126,37 @@ class Contexto:
         return self.usuario["rol"] == "titular"
 
 
-def autenticar(request: Request, con: sqlite3.Connection) -> Contexto:
-    """401 sin sesión válida; en los métodos que escriben, además, 403 sin el token CSRF."""
+def _sesion_vigente(
+    request: Request, con: sqlite3.Connection, sin_cookie: str = MENSAJES["SIN_SESION"]
+) -> sqlite3.Row:
     token = request.cookies.get(COOKIE)
     if not token:
-        raise ErrorApi(401, "SIN_SESION", MENSAJES["SIN_SESION"])
+        raise ErrorApi(401, "SIN_SESION", sin_cookie)
     fila = con.execute(
         "SELECT * FROM sesiones WHERE hash_token = ? AND vence > ?",
         (hash_token(token), servicios(request).ahora().isoformat()),
     ).fetchone()
     if fila is None:
         raise ErrorApi(401, "SESION_VENCIDA", MENSAJES["SESION_VENCIDA"])
+    return fila
+
+
+def exigir_cuenta(request: Request) -> None:
+    """Dependencia de todos los cálculos (T-226): son para quien tiene cuenta.
+
+    No pide el token CSRF: no guardan nada, y otro sitio no puede leer la respuesta. Con la
+    suscripción vencida se sigue calculando, como hasta ahora: lo que no se puede es guardar.
+    """
+    srv = servicios(request)
+    if srv.config.calculos_sin_cuenta:
+        return
+    with srv.almacen.lectura() as con:
+        _sesion_vigente(request, con, "Ingresá a tu cuenta para calcular.")
+
+
+def autenticar(request: Request, con: sqlite3.Connection) -> Contexto:
+    """401 sin sesión válida; en los métodos que escriben, además, 403 sin el token CSRF."""
+    fila = _sesion_vigente(request, con)
     usuario = con.execute("SELECT * FROM usuarios WHERE id = ?", (fila["usuario_id"],)).fetchone()
     estudio = con.execute(
         "SELECT * FROM estudios WHERE id = ?", (usuario["estudio_id"],)

@@ -121,6 +121,7 @@ navegador ──https──▶ web (Caddy) ──▶ archivos del frontend
 ```
 
 - **Un solo dominio.** La sesión no se comparte con ningún otro sitio, y la API no se ve desde afuera más que por el proxy.
+- **Los cálculos son para quien tiene cuenta.** Sin ingresar, la API contesta 401. Lo que comprueba un tercero sigue abierto: las constancias, y los montos, índices y criterios publicados.
 - **Los límites son por persona.** La API toma la dirección que informa el proxy, y quien entra no la puede inventar.
 - **El navegador solo ejecuta lo de Iusia.** La política de seguridad no deja cargar código de otro sitio ni mandar datos afuera, tampoco a los procesos que leen los PDF y las fotos.
 - **Un solo servidor.** La base es un archivo y los límites viven en memoria. Para más de uno hace falta otra base (B-29).
@@ -129,7 +130,6 @@ navegador ──https──▶ web (Caddy) ──▶ archivos del frontend
 
 Para un piloto con personas conocidas alcanza con lo de arriba. Para abrirlo al público falta, y no está resuelto acá:
 
-- **Límite de uso en los cálculos** (B-04): hoy cualquiera puede llamar a la API sin cuenta. Hay que decidir qué se puede calcular sin ingresar.
 - **Términos, política de privacidad y registro de la base** (B-09), con un abogado.
 - **Cobro de la suscripción** (B-08): hoy se cambia a mano.
 - **Dictamen de los criterios** (#15).

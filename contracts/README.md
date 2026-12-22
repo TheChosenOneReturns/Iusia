@@ -22,7 +22,7 @@ Los montos viajan como texto para no perder exactitud en JSON. Todo cálculo dev
 
 Cada resultado de cálculo lista además en `criterios` los criterios de interpretación que usó, con su norma y su estado (`validado` o `pendiente`); `GET /v1/criterios` devuelve el registro completo (B-12).
 
-Los cálculos son públicos. Las cuentas, el estudio, los clientes y los casos usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token` con el `csrf` de la sesión. El cliente llama con `credentials: 'include'` y no guarda nada en `localStorage`.
+Los cálculos piden la cookie de sesión `iusia_sesion` (T-225); sin ella, 401. En Prism la sesión es opcional, para la demostración y las pruebas. Las cuentas, el estudio, los clientes y los casos usan la misma cookie y, en los métodos que escriben, el encabezado `X-CSRF-Token` con el `csrf` de la sesión. El cliente llama con `credentials: 'include'` y no guarda nada en `localStorage`.
 
 El ingreso con Google (T-88) no se llama con `fetch`: el navegador abre `GET /v1/cuentas/google?volver=…`, va a Google y vuelve a `GET /v1/cuentas/google/retorno`, que deja la misma cookie de sesión y redirige al frontend. `GET /v1/cuentas/metodos` dice si el servidor lo tiene configurado.
 

@@ -56,6 +56,13 @@ GOOGLE_URL_TOKENS = "https://oauth2.googleapis.com/token"
 """Endpoints de Google para OpenID Connect (developers.google.com/identity/openid-connect)."""
 
 
+def _calculos_sin_cuenta() -> bool:
+    valor = os.environ.get("IUSIA_CALCULOS_SIN_CUENTA", "").strip()
+    if valor not in ("", "0", "1"):
+        raise ValueError("IUSIA_CALCULOS_SIN_CUENTA es '1' o nada.")
+    return valor == "1"
+
+
 def _entorno_o_nada(nombre: str) -> str | None:
     return os.environ.get(nombre, "").strip() or None
 
@@ -74,6 +81,9 @@ class Configuracion:
     clave_firma: str | None = field(default_factory=lambda: os.environ.get("IUSIA_CLAVE_FIRMA"))
     """Semilla Ed25519 (32 bytes en base64url) que firma las constancias. Obligatoria en producción;
     en desarrollo se genera una junto a la base. Va aparte de la base y de `IUSIA_CLAVE_DATOS`."""
+    calculos_sin_cuenta: bool = field(default_factory=_calculos_sin_cuenta)
+    """Abre los cálculos a quien no ingresó. Para la demostración, que no tiene cuentas reales, y
+    para las pruebas. En producción no se acepta: los cálculos son para quien tiene cuenta."""
     commit: str | None = field(default_factory=lambda: os.environ.get("IUSIA_COMMIT") or None)
     """Commit del código que corre. Lo fija la imagen; queda en cada constancia."""
     google_client_id: str | None = field(

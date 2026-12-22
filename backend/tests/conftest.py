@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -30,7 +32,9 @@ def correo() -> CorreoEnRegistro:
 
 @pytest.fixture
 def app(config, correo):
-    return crear_app(config, correo=correo)
+    """Con los cálculos abiertos, como la demostración: así probar uno no necesita una cuenta.
+    Que la pidan se prueba en `test_calculos_con_cuenta.py`, con la configuración normal."""
+    return crear_app(replace(config, calculos_sin_cuenta=True), correo=correo)
 
 
 @pytest.fixture

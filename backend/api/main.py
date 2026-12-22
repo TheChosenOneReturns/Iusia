@@ -23,7 +23,7 @@ from api.estudio import estudio
 from api.google import google
 from api.observabilidad import Observabilidad
 from api.registro import configurar_registro
-from api.rutas import rutas
+from api.rutas import calculos, rutas
 from api.sesion import Servicios
 from api.tareas import tareas
 from motor import VERSION_MOTOR
@@ -65,7 +65,7 @@ RUTAS_DE_CALCULO = frozenset(
         "recibo",
     )
 )
-"""Los cálculos públicos: informan con qué motor y qué datos calcularon (B-11)."""
+"""Los cálculos que informan con qué motor y qué datos calcularon (B-11)."""
 
 MAX_CUERPO = 4 * 1024 * 1024
 """Tope del cuerpo de una solicitud: un resultado guardado puede llegar a 2 MiB."""
@@ -89,6 +89,11 @@ def crear_app(
     if config.entorno == "produccion" and not config.clave_firma:
         raise RuntimeError(
             "En producción hace falta IUSIA_CLAVE_FIRMA para firmar las constancias de cálculo."
+        )
+    if config.entorno == "produccion" and config.calculos_sin_cuenta:
+        raise RuntimeError(
+            "En producción los cálculos son para quien tiene cuenta: "
+            "sacá IUSIA_CALCULOS_SIN_CUENTA."
         )
     config.validar_google()
     app = FastAPI(
@@ -140,6 +145,7 @@ def crear_app(
     if config.entorno == "produccion":
         app.state.servicios.almacen.preparar()
     app.include_router(rutas)
+    app.include_router(calculos)
     app.include_router(rutas_criterios)
     app.include_router(cuentas)
     app.include_router(google)
