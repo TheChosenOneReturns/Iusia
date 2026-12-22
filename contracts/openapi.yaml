@@ -1135,6 +1135,11 @@ paths:
         criterios: compone esos cálculos. Compara el haber ordinario: no suma el suplemento del art. 125 bis, el
         bono ni la bonificación por zona austral, y no descuenta subsidios ni pagos reconocidos.
 
+        El bono previsional se informa aparte, en las dos partes (T-221): `bono` en el resultado, con lo que pagó
+        ANSES, y `bono` en cada escenario, con su haber. Si el haber sube, el bono baja, así que cerca del haber
+        mínimo una parte del aumento, o todo, puede no notarse en lo que se cobra. No entra en `diferencia_mensual`
+        ni en `totales`.
+
         Sin `escenarios`, la API propone los que aplican al caso, con el cálculo legal primero:
         - «Cálculo legal»: índice oficial, tope y movilidad legal.
         - «ISBIC hasta 02/2009»: si hay remuneraciones en relación de dependencia anteriores a marzo 2009.
@@ -1178,6 +1183,8 @@ paths:
                 $ref: './ejemplos/comparativo-docente.solicitud.json'
               con_tope:
                 $ref: './ejemplos/comparativo-tope.solicitud.json'
+              con_bono:
+                $ref: './ejemplos/comparativo-bono.solicitud.json'
       responses:
         '200':
           description: Resultado de cada escenario.
@@ -1192,6 +1199,8 @@ paths:
                   $ref: './ejemplos/comparativo-docente.resultado.json'
                 con_tope:
                   $ref: './ejemplos/comparativo-tope.resultado.json'
+                con_bono:
+                  $ref: './ejemplos/comparativo-bono.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -8571,13 +8580,102 @@ components:
         criterios_aplicados:
           type: array
           description: |
-            Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial o en su
-            liquidación (T-157). Uno que no está en ningún escenario se usó solo para estimar lo que pagó ANSES. Falta
-            en los resultados guardados antes.
+            Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial, en su
+            liquidación (T-157) o en su bono (T-221). Uno que no está en ningún escenario se usó solo para lo que pagó
+            ANSES. Falta en los resultados guardados antes.
           uniqueItems: true
           items:
             type: string
             pattern: '^[A-Z][A-Z0-9_]*$'
+        bono:
+          $ref: '#/components/schemas/BonoDelEscenario'
+
+    BonoDelComparativo:
+      type: object
+      required: [total, meses]
+      description: |
+        El bono previsional de los meses que se reclaman (los que no prescribieron), con lo que pagó ANSES (T-221). Es
+        el que corresponde por decreto a quien cobra ese haber; la API no sabe si ANSES lo pagó. Se informa y no se
+        suma: por decreto, el bono no se computa para ningún otro concepto, así que no entra en
+        `diferencia_mensual` ni en `totales`. Va sobre el haber y, si la vía de acceso son los aportes, el suplemento
+        del art. 125 bis, sin la bonificación por zona austral.
+        Falta en estos casos, y en los dos primeros `advertencias` lo dice:
+        - `haber_inicial.otras_prestaciones` trae un importe: el decreto mira la suma de todas y no se conoce el de cada
+          mes;
+        - el haber es una parte en proporción con una caja profesional (`reciprocidad.prorrata`);
+        - ningún mes que se reclama tiene decreto de bono, o ningún escenario se pudo calcular;
+        - en los resultados guardados antes.
+      properties:
+        total:
+          $ref: '#/components/schemas/Monto'
+          description: Suma del bono de `meses`.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Lo que se cobra en `periodo_hasta`: `cobrado_final`, el suplemento y el bono. Falta si el decreto de ese mes
+            todavía no está cargado; `advertencias` lo dice.
+        meses:
+          type: array
+          minItems: 1
+          description: Los meses que se reclaman y tienen decreto de bono, en orden.
+          items:
+            type: object
+            required: [periodo, limite, bono]
+            properties:
+              periodo:
+                $ref: '#/components/schemas/Periodo'
+              limite:
+                $ref: '#/components/schemas/Monto'
+                description: |
+                  Con este haber o más no hay bono: U + B del decreto (ver `BonoPrevisional`), el mayor si hay dos tramos.
+              bono:
+                $ref: '#/components/schemas/BonoPrevisional'
+
+    BonoDelEscenario:
+      type: object
+      required: [total, diferencia, meses]
+      description: |
+        El bono que correspondería con el haber del escenario, en los mismos meses que `ComparativoResultado.bono`
+        (T-221). Viene si viene aquel y el escenario se pudo calcular.
+      properties:
+        total:
+          $ref: '#/components/schemas/Monto'
+          description: Suma del bono de los meses que se reclaman.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            `total` − `ComparativoResultado.bono.total`. Negativa si el haber del escenario es mayor. No está descontada
+            de `totales`: si la sentencia manda descontar lo cobrado por bonos, va en `/v1/liquidacion`
+            (`fallo_abarca_subsidios`).
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: 'Lo que se cobraría en `periodo_hasta`: `haber_final`, el suplemento y el bono.'
+        diferencia_total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            `total_mensual` − `ComparativoResultado.bono.total_mensual`: lo que cambia en lo que se cobra ese mes. Con
+            `total_mensual`, falta si el decreto de ese mes todavía no está cargado.
+        meses:
+          type: array
+          description: |
+            Los meses en que el bono de alguna de las dos partes no es cero. Vacío si las dos pasan el límite siempre.
+          items:
+            type: object
+            required: [periodo, haber_considerado, monto, diferencia, formula]
+            properties:
+              periodo:
+                $ref: '#/components/schemas/Periodo'
+              haber_considerado:
+                $ref: '#/components/schemas/Monto'
+                description: El haber del escenario en ese mes, con el suplemento.
+              monto:
+                $ref: '#/components/schemas/Monto'
+              diferencia:
+                $ref: '#/components/schemas/Monto'
+                description: '`monto` − el bono de ese mes con lo que pagó ANSES.'
+              formula:
+                type: string
+                description: Como `BonoPrevisional.formula`. El decreto es el de ese mes en `ComparativoResultado.bono`.
 
     EscenarioNoAplicable:
       type: object
@@ -8632,6 +8730,8 @@ components:
           type: array
           items:
             type: string
+        bono:
+          $ref: '#/components/schemas/BonoDelComparativo'
         criterios:
           $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:

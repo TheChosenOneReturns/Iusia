@@ -140,6 +140,8 @@ jobs:
           # T-195: la quita de cada mes y los topes del haber inicial en cada alternativa.
           jq -c .value contracts/ejemplos/liquidacion-tope.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=con_tope' --data @- | jq -e '.tope.maxima.periodo == "2024-03" and .tope.maxima.porcentaje == .tope.quita_maxima and .tope.meses_sobre_umbral == 4 and .tope.ultima.porcentaje == "16.66"'
           jq -c .value contracts/ejemplos/comparativo-tope.solicitud.json | curl -sf -X POST "$base/v1/comparativo" -H 'Content-Type: application/json' -H 'Prefer: example=con_tope' --data @- | jq -e '([.escenarios[0].topes_del_haber[] | .situacion][3:]) == ["sin_efecto", "aplicado"] and ([.escenarios[-1].topes_del_haber[] | .situacion][3:]) == ["aplicado", "invalidado"]'
+          # T-221: el bono con lo que pagó ANSES y con el haber de cada escenario.
+          jq -c .value contracts/ejemplos/comparativo-bono.solicitud.json | curl -sf -X POST "$base/v1/comparativo" -H 'Content-Type: application/json' -H 'Prefer: example=con_bono' --data @- | jq -e '(.bono.meses | length) == 6 and .escenarios[1].bono.diferencia_total_mensual == "0.00" and .escenarios[1].diferencia_mensual == "27953.52"'
           post /v1/haber-inicial/fechas-de-cese fechas-de-cese.solicitud.json | jq -e '.mejor == "2026-08-31" and (.fechas | length) == 8 and ([.fechas[] | select(.cargada)][0].diferencia == "0.00")'
           post /v1/intereses intereses.solicitud.json | jq -e '.totales.total == "295964.03" and .importes[0].coeficiente == "1.970911"'
           # T-100: tasas de ARCA en la calculadora y la liquidación.

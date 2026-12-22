@@ -58,10 +58,20 @@ def sin_criterios(resultado: dict) -> dict:
     return copia
 
 
-def ejemplo(nombre: str) -> object:
+def sin_bono_del_comparativo(resultado: dict) -> dict:
+    """El comparativo sin el bono de cada parte (T-221). El backend lo manda desde T-222."""
+    return {k: v for k, v in resultado.items() if k != "bono"} | {
+        "escenarios": [{k: v for k, v in e.items() if k != "bono"} for e in resultado["escenarios"]]
+    }
+
+
+def ejemplo(nombre: str, con_bono: bool = False) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return json.load(archivo)["value"]
+        valor = json.load(archivo)["value"]
+    if nombre.startswith("comparativo") and nombre.endswith(".resultado.json") and not con_bono:
+        return sin_bono_del_comparativo(valor)
+    return valor
 
 
 def esquema_de_solicitud(ruta: str) -> dict:
