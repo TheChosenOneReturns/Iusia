@@ -49,6 +49,8 @@ export interface CaseSnapshot {
 }
 
 export type EstadoCaso = 'borrador' | 'calculado' | 'desactualizado'
+/** Por qué un caso activo pide atención, o qué se hizo con él (contrato T-208). La regla vive en el servidor. */
+export type SenalCaso = components['schemas']['SenalCaso']
 
 /** El cliente de un caso: lo justo para nombrarlo (contrato T-199). */
 export type ClienteCitado = components['schemas']['ClienteCitado']
@@ -78,6 +80,11 @@ export type SituacionTarea = components['schemas']['SituacionTarea']
 export type ListaTareas = components['schemas']['ListaTareas']
 export type TareasDelCaso = components['schemas']['TareasDelCaso']
 
+/** Quién imprimió o descargó qué de un caso y cuándo (contrato T-208). No guarda el documento. */
+export type Entrega = components['schemas']['Entrega']
+export type DatosDeEntrega = components['schemas']['EntregaCreacion']
+export type EntregasDelCaso = components['schemas']['EntregasDelCaso']
+
 /** Lo que se cambia de un caso sin tocar su contenido: de quién es y quién lo lleva. */
 export interface CambiosDeFicha {
   cliente_id?: string | null
@@ -95,6 +102,8 @@ export interface CasoResumen {
   permisos: PermisosCaso
   /** Lo informa la API en cada lectura. El mock no lo trae y se calcula con `caseState`. */
   estado?: EstadoCaso
+  /** Las calcula la API en cada lectura; el mock las imita. Contarlas da siempre los casos que la persona ve. */
+  senales: SenalCaso[]
   /** Versión de datos de cada resultado guardado. */
   versiones: string[]
   archivado: boolean
@@ -267,6 +276,12 @@ export interface Repositorio {
     /** La puede marcar quien cambia el caso y también su responsable. Con `false`, la reabre. */
     completar(id: string, hecha: boolean): Promise<Tarea>
     borrar(id: string): Promise<void>
+  }
+  entregas: {
+    /** Las 50 más recientes, la última primero. */
+    delCaso(casoId: string): Promise<EntregasDelCaso>
+    /** Solo de un caso con resultados guardados. Repetirla enseguida devuelve la misma. */
+    registrar(casoId: string, datos: DatosDeEntrega): Promise<Entrega>
   }
   constancias: {
     /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */

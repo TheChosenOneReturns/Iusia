@@ -528,6 +528,12 @@ export function marcarResultadosGuardados(casoId: string, snapshot: CaseSnapshot
   emitirResultados()
 }
 
+/** Si los resultados en memoria son los que se guardaron en ese caso. Sin resultados, no hay nada guardado. */
+export function resultadosEstanGuardados(casoId: string, snapshot: CaseSnapshot) {
+  const firma = firmaResultados(snapshot)
+  return firma !== '' && resultadosGuardados.get(casoId) === firma
+}
+
 /** Indica si hay resultados calculados en memoria que aún no se guardaron en el caso abierto. */
 export function useResultadosSinGuardar(casoId?: string | null) {
   const store = useCaseStore()

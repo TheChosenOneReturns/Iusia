@@ -199,8 +199,15 @@ Los casos que guardaste antes de esta versión aparecen **sin cliente**: Iusia n
 
 ## Casos guardados (`/casos`)
 
-**Para qué:** encontrar y retomar los casos del estudio.
+**Para qué:** encontrar y retomar los casos del estudio, y ver qué quedó parado.
 
+- **Los números de arriba** dicen cuántos casos hay en cada situación. Tocá uno para ver cuáles son, y **Ver todos** para volver:
+  - **Borradores detenidos:** sin resultados y sin cambios desde hace siete días o más.
+  - **En revisión:** alguien pidió que otra persona los revise y falta hacerlo.
+  - **Sin entregar:** tienen resultados y no se imprimió ni se descargó nada después del último cálculo. Lo que se imprimió antes de que Iusia lo anotara no cuenta.
+  - **Con datos anteriores:** se calcularon con datos anteriores a los vigentes.
+  - **Entregados en 30 días.**
+- Los números siguen a los demás filtros: si elegís un responsable, son los suyos. Cada persona cuenta solo los casos que puede ver.
 - **Buscar por caso o cliente** y filtrar por **estado** (Calculado, Borrador, Desactualizado), por **cliente** y por **responsable**. Los casos que todavía no tienen cliente se encuentran con **Sin cliente**.
 - La tabla muestra el caso, su cliente, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
 - Un **candado** junto al nombre marca los casos reservados.
@@ -221,6 +228,8 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
 - **Tareas y vencimientos:** lo que falta en este caso, con su fecha y su responsable, y lo que ya se hizo. **Nueva tarea** suma una. También están en la agenda.
+  - **Pedir una revisión** le deja a otra persona la tarea de mirar el cálculo. Al completarla queda quién lo revisó y cuándo. No bloquea el caso ni valida el cálculo.
+- **Entregas:** qué se imprimió o se descargó, quién, cuándo y con qué versión, y si es del último cálculo. Lo anota Iusia cuando usás sus botones con un resultado ya guardado. Dice que el documento se generó, no que llegó.
 - **Quién puede verlo y cambiarlo:** aparece si en el estudio trabajan dos personas o más.
   - Un caso lo ve todo el estudio. Lo cambian quien lo lleva, el titular y las personas que ellos elijan.
   - Si lo llevás vos, o sos titular, elegís para cada persona **Lo ve** o **Lo ve y lo cambia**.

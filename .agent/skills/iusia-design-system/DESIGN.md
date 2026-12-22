@@ -867,6 +867,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 ### 11.4 Casos guardados y portada del caso
 
 - **Lista:** buscar por caso o cliente, filtrar por estado (borrador, calculado, desactualizado), cliente y responsable, y una tabla con caso y trámite, cliente, etapa, estado, responsable, modificado y acciones. **Toda la fila abre el caso**; archivar y restaurar van en el menú de la fila. En móvil, tarjetas con el nombre, el estado, el cliente, la etapa, el responsable y la fecha.
+- **Los números de la actividad** (T-210, §21.1bc): cinco, arriba de los filtros. Cada uno es un filtro de la tabla y cuenta sus filas. Elegido, una línea dice qué cuenta y ofrece **Ver todos**. La fila repite el motivo debajo del estado.
 - **Portada:**
   - el nombre del caso, el trámite, la última modificación y el estado; debajo, el cliente y el responsable, con «Asignar cliente» o «Cambiar»;
   - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
@@ -879,6 +880,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - **Vista de diferencias**, en este orden: un resumen con el total del cálculo (A → B y la diferencia en una píldora), la solicitud, los datos oficiales y el motor; la solicitud dato por dato; las tablas oficiales que cambiaron (archivo, filas y hasta qué período); y el resultado: los datos que cambian, las listas de textos (las advertencias, con «Ahora dice» y «Ya no dice»), el paso a paso (valor de cada lado, diferencia y las fórmulas y normas que cambian) y el mes por mes (12 meses y el resto a pedido).
     - **Las cifras y las diferencias son de la API.** El frontend nombra cada dato por su ruta («Tramos de la sentencia › 1.º › Hasta», «Haberes cobrados › 03/2024 › Monto»), da formato y escribe el signo («+ $ 246.931,57», «− $ 15.431,40»), sin restar. Ningún color dice si una diferencia «es buena»: la diferencia va en neutro; «Cambia» en ámbar, «Nuevo» en tinta y «Ya no está» en el tono de prescripto, siempre con su rótulo.
     - Los números van a la derecha y en una línea; un texto largo, a la izquierda y cortado, para que los importes no se vayan de la vista.
+  - **Entregas** (T-210): qué se imprimió o descargó, quién y cuándo, y si es «Del último cálculo» o «De un cálculo anterior». Se ven 5 y el resto plegado. Un borrador sin resultados no la muestra.
   - **Quién puede verlo y cambiarlo** (T-204): una fila por persona, con «Lo ve» o «Lo ve y lo cambia» (y «No lo ve» si es reservado). Quien lo lleva y el titular lo eligen en un desplegable que guarda al cambiar; los demás lo leen. **Reservar** y **Abrir al estudio** preguntan antes y dicen con nombres quién lo va a ver. No aparece en un estudio de una sola persona.
 - **Solo lectura** (T-204): un caso que la persona ve pero no puede cambiar lo dice en la portada, al abrirlo y en la barra del caso, siempre con quién lo lleva. Se recorre entero. En lugar de «Guardar» va **Guardar una copia**, y no se muestran las acciones que el servidor negaría.
 - **Un caso reservado lleva un candado** junto a su nombre en toda lista, en el chip de la barra superior y en la portada, con «Reservado» para el lector de pantalla.
@@ -2112,6 +2114,17 @@ Las reglas de pantalla están en §11.19. Las piezas, en `features/agenda/`.
 - **Dentro de un diálogo modal, la fecha usa el campo del navegador.** El calendario propio (`DateInput`) se dibuja en `document.body` y quedaría detrás.
 - **Lo que cambie quién ve un caso** avisa con `onAccesos`: sus tareas pueden haber quedado sin responsable.
 - **`ReauthDialog` va en su propio archivo** y se precarga. El paquete principal queda en 496 kB.
+
+### 21.1bc Actividad del estudio (E4-05, T-210)
+
+Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `EntregasDelCaso`) y en `features/exportacion/useEntregar.ts`.
+
+- **La misma función cuenta y filtra** (`cumple`). Las señales llegan de la API con cada caso: la pantalla no decide qué es un borrador detenido.
+- **Son botones con `aria-pressed`, no tarjetas.** Una sola tira con separadores finos; en el teléfono, una lista. Un número en cero no se puede tocar, porque no abre nada. Ninguno va en rojo: son casos para mirar, no errores.
+- **Los filtros van en la dirección** (`ver`, `estado`, `cliente`, `responsable`), siempre con identificadores. El texto del buscador no, porque puede ser un nombre.
+- **No se comparan personas** ni se muestran metas ni tendencias.
+- **Todo lo que imprime o descarga un resultado usa `useEntregar`**, que marca la etapa y anota la entrega si el resultado está guardado. El documento no espera al servidor.
+- **`TareaDialogo` con `revision`** cambia los textos y propone a la otra persona. Es la misma tarea: no hay otra pantalla para revisar.
 
 ### 21.2 Pendiente
 

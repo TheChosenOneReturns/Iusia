@@ -1,0 +1,30 @@
+{
+  "summary": "Una vigente y otra de antes de volver a calcular",
+  "value": {
+    "entregas": [
+      {
+        "id": "ent_5k2q8v1m3x",
+        "alcance": "expediente",
+        "formato": "pdf",
+        "version_calculo": "7KQ2-M9XD",
+        "por": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "cuando": "2026-12-22T11:05:00-03:00",
+        "vigente": true
+      },
+      {
+        "id": "ent_2c7r4t9w6b",
+        "alcance": "resultado",
+        "formato": "xlsx",
+        "por": {
+          "id": "usr_9c3t7w1p",
+          "nombre": "Tomás Ficticio"
+        },
+        "cuando": "2026-12-01T16:20:00-03:00",
+        "vigente": false
+      }
+    ]
+  }
+}

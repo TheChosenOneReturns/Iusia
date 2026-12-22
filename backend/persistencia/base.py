@@ -227,6 +227,23 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
     CREATE INDEX tareas_caso ON tareas(caso_id);
     CREATE INDEX tareas_responsable ON tareas(responsable_id)
     """,
+    # 9 · Actividad del estudio (T-209, #537). Lo que se imprimió antes no figura: solo quedaba
+    # anotado en el borrador, que va cifrado.
+    """
+    ALTER TABLE tareas ADD COLUMN tipo TEXT NOT NULL DEFAULT 'tarea'
+        CHECK (tipo IN ('tarea', 'revision'));
+    CREATE TABLE entregas (
+        id TEXT PRIMARY KEY,
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        alcance TEXT NOT NULL
+            CHECK (alcance IN ('resultado', 'resumen', 'expediente', 'ambos')),
+        formato TEXT NOT NULL CHECK (formato IN ('pdf', 'xlsx')),
+        version_calculo TEXT,
+        por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        cuando TEXT NOT NULL
+    );
+    CREATE INDEX entregas_caso ON entregas(caso_id, cuando)
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 

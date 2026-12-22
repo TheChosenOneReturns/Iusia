@@ -5,6 +5,7 @@
     "tareas": [
       {
         "id": "tar_3n8w5k2v7q",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_7f3a9c2e41",
           "nombre": "Pérez Ficticio, Juan",
@@ -44,6 +45,7 @@
       },
       {
         "id": "tar_8p2r6t9y1b",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_7f3a9c2e41",
           "nombre": "Pérez Ficticio, Juan",
@@ -83,6 +85,7 @@
       },
       {
         "id": "tar_1z4b7n2m5k",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_7f3a9c2e41",
           "nombre": "Pérez Ficticio, Juan",

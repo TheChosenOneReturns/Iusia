@@ -5,6 +5,7 @@
     "tareas": [
       {
         "id": "tar_3n8w5k2v7q",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_7f3a9c2e41",
           "nombre": "Pérez Ficticio, Juan",
@@ -44,6 +45,7 @@
       },
       {
         "id": "tar_6h1c9x4m2d",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_1d8e5b6c22",
           "nombre": "Gómez Ficticia, Ana",
@@ -80,6 +82,7 @@
       },
       {
         "id": "tar_8p2r6t9y1b",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_7f3a9c2e41",
           "nombre": "Pérez Ficticio, Juan",
@@ -119,6 +122,7 @@
       },
       {
         "id": "tar_5k7j3g8f4s",
+        "tipo": "tarea",
         "caso": {
           "id": "caso_1d8e5b6c22",
           "nombre": "Gómez Ficticia, Ana",

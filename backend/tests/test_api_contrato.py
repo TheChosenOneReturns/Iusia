@@ -2456,8 +2456,28 @@ def test_una_fecha_siempre_dice_su_origen_y_su_autor():
     assert errores_contra("TareaModificacion", vacia) == []
 
 
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("entrega.creacion.json", "EntregaCreacion"),
+        ("entrega.json", "Entrega"),
+        ("caso-entregas.json", "EntregasDelCaso"),
+        ("tarea.creacion-revision.json", "TareaCreacion"),
+    ],
+)
+def test_ejemplos_de_la_actividad_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_una_entrega_solo_acepta_lo_que_describe():
+    creacion = ejemplo("entrega.creacion.json")
+    for cambio in ({"alcance": "caso"}, {"formato": "docx"}, {"version_calculo": "abc"}):
+        assert errores_contra("EntregaCreacion", {**creacion, **cambio}) != []
+    assert errores_contra("EntregaCreacion", {**creacion, "para": "Juan"}) != []
+
+
 def test_un_caso_llega_siempre_con_sus_permisos():
-    for falta in ("reservado", "permisos"):
+    for falta in ("reservado", "permisos", "senales"):
         caso = ejemplo("casos.json")["casos"][0]
         del caso[falta]
         assert errores_contra("CasoResumen", caso) != []

@@ -111,6 +111,16 @@ Una tarea es de un caso y sigue sus permisos. Con fecha, es un vencimiento.
 - **El responsable tiene que poder ver el caso;** si no, 422 con el motivo. Si deja de verlo, la tarea pendiente queda con `responsable: null`.
 - Las tareas no cambian la `version` ni la fecha de modificación del caso.
 
+### Actividad del estudio (T-209, E4-05)
+
+- **`senales`** viene en cada caso: `borrador_detenido`, `en_revision`, `sin_entregar` y `entregado`. Contar los casos de la lista con una señal da los que la persona puede ver: no hay un endpoint de contadores. «Con datos anteriores» es el `estado` `desactualizado`.
+- **Pedir una revisión** es `POST /v1/casos/{id}/tareas` con `tipo: "revision"`. El tipo no se cambia después.
+- `POST /v1/casos/{id}/entregas` registra que se imprimió o se descargó algo, con `alcance`, `formato` y, si se tiene, `version_calculo`. Mandarla solo si lo que se entrega es lo que está guardado. Pide `permisos.emitir` y se puede con la suscripción vencida.
+  - 422 si el caso no tiene resultados. 200 en lugar de 201 si es la misma de hace menos de diez minutos.
+  - No esperar la respuesta para imprimir: el documento sale igual.
+- `GET /v1/casos/{id}/entregas` trae las 50 últimas. `vigente` en `false` quiere decir que después se guardó otro resultado.
+- Las entregas no cambian la `version` del caso.
+
 ### Concurrencia
 
 Cada respuesta de un caso trae `version` y el encabezado `ETag` (`"4"`). `PATCH` exige `If-Match: "4"`:

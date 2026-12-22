@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import type { VistaRemuneraciones } from '../exportacion/remuneracionesWorkbook'
+import { useEntregar } from '../exportacion/useEntregar'
 import { calculateInitial } from './initialCalculation'
 
 type Result = components['schemas']['HaberInicialResultado']
@@ -49,7 +49,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
   const [vista, setVista] = useState<VistaRemuneraciones>(
     request?.modo_promedio === 'ultimos_10_anios_calendario' ? 'ultimos_10_anios' : 'efectivas',
   )
-  const markStage = useMarkStage()
+  const entregar = useEntregar()
   const conRemuneraciones = Boolean(request?.remuneraciones?.some(({ tipo }) => tipo === 'dependencia'))
   if (!conDetalle(result) && !conRemuneraciones) return null
   const detalle = result.detalle_promedio
@@ -106,7 +106,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
       enlace.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       showToast(`Planilla descargada: ${archivo}`)
-      markStage('entrega', window.location.pathname)
+      entregar('resultado', 'xlsx')
       setEstado('listo')
     } catch (error) {
       setMensajeError(error instanceof Error && error.message && error.message !== 'Sin detalle' && error.message !== 'falló'

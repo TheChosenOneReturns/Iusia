@@ -11,7 +11,7 @@ import binascii
 import json
 import sqlite3
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
@@ -158,14 +158,41 @@ def citadas(srv: Servicios, con: sqlite3.Connection, guardadas: str | None) -> l
 SELECT_CASO = f"""
     SELECT c.*, {NIVEL_PROPIO}, u.nombre AS responsable_nombre, cl.nombre AS cliente_nombre,
         (SELECT group_concat(r.etapa) FROM resultados r WHERE r.caso_id = c.id) AS etapas_guardadas,
-        (SELECT min(r.version_datos) FROM resultados r WHERE r.caso_id = c.id) AS version_minima
+        (SELECT min(r.version_datos) FROM resultados r WHERE r.caso_id = c.id) AS version_minima,
+        (SELECT max(r.calculado) FROM resultados r WHERE r.caso_id = c.id) AS ultimo_resultado,
+        (SELECT max(e.cuando) FROM entregas e WHERE e.caso_id = c.id) AS ultima_entrega,
+        EXISTS (SELECT 1 FROM tareas t WHERE t.caso_id = c.id AND t.tipo = 'revision'
+            AND t.hecha_el IS NULL) AS en_revision
     FROM casos c JOIN usuarios u ON u.id = c.responsable_id
         LEFT JOIN clientes cl ON cl.id = c.cliente_id
 """
 """El primer valor es el id de la persona, por `NIVEL_PROPIO`."""
 
 
-def _resumen(ctx: Contexto, fila: sqlite3.Row, vigente: str) -> dict:
+DETENIDO = timedelta(days=7)
+ENTREGADO_HACE = timedelta(days=30)
+
+
+def senales(fila: sqlite3.Row, ahora: datetime) -> list[str]:
+    """Esquema `SenalCaso`, en su orden. Los instantes se comparan como texto (`Servicios.ahora`).
+
+    Es el único lugar donde se decide qué cuenta cada número de la actividad del estudio (E4-05).
+    """
+    if fila["archivado"]:
+        return []
+    ultimo, entrega = fila["ultimo_resultado"], fila["ultima_entrega"]
+    valen = {
+        "borrador_detenido": ultimo is None
+        and fila["modificado"] <= (ahora - DETENIDO).isoformat(),
+        "en_revision": bool(fila["en_revision"]),
+        "sin_entregar": ultimo is not None and (entrega is None or entrega < ultimo),
+        "entregado": entrega is not None and entrega >= (ahora - ENTREGADO_HACE).isoformat(),
+    }
+    return [senal for senal, vale in valen.items() if vale]
+
+
+def _resumen(srv: Servicios, ctx: Contexto, fila: sqlite3.Row) -> dict:
+    vigente = srv.config.version_datos
     guardadas = set((fila["etapas_guardadas"] or "").split(",")) - {""}
     if not guardadas:
         estado = "borrador"
@@ -184,6 +211,7 @@ def _resumen(ctx: Contexto, fila: sqlite3.Row, vigente: str) -> dict:
         "reservado": bool(fila["reservado"]),
         "permisos": permisos_de(ctx, fila),
         "estado": estado,
+        "senales": senales(fila, srv.ahora()),
         "archivado": bool(fila["archivado"]),
         "etapas": [e for e in ETAPAS if e in guardadas],
         "version": fila["version"],
@@ -240,7 +268,7 @@ def _completo(srv: Servicios, con: sqlite3.Connection, ctx: Contexto, fila: sqli
         }
         if r["constancias"]:
             resultados[r["etapa"]]["constancias"] = citadas(srv, con, r["constancias"])
-    return {**_resumen(ctx, fila, vigente), "borrador": borrador, "resultados": resultados}
+    return {**_resumen(srv, ctx, fila), "borrador": borrador, "resultados": resultados}
 
 
 def _respuesta(
@@ -366,7 +394,7 @@ def listar_casos(
         ).fetchall()
     pagina = filas[:limite]
     siguiente = _cursor(pagina[-1]) if len(filas) > limite else None
-    return {"casos": [_resumen(ctx, f, vigente) for f in pagina], "siguiente": siguiente}
+    return {"casos": [_resumen(srv, ctx, f) for f in pagina], "siguiente": siguiente}
 
 
 def _cursor(fila: sqlite3.Row) -> str:

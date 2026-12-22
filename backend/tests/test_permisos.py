@@ -102,6 +102,7 @@ LECTURAS = {
     ("GET", f"{CASO}/accesos"): {},
     ("GET", f"{CASO}/constancias"): {},
     ("GET", f"{CASO}/tareas"): {},
+    ("GET", f"{CASO}/entregas"): {},
     ("GET", CONSTANCIA): {},
     ("GET", f"{CONSTANCIA}/documento"): {},
     ("POST", f"{CONSTANCIA}/reproduccion"): {},
@@ -110,6 +111,8 @@ LECTURAS = {
 CAMBIOS = {
     ("PATCH", CASO): {"json": {"nombre": "Otro nombre"}},
     ("PUT", f"{CASO}/resultados/{{etapa}}"): {"json": RESULTADO},
+    # Después de guardar un resultado: sin ninguno no hay qué entregar.
+    ("POST", f"{CASO}/entregas"): {"json": {"alcance": "expediente", "formato": "pdf"}},
     ("DELETE", f"{CASO}/resultados/{{etapa}}"): {},
     ("POST", f"{CASO}/constancias"): {"json": SELLO},
     ("POST", f"{CASO}/tareas"): {"json": {"titulo": "Pedir el recibo"}},
@@ -173,7 +176,7 @@ def test_la_matriz_completa(estudio, reservado):
                 esperado = 204
             elif (
                 metodo == "POST"
-                and plantilla.endswith(("/constancias", "/tareas"))
+                and plantilla.endswith(("/constancias", "/tareas", "/entregas"))
                 and esperado == 200
             ):
                 esperado = 201

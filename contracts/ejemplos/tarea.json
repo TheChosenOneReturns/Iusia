@@ -2,6 +2,7 @@
   "summary": "Una tarea con vencimiento, reasignada a Sofía",
   "value": {
     "id": "tar_8p2r6t9y1b",
+    "tipo": "tarea",
     "caso": {
       "id": "caso_7f3a9c2e41",
       "nombre": "Pérez Ficticio, Juan",

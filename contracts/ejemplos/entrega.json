@@ -1,0 +1,15 @@
+{
+  "summary": "La entrega registrada, con quién la generó",
+  "value": {
+    "id": "ent_5k2q8v1m3x",
+    "alcance": "expediente",
+    "formato": "pdf",
+    "version_calculo": "7KQ2-M9XD",
+    "por": {
+      "id": "usr_4f8k2m9q",
+      "nombre": "Laura Ficticia"
+    },
+    "cuando": "2026-12-22T11:05:00-03:00",
+    "vigente": true
+  }
+}

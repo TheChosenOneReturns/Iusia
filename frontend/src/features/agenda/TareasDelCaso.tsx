@@ -14,8 +14,8 @@ import { useTareas } from './useTareas'
  */
 export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }) {
   const { sesion } = useSession()
-  const [creando, setCreando] = useState(false)
-  const { id, nombre, permisos, archivado } = caso
+  const [creando, setCreando] = useState<'tarea' | 'revision'>()
+  const { id, nombre, permisos, archivado, versiones } = caso
   const traer = useCallback((repo: Repositorio) => repo.tareas.delCaso(id), [id])
   const { datos, error, recargar, poner, quitar } = useTareas(true, traer)
   const anterior = useRef(accesos)
@@ -29,6 +29,8 @@ export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }
   const pendientes = filas.filter(({ lugar }) => lugar !== 'hecha').sort((a, b) => porVencimiento(a.tarea, b.tarea))
   const hechas = filas.filter(({ lugar }) => lugar === 'hecha')
   const puede = permisos.editar && puedeGuardar(sesion)
+  /** Sin resultados no hay qué revisar, y con uno pendiente alcanza. */
+  const puedePedir = puede && versiones.length > 0 && (sesion?.estudio.integrantes ?? 1) > 1 && !pendientes.some(({ tarea }) => tarea.tipo === 'revision')
   const lista = { hoy: datos?.hoy ?? '', enCaso: true, onCambio: poner, onBorrada: quitar, onRecargar: () => void recargar() }
 
   return (
@@ -38,7 +40,12 @@ export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }
           <span className="surface-icon"><CalendarDays aria-hidden="true" size={18} strokeWidth={1.75} /></span>
           <h2 id="portada-tareas" className="surface-heading m-0">Tareas y vencimientos</h2>
         </div>
-        {puede && datos && <button type="button" className="casos-accion" onClick={() => setCreando(true)}>Nueva tarea</button>}
+        {puede && datos && (
+          <div className="flex flex-wrap gap-2">
+            {puedePedir && <button type="button" className="casos-accion" onClick={() => setCreando('revision')}>Pedir una revisión</button>}
+            <button type="button" className="casos-accion" onClick={() => setCreando('tarea')}>Nueva tarea</button>
+          </div>
+        )}
       </div>
       {archivado && filas.length > 0 && <p className="m-0 text-sm text-slate-700">El caso está en la papelera: sus tareas no aparecen en la agenda.</p>}
       {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
@@ -53,8 +60,8 @@ export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }
         </details>
       )}
       {creando && datos && (
-        <TareaDialogo caso={{ id, nombre }} hoy={datos.hoy} onClose={() => setCreando(false)} onConflicto={lista.onRecargar}
-          onListo={(tarea) => { poner(tarea); showToast('Tarea creada') }} />
+        <TareaDialogo caso={{ id, nombre }} revision={creando === 'revision'} hoy={datos.hoy} onClose={() => setCreando(undefined)} onConflicto={lista.onRecargar}
+          onListo={(tarea) => { poner(tarea); showToast(tarea.tipo === 'revision' ? 'Revisión pedida' : 'Tarea creada') }} />
       )}
     </section>
   )

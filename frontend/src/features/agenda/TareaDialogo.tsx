@@ -29,9 +29,11 @@ function Desplegable({ children }: { children: ReactNode }) {
  * Alta y edición de una tarea (E4-04, DESIGN.md §21.1bb). La fecha la escribe la persona y siempre dice de dónde
  * sale: Iusia no calcula ni propone plazos. Solo se ofrece como responsable a quien puede ver el caso.
  */
-export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }: {
+export function TareaDialogo({ tarea, revision = tarea?.tipo === 'revision', caso, hoy, onListo, onConflicto, onClose }: {
   /** Sin tarea, es una nueva. */
   tarea?: Tarea
+  /** Una nueva puede ser un pedido de revisión (E4-05). El tipo no cambia después. */
+  revision?: boolean
   /** Sin caso ni tarea, se elige entre los que la persona puede cambiar. */
   caso?: Citado
   hoy: string
@@ -40,11 +42,11 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
   onConflicto: () => void
   onClose: () => void
 }) {
-  const { conSesion } = useSession()
+  const { conSesion, sesion } = useSession()
   const fijo = tarea?.caso ?? caso
   const [casos, setCasos] = useState<Citado[]>()
   const [casoId, setCasoId] = useState(fijo?.id ?? '')
-  const [titulo, setTitulo] = useState(tarea?.titulo ?? '')
+  const [titulo, setTitulo] = useState(tarea?.titulo ?? (revision ? 'Revisar el cálculo' : ''))
   const [nota, setNota] = useState(tarea?.nota ?? '')
   const [responsable, setResponsable] = useState(tarea?.responsable?.id ?? '')
   const [fecha, setFecha] = useState(tarea?.vencimiento?.fecha ?? '')
@@ -58,6 +60,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
   const eligeCaso = !fijo
   const nueva = !tarea
   const actual = tarea?.responsable
+  const yo = sesion?.usuario.id
 
   useEffect(() => {
     if (!eligeCaso) return
@@ -79,13 +82,15 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
         // Una tarea hecha conserva a su responsable aunque ya no vea el caso.
         if (actual && !lista.some(({ id }) => id === actual.id)) lista.push(actual)
         setPersonas({ de: casoId, lista, reservado })
-        // Una tarea nueva es, en principio, de quien lleva el caso. Se puede cambiar o dejar sin nadie.
-        if (nueva) setResponsable(lleva.id)
+        // Una tarea nueva es, en principio, de quien lleva el caso; una revisión, de la otra persona si hay una sola.
+        // Se puede cambiar o dejar sin nadie.
+        const otras = lista.filter(({ id }) => id !== yo)
+        if (nueva) setResponsable(!revision ? lleva.id : otras.length === 1 ? otras[0].id : '')
       },
       (problem: unknown) => { if (vigente) setError(problem instanceof Error ? problem.message : 'No pudimos traer a las personas del estudio.') },
     )
     return () => { vigente = false }
-  }, [conSesion, casoId, nueva, actual])
+  }, [conSesion, casoId, nueva, actual, revision, yo])
 
   const listas = personas?.de === casoId ? personas : undefined
 
@@ -93,7 +98,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
     const sinTerminar = campoFecha.current && !campoFecha.current.validity.valid
     return {
       ...(casoId ? {} : { caso: 'Elegí el caso.' }),
-      ...(titulo.trim() ? {} : { titulo: 'Escribí qué hay que hacer.' }),
+      ...(titulo.trim() ? {} : { titulo: revision ? 'Escribí qué hay que revisar.' : 'Escribí qué hay que hacer.' }),
       ...(sinTerminar ? { fecha: 'Revisá la fecha: falta algo.' } : {}),
       ...(fecha && !origen ? { origen: 'Elegí de dónde sale la fecha.' } : {}),
     }
@@ -115,7 +120,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
       const lista = await conSesion((repo) => {
         if (!tarea) {
           const datos = Object.fromEntries(Object.entries(escrito).filter(([, valor]) => valor !== null))
-          return repo.tareas.crear(casoId, { ...datos, titulo: escrito.titulo })
+          return repo.tareas.crear(casoId, { ...datos, ...(revision ? { tipo: 'revision' } : {}), titulo: escrito.titulo })
         }
         const antes = tarea.vencimiento
         const misma = antes ? antes.fecha === vencimiento?.fecha && antes.origen === vencimiento.origen && (antes.detalle ?? '') === (vencimiento.detalle ?? '') : !vencimiento
@@ -149,10 +154,13 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
         <form method="dialog" noValidate className="grid gap-4" onSubmit={(event) => void guardar(event, cerrar)}>
           <div className="flex items-center gap-2.5">
             <span className="surface-icon"><CalendarDays aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-            <h2 id="tarea-dialogo-titulo" className="surface-heading m-0">{nueva ? 'Nueva tarea' : 'Editar tarea'}</h2>
+            <h2 id="tarea-dialogo-titulo" className="surface-heading m-0">{revision ? nueva ? 'Pedir una revisión' : 'Editar el pedido de revisión' : nueva ? 'Nueva tarea' : 'Editar tarea'}</h2>
           </div>
           <p id="tarea-dialogo-detalle" className="m-0 text-sm text-slate-700">
-            {fijo && <>Caso: <strong>{fijo.nombre}</strong>. </>}Iusia no calcula plazos: la fecha la ponés vos, y queda tu nombre y de dónde sale.
+            {fijo && <>Caso: <strong>{fijo.nombre}</strong>. </>}
+            {revision
+              ? 'Le llega como una tarea de la agenda. Al completarla queda quién lo revisó y cuándo. No bloquea el caso ni valida el cálculo.'
+              : 'Iusia no calcula plazos: la fecha la ponés vos, y queda tu nombre y de dónde sale.'}
           </p>
           {eligeCaso && (
             <Rotulo para="tarea-caso" problema={problemas.caso}>{['Caso', (
@@ -164,7 +172,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
               </Desplegable>
             )]}</Rotulo>
           )}
-          <Rotulo para="tarea-titulo" problema={problemas.titulo}>{['Qué hay que hacer', (
+          <Rotulo para="tarea-titulo" problema={problemas.titulo}>{[revision ? 'Qué hay que revisar' : 'Qué hay que hacer', (
             <input key="titulo" id="tarea-titulo" type="text" required maxLength={200} autoComplete="off" value={titulo} {...estado('titulo')}
               onChange={(event) => { setTitulo(event.target.value); limpiar('titulo') }} className={control} />
           )]}</Rotulo>
@@ -175,7 +183,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
                 onChange={(event) => { setFecha(event.target.value); limpiar('fecha'); limpiar('origen') }} className={control} />
             )]}</Rotulo>
             {listas && listas.lista.length < 2 ? null : (
-              <Rotulo para="tarea-responsable">{['Responsable', (
+              <Rotulo para="tarea-responsable">{[revision ? 'Quién revisa' : 'Responsable', (
                 <Desplegable key="responsable">
                   <select id="tarea-responsable" value={responsable} disabled={!listas} onChange={(event) => setResponsable(event.target.value)} className={control}>
                     <option value="">Sin responsable</option>
@@ -208,7 +216,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="submit" className="inicio-primario" aria-disabled={busy || (Boolean(casoId) && !listas)}>{busy ? 'Guardando…' : nueva ? 'Crear tarea' : 'Guardar cambios'}</button>
+            <button type="submit" className="inicio-primario" aria-disabled={busy || (Boolean(casoId) && !listas)}>{busy ? 'Guardando…' : nueva ? revision ? 'Pedir revisión' : 'Crear tarea' : 'Guardar cambios'}</button>
           </div>
         </form>
       )}

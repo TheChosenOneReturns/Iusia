@@ -57,6 +57,7 @@ function resumen(caso: CasoResumenApi): CasoResumen {
     reservado: caso.reservado,
     permisos: caso.permisos,
     estado: caso.estado,
+    senales: caso.senales,
     versiones: [],
     archivado: caso.archivado,
     version: caso.version,
@@ -417,6 +418,10 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       async borrar(id) {
         await pedir('DELETE', `/v1/tareas/${encodeURIComponent(id)}`)
       },
+    },
+    entregas: {
+      delCaso: (casoId) => pedir<S['EntregasDelCaso']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/entregas`),
+      registrar: (casoId, datos) => pedir<S['Entrega']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/entregas`, { cuerpo: datos }),
     },
     constancias: {
       sellado: true,
