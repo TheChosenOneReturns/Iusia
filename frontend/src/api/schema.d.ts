@@ -4513,6 +4513,99 @@ export interface components {
              */
             regimen_especial?: components["schemas"]["MovilidadRegimenEspecial"];
         };
+        /** @description Lo que el haber máximo (Ley 24.463 art. 9 inc. 3) le saca al haber de un mes (T-195). */
+        QuitaDelTope: {
+            periodo: components["schemas"]["Periodo"];
+            /**
+             * @description El haber de la sentencia antes del tope, ya con el piso legal y el mínimo garantizado si corresponden. Es el
+             *     denominador del porcentaje.
+             */
+            base: components["schemas"]["Monto"];
+            /** @description El haber máximo del mes. */
+            limite: components["schemas"]["Monto"];
+            /** @description `base` − `limite`, o cero si no lo supera. */
+            perdida: components["schemas"]["Monto"];
+            /** @description `perdida` / `base` × 100. Falta si `base` es cero: no hay sobre qué calcularlo. */
+            porcentaje?: components["schemas"]["Porcentaje"];
+        };
+        /**
+         * @description El tope del haber máximo en los meses que se pagan. Los prescriptos no cuentan. Los campos opcionales faltan en
+         *     los resultados guardados antes de T-195.
+         */
+        TopeEnLaLiquidacion: {
+            /** @description Mayor quita mensual que produce el tope. Es `maxima.porcentaje`, o cero si ningún mes lo supera. */
+            quita_maxima: components["schemas"]["Porcentaje"];
+            /** @description true si la quita llega al 15 % (criterio Rapisarda). */
+            supera_umbral: boolean;
+            /** @description true si el tope se descontó en algún mes. */
+            aplicado: boolean;
+            /** @description Meses en que el haber de la sentencia supera el haber máximo. */
+            meses_con_quita?: number;
+            /**
+             * @description Meses en que la quita llega al 15 %. Es una medición: el tope se aplica o se invalida en todos los meses
+             *     por igual (ver `tope_declarado_inconstitucional`).
+             */
+            meses_sobre_umbral?: number;
+            /** @description El mes de mayor quita. Falta si ningún mes supera el haber máximo. */
+            maxima?: components["schemas"]["QuitaDelTope"];
+            /**
+             * @description El último mes que se paga, aunque no pierda nada. Falta si todos están prescriptos o si rige la movilidad de
+             *     un régimen especial, que no lleva este tope.
+             */
+            ultima?: components["schemas"]["QuitaDelTope"];
+        };
+        /**
+         * @description Un tope del haber inicial en una alternativa (T-195). Los importes comparan el haber sin ese tope y con los demás,
+         *     igual que en `CriterioJudicialHaber`: los efectos de dos topes no se suman.
+         *     - `anios_pc`: 35 años en la PC (Ley 24.241 art. 24).
+         *     - `pc`: 0,208 haberes mínimos por año en la PC (Ley 24.241 art. 26 y Res. SSS 3/2021 ap. 8).
+         *     - `remuneracion_actualizada`: la base imponible máxima del cese sobre cada remuneración ya actualizada.
+         *     - `servicios_simultaneos`: la base imponible máxima sobre la suma de los trabajos de un mismo mes.
+         *     - `haber_maximo`: el haber máximo del mes de alta (Ley 24.463 art. 9 inc. 3).
+         */
+        TopeDelHaber: {
+            /** @enum {string} */
+            tope: "anios_pc" | "pc" | "remuneracion_actualizada" | "servicios_simultaneos" | "haber_maximo";
+            /**
+             * @description Sobre qué se mide la quita: la PC en los dos primeros y el haber inicial en los demás, también en los del
+             *     promedio.
+             * @enum {string}
+             */
+            componente: "pc" | "haber";
+            /**
+             * @description - `aplicado`: baja el haber inicial de la alternativa.
+             *     - `sin_efecto`: limitó su cuenta, pero sin este tope el haber inicial no sube, porque lo fija otro.
+             *     - `invalidado`: la alternativa lo saca. Los importes son los que quitaría. Solo en `haber_maximo`.
+             *     - `no_rige`: no limitó nada o faltan datos para saberlo. No trae importes.
+             * @enum {string}
+             */
+            situacion: "aplicado" | "sin_efecto" | "invalidado" | "no_rige";
+            /** @description El componente sin este tope y con los demás. Es el denominador del porcentaje. */
+            base?: components["schemas"]["Monto"];
+            /** @description El componente con este tope. */
+            limite?: components["schemas"]["Monto"];
+            /** @description `base` − `limite`. */
+            perdida?: components["schemas"]["Monto"];
+            /** @description `perdida` / `base` × 100. Falta con `no_rige`; si es porque la PC es cero, `motivo` lo dice. */
+            porcentaje?: components["schemas"]["Porcentaje"];
+            /** @description Cuánto baja el haber inicial de la alternativa por este tope. Cero con `sin_efecto` y con `invalidado`. */
+            efecto_en_haber?: components["schemas"]["Monto"];
+            /**
+             * @description En `haber_maximo`, la quita llega al 15 % de *Rapisarda*. En `remuneracion_actualizada`, supera el 15 % que
+             *     pide *Torre* (CFSS, Sala II).
+             */
+            alcanza_umbral?: boolean;
+            /**
+             * @description El mes del que sale el límite: el del alta en `pc` y `haber_maximo`, y el de adquisición del derecho en
+             *     `remuneracion_actualizada`. Falta en `anios_pc`, que es un número fijo de años, y en
+             *     `servicios_simultaneos`.
+             */
+            periodo?: components["schemas"]["Periodo"];
+            /** @description En los dos topes del promedio, en cuántos meses limitó la cuenta. */
+            meses?: number;
+            /** @description Por qué no baja el haber inicial. Viene siempre, salvo con `aplicado`. */
+            motivo?: string;
+        };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
             /** @description Curva de la sentencia, antes del piso legal y del tope. Solo si hay `tramos_sentencia`. */
@@ -4556,6 +4649,11 @@ export interface components {
             diferencia: components["schemas"]["Monto"];
             prescripto: boolean;
             tope_aplicado: boolean;
+            /**
+             * @description Solo en los meses en que el haber de la sentencia supera el haber máximo, también si la sentencia invalidó el
+             *     tope: `tope_aplicado` dice si se descontó.
+             */
+            quita_tope?: components["schemas"]["QuitaDelTope"];
             /**
              * @description Con `pasiva_bcra`, índice BCRA a la fecha de liquidación dividido por el del último día del mes. Con una
              *     tasa de ARCA, 1 + Σ (meses + días / 30) × tasa / 100 (ver `/v1/intereses`). Seis decimales.
@@ -4642,13 +4740,7 @@ export interface components {
                 periodo_desde: components["schemas"]["Periodo"];
                 criterio: string;
             };
-            tope: {
-                /** @description Mayor quita mensual que produce el tope. */
-                quita_maxima: components["schemas"]["Porcentaje"];
-                /** @description true si la quita llega al 15 % (criterio Rapisarda). */
-                supera_umbral: boolean;
-                aplicado: boolean;
-            };
+            tope: components["schemas"]["TopeEnLaLiquidacion"];
             /**
              * @description Haber inicial, curva de la sentencia y, si corresponden, "Variación de Badaro" (con el índice usado),
              *     "Aumentos generales que reemplaza la sentencia" y "Meses en que rige el piso legal". Después, tope,
@@ -4752,12 +4844,17 @@ export interface components {
                 intereses: components["schemas"]["Monto"];
                 total: components["schemas"]["Monto"];
             };
-            /** @description Como `LiquidacionResultado.tope`. */
-            tope?: {
-                quita_maxima: components["schemas"]["Porcentaje"];
-                supera_umbral: boolean;
-                aplicado: boolean;
-            };
+            /**
+             * @description Como `LiquidacionResultado.tope`: la quita de cada mes desde el haber inicial de la alternativa. Si el haber
+             *     inicial ya sale recortado, esa pérdida no está acá: está en `topes_del_haber`.
+             */
+            tope?: components["schemas"]["TopeEnLaLiquidacion"];
+            /**
+             * @description Los cinco topes del haber inicial de la alternativa, siempre en el mismo orden y también los que no
+             *     recortan, con su motivo (T-195). Falta si el haber sale de un régimen especial o en proporción con una caja
+             *     profesional, porque no se forma con estos topes, y en los resultados guardados antes.
+             */
+            topes_del_haber?: components["schemas"]["TopeDelHaber"][];
             /**
              * @description Los pasos del promedio y del haber inicial del escenario y, si invalida el tope, "Haber inicial sin el
              *     tope del haber máximo". Después, la trazabilidad de su liquidación.

@@ -352,18 +352,33 @@ const optionalLiquidationColumns = [
   ['pago_reconocido', 'Pago reconocido descontado'],
 ] as const satisfies readonly (readonly [keyof LiquidationMonth, string])[]
 
+/** El mes, la base y la pérdida de una quita del haber máximo (T-197). Sin quita no agrega filas al resumen. */
+function quitaRows(titulo: string, quita?: LiquidationResult['tope']['maxima']) {
+  if (!quita) return []
+  return [
+    [`${titulo} · mes`, quita.periodo],
+    [`${titulo} · haber antes del tope`, money(quita.base)],
+    [`${titulo} · haber máximo`, money(quita.limite)],
+    [`${titulo} · pérdida`, money(quita.perdida)],
+    ...(quita.porcentaje ? [[`${titulo} · quita`, percentage(quita.porcentaje)]] : []),
+  ]
+}
+
 function liquidationMonths(months: LiquidationMonth[], serieCobros?: ResumenSerieCobros): ReportSheet {
   const optional = optionalLiquidationColumns.filter(([key]) => months.some((month) => month[key] !== undefined))
   // T-73: el aporte al INSSJP va después del total, solo si se pidió descontarlo.
   const aporte = months.some((month) => month.aporte_inssjp !== undefined)
   const conOrigen = Boolean(serieCobros)
+  // T-197: lo que el haber máximo le saca a cada mes, solo si algún mes lo pasa.
+  const conQuita = months.some((month) => month.quita_tope !== undefined)
   return {
     name: 'Detalle mensual',
     headers: [
-      'Período', 'Percibido', ...(conOrigen ? ['Origen del cobro'] : []), ...optional.map(([, header]) => header), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
+      'Período', 'Percibido', ...(conOrigen ? ['Origen del cobro'] : []), ...optional.map(([, header]) => header),
+      ...(conQuita ? ['Haber antes del tope', 'Haber máximo', 'Pérdida por el tope', 'Quita'] : []), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
       'Intereses', 'Total', ...(aporte ? ['Aporte al INSSJP'] : []), 'Prescripto', 'Tope aplicado',
     ],
-    widths: [15, 21, ...(conOrigen ? [28] : []), ...optional.map(() => 24), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
+    widths: [15, 21, ...(conOrigen ? [28] : []), ...optional.map(() => 24), ...(conQuita ? [22, 20, 21, 12] : []), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
     rows: months.map((month) => {
       const origen = serieCobros?.porPeriodo[month.periodo]
       const textoOrigen = origen
@@ -372,6 +387,11 @@ function liquidationMonths(months: LiquidationMonth[], serieCobros?: ResumenSeri
       return [
         month.periodo, money(month.haber_cobrado), ...(conOrigen ? [textoOrigen] : []),
         ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
+        ...(conQuita
+          ? month.quita_tope
+            ? [money(month.quita_tope.base), money(month.quita_tope.limite), money(month.quita_tope.perdida), month.quita_tope.porcentaje ? percentage(month.quita_tope.porcentaje) : '']
+            : ['', '', '', '']
+          : []),
         money(month.haber_reajustado), money(month.diferencia),
         decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
         ...(aporte ? [month.aporte_inssjp === undefined ? '' : money(month.aporte_inssjp)] : []),
@@ -430,6 +450,14 @@ export function liquidationReport(
         ['Tope aplicado', yes(result.tope.aplicado)],
         ['Quita máxima', percentage(result.tope.quita_maxima)],
         ['La quita alcanza el umbral', yes(result.tope.supera_umbral)],
+        ...quitaRows('Mayor quita', result.tope.maxima),
+        ...quitaRows('Último mes', result.tope.maxima && result.tope.ultima),
+        ...(result.tope.maxima
+          ? [
+              ['Meses con quita', result.tope.meses_con_quita ?? ''],
+              ['Meses que llegan al 15 %', result.tope.meses_sobre_umbral ?? ''],
+            ]
+          : []),
       ], mock),
       liquidationMonths(result.meses, serieCobros),
       ...regimeSheets(result.meses.map((month) => ({ ...month, haber: month.haber_reajustado }))),

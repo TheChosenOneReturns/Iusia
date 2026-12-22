@@ -2003,6 +2003,20 @@ Sobre el contrato T-190. Pantalla `/conciliacion`, «Comparar con ANSES» en el 
 - **La decisión** es del profesional. Para aceptar una diferencia pide el motivo.
 - **En papel** van todos los meses, con cualquier filtro, en A4 apaisado (`iusia-wide`). La decisión sale escrita y, si no hay, no aparece. Una fila que solo va en el papel lleva `conciliacion-solo-papel`: el atributo `hidden` no se puede deshacer al imprimir, porque Tailwind lo fuerza.
 
+### 21.1ax Topes y quitas (E3-04, T-197)
+
+Sobre el contrato T-195. Las piezas están en `features/topes/` y las usan el comparativo y Liquidación. No calculan: los importes, los porcentajes, las cuentas de meses y los motivos llegan de la API.
+
+- **«Topes y quitas»**, en el comparativo, junta por alternativa la quita del haber inicial, la del peor mes, la del último y en cuántos meses llega al 15 %. La primera columna es la que importa: una alternativa puede mostrar «Sin quita» todos los meses porque su haber ya nació recortado.
+- **Si ningún tope recorta,** la tabla se reemplaza por una línea. Los motivos quedan en el detalle de cada alternativa.
+- **En el detalle van los topes que bajan el haber** y el que la alternativa invalida, con la pastilla «Invalidado» en azul de sello. Los demás se pliegan con su motivo. En papel salen abiertos.
+- **Cada tope se mide sacándolo y dejando los demás:** la sección lo dice, para que nadie sume las pérdidas.
+- **Un tope invalidado muestra lo que evita,** con «No se aplica» o «No se descuenta». En Liquidación, la pastilla dice «Tope invalidado · 21,01 %» y nunca «Tope aplicado».
+- **El mes se abre desde donde se lo nombra:** en el resumen de Liquidación, el mes es un botón que abre su detalle; en el comparativo, «Liquidar y abrir 06/2024» lo abre después del primer cálculo, una sola vez.
+- **Con el tope aplicado no se dice «Rige el piso legal»,** aunque los dos importes coincidan: lo que rige es el haber máximo.
+- **Sin base no hay porcentaje:** se muestra la pérdida sola o el motivo de la API.
+- **Un resultado guardado antes de T-195** se ve como siempre, sin la sección: la pantalla no completa lo que no vino.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
