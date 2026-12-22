@@ -215,7 +215,8 @@ describe('En la plataforma', () => {
 
     await user.click(screen.getByRole('button', { name: /Ver resultado/ }))
     expect((await screen.findAllByText(/^Solo lectura/)).length).toBeGreaterThan(0)
-    await user.click((await screen.findAllByRole('button', { name: 'Guardar una copia' }))[0])
+    // El resultado del haber es la pantalla más grande: con toda la suite a la vez tarda más de 3 s en buscar por rol.
+    await user.click((await screen.findAllByRole('button', { name: 'Guardar una copia' }, { timeout: 12_000 }))[0])
     const dialogo = await screen.findByRole('dialog', { name: 'Guardar una copia' })
     expect(within(dialogo).getByLabelText('Nombre del caso')).toHaveValue('Pérez Ficticio, Juan (copia)')
     await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))

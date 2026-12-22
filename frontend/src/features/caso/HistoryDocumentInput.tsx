@@ -12,7 +12,7 @@ import { useVisor } from '../../components/documentos/useVisor'
 import { VerEnElOriginal } from '../../components/documentos/VerEnElOriginal'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { ARCHIVOS_ACEPTADOS, useLectura, type Lectura } from '../../lib/documentos/useLectura'
-import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useDialogExit } from '../../lib/useDialogExit'
 import type { PayInput, ServiceInput } from './caseDraft'
 import { secondaryButton } from './CaseFields'
@@ -620,8 +620,8 @@ function HistoriaReviewDialog({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="m-0 text-xs font-medium text-slate-700 tabular-amount">
               {soloRemuneraciones
-                ? `${pagosElegidos.length} ${pagosElegidos.length === 1 ? 'remuneración elegida' : 'remuneraciones elegidas'}`
-                : `${serviciosElegidos.length} servicios · ${pagosElegidos.length} remuneraciones elegidas`}
+                ? contar(pagosElegidos.length, 'remuneración elegida', 'remuneraciones elegidas')
+                : `${contar(serviciosElegidos.length, 'servicio', 'servicios')} · ${contar(pagosElegidos.length, 'remuneración elegida', 'remuneraciones elegidas')}`}
             </p>
             <div className="historia-acciones">
               <button type="button" className={secondaryButton} onClick={onDiscard}>

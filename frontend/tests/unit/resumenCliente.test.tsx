@@ -10,9 +10,10 @@ import { EntregaPage } from '../../src/features/exportacion/EntregaPage'
 import { avisosDelExpediente, caseFileWorkbook, readCaseFile } from '../../src/features/exportacion/expediente'
 import { parametrosDe } from '../../src/features/exportacion/parametros'
 import { conCaso } from '../../src/features/exportacion/reportData'
-import { densidadDe, resumenCliente } from '../../src/features/exportacion/resumenCliente'
+import { densidadDe, EN_PALABRAS_DEL_CLIENTE, resumenCliente } from '../../src/features/exportacion/resumenCliente'
 import { versionDelCalculo } from '../../src/features/exportacion/versionDelCalculo'
 import { borradorVacio } from '../../src/features/comparativo/comparativoDraft'
+import { resumenExcepcionesLiquidacion, resumenExcepcionesMovilidad } from '../../src/features/movilidad/excepcionesCalculo'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 
 vi.mock('../../src/api/client', async (importOriginal) => ({
@@ -133,6 +134,33 @@ describe('Qué dice el resumen', () => {
     const ajuste = (titulo: string) => ({ clave: titulo, titulo, valor: 'x', efecto: '', tono: 'official' as const })
     file.excepcionesLiquidacion = { activos: [ajuste('Tramos de sentencia')], restantes: [ajuste('Zona austral')] }
     expect(resumenCliente(file).aplicado).toEqual([{ titulo: 'Tramos de sentencia', valor: 'x' }])
+  })
+
+  it('dice cada ajuste en las palabras del cliente, sin siglas ni nombres de la pantalla', () => {
+    const tramos_sentencia = [{ id: 1, desde: '2021-01', hasta: '2021-12', formula: 'ley_27426' as const }]
+    const especial = { regimen: 'docente' as const }
+    const liquidacion = resumenExcepcionesLiquidacion({
+      incluir_aguinaldo: false, minimo_garantizado: true, tramos_sentencia, registrar: { suplemento: true, subsidios: true },
+      fallo_abarca_subsidios: true, pagos_reconocidos: [{ periodo: '2024-01' }], pagos_a_cuenta: [{ fecha: '2024-01-01' }, { fecha: '2024-02-01' }],
+      aporte_inssjp: 'general', tasa: 'pasiva_bcra', adicional: { activo: true, porcentaje: '1', sentencia: 'Ficticia', desde: '' }, zona_austral: 'chubut', especial,
+    }, { serieCargoCount: 5 })
+    const otra = resumenExcepcionesLiquidacion({ tramos_sentencia: [], tope_declarado_inconstitucional: true, tasa: 'arca_resarcitorio', registrar: { subsidios: true } })
+    const movilidad = resumenExcepcionesMovilidad({ tramos_sentencia, treinta_anios_efectivos: true, minimo_garantizado: true, zona_austral: 'chubut', especial })
+    const claves = new Set([liquidacion, otra, movilidad].flatMap(({ activos, restantes }) => [...activos, ...restantes]).map(({ clave }) => clave))
+    expect([...claves].filter((clave) => !EN_PALABRAS_DEL_CLIENTE[clave])).toEqual([])
+    // Todos los que se pueden activar están activos en alguno de los tres: ninguno queda sin leer.
+    expect(new Set([liquidacion, otra, movilidad].flatMap(({ activos }) => activos).map(({ clave }) => clave))).toEqual(claves)
+
+    const file = readCaseFile(caso(simple('liquidacion', 'liquidacion-tope')))
+    const textos = (activos: typeof liquidacion) => resumenCliente({ ...file, excepcionesLiquidacion: activos }).aplicado.map(({ titulo, valor }) => `${titulo}: ${valor}`)
+    const todos = [liquidacion, otra, movilidad].flatMap(textos)
+    expect(todos.filter((texto) => /SMVM|SAC|INSSJP|\bart\.|\+|\(|Activo|columna|Inconstitucional/.test(texto))).toEqual(['Intereses que agrega la sentencia: +1 % mensual simple'])
+    expect(todos).toContain('Años de aportes: 30 o más, sin contar los de moratoria')
+    expect(todos).toContain('Régimen especial: Docente. El haber sigue la remuneración del cargo')
+    expect(todos).toContain('Pagos a cuenta: 2 pagos, primero sobre los intereses y después sobre el capital')
+    expect(todos.filter((texto) => texto.startsWith('Bonos y subsidios'))).toEqual([
+      'Bonos y subsidios que ya cobró: se descuentan en los meses de la sentencia', 'Bonos y subsidios que ya cobró: no se descuentan',
+    ])
   })
 
   it('cuenta cada criterio sin validar una vez y no repite la lista', () => {

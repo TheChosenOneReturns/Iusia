@@ -1065,7 +1065,7 @@ export function DerechoPage() {
               title="Otras vías con estos mismos datos"
               summary={resultado.alternativas.some((a) => estadoVia(a) === 'pendiente')
                 ? 'Hay condiciones que debés confirmar ante ANSES'
-                : `${resultado.alternativas.length} vías evaluadas`}
+                : plural(resultado.alternativas.length, 'vía evaluada', 'vías evaluadas')}
               icon={Route}
               tone={resultado.alternativas.some((a) => estadoVia(a) === 'pendiente') ? 'warning' : 'default'}
               open={openModules.alternativas}

@@ -149,6 +149,8 @@ export async function calculateOil(page: Page) {
   await loadCase(page, input, async () => {
     await activitySelect(page).focus()
     await page.keyboard.type('petroleo pozo')
+    // Hasta que llega el catálogo, la única opción es «Otra actividad».
+    await expect(option(page, /^Petrolero/)).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(activitySelect(page)).toHaveValue(/Decreto 2136\/74/)

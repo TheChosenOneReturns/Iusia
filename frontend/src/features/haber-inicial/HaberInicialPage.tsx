@@ -28,7 +28,7 @@ import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
 import { appliesGeneralRules, differentialDetails, differentialTitle, type DifferentialDetail } from '../caso/differentialRegime'
 import { DifferentialActivities } from './DifferentialActivities'
@@ -764,7 +764,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 anchorTarget="requisitos-section"
                 title={result.requisitos.length > 0 ? 'Requisitos y advertencias' : 'Advertencias del cálculo'}
                 summary={cumpleRequisitos
-                  ? `${result.requisitos.length} requisitos cumplidos${result.advertencias.length ? ` · ${result.advertencias.length} advertencias` : ''}`
+                  ? `${contar(result.requisitos.length, 'requisito cumplido', 'requisitos cumplidos')}${result.advertencias.length ? ` · ${contar(result.advertencias.length, 'advertencia', 'advertencias')}` : ''}`
                   : `${result.requisitos.filter((r) => !r.cumple).map((r) => r.requisito).join(', ')} sin cumplir`}
                 icon={ListChecks}
                 tone={cumpleRequisitos ? 'positive' : 'warning'}
@@ -867,7 +867,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               <HaberModulo
                 anchorTarget="vias-section"
                 title="Otras vías de acceso"
-                summary={`${result.alternativas.filter((a) => a.disponible).length} disponibles de ${result.alternativas.length} alternativas con los mismos datos`}
+                summary={`${contar(result.alternativas.filter((a) => a.disponible).length, 'disponible', 'disponibles')} de ${contar(result.alternativas.length, 'alternativa', 'alternativas')} con los mismos datos`}
                 icon={Signpost}
                 badge={<StatusPill tone="prescribed">{result.alternativas.length}</StatusPill>}
                 open={isModuleOpen('vias-section')}

@@ -27,6 +27,22 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t212-piloto-de-estudio · preparación del piloto de estudio (T-212, #543, pedido por el humano)
+
+- **Contexto:** E4-08 del Plan maestro. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Va sobre T-211 (#542): es la que se mergea, con «Create a merge commit». [Guion](docs/plan-maestro/piloto-estudio-e4-08.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0850-E4-08.md).
+- **Decisión:** el guion pide resultados y no dice qué botón tocar. Trae los datos, los importes que tienen que dar, qué anotar y cuándo detenerse.
+- **Decisión:** `estudio-completo.clientes.ts` hace el mismo recorrido con cuatro cuentas. Una prueba del backend controla que los datos y el haber de la guía sean los del caso G1.
+- **Cambios en la interfaz** (DESIGN.md §16.4 y §21.1bd):
+  - el resumen para el cliente dice cada ajuste en sus palabras (`EN_PALABRAS_DEL_CLIENTE`);
+  - un caso que no está, o sin acceso, explica qué hacer y deja volver;
+  - `contar()`, en `lib/format.ts`, para que la cantidad concuerde con la palabra.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 998 unitarias. Se detectan 6 errores puestos a propósito.
+  - En Chrome: 100 con Prism, 77 con FastAPI, 20 del piloto y 7 con cuentas reales.
+  - Dos pruebas dependían de la velocidad del equipo y ahora esperan lo que necesitan: el petrolero elegido con el teclado y la copia de un caso ajeno
+- **No verificado:** con personas.
+- **Pendiente del humano:** quiénes lo hacen y cuándo, y si las personas invitadas quedan afuera del límite de 10 altas por hora y conexión. Para usar una computadora cada una hace falta un servidor publicado.
+- **Pendiente para la otra parte:** un ajuste nuevo en `excepcionesCalculo.ts` suma su frase para el cliente. Sin contrato nuevo.
 ### 2026-12-22 · humano/t211-restauracion · ensayo de restauración y recuperación (T-211, #541, pedido por el humano)
 
 - **Contexto:** E4-07 del Plan maestro. Lo hizo claude, en una rama `humano/` porque el recorrido está en `frontend/tests/`. [Procedimiento](docs/plan-maestro/restauracion-e4-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0836-E4-07.md).
