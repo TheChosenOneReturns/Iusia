@@ -35,6 +35,7 @@ Tres reglas valen en todas las pantallas:
 | `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
 | `/verificacion` | Verificar una constancia | Comprobar un expediente de Iusia sin cuenta | — |
 | `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Pizarra violácea |
+| `/agenda` | Agenda | Ver qué hay que hacer, para cuándo y quién se ocupa | Azul acero |
 | `/clientes` | Clientes | Reunir los casos de cada persona, con sus datos de contacto | Azul acero |
 | `/clientes/:id` | Ficha del cliente | Ver y cambiar sus datos, y abrir, sumar o quitar casos | Azul acero |
 | `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
@@ -144,7 +145,7 @@ El titular de un estudio invita por correo. El enlace muestra el estudio, quién
 
 **Qué muestra, de arriba hacia abajo:**
 
-1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día:
+1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día. Si tenés tareas vencidas o para hoy, lo dice ahí y lleva a la agenda:
    - Sin cálculo en la sesión: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** y **Probar con un caso de ejemplo**.
    - Con un cálculo: «Continuar donde dejaste», el período de alta, el criterio y el **haber inicial** grande, como el valor de un billete, y **Ver resultado**.
 2. **Empezar un trámite:** cinco atajos, uno por módulo y con su color: Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia. Si dejás el mouse encima, aparece para qué sirve cada uno.
@@ -164,6 +165,20 @@ Los **montos publicados** (haber mínimo, máximo, movilidad y la tabla completa
 Si ya tenés el promedio de remuneraciones actualizado, usá la **carga del caso** en modo simulación: completás la persona, los servicios y el promedio, y calculás. Lo cargado queda para la movilidad, la liquidación y el expediente. La dirección vieja `/calculo-rapido` lleva a la carga.
 
 ---
+
+## Agenda (`/agenda`)
+
+**Para qué:** saber qué hay que hacer en los casos del estudio, para cuándo y quién se ocupa.
+
+- Las tareas van en grupos: **Vencidas**, **Para hoy**, **En los próximos 7 días**, **Más adelante** y **Sin fecha**.
+- **Responsable** muestra las de una persona, las tuyas o las que no tienen a nadie. Si hay alguna sin responsable, un botón las junta.
+- **La casilla** la marca como hecha. Queda tachada en su lugar, por si fue un error. **Hechas** muestra las anteriores, con quién y cuándo.
+- **Nueva tarea** pide el caso y qué hay que hacer. La fecha, la nota y el responsable se pueden completar después.
+- **Editar o reasignar** y **Borrar** están en el menú de cada tarea, si podés cambiar el caso.
+
+**Las fechas las ponés vos: Iusia no calcula plazos legales.** Al poner una, elegís de dónde sale: una notificación o cédula, el expediente, un turno o una audiencia, o que la eligió el estudio. Cada fecha muestra quién la puso y cuándo.
+
+Ves las tareas de los casos que podés ver. Si alguien deja de ver un caso, lo que tenía pendiente ahí queda sin responsable.
 
 ## Clientes (`/clientes`)
 
@@ -205,6 +220,7 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 - **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
+- **Tareas y vencimientos:** lo que falta en este caso, con su fecha y su responsable, y lo que ya se hizo. **Nueva tarea** suma una. También están en la agenda.
 - **Quién puede verlo y cambiarlo:** aparece si en el estudio trabajan dos personas o más.
   - Un caso lo ve todo el estudio. Lo cambian quien lo lleva, el titular y las personas que ellos elijan.
   - Si lo llevás vos, o sos titular, elegís para cada persona **Lo ve** o **Lo ve y lo cambia**.

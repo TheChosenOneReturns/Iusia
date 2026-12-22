@@ -66,6 +66,18 @@ export type NivelAcceso = components['schemas']['NivelAcceso']
 /** Quién lleva el caso, si es reservado y los accesos que se dieron. El titular no figura: puede todo. */
 export type AccesosCaso = components['schemas']['AccesosCaso']
 
+/** Una tarea de un caso; con fecha, es un vencimiento (contrato T-205). La fecha trae quién la puso y de dónde sale. */
+export type Tarea = components['schemas']['Tarea']
+export type DatosDeTarea = components['schemas']['TareaCreacion']
+/** Solo lo que cambia; `null` vacía un dato. */
+export type CambiosDeTarea = components['schemas']['TareaModificacion']
+export type VencimientoEntrada = components['schemas']['VencimientoEntrada']
+export type OrigenFecha = components['schemas']['OrigenFecha']
+/** Dónde va la tarea en la agenda. La calcula el servidor con la fecha de hoy en Argentina. */
+export type SituacionTarea = components['schemas']['SituacionTarea']
+export type ListaTareas = components['schemas']['ListaTareas']
+export type TareasDelCaso = components['schemas']['TareasDelCaso']
+
 /** Lo que se cambia de un caso sin tocar su contenido: de quién es y quién lo lleva. */
 export interface CambiosDeFicha {
   cliente_id?: string | null
@@ -242,6 +254,19 @@ export interface Repositorio {
     /** Con `null`, le quita el acceso. */
     darAcceso(id: string, usuarioId: string, nivel: NivelAcceso | null): Promise<AccesosCaso>
     reservar(id: string, reservado: boolean): Promise<AccesosCaso>
+  }
+  tareas: {
+    /** Todas las pendientes de los casos activos que ve la persona, por vencimiento (T-205). */
+    pendientes(): Promise<TareasDelCaso>
+    /** Las hechas, de la última a la primera, de a una página. */
+    hechas(filtro: { responsable?: string; sinResponsable?: boolean; cursor?: string }): Promise<ListaTareas>
+    /** Las de un caso: primero las pendientes y después las hechas. */
+    delCaso(casoId: string): Promise<TareasDelCaso>
+    crear(casoId: string, datos: DatosDeTarea): Promise<Tarea>
+    modificar(id: string, datos: { cambios: CambiosDeTarea; version: number }): Promise<Tarea>
+    /** La puede marcar quien cambia el caso y también su responsable. Con `false`, la reabre. */
+    completar(id: string, hecha: boolean): Promise<Tarea>
+    borrar(id: string): Promise<void>
   }
   constancias: {
     /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */

@@ -47,7 +47,30 @@ NIVEL_PROPIO = (
 """Columna que necesita `permisos_de`; el valor es el id de la persona."""
 
 
-def _acciones(ctx: Contexto, caso: sqlite3.Row) -> tuple[Accion, ...]:
+VE_EL_CASO = (
+    "(c.reservado = 0 OR u.rol = 'titular' OR c.responsable_id = u.id OR EXISTS "
+    "(SELECT 1 FROM accesos_caso a WHERE a.caso_id = c.id AND a.usuario_id = u.id))"
+)
+"""La regla de `visibles` para otra persona: sobre `casos c` y `usuarios u` del mismo estudio."""
+
+
+def soltar_tareas(con: sqlite3.Connection, estudio_id: str) -> None:
+    """Deja sin responsable las tareas pendientes de quien ya no puede ver el caso (T-206).
+
+    Va después de todo lo que achica quién ve un caso. Si no, la tarea quedaría a nombre de alguien
+    que no la tiene en su agenda, y nadie se enteraría.
+    """
+    con.execute(
+        "UPDATE tareas SET responsable_id = NULL, version = version + 1 "
+        "WHERE hecha_el IS NULL AND responsable_id IS NOT NULL "
+        "AND caso_id IN (SELECT id FROM casos WHERE estudio_id = ?) AND NOT EXISTS ("
+        "SELECT 1 FROM casos c JOIN usuarios u ON u.estudio_id = c.estudio_id "
+        f"WHERE c.id = tareas.caso_id AND u.id = tareas.responsable_id AND {VE_EL_CASO})",
+        (estudio_id,),
+    )
+
+
+def _acciones(ctx: Contexto, caso: sqlite3.Row | dict) -> tuple[Accion, ...]:
     if ctx.es_titular:
         return ACCIONES["titular"]
     if caso["responsable_id"] == ctx.usuario["id"]:
@@ -55,13 +78,13 @@ def _acciones(ctx: Contexto, caso: sqlite3.Row) -> tuple[Accion, ...]:
     return ACCIONES[caso["nivel_propio"] or "sin_acceso"]
 
 
-def permisos_de(ctx: Contexto, caso: sqlite3.Row) -> dict[str, bool]:
+def permisos_de(ctx: Contexto, caso: sqlite3.Row | dict) -> dict[str, bool]:
     """Esquema `PermisosCaso`."""
     puede = _acciones(ctx, caso)
     return {accion: accion in puede for accion in ACCIONES["titular"]}
 
 
-def exigir(ctx: Contexto, caso: sqlite3.Row, accion: Accion) -> None:
+def exigir(ctx: Contexto, caso: sqlite3.Row | dict, accion: Accion) -> None:
     """403 si la persona ve el caso pero no puede hacer eso. Si no lo ve, ya respondió 404."""
     if accion in _acciones(ctx, caso):
         return

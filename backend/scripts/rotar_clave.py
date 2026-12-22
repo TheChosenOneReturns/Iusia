@@ -1,4 +1,4 @@
-"""Vuelve a cifrar el contenido de los casos y los datos de los clientes con una clave nueva.
+"""Vuelve a cifrar los casos, los clientes y las tareas con una clave nueva.
 
 Uso (desde backend/, con el servicio detenido y un respaldo hecho):
     python -m scripts.rotar_clave                 # genera la clave nueva y la muestra
@@ -16,13 +16,14 @@ from pathlib import Path
 from api.clientes import indice_del_cuil, lugar_de_los_datos
 from api.config import Configuracion
 from api.sesion import clave_de_datos, ruta_clave_de_desarrollo
+from api.tareas import lugar_de_la_tarea
 from persistencia import Almacen, Cifrador
 from persistencia.cifrado import generar_clave
 from persistencia.constancias import lugar_del_contenido
 
 
-def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int, int]:
-    """Devuelve cuántos borradores, resultados y clientes se volvieron a cifrar.
+def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int, int, int]:
+    """Devuelve cuántos borradores, resultados, clientes y tareas se volvieron a cifrar.
 
     Los resultados incluyen el contenido de las constancias. Sus huellas y su firma no cambian: se
     calculan sobre la solicitud y la respuesta, no sobre el texto cifrado.
@@ -70,7 +71,15 @@ def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int
                     fila["id"],
                 ),
             )
-    return len(borradores), len(resultados) + len(contenidos), len(clientes)
+        tareas = con.execute("SELECT id, contenido FROM tareas").fetchall()
+        for fila in tareas:
+            lugar = lugar_de_la_tarea(fila["id"])
+            valor = actual.descifrar(fila["contenido"], lugar)
+            con.execute(
+                "UPDATE tareas SET contenido = ? WHERE id = ?",
+                (nuevo.cifrar(valor, lugar), fila["id"]),
+            )
+    return len(borradores), len(resultados) + len(contenidos), len(clientes), len(tareas)
 
 
 def main() -> None:
@@ -81,12 +90,12 @@ def main() -> None:
     config = Configuracion()
     clave_nueva = args.nueva or generar_clave()
     nuevo = Cifrador(clave_nueva)
-    borradores, resultados, clientes = rotar(
+    borradores, resultados, clientes, tareas = rotar(
         Almacen(config.ruta_base_datos), Cifrador(clave_de_datos(config)), nuevo
     )
     print(
-        f"Se volvieron a cifrar {borradores} borradores, {resultados} resultados y "
-        f"{clientes} clientes."
+        f"Se volvieron a cifrar {borradores} borradores, {resultados} resultados, "
+        f"{clientes} clientes y {tareas} tareas."
     )
     if config.clave_datos:
         if not args.nueva:

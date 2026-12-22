@@ -306,7 +306,7 @@ function Estudio() {
             </li>
           ))}
         </ul>
-        {quitando && <p role="status" className="m-0 text-xs text-slate-600">Sus casos pasan a tu nombre y se cierra su sesión. Tocá «Confirmar» para seguir.</p>}
+        {quitando && <p role="status" className="m-0 text-xs text-slate-600">Sus casos pasan a tu nombre, sus tareas pendientes quedan sin responsable y se cierra su sesión. Tocá «Confirmar» para seguir.</p>}
       </Seccion>
 
       {titular && (

@@ -3,7 +3,7 @@ import haberEjemplo from './haberEjemplo.json'
 import {
   CasosError, puedeGuardar, snapshotVersions,
   type AccesosCaso, type Caso, type Cliente, type Integrante, type Invitacion, type NivelAcceso, type PermisosCaso, type Repositorio, type Rol,
-  type Sesion, type Usuario,
+  type Sesion, type SituacionTarea, type Tarea, type Usuario, type VencimientoEntrada,
 } from './types'
 import { estaVencidoEnPapelera, fechaReferenciaPapelera } from './papelera'
 import { borradorParaAutoguardar, separar, unir, type Etapa } from './resultados'
@@ -113,6 +113,30 @@ function seed(responsable: Usuario): Caso[] {
   return casos.map((caso) => ({ ...caso, versiones: snapshotVersions(caso.snapshot) }))
 }
 
+/** El día en Argentina, como lo toma el servidor. */
+const diaArgentino = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
+const correrDias = (dia: string, dias: number) => new Date(Date.parse(`${dia}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10)
+
+/** Una tarea guardada: el responsable y los autores son ids, como en el servidor. */
+interface TareaGuardada {
+  id: string; caso: string; titulo: string; nota?: string; responsable: string | null
+  vencimiento: (VencimientoEntrada & { puestoPor: string; puestoEl: string }) | null
+  hecha: { por: string; cuando: string } | null
+  version: number; creadaPor: string; creada: string; modificada: string
+}
+
+function tareasDeEjemplo(): TareaGuardada[] {
+  const hoy = diaArgentino.format(new Date())
+  const ayer = `${correrDias(hoy, -1)}T10:30:00-03:00`
+  const base = { hecha: null, version: 1, creadaPor: ID_CUENTA_DEMO, creada: ayer, modificada: ayer }
+  const vence = (dias: number, origen: VencimientoEntrada['origen'], detalle?: string) => ({ fecha: correrDias(hoy, dias), origen, ...(detalle ? { detalle } : {}), puestoPor: ID_CUENTA_DEMO, puestoEl: ayer })
+  return [
+    { ...base, id: 'tarea-01', caso: 'caso-borrador', titulo: 'Pedir la certificación de servicios', responsable: 'usr-02', vencimiento: vence(-1, 'estudio') },
+    { ...base, id: 'tarea-02', caso: 'caso-calculado', titulo: 'Llevar la documentación a la UDAI', nota: 'Original y copia del DNI.', responsable: ID_CUENTA_DEMO, vencimiento: vence(3, 'turno', 'UDAI Ficticia, 10:30') },
+    { ...base, id: 'tarea-03', caso: 'caso-desactualizado', titulo: 'Volver a calcular con los datos vigentes', responsable: null, vencimiento: null },
+  ]
+}
+
 export function createMockRepositorio({ latencia = [150, 400] as [number, number] } = {}): Repositorio {
   const titular: Cuenta = { id: ID_CUENTA_DEMO, nombre: 'Laura Ficticia', ...MOCK_CUENTA, rol: 'titular', desde: '2026-11-01T09:00:00-03:00' }
   let cuentas: Cuenta[] = [
@@ -129,6 +153,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     id: 'cliente-01', nombre: 'López Ficticia, Carmen', cuil: '27000000006', telefono: '11 5555-0100', correo: 'carmen@ejemplo.test',
     version: 1, creado: '2026-12-01T09:00:00-03:00', modificado: '2026-12-01T09:00:00-03:00',
   }]
+  let tareas = tareasDeEjemplo()
   let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
   let siguiente = 1
@@ -201,11 +226,77 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     return { editar, emitir: editar, archivar: editar, gestionar, borrar }
   }
 
+  const loVe = (caso: Caso, cuenta: Cuenta) => !caso.reservado || permisosDe(caso, cuenta).gestionar || Boolean(accesos.get(caso.id)?.has(cuenta.id))
+
   /** Los casos que ve la persona de la sesión, con lo que puede hacer en cada uno. */
-  const susCasos = () => casos.flatMap((caso) => {
-    const permisos = permisosDe(caso, actual!)
-    return !caso.reservado || permisos.gestionar || accesos.get(caso.id)?.has(actual!.id) ? [{ ...caso, permisos }] : []
-  })
+  const susCasos = () => casos.flatMap((caso) => loVe(caso, actual!) ? [{ ...caso, permisos: permisosDe(caso, actual!) }] : [])
+
+  const citar = (usuarioId: string | null) => {
+    const cuenta = cuentas.find((item) => item.id === usuarioId)
+    return cuenta ? { id: cuenta.id, nombre: cuenta.nombre } : null
+  }
+
+  /** Como el servidor: quien deja de ver un caso suelta lo que tenía pendiente (T-206). */
+  function soltarTareas() {
+    tareas = tareas.map((tarea) => {
+      const caso = casos.find((item) => item.id === tarea.caso)
+      const cuenta = cuentas.find((item) => item.id === tarea.responsable)
+      return tarea.hecha || !tarea.responsable || (caso && cuenta && loVe(caso, cuenta)) ? tarea : { ...tarea, responsable: null, version: tarea.version + 1 }
+    })
+  }
+
+  function situacionDe({ hecha, vencimiento }: TareaGuardada): SituacionTarea {
+    const hoy = diaArgentino.format(new Date())
+    if (hecha) return 'hecha'
+    if (!vencimiento) return 'sin_fecha'
+    if (vencimiento.fecha <= hoy) return vencimiento.fecha < hoy ? 'vencida' : 'hoy'
+    return vencimiento.fecha <= correrDias(hoy, 7) ? 'proxima' : 'mas_adelante'
+  }
+
+  function comoTarea(tarea: TareaGuardada, caso: Caso): Tarea {
+    const { id, titulo, nota, vencimiento, hecha, version, creada, modificada } = tarea
+    const { editar } = caso.permisos
+    return {
+      id, caso: { id: caso.id, nombre: caso.nombre, cliente: caso.cliente }, titulo, ...(nota ? { nota } : {}), responsable: citar(tarea.responsable),
+      vencimiento: vencimiento && {
+        fecha: vencimiento.fecha, origen: vencimiento.origen, ...(vencimiento.detalle ? { detalle: vencimiento.detalle } : {}),
+        puesto_por: citar(vencimiento.puestoPor), puesto_el: vencimiento.puestoEl,
+      },
+      situacion: situacionDe(tarea), hecha: hecha && { por: citar(hecha.por), cuando: hecha.cuando },
+      permisos: { editar, completar: editar || tarea.responsable === actual!.id }, version, creada_por: citar(tarea.creadaPor), creada, modificada,
+    }
+  }
+
+  /** Las tareas de los casos que ve la persona: las pendientes por fecha y las hechas de la última a la primera. */
+  function susTareas(hechas: boolean, casoId?: string) {
+    const clave = ({ vencimiento, creada, id }: TareaGuardada) => `${vencimiento?.fecha ?? '9999'} ${creada} ${id}`
+    const visibles = new Map(susCasos().filter((caso) => casoId ? caso.id === casoId : !caso.archivado).map((caso) => [caso.id, caso]))
+    return tareas.filter((tarea) => Boolean(tarea.hecha) === hechas && visibles.has(tarea.caso))
+      .sort((a, b) => a.hecha && b.hecha ? b.hecha.cuando.localeCompare(a.hecha.cuando) : clave(a).localeCompare(clave(b)))
+      .map((tarea) => comoTarea(tarea, visibles.get(tarea.caso)!))
+  }
+
+  function tareaDe(id: string, completar = false) {
+    const tarea = tareas.find((item) => item.id === id)
+    const caso = tarea && susCasos().find((item) => item.id === tarea.caso)
+    if (!tarea || !caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos esa tarea.')
+    if (!completar || tarea.responsable !== actual!.id) casoDe(caso.id, 'editar')
+    return { tarea, caso }
+  }
+
+  function verificarResponsable(casoId: string, id?: string | null) {
+    const cuenta = cuentas.find((item) => item.id === id)
+    if (id && !cuenta) throw new CasosError('SOLICITUD_INVALIDA', 'La persona responsable tiene que ser del estudio.')
+    if (cuenta && !loVe(casos.find((item) => item.id === casoId)!, cuenta)) {
+      throw new CasosError('SOLICITUD_INVALIDA', `${cuenta.nombre} no puede ver este caso: dale acceso antes de asignarle la tarea.`)
+    }
+  }
+
+  function guardarTarea(tarea: TareaGuardada) {
+    const nueva = { ...tarea, version: tarea.version + 1, modificada: new Date().toISOString() }
+    tareas = tareas.map((item) => item.id === tarea.id ? nueva : item)
+    return nueva
+  }
 
   function casoDe(id: string, accion?: keyof PermisosCaso) {
     const caso = susCasos().find((item) => item.id === id)
@@ -219,10 +310,6 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
 
   function accesosDe(id: string): AccesosCaso {
     const { reservado, responsable } = casoDe(id)
-    const citar = (usuarioId: string) => {
-      const cuenta = cuentas.find((item) => item.id === usuarioId)
-      return cuenta ? { id: cuenta.id, nombre: cuenta.nombre } : null
-    }
     return {
       reservado, responsable,
       accesos: [...accesos.get(id) ?? []].flatMap(([usuarioId, { nivel, otorgadoPor, desde }]) => {
@@ -361,6 +448,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         cuentas = cuentas.filter((item) => item.id !== usuarioId)
         for (const personas of accesos.values()) personas.delete(usuarioId)
         casos = casos.map((caso) => caso.responsable.id === usuarioId ? { ...caso, responsable: { id: yo.id, nombre: yo.nombre } } : caso)
+        soltarTareas()
       },
       async invitaciones() {
         await requerirTitular()
@@ -487,6 +575,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         }
         casos = casos.map((item) => item.id === id ? actualizado : item)
         accesos.get(id)?.delete(responsable.id)
+        soltarTareas()
         // Quien pasa un caso reservado puede dejar de verlo: la respuesta lo trae igual, como el servidor.
         return copia({ ...actualizado, permisos: permisosDe(actualizado, actual!) })
       },
@@ -504,6 +593,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         await requerirSesion()
         casoDe(id, 'borrar')
         casos = casos.filter((item) => item.id !== id)
+        tareas = tareas.filter((tarea) => tarea.caso !== id)
         accesos.delete(id)
       },
       async accesos(id) {
@@ -521,13 +611,70 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         if (!nivel) personas.delete(usuarioId)
         else if (personas.get(usuarioId)?.nivel !== nivel) personas.set(usuarioId, { nivel, otorgadoPor: yo.id, desde: new Date().toISOString() })
         accesos.set(id, personas)
+        soltarTareas()
         return copia(accesosDe(id))
       },
       async reservar(id, reservado) {
         await requerirSesion()
         casoDe(id, 'gestionar')
         casos = casos.map((item) => item.id === id ? { ...item, reservado } : item)
+        soltarTareas()
         return copia(accesosDe(id))
+      },
+    },
+    tareas: {
+      async pendientes() {
+        await requerirSesion()
+        return { hoy: diaArgentino.format(new Date()), tareas: susTareas(false) }
+      },
+      async hechas({ responsable, sinResponsable }) {
+        await requerirSesion()
+        const lista = susTareas(true).filter((tarea) => sinResponsable ? !tarea.responsable : !responsable || tarea.responsable?.id === responsable)
+        return { hoy: diaArgentino.format(new Date()), tareas: lista, siguiente: null }
+      },
+      async delCaso(casoId) {
+        await requerirSesion()
+        casoDe(casoId)
+        return { hoy: diaArgentino.format(new Date()), tareas: [...susTareas(false, casoId), ...susTareas(true, casoId)] }
+      },
+      async crear(casoId, { titulo, nota, responsable_id, vencimiento }) {
+        const yo = await requerirGuardar()
+        const caso = casoDe(casoId, 'editar')
+        verificarResponsable(casoId, responsable_id)
+        const ahora = new Date().toISOString()
+        const tarea: TareaGuardada = {
+          id: `tarea-nueva-${siguiente++}`, caso: casoId, titulo, nota, responsable: responsable_id ?? null, hecha: null,
+          vencimiento: vencimiento ? { ...vencimiento, puestoPor: yo.id, puestoEl: ahora } : null, version: 1, creadaPor: yo.id, creada: ahora, modificada: ahora,
+        }
+        tareas = [...tareas, tarea]
+        return comoTarea(tarea, caso)
+      },
+      async modificar(id, { cambios, version }) {
+        const yo = await requerirGuardar()
+        const { tarea, caso } = tareaDe(id)
+        if (tarea.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió esta tarea. Revisá cómo quedó antes de guardar.')
+        verificarResponsable(caso.id, cambios.responsable_id)
+        const { titulo = tarea.titulo, nota = tarea.nota, responsable_id: responsable = tarea.responsable, vencimiento } = cambios
+        const { puestoPor, puestoEl, ...anterior } = tarea.vencimiento ?? { puestoPor: '', puestoEl: '' }
+        const misma = vencimiento && JSON.stringify(anterior) === JSON.stringify(vencimiento)
+        return comoTarea(guardarTarea({
+          ...tarea, titulo, nota: nota ?? undefined, responsable,
+          vencimiento: vencimiento === undefined ? tarea.vencimiento : vencimiento && { ...vencimiento, ...(misma ? { puestoPor, puestoEl } : { puestoPor: yo.id, puestoEl: new Date().toISOString() }) },
+        }), caso)
+      },
+      async completar(id, hecha) {
+        const yo = await requerirSesion()
+        const { tarea, caso } = tareaDe(id, true)
+        if (Boolean(tarea.hecha) !== hecha) {
+          guardarTarea({ ...tarea, hecha: hecha ? { por: yo.id, cuando: new Date().toISOString() } : null })
+          soltarTareas()
+        }
+        return comoTarea(tareas.find((item) => item.id === id)!, caso)
+      },
+      async borrar(id) {
+        await requerirSesion()
+        tareaDe(id)
+        tareas = tareas.filter((item) => item.id !== id)
       },
     },
     // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.

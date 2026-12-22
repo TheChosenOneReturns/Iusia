@@ -182,6 +182,12 @@ jobs:
           curl -sf "$base/v1/casos/caso_7f3a9c2e41/accesos" -H "$C" | jq -e '.reservado and .accesos[0].nivel == "edicion"'
           sesion PUT /v1/casos/caso_7f3a9c2e41/accesos/usr_6r2y8u4a caso-acceso.solicitud.json | jq -e '.accesos[0].usuario.id == "usr_6r2y8u4a"'
           curl -sf -X DELETE "$base/v1/casos/caso_7f3a9c2e41/reserva" -H "$C" -H "$X" | jq -e '.reservado == false'
+          # T-205: tareas y vencimientos.
+          curl -sf "$base/v1/tareas" -H "$C" | jq -e '[.tareas[].situacion] == ["vencida", "hoy", "proxima", "sin_fecha"] and .tareas[3].responsable == null'
+          curl -sf "$base/v1/tareas?sin_responsable=true&estado=pendiente" -H "$C" -o /dev/null
+          sesion POST /v1/casos/caso_7f3a9c2e41/tareas tarea.creacion.json | jq -e '.vencimiento.origen == "estudio" and .vencimiento.puesto_por.nombre == "Laura Ficticia"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/tareas" -H "$C" | jq -e '[.tareas[] | .hecha != null] == [false, false, true]'
+          curl -sf -X POST "$base/v1/tareas/tar_1z4b7n2m5k/completada" -H "$C" -H "$X" | jq -e '.hecha.por.id == "usr_9c3t7w1p"'
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).

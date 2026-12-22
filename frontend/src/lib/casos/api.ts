@@ -390,6 +390,34 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         return pedir<S['AccesosCaso']>(reservado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/reserva`)
       },
     },
+    tareas: {
+      async pendientes() {
+        const tareas: S['Tarea'][] = []
+        let hoy = ''
+        let cursor: string | null | undefined
+        do {
+          const consulta = new URLSearchParams({ limite: '100', ...(cursor ? { cursor } : {}) })
+          const pagina = await pedir<S['ListaTareas']>('GET', `/v1/tareas?${consulta}`)
+          tareas.push(...pagina.tareas)
+          hoy = pagina.hoy
+          cursor = pagina.siguiente
+        } while (cursor)
+        return { hoy, tareas }
+      },
+      hechas({ responsable, sinResponsable, cursor }) {
+        const consulta = new URLSearchParams({
+          estado: 'hecha', ...(responsable ? { responsable } : {}), ...(sinResponsable ? { sin_responsable: 'true' } : {}), ...(cursor ? { cursor } : {}),
+        })
+        return pedir<S['ListaTareas']>('GET', `/v1/tareas?${consulta}`)
+      },
+      delCaso: (casoId) => pedir<S['TareasDelCaso']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/tareas`),
+      crear: (casoId, datos) => pedir<S['Tarea']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/tareas`, { cuerpo: datos }),
+      modificar: (id, { cambios, version }) => pedir<S['Tarea']>('PATCH', `/v1/tareas/${encodeURIComponent(id)}`, { cuerpo: cambios, ifMatch: version }),
+      completar: (id, hecha) => pedir<S['Tarea']>(hecha ? 'POST' : 'DELETE', `/v1/tareas/${encodeURIComponent(id)}/completada`),
+      async borrar(id) {
+        await pedir('DELETE', `/v1/tareas/${encodeURIComponent(id)}`)
+      },
+    },
     constancias: {
       sellado: true,
       async listar(casoId) {

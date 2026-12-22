@@ -613,6 +613,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/inicio` | Inicio | `inicio` | §11.2 |
 | `/calculo-rapido` | Lleva a `/caso`: el cálculo rápido se retiró | — | §11.3 |
 | `/clientes`, `/clientes/:id` | Clientes y su ficha | `casos` | §11.18 |
+| `/agenda` | Agenda del estudio | `casos` | §11.19 |
 | `/casos`, `/casos/:id` | Casos guardados y portada | `casos` | §11.4 |
 | `/caso` | Carga del caso | `carga` | §11.5 |
 | `/haber-inicial` | Haber inicial | `haber` | §11.6 |
@@ -1131,6 +1132,18 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Quitar un caso** ofrece «Deshacer». Borrar el cliente avisa cuántos casos quedan sin cliente.
 - **En Casos guardados,** la búsqueda mira también el cliente, y los filtros de cliente y responsable aparecen si hay más de una opción para elegir.
 - **En papel y en las planillas** se nombra «Cliente · Caso»; si se llaman igual, una sola vez.
+
+### 11.19 Agenda
+
+`/agenda`, primera del grupo «Caso» del riel, con el color de los casos y la viñeta del reloj.
+
+- **Propósito:** qué venció, qué es para hoy, qué viene y qué no tiene quien lo haga, en los casos que la persona puede ver.
+- **Orden:** Vencidas, Para hoy, En los próximos 7 días, Más adelante y Sin fecha. Un grupo vacío no aparece. Arriba, una línea con las cuentas y «Ver N tareas sin responsable».
+- **Fila:** casilla, título, caso, responsable, nota y, a la derecha, cuándo vence con el día de la semana. En el teléfono, primero la fecha.
+- **La fecha siempre dice quién la puso, cuándo y su origen.** La pantalla avisa que Iusia no calcula plazos, y no propone ninguno.
+- **Completar es en el lugar:** la fila queda tachada donde estaba y se puede desmarcar. Editar, reasignar y borrar van en el menú, solo para quien puede cambiar el caso.
+- **En la portada del caso** va la misma lista, sin repetir el caso, con «Hechas» plegado.
+- **En Inicio**, junto a la fecha del día: «2 tareas vencidas y 1 para hoy», solo lo propio y lo que no tiene responsable. Sin nada de eso, no aparece.
 
 ---
 
@@ -2088,6 +2101,17 @@ Las reglas de pantalla están en §11.4. Las piezas, en `features/casos/`.
 - **El candado es `marcaReservado`** (`piezas.ts`), en el ámbar de las advertencias.
 - **Un diálogo que confirma un cambio de estado** decide su texto al abrirse. Si lo lee del dato, mientras se cierra pasa a preguntar lo contrario.
 - **El aviso «Solo lectura» de la barra tiene fondo propio:** la barra es translúcida y se perdía sobre el veredicto.
+
+### 21.1bb Tareas y agenda (E4-04, T-207)
+
+Las reglas de pantalla están en §11.19. Las piezas, en `features/agenda/`.
+
+- **`situacion` llega de la API** y decide el grupo. La pantalla solo escribe «Venció ayer» o «Vence en 5 días», con el `hoy` de la misma respuesta y nunca con el reloj del equipo.
+- **`useTareas`** trae la lista, la pone al día al volver a la pestaña y guarda el grupo donde se vio cada tarea: al completarla no salta.
+- **`ListaDeTareas`** sirve a la agenda y a la portada, con sus diálogos. Al cerrarlos, el foco vuelve a la fila.
+- **Dentro de un diálogo modal, la fecha usa el campo del navegador.** El calendario propio (`DateInput`) se dibuja en `document.body` y quedaría detrás.
+- **Lo que cambie quién ve un caso** avisa con `onAccesos`: sus tareas pueden haber quedado sin responsable.
+- **`ReauthDialog` va en su propio archivo** y se precarga. El paquete principal queda en 496 kB.
 
 ### 21.2 Pendiente
 

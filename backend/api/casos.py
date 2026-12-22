@@ -21,7 +21,7 @@ from pydantic import Field, StringConstraints
 from api.cuentas import _Estricto
 from api.errores import ErrorApi
 from api.estudio import PATRON_ID
-from api.permisos import NIVEL_PROPIO, Accion, exigir, permisos_de, visibles
+from api.permisos import NIVEL_PROPIO, Accion, exigir, permisos_de, soltar_tareas, visibles
 from api.sesion import (
     Contexto,
     Servicios,
@@ -480,6 +480,7 @@ def modificar_caso(
                 "DELETE FROM accesos_caso WHERE caso_id = ? AND usuario_id = ?",
                 (caso_id, datos.responsable_id),
             )
+            soltar_tareas(con, ctx.estudio["id"])
         if "cliente_id" in campos:
             if datos.cliente_id is not None:
                 _verificar_cliente(con, ctx, datos.cliente_id)

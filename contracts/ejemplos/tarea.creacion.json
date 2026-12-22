@@ -1,0 +1,12 @@
+{
+  "summary": "Una tarea con la fecha que eligió el estudio",
+  "value": {
+    "titulo": "Presentar el reclamo administrativo",
+    "nota": "Adjuntar el expediente técnico y la constancia.",
+    "responsable_id": "usr_9c3t7w1p",
+    "vencimiento": {
+      "fecha": "2026-12-28",
+      "origen": "estudio"
+    }
+  }
+}

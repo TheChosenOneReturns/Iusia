@@ -20,6 +20,7 @@ const loaders = {
   '/ingresar': () => import('./features/acceso/AccesoPages'),
   '/casos': () => import('./features/casos/CasosPages'),
   '/clientes': () => import('./features/clientes/ClientesPages'),
+  '/agenda': () => import('./features/agenda/AgendaPage'),
   '/cuenta': () => import('./features/cuenta/CuentaPage'),
   '/entrega': () => import('./features/exportacion/EntregaPage'),
   '/verificacion': () => import('./features/verificacion/VerificacionPage'),
@@ -49,6 +50,7 @@ export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: 
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
 export const ClientesPage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientesPage })))
 export const ClientePage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientePage })))
+export const AgendaPage = lazy(() => loaders['/agenda']().then((m) => ({ default: m.AgendaPage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
 export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
@@ -60,6 +62,10 @@ export const CalculadorasPage = lazy(() => loaders['/calculadoras']().then((m) =
 /** Los diálogos que cuidan el caso (conflicto y salida, E1-06): se precargan, porque hacen falta justo sin conexión. */
 const dialogosDelCaso = () => import('./features/casos/DialogosDelCaso')
 export const DialogosDelCaso = lazy(() => dialogosDelCaso().then((m) => ({ default: m.DialogosDelCaso })))
+
+/** Volver a ingresar cuando la sesión venció: se precarga, porque aparece encima de lo que se está cargando. */
+const reingreso = () => import('./lib/casos/ReauthDialog')
+export const ReauthDialog = lazy(() => reingreso().then((m) => ({ default: m.ReauthDialog })))
 
 /** Guardar, al pie del caso: aparte del paquete principal, con su lugar reservado mientras llega. */
 const guardarCasoAlPie = () => import('./features/casos/SaveCase')
@@ -94,6 +100,7 @@ export function preloadAllRoutes() {
     if (!publicRoutes.has(route)) void loader().catch(() => undefined)
   })
   void dialogosDelCaso().catch(() => undefined)
+  void reingreso().catch(() => undefined)
   void guardarCasoAlPie().catch(() => undefined)
   void paleta().catch(() => undefined)
 }

@@ -206,6 +206,27 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
     );
     CREATE INDEX accesos_usuario ON accesos_caso(usuario_id)
     """,
+    """
+    CREATE TABLE tareas (
+        id TEXT PRIMARY KEY,
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        contenido BLOB NOT NULL,
+        responsable_id TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        vence TEXT,
+        origen TEXT CHECK (origen IN ('estudio', 'notificacion', 'turno', 'expediente')),
+        puesto_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        puesto_el TEXT,
+        hecha_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        hecha_el TEXT,
+        version INTEGER NOT NULL,
+        creada_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        creada TEXT NOT NULL,
+        modificada TEXT NOT NULL,
+        CHECK ((vence IS NULL) = (origen IS NULL) AND (vence IS NULL) = (puesto_el IS NULL))
+    );
+    CREATE INDEX tareas_caso ON tareas(caso_id);
+    CREATE INDEX tareas_responsable ON tareas(responsable_id)
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 

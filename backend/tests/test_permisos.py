@@ -101,6 +101,7 @@ LECTURAS = {
     ("GET", CASO): {},
     ("GET", f"{CASO}/accesos"): {},
     ("GET", f"{CASO}/constancias"): {},
+    ("GET", f"{CASO}/tareas"): {},
     ("GET", CONSTANCIA): {},
     ("GET", f"{CONSTANCIA}/documento"): {},
     ("POST", f"{CONSTANCIA}/reproduccion"): {},
@@ -111,6 +112,7 @@ CAMBIOS = {
     ("PUT", f"{CASO}/resultados/{{etapa}}"): {"json": RESULTADO},
     ("DELETE", f"{CASO}/resultados/{{etapa}}"): {},
     ("POST", f"{CASO}/constancias"): {"json": SELLO},
+    ("POST", f"{CASO}/tareas"): {"json": {"titulo": "Pedir el recibo"}},
     ("POST", f"{CASO}/archivo"): {},
     ("DELETE", f"{CASO}/archivo"): {},
 }
@@ -169,7 +171,11 @@ def test_la_matriz_completa(estudio, reservado):
             if metodo == "DELETE" and plantilla == CASO and persona == "titular":
                 estudio.http["titular"].post(f"{estudio.ruta}/archivo")
                 esperado = 204
-            elif metodo == "POST" and plantilla.endswith("/constancias") and esperado == 200:
+            elif (
+                metodo == "POST"
+                and plantilla.endswith(("/constancias", "/tareas"))
+                and esperado == 200
+            ):
                 esperado = 201
             antes = estudio.http["titular"].get(estudio.ruta).json()
             encabezados = version(estudio) if metodo == "PATCH" else {}
