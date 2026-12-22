@@ -40,6 +40,29 @@ def _valores(paso: dict, dato: str) -> dict[str, Decimal]:
     return todos
 
 
+RUTAS = {
+    "haber-inicial": "haber-inicial",
+    "retiro-invalidez": "retiro-invalidez",
+    "liquidacion": "liquidacion",
+    "movilidad": "movilidad",
+    "intereses": "intereses",
+    "actualizacion": "actualizacion",
+    "fechas-de-cese": "haber-inicial/fechas-de-cese",
+    "comparativo": "comparativo",
+}
+
+
+@pytest.fixture
+def calculado(cliente):
+    """La respuesta de la API a la solicitud de un ejemplo, no el ejemplo guardado."""
+
+    def calcular(nombre: str) -> dict:
+        ruta = next(r for clave, r in RUTAS.items() if nombre.startswith(clave))
+        return cliente.post(f"/v1/{ruta}", json=ejemplo(f"{nombre}.solicitud.json")).json()
+
+    return calcular
+
+
 def _con_insumos(dato: object):
     """Todos los pasos y los meses con valores oficiales, en cualquier lugar de la respuesta."""
     if isinstance(dato, dict):
@@ -71,11 +94,13 @@ def test_cada_valor_de_los_ejemplos_tiene_norma_o_fuente(nombre):
 # --- La cuenta, solo con lo que informa el paso ---------------------------------------------------
 
 
-def test_la_pbu_y_los_topes_del_haber():
-    resultado = ejemplo("haber-inicial-topes.resultado.json")
+def test_la_pbu_y_los_topes_del_haber(calculado):
+    resultado = calculado("haber-inicial-topes")
 
-    [pbu] = _valores(_paso(resultado, "Prestación Básica"), "pbu").values()
+    basica = _paso(resultado, "Prestación Básica")
+    [pbu] = _valores(basica, "pbu").values()
     assert pbu == Decimal(resultado["componentes"]["pbu"])
+    assert basica["insumos"][0]["norma"] == "Res. ANSES 304/2026 art. 4"
 
     paso = _paso(resultado, "Haber inicial")
     [minimo] = _valores(paso, "haber_minimo").values()
@@ -85,8 +110,8 @@ def test_la_pbu_y_los_topes_del_haber():
     assert Decimal(paso["valor"]) == maximo < sin_topes
 
 
-def test_el_tope_de_la_pc_sale_del_haber_minimo():
-    resultado = ejemplo("haber-inicial-topes.resultado.json")
+def test_el_tope_de_la_pc_sale_del_haber_minimo(calculado):
+    resultado = calculado("haber-inicial-topes")
     paso = _paso(resultado, "Prestación Compensatoria")
 
     [minimo] = _valores(paso, "haber_minimo").values()
@@ -95,8 +120,8 @@ def test_el_tope_de_la_pc_sale_del_haber_minimo():
     assert Decimal(paso["valor"]) == _centavos(minimo * Decimal("0.208") * anios)
 
 
-def test_el_promedio_de_las_remuneraciones():
-    resultado = ejemplo("haber-inicial-detalle.resultado.json")
+def test_el_promedio_de_las_remuneraciones(calculado):
+    resultado = calculado("haber-inicial-detalle")
     solicitud = ejemplo("haber-inicial-detalle.solicitud.json")
     paso = _paso(resultado, "Promedio de remuneraciones")
     indice, bases = _valores(paso, "indice_remuneraciones"), _valores(paso, "base_imponible_maxima")
@@ -117,8 +142,8 @@ def test_el_promedio_de_las_remuneraciones():
     assert _centavos(sum(actualizadas) / len(actualizadas)) == Decimal(paso["valor"])
 
 
-def test_las_bases_son_solo_las_que_limitaron():
-    resultado = ejemplo("haber-inicial-detalle.resultado.json")
+def test_las_bases_son_solo_las_que_limitaron(calculado):
+    resultado = calculado("haber-inicial-detalle")
     paso = _paso(resultado, "Promedio de remuneraciones")
 
     detalle = resultado["detalle_promedio"]
@@ -160,13 +185,13 @@ def test_el_promedio_judicial_encadena_el_isbic_con_el_indice_oficial(cliente):
     assert _centavos(total / 120) == Decimal(paso["valor"])
 
 
-def test_sin_criterio_judicial_no_se_informa_el_isbic():
-    paso = _paso(ejemplo("haber-inicial-detalle.resultado.json"), "Promedio de remuneraciones")
+def test_sin_criterio_judicial_no_se_informa_el_isbic(calculado):
+    paso = _paso(calculado("haber-inicial-detalle"), "Promedio de remuneraciones")
     assert "isbic" not in {i["dato"] for i in paso["insumos"]}
 
 
-def test_el_ingreso_base_del_retiro():
-    resultado = ejemplo("retiro-invalidez.resultado.json")
+def test_el_ingreso_base_del_retiro(calculado):
+    resultado = calculado("retiro-invalidez")
     solicitud = ejemplo("retiro-invalidez.solicitud.json")
     paso = _paso(resultado, "Ingreso base")
     indice, bases = _valores(paso, "indice_remuneraciones"), _valores(paso, "base_imponible_maxima")
@@ -184,9 +209,9 @@ def test_el_ingreso_base_del_retiro():
     assert _centavos(sum(actualizadas) / len(actualizadas)) == Decimal(paso["valor"])
 
 
-def test_la_movilidad_de_la_liquidacion_lleva_el_haber_a_su_valor():
+def test_la_movilidad_de_la_liquidacion_lleva_el_haber_a_su_valor(calculado):
     solicitud = ejemplo("liquidacion-pagos.solicitud.json")
-    paso = _paso(ejemplo("liquidacion-pagos.resultado.json"), "Haber reajustado")
+    paso = _paso(calculado("liquidacion-pagos"), "Haber reajustado")
 
     haber = Decimal(solicitud["haber_inicial_judicial"])
     for _, porcentaje in sorted(_valores(paso, "movilidad").items()):
@@ -221,12 +246,12 @@ def test_la_formula_recalculada_sale_del_ipc_y_del_ripte(cliente):
         assert _centavos(ajuste * 100) == Decimal(mes["movilidad"])
 
 
-def test_la_movilidad_oficial_no_repite_su_porcentaje_como_insumo():
-    assert not any("insumos" in m for m in ejemplo("movilidad.resultado.json")["meses"])
+def test_la_movilidad_oficial_no_repite_su_porcentaje_como_insumo(calculado):
+    assert not any("insumos" in m for m in calculado("movilidad")["meses"])
 
 
-def test_badaro_multiplica_por_el_indice_de_salarios():
-    resultado = ejemplo("movilidad-badaro.resultado.json")
+def test_badaro_multiplica_por_el_indice_de_salarios(calculado):
+    resultado = calculado("movilidad-badaro")
     meses = resultado["meses"]
     enero = next(m for m in meses if m["periodo"] == "2006-01")
     antes = Decimal(resultado["haber_base"])
@@ -236,9 +261,9 @@ def test_badaro_multiplica_por_el_indice_de_salarios():
     assert _centavos(antes * final / inicial) == Decimal(enero["haber"])
 
 
-def test_los_intereses_salen_del_indice_de_la_tasa_pasiva():
+def test_los_intereses_salen_del_indice_de_la_tasa_pasiva(calculado):
     solicitud = ejemplo("intereses.solicitud.json")
-    paso = _paso(ejemplo("intereses.resultado.json"), "Intereses")
+    paso = _paso(calculado("intereses"), "Intereses")
     indice = _valores(paso, "tasa_pasiva_bcra")
 
     total = Decimal(0)
@@ -251,9 +276,9 @@ def test_los_intereses_salen_del_indice_de_la_tasa_pasiva():
     assert total == Decimal(paso["valor"])
 
 
-def test_las_tasas_de_arca_cubren_sin_huecos_hasta_la_liquidacion():
+def test_las_tasas_de_arca_cubren_sin_huecos_hasta_la_liquidacion(calculado):
     solicitud = ejemplo("intereses-arca.solicitud.json")
-    paso = _paso(ejemplo("intereses-arca.resultado.json"), "Intereses")
+    paso = _paso(calculado("intereses-arca"), "Intereses")
     [tasas] = paso["insumos"]
 
     valores = tasas["valores"]
@@ -267,8 +292,8 @@ def test_las_tasas_de_arca_cubren_sin_huecos_hasta_la_liquidacion():
         assert siguiente.days == 1
 
 
-def test_los_intereses_de_la_liquidacion():
-    resultado = ejemplo("liquidacion-badaro.resultado.json")
+def test_los_intereses_de_la_liquidacion(calculado):
+    resultado = calculado("liquidacion-badaro")
     solicitud = ejemplo("liquidacion-badaro.solicitud.json")
     indice = _valores(_paso(resultado, "Intereses"), "tasa_pasiva_bcra")
     final = indice[solicitud["fecha_liquidacion"]]
@@ -281,9 +306,9 @@ def test_los_intereses_de_la_liquidacion():
         assert coeficiente == Decimal(mes["coeficiente_interes"])
 
 
-def test_los_pagos_a_cuenta_informan_el_indice_de_cada_pago():
+def test_los_pagos_a_cuenta_informan_el_indice_de_cada_pago(calculado):
     solicitud = ejemplo("liquidacion-pagos.solicitud.json")
-    resultado = ejemplo("liquidacion-pagos.resultado.json")
+    resultado = calculado("liquidacion-pagos")
 
     paso = next(p for p in resultado["trazabilidad"] if "pagos a cuenta" in p["paso"].lower())
 
@@ -291,22 +316,24 @@ def test_los_pagos_a_cuenta_informan_el_indice_de_cada_pago():
     assert set(_valores(paso, "tasa_pasiva_bcra")) == pagos | {solicitud["fecha_liquidacion"]}
 
 
-def test_el_aporte_al_inssjp_informa_el_minimo_de_cada_mes_con_aporte():
-    resultado = ejemplo("liquidacion-pagos.resultado.json")
+def test_el_aporte_al_inssjp_informa_el_minimo_de_cada_mes_con_aporte(cliente):
+    solicitud = ejemplo("liquidacion-pagos.solicitud.json")
+    # En el último mes ANSES pagó de más: sin diferencia, no hay aporte.
+    solicitud["cobrado"][-1]["monto"] = "9000000.00"
+    resultado = cliente.post("/v1/liquidacion", json=solicitud).json()
     paso = _paso(resultado, "Aporte")
 
     con_aporte = [m["periodo"] for m in resultado["meses"] if Decimal(m.get("aporte_inssjp", 0))]
     minimos = _valores(paso, "haber_minimo")
 
-    # Un mes con la misma resolución que el anterior no abre otro renglón.
-    assert set(con_aporte) <= set(minimos)
-    assert min(minimos) == con_aporte[0]
+    assert len(con_aporte) == len(resultado["meses"]) - 1
+    assert set(minimos) == set(con_aporte)
 
 
-def test_el_actualizador_informa_cada_mes_que_dividio():
+def test_el_actualizador_informa_cada_mes_que_dividio(calculado):
     for nombre in ("actualizacion", "actualizacion-remuneraciones"):
         solicitud = ejemplo(f"{nombre}.solicitud.json")
-        paso = _paso(ejemplo(f"{nombre}.resultado.json"), "Importes actualizados")
+        paso = _paso(calculado(nombre), "Importes actualizados")
         [usado] = paso["insumos"]
         serie = _valores(paso, usado["dato"])
         total = sum(
@@ -342,8 +369,8 @@ def test_la_deuda_de_la_moratoria_sale_de_la_base_minima(cliente):
     assert _centavos(base * Decimal("0.29")) == Decimal(unidad["valor_unidad"])
 
 
-def test_el_haber_de_cada_fecha_de_cese_llega_al_mes_comun():
-    resultado = ejemplo("fechas-de-cese.resultado.json")
+def test_el_haber_de_cada_fecha_de_cese_llega_al_mes_comun(calculado):
+    resultado = calculado("fechas-de-cese")
     comparados = 0
     for fecha in resultado["fechas"]:
         haber = Decimal(fecha["haber_inicial"])
@@ -357,8 +384,8 @@ def test_el_haber_de_cada_fecha_de_cese_llega_al_mes_comun():
     assert comparados
 
 
-def test_la_zona_austral_informa_su_coeficiente():
-    paso = _paso(ejemplo("liquidacion-zona-austral.resultado.json"), "Bonificación por zona")
+def test_la_zona_austral_informa_su_coeficiente(calculado):
+    paso = _paso(calculado("liquidacion-zona-austral"), "Bonificación por zona")
     assert set(_valores(paso, "zona_austral").values()) == {Decimal("1.40")}
 
 
@@ -441,10 +468,11 @@ def test_sin_valores_no_hay_insumo_y_los_de_varios_meses_se_reunen():
 # --- Lo que se guarda y lo que se entrega ---------------------------------------------------------
 
 
-def test_el_comparativo_no_los_repite_en_cada_escenario():
-    for nombre in EJEMPLOS:
-        if nombre.startswith("comparativo"):
-            assert list(_con_insumos(ejemplo(nombre))) == [], nombre
+@pytest.mark.parametrize("nombre", ["comparativo", "comparativo-docente", "comparativo-tope"])
+def test_el_comparativo_no_los_repite_en_cada_escenario(nombre, calculado):
+    resultado = calculado(nombre)
+    assert resultado["escenarios"]
+    assert list(_con_insumos(resultado)) == []
 
 
 def test_el_documento_sellado_lista_cada_valor_con_su_norma():
