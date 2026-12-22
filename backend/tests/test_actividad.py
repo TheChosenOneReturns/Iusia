@@ -298,7 +298,7 @@ def test_una_entrega_dice_quien_que_cuando_y_con_que_version(estudio, reloj):
         "por": {"id": estudio.ids["responsable"], "nombre": "Tomás Ficticio"},
         "cuando": "2026-12-03T10:00:00-03:00",
         "vigente": True,
-        "recuperable": False,
+        "recuperable": True,
     }
     despues = http.get(f"/v1/casos/{caso}").json()
     assert despues == {**antes, "senales": ["entregado"]}, "la versión no cambia"

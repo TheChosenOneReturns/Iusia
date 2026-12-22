@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t214-backend-entregas · copia de lo que se entregó (T-214, #545)
+
+- **Decisión:** al registrar una entrega, `api/entregas.py` copia el borrador y los resultados que el caso tiene guardados, con los nombres de ese momento. Va cifrada y atada a su entrega, en `entregas.copia` (migración 10).
+- **Decisión:** la copia sale del servidor y no de la solicitud. Con `If-Match`, si el caso cambió desde que se imprimió, 409 y no se anota.
+- **Decisión:** es la misma entrega si se repite en diez minutos con el mismo cálculo y la misma recomendación. El borrador no cuenta: imprimir ya le cambia la hora de la última etapa.
+- **Decisión:** `Cifrador` acepta comprimir antes de cifrar, con otro primer byte. Una liquidación de 213 meses pasa de 104 a 13 KB. Lo guardado antes se lee igual.
+- **Decisión:** la copia no guarda quién calculó cada resultado, porque sobreviviría a la baja de su cuenta.
+- **Operación:** `rotar_clave` y `restaurar` incluyen las copias.
+- **Verificación:** suite completa y ruff. 22 pruebas nuevas en `tests/test_entregas.py` y la ruta en la matriz de permisos. Nueve errores puestos a propósito hacen fallar alguna.
+- **Pendiente para la otra parte:** la pantalla de T-215 puede llamar al backend real.
+
 ### 2026-12-22 · claude/t213-contrato-entregas · abrir la versión que se entregó (T-213, #545)
 
 - **Contexto:** E4-03 del Plan maestro, a pedido del humano. Sigue a la actividad del estudio (#540), que anotaba cada entrega sin poder abrirla.

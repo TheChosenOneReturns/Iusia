@@ -89,6 +89,16 @@ def sellar(estudio, periodo_alta: str = "2026-11") -> str:
     return respuesta.json()["id"]
 
 
+def entregar(estudio) -> str:
+    """Un resultado guardado y su entrega, para que haya qué abrir."""
+    http = estudio.http["responsable"]
+    assert http.put(f"{estudio.ruta}/resultados/haber_inicial", json=RESULTADO).status_code == 200
+    cuerpo = {"alcance": "resumen", "formato": "pdf"}
+    respuesta = http.post(f"{estudio.ruta}/entregas", json=cuerpo)
+    assert respuesta.status_code == 201, respuesta.text
+    return respuesta.json()["id"]
+
+
 # --- La matriz --------------------------------------------------------------------------------
 
 RESULTADO = {**ejemplo("caso-resultado.solicitud.json"), "constancias": []}
@@ -103,6 +113,7 @@ LECTURAS = {
     ("GET", f"{CASO}/constancias"): {},
     ("GET", f"{CASO}/tareas"): {},
     ("GET", f"{CASO}/entregas"): {},
+    ("GET", f"{CASO}/entregas/{{entrega_id}}"): {},
     ("GET", CONSTANCIA): {},
     ("GET", f"{CONSTANCIA}/documento"): {},
     ("POST", f"{CONSTANCIA}/reproduccion"): {},
@@ -146,14 +157,13 @@ def test_toda_ruta_de_un_caso_esta_en_la_matriz(app):
         for metodo in metodos
     }
     # Abrir un caso reservado se prueba aparte: cambia lo que ven los demás.
-    aparte = {("DELETE", f"{CASO}/reserva")}
-    pendiente = {("GET", f"{CASO}/entregas/{{entrega_id}}")}  # T-214
-    assert rutas - aparte - pendiente == {op for op, _, _ in OPERACIONES}
+    assert rutas - {("DELETE", f"{CASO}/reserva")} == {op for op, _, _ in OPERACIONES}
 
 
 @pytest.mark.parametrize("reservado", [False, True], ids=["abierto", "reservado"])
 def test_la_matriz_completa(estudio, reservado):
     una, otra = sellar(estudio), sellar(estudio, "2026-12")
+    entrega = entregar(estudio)
     if reservado:
         reservar(estudio)
     fallas = []
@@ -162,6 +172,7 @@ def test_la_matriz_completa(estudio, reservado):
             caso_id=estudio.caso,
             constancia_id=una,
             comparada_id=otra,
+            entrega_id=entrega,
             usuario_id=estudio.ids["lectura"],
             etapa="haber_inicial",
         )
