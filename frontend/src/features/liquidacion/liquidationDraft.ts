@@ -226,6 +226,8 @@ export function liquidationExample(request: LiquidationRequest) {
   const indecBadaro = request.tramos_sentencia?.some(({ formula, indice_badaro }) => formula === 'badaro' && indice_badaro === 'indec')
   if (indecBadaro || request.pagos_reconocidos?.length) return 'badaro_indec'
   if (request.cobrado.some(({ suplemento }) => suplemento !== undefined)) return 'galleta'
+  // Un haber de seis cifras en 2019 pasa el haber máximo: el ejemplo con la quita de cada mes (T-195).
+  if (request.periodo_alta === '2019-12' && /^\d{6,}\./.test(request.haber_inicial_judicial)) return 'con_tope'
   if (request.fallo_abarca_subsidios || request.cobrado.some(({ subsidios }) => subsidios !== undefined)) return 'ley_27426_curva_judicial'
   return undefined
 }

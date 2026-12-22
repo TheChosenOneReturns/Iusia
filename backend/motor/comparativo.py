@@ -38,6 +38,8 @@ from motor.tipos import (
     texto_monto,
     ubicar,
 )
+from motor.topes import TopeEnLaLiquidacion
+from motor.topes_del_haber import TopeMedido
 from tablas.periodos import sumar_meses
 
 MAX_ESCENARIOS = 8
@@ -140,9 +142,9 @@ class EscenarioComparado:
     capital: Decimal | None = None
     intereses: Decimal | None = None
     total: Decimal | None = None
-    quita_maxima: Decimal | None = None
-    supera_umbral: bool | None = None
-    tope_aplicado: bool | None = None
+    tope: TopeEnLaLiquidacion | None = None
+    topes_del_haber: tuple[TopeMedido, ...] | None = None
+    """Los cinco topes del haber inicial. None si no sale de esa cuenta."""
     trazabilidad: tuple[Paso, ...] = ()
     advertencias: tuple[str, ...] = ()
     criterios_aplicados: frozenset[str] = frozenset()
@@ -172,17 +174,15 @@ class EscenarioComparado:
                 "intereses": texto_monto(self.intereses),
                 "total": texto_monto(self.total),
             },
-            "tope": {
-                "quita_maxima": texto_decimal(self.quita_maxima),
-                "supera_umbral": self.supera_umbral,
-                "aplicado": self.tope_aplicado,
-            },
+            "tope": self.tope.a_contrato(),
             "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
             "advertencias": list(self.advertencias),
             "criterios_aplicados": sorted(self.criterios_aplicados),
         }
         if self.diferencia_porcentual is not None:
             datos["diferencia_porcentual"] = texto_decimal(self.diferencia_porcentual)
+        if self.topes_del_haber is not None:
+            datos["topes_del_haber"] = [t.a_contrato() for t in self.topes_del_haber]
         return datos
 
 
@@ -636,9 +636,12 @@ def _comparar(
         capital=liquidacion.capital,
         intereses=liquidacion.intereses,
         total=liquidacion.total,
-        quita_maxima=liquidacion.quita_maxima,
-        supera_umbral=liquidacion.supera_umbral,
-        tope_aplicado=liquidacion.tope_aplicado,
+        tope=liquidacion.tope,
+        topes_del_haber=(
+            resultado.topes.medir(con_maximo=e.tope_haber_maximo)
+            if resultado.topes is not None
+            else None
+        ),
         trazabilidad=tuple(_pasos_del_haber(resultado, e)) + liquidacion.trazabilidad,
         advertencias=liquidacion.advertencias,
         criterios_aplicados=aplicados[e.criterio_actualizacion] | usados,
@@ -736,7 +739,7 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
     # La movilidad del régimen no lleva el tope: «sin tope» sale de los demás escenarios.
     con_tope = [c for c in disponibles if not c.escenario.movilidad_regimen_especial]
     if propuestos and con_tope and len(comparados) < MAX_ESCENARIOS:
-        recorta = any(c.tope_aplicado for c in con_tope) or any(
+        recorta = any(c.tope.aplicado for c in con_tope) or any(
             not isinstance(r, str) and r.tope_aplicado == "maximo" for r in haberes.values()
         )
         if recorta:

@@ -1,0 +1,306 @@
+{
+  "summary": "La quita del haber máximo llega a 21,01 % en marzo 2024, baja a 11,01 % en abril y mayo y termina en 16,66 %. Llega al 15 % en 4 de los 6 meses. Datos ficticios; tasa pasiva real del BCRA",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2024-02",
+        "haber_judicial": "869536.57",
+        "piso_legal": "799375.58",
+        "haber_reajustado": "711345.76",
+        "haber_cobrado": "600000.00",
+        "diferencia": "111345.76",
+        "prescripto": false,
+        "tope_aplicado": true,
+        "quita_tope": {
+          "periodo": "2024-02",
+          "base": "869536.57",
+          "limite": "711345.76",
+          "perdida": "158190.81",
+          "porcentaje": "18.19"
+        },
+        "coeficiente_interes": "2.084719",
+        "interes": "120778.86",
+        "total": "232124.62"
+      },
+      {
+        "periodo": "2024-03",
+        "haber_judicial": "1145353.57",
+        "piso_legal": "1016645.86",
+        "haber_reajustado": "904689.54",
+        "haber_cobrado": "650000.00",
+        "diferencia": "254689.54",
+        "prescripto": false,
+        "tope_aplicado": true,
+        "quita_tope": {
+          "periodo": "2024-03",
+          "base": "1145353.57",
+          "limite": "904689.54",
+          "perdida": "240664.03",
+          "porcentaje": "21.01"
+        },
+        "coeficiente_interes": "1.970911",
+        "interes": "247280.88",
+        "total": "501970.42"
+      },
+      {
+        "periodo": "2024-04",
+        "haber_judicial": "1145353.57",
+        "piso_legal": "1295206.83",
+        "haber_reajustado": "1152574.47",
+        "haber_cobrado": "800000.00",
+        "diferencia": "352574.47",
+        "prescripto": false,
+        "tope_aplicado": true,
+        "quita_tope": {
+          "periodo": "2024-04",
+          "base": "1295206.83",
+          "limite": "1152574.47",
+          "perdida": "142632.36",
+          "porcentaje": "11.01"
+        },
+        "coeficiente_interes": "1.888875",
+        "interes": "313394.63",
+        "total": "665969.10"
+      },
+      {
+        "periodo": "2024-05",
+        "haber_judicial": "1145353.57",
+        "piso_legal": "1437809.10",
+        "haber_reajustado": "1279472.92",
+        "haber_cobrado": "900000.00",
+        "diferencia": "379472.92",
+        "prescripto": false,
+        "tope_aplicado": true,
+        "quita_tope": {
+          "periodo": "2024-05",
+          "base": "1437809.10",
+          "limite": "1279472.92",
+          "perdida": "158336.18",
+          "porcentaje": "11.01"
+        },
+        "coeficiente_interes": "1.843251",
+        "interes": "319990.92",
+        "total": "699463.84"
+      },
+      {
+        "periodo": "2024-06",
+        "haber_judicial": "1670841.79",
+        "piso_legal": "1564767.64",
+        "haber_reajustado": "1392450.38",
+        "haber_cobrado": "1000000.00",
+        "diferencia": "588675.57",
+        "prescripto": false,
+        "tope_aplicado": true,
+        "quita_tope": {
+          "periodo": "2024-06",
+          "base": "1670841.79",
+          "limite": "1392450.38",
+          "perdida": "278391.41",
+          "porcentaje": "16.66"
+        },
+        "coeficiente_interes": "1.805747",
+        "interes": "474323.57",
+        "total": "1062999.14"
+      },
+      {
+        "periodo": "2024-07",
+        "haber_judicial": "1740682.98",
+        "piso_legal": "1630174.93",
+        "haber_reajustado": "1450654.81",
+        "haber_cobrado": "1100000.00",
+        "diferencia": "350654.81",
+        "prescripto": false,
+        "tope_aplicado": true,
+        "quita_tope": {
+          "periodo": "2024-07",
+          "base": "1740682.98",
+          "limite": "1450654.81",
+          "perdida": "290028.17",
+          "porcentaje": "16.66"
+        },
+        "coeficiente_interes": "1.764614",
+        "interes": "268115.58",
+        "total": "618770.39"
+      }
+    ],
+    "totales": {
+      "capital": "2037413.07",
+      "intereses": "1743884.44",
+      "total": "3781297.51"
+    },
+    "prescripcion": {
+      "periodo_desde": "2022-03",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/03/2024), desde marzo 2022."
+    },
+    "tope": {
+      "quita_maxima": "21.01",
+      "supera_umbral": true,
+      "aplicado": true,
+      "meses_con_quita": 6,
+      "meses_sobre_umbral": 4,
+      "maxima": {
+        "periodo": "2024-03",
+        "base": "1145353.57",
+        "limite": "904689.54",
+        "perdida": "240664.03",
+        "porcentaje": "21.01"
+      },
+      "ultima": {
+        "periodo": "2024-07",
+        "base": "1740682.98",
+        "limite": "1450654.81",
+        "perdida": "290028.17",
+        "porcentaje": "16.66"
+      }
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "116000.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para diciembre 2019",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a julio 2024",
+        "valor": "1740682.98",
+        "unidad": "pesos",
+        "formula": "$ 116.000,00 × movilidad de 2020-01 a 2024-07 (+1400,59 %), antes del piso legal y del tope",
+        "norma": "Ley 27.426 (por sentencia), DNU 274/2024",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Aumentos generales que reemplaza la sentencia",
+        "valor": "20",
+        "unidad": "texto",
+        "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 4 ajustes de Ley 27.541 art. 55 (2020-03 a 2020-12); 13 ajustes de Ley 27.609 (2021-03 a 2024-03); 3 ajustes de DNU 274/2024 (2024-04 a 2024-06)",
+        "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+        "fuente": "Boletín Oficial"
+      },
+      {
+        "paso": "Meses en que rige el piso legal",
+        "valor": "2024-04, 2024-05",
+        "unidad": "texto",
+        "formula": "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: $ 116.000,00 de diciembre 2019 con la movilidad legal de cada mes desde 2020-01. En 2024-04: máx($ 1.145.353,57; $ 1.295.206,83)",
+        "norma": "La sentencia que ordena otra movilidad no deja el haber por debajo del que da la movilidad legal de cada período",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Mayor quita del tope del haber máximo",
+        "valor": "21.01",
+        "unidad": "porcentaje",
+        "formula": "(haber de la sentencia − haber máximo) / haber de la sentencia; en 2024-03: ($ 1.145.353,57 − $ 904.689,54) / $ 1.145.353,57",
+        "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+        "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2022-03",
+        "unidad": "texto",
+        "formula": "max(alta 2019-12; reclamo 01/03/2024 − 24 meses = 2022-03)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/03/2024), desde marzo 2022."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "196225.19",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Capital",
+        "valor": "2037413.07",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2022-03 a 2024-07",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses a tasa pasiva",
+        "valor": "1743884.44",
+        "unidad": "pesos",
+        "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "3781297.51",
+        "unidad": "pesos",
+        "formula": "$ 2.037.413,07 + $ 1.743.884,44",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      }
+    ],
+    "advertencias": [
+      "El tope del haber máximo quita 21,01 % en 2024-03: llega al umbral del 15 % de Rapisarda y se puede plantear su inconstitucionalidad. La liquidación lo aplica porque la sentencia no lo invalidó.",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "Usa 7 criterios de interpretación que todavía no validó un previsionalista: «Umbral del 15 % para cuestionar el haber máximo», «Fórmula legal recalculada fuera de su vigencia», «La movilidad legal como piso de la sentencia», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "TOPE_MAXIMO_RAPISARDA",
+        "nombre": "Umbral del 15 % para cuestionar el haber máximo",
+        "descripcion": "Cuando el haber máximo recorta el haber, se informa la quita y se avisa si llega al 15 %, el umbral de confiscatoriedad del fallo Rapisarda. El tope se aplica salvo que la sentencia lo haya invalidado.",
+        "norma": "Ley 24.463 art. 9 inc. 3 · CSJN, Rapisarda",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24463-16102/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "FORMULA_FUERA_DE_VIGENCIA",
+        "nombre": "Fórmula legal recalculada fuera de su vigencia",
+        "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
+        "norma": "Ley 27.426 art. 1 · DNU 274/2024, aplicados por sentencia",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27426-305214/texto",
+        "issue": 15
+      },
+      {
+        "id": "PISO_LEGAL_DE_LA_SENTENCIA",
+        "nombre": "La movilidad legal como piso de la sentencia",
+        "descripcion": "Desde el primer tramo recalculado, cada mes se paga el mayor entre la curva de la sentencia y la movilidad legal aplicada al haber de la sentencia del mes anterior al tramo.",
+        "norma": "Sin norma expresa: alcance de la sentencia, como en Galleta",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
+        "issue": 15
+      },
+      {
+        "id": "PRESCRIPCION_POR_MES",
+        "nombre": "Prescripción de dos años contada por mes",
+        "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
+        "norma": "Ley 18.037 art. 82",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
+        "issue": 15
+      }
+    ]
+  }
+}

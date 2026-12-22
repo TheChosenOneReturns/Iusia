@@ -35,7 +35,7 @@ import { useSession } from '../../lib/casos/session'
 import { ComparativoResults } from './ComparativoResults'
 import { EscenariosEditor } from './EscenariosEditor'
 import {
-  armarSolicitud, borradorConLiquidacion, borradorVacio, crearBaseReferencia, escenariosDesdeResultado,
+  armarSolicitud, borradorConLiquidacion, borradorVacio, crearBaseReferencia, ejemploDelComparativo, escenariosDesdeResultado,
   escenariosDesactualizados, escenariosIniciales, estadoBaseEstimada, motivoSinPropuestaVigente, regimenDelCaso,
   serieCargoDesactualizada, siguienteIdEscenario, tienePropuestaAutomaticaVigente, validarBorrador,
   type BaseReferencia, type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud,
@@ -140,8 +140,7 @@ export function ComparativoPage() {
   const comparacion = useMutation({
     mutationFn: ({ body }: { body: ComparativoSolicitud; fuente: string }) => apiClient.POST('/v1/comparativo', {
       body,
-      // En la demostración, el ejemplo del contrato con la movilidad del régimen (T-124).
-      ...(apiEnv.mode === 'mock' && body.remuneraciones_cargo ? { headers: { Prefer: 'example=docente' } } : {}),
+      ...(apiEnv.mode === 'mock' && ejemploDelComparativo(body) ? { headers: { Prefer: `example=${ejemploDelComparativo(body)}` } } : {}),
     }),
     gcTime: 0,
     onSuccess: ({ data }, { body, fuente }) => {

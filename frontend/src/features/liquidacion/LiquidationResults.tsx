@@ -18,6 +18,8 @@ import { MesesDelRegimen } from '../movilidad/MesesDelRegimen'
 import { ResumenExcepciones } from '../movilidad/ResumenExcepciones'
 import type { ResumenDeExcepciones } from '../movilidad/excepcionesCalculo'
 import { detalleDelRegimen } from '../movilidad/regimenMovil'
+import { percentText } from '../haber-inicial/haberLabels'
+import { mesesConQuita, sinPerdida, type QuitaDelTope } from '../topes/topeLabels'
 import { LiquidationChart } from './LiquidationChart'
 import { MAX_PAGOS_A_CUENTA, type LiquidationResult } from './liquidationDraft'
 import {
@@ -34,6 +36,9 @@ import { StateIllustration } from '../../components/ui/StateIllustration'
 type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed' | 'estimated' | 'zero_diff'
 
 type Month = LiquidationResult['meses'][number]
+
+/** El haber de la sentencia pasa el haber máximo, se descuente o no. Un resultado anterior a T-195 solo dice si se aplicó. */
+const sobreElMaximo = (month: Month) => month.tope_aplicado || month.quita_tope !== undefined
 
 type ColumnKey =
   | 'periodo' | 'haber_cobrado' | 'origen_cobro' | 'haber_judicial' | 'piso_legal' | 'haber_minimo' | 'haber_reajustado' | 'descuento_suplemento'
@@ -90,10 +95,12 @@ const comparedFields = [
 
 /**
  * Qué rige en el mes, solo si la API lo deja a la vista: el haber reajustado es idéntico a la curva de la sentencia
- * o al piso legal y los dos difieren. No compara importes: con el tope aplicado no coincide con ninguno y no se dice.
+ * o al piso legal y los dos difieren. No compara importes. Con el tope aplicado lo que rige es el haber máximo, aunque
+ * el importe coincida con el piso legal: pasa cuando el haber inicial ya era el máximo (T-197).
  */
 function governingRule(month: Month) {
   const { haber_judicial: curve, piso_legal: floor, haber_reajustado: paid, haber_minimo: minimum } = month
+  if (month.tope_aplicado) return undefined
   // Mínimo garantizado (T-106): la API lleva el haber de la sentencia al mínimo del mes.
   if (minimum !== undefined && paid === minimum && (curve === undefined || curve !== minimum)) return 'Rige el haber mínimo'
   if (curve === undefined || floor === undefined || curve === floor) return undefined
@@ -145,7 +152,12 @@ function MonthConditions({ month }: { month: Month }) {
         <StatusPill tone="prescribed">Sin diferencia</StatusPill>
       )}
       {month.tope_aplicado && (
-        <StatusPill tone="warning" icon={AlertTriangle}>Tope aplicado</StatusPill>
+        <StatusPill tone="warning" icon={AlertTriangle}>
+          Tope aplicado{month.quita_tope?.porcentaje && ` · ${percentText(month.quita_tope.porcentaje)}`}
+        </StatusPill>
+      )}
+      {!month.tope_aplicado && month.quita_tope?.porcentaje && (
+        <StatusPill tone="judicial">Tope invalidado · {percentText(month.quita_tope.porcentaje)}</StatusPill>
       )}
       {!month.prescripto && !month.tope_aplicado && !cero && (
         <StatusPill tone="positive" icon={CheckCircle2}>Vigente</StatusPill>
@@ -315,6 +327,7 @@ function MonthlyDifferences({
   serieCobros,
   filter,
   onFilterChange,
+  pedido,
 }: {
   months: LiquidationResult['meses']
   previousMonths?: LiquidationResult['meses']
@@ -323,11 +336,18 @@ function MonthlyDifferences({
   serieCobros?: ResumenSerieCobros
   filter: LiquidationFilter
   onFilterChange: (filter: LiquidationFilter) => void
+  /** El mes que se pidió abrir desde el tope: un objeto nuevo en cada pedido, así el mismo mes se puede reabrir. */
+  pedido?: { periodo: string }
 }) {
   const [periodQuery, setPeriodQuery] = useState('')
   const [density, setDensity] = usePersistentDensity()
   const [showAllColumns, setShowAllColumns] = useState(false)
   const [detail, setDetail] = useState<Month>()
+  useEffect(() => {
+    if (pedido) setDetail(months.find(({ periodo }) => periodo === pedido.periodo))
+    // Solo ante un pedido: un resultado nuevo no vuelve a abrir el mes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido])
   const changed = useChangedCells(months, previousMonths, (month) => month.periodo, comparedFields)
   const cellChange = (month: Month, field: (typeof comparedFields)[number]) =>
     changed.has(`${month.periodo}|${field}`) ? { className: ' is-changed', key: `${field}-cambio` } : { className: '', key: field }
@@ -342,7 +362,7 @@ function MonthlyDifferences({
     for (const month of months) {
       if (month.prescripto) prescribed += 1
       else active += 1
-      if (month.tope_aplicado) topped += 1
+      if (sobreElMaximo(month)) topped += 1
       if (serieCobros?.porPeriodo[month.periodo]?.tipo === 'estimado') estimated += 1
       if (condicionCeroMes(month) !== undefined) zeroDiff += 1
     }
@@ -352,18 +372,18 @@ function MonthlyDifferences({
   const filterOptions = useMemo(() => {
     const base = [{ id: 'all', label: 'Todos', count: months.length }]
     if (counts.prescribed > 0) base.push({ id: 'active', label: 'Vigentes', count: counts.active })
-    if (counts.topped > 0) base.push({ id: 'topped', label: 'Con tope', count: counts.topped })
+    if (counts.topped > 0) base.push({ id: 'topped', label: months.some((m) => m.tope_aplicado) ? 'Con tope' : 'Sobre el máximo', count: counts.topped })
     if (counts.prescribed > 0) base.push({ id: 'prescribed', label: 'Prescriptos', count: counts.prescribed })
     if (counts.estimated > 0 && counts.estimated < months.length) base.push({ id: 'estimated', label: 'Estimados', count: counts.estimated })
     if (counts.zeroDiff > 0) base.push({ id: 'zero_diff', label: 'Piso $ 0', count: counts.zeroDiff })
     return base
-  }, [months.length, counts])
+  }, [months, counts])
 
   const visibleMonths = useMemo(() => {
     const cleanQuery = periodQuery.trim().toLowerCase()
     return months.filter((month) => {
       if (filter === 'active' && month.prescripto) return false
-      if (filter === 'topped' && !month.tope_aplicado) return false
+      if (filter === 'topped' && !sobreElMaximo(month)) return false
       if (filter === 'prescribed' && !month.prescripto) return false
       if (filter === 'estimated' && serieCobros?.porPeriodo[month.periodo]?.tipo !== 'estimado') return false
       if (filter === 'zero_diff' && condicionCeroMes(month) === undefined) return false
@@ -616,6 +636,19 @@ function MonthlyDifferences({
             ...optionalAmount('Curva de la sentencia', detail.haber_judicial),
             ...optionalAmount('Piso legal', detail.piso_legal),
             ...detalleDelRegimen(detail.regimen_especial).flatMap(([label, amount]) => optionalAmount(label, amount)),
+            ...(detail.quita_tope ? [
+              { label: 'Haber antes del tope', value: <MoneyDisplay amount={detail.quita_tope.base} weight="normal" /> },
+              { label: 'Haber máximo del mes', value: <MoneyDisplay amount={detail.quita_tope.limite} weight="normal" /> },
+              {
+                label: detail.tope_aplicado ? 'Quita del tope' : 'Quita que evita la sentencia',
+                value: (
+                  <>
+                    <MoneyDisplay amount={detail.quita_tope.perdida} weight="medium" />
+                    {detail.quita_tope.porcentaje && <span className="block text-xs text-slate-600">{percentText(detail.quita_tope.porcentaje)} del haber antes del tope</span>}
+                  </>
+                ),
+              },
+            ] : []),
             {
               label: 'Reajustado',
               value: (
@@ -775,12 +808,42 @@ function NetChain({ totales }: { totales: LiquidationResult['totales'] }) {
   )
 }
 
+/** El mes de mayor quita y el último, con sus importes y el enlace a la fila (T-197). Nada si el tope no quita nada. */
+function QuitasDelTope({ tope, onAbrir }: { tope: LiquidationResult['tope']; onAbrir: (periodo: string) => void }) {
+  if (!tope.maxima) return null
+  const { maxima, ultima } = tope
+  const mes = (quita: QuitaDelTope, texto: string, conPorcentaje = true) => (
+    <dd className="m-0 text-xs text-slate-700">
+      {texto}{' '}
+      <button type="button" className="text-link font-semibold underline underline-offset-2" onClick={() => onAbrir(quita.periodo)}
+        aria-label={`${formatPeriodo(quita.periodo)}, ver el mes`}>
+        {formatPeriodo(quita.periodo)}
+      </button>
+      {sinPerdida(quita) ? ': sin quita.' : (
+        <>
+          : <span className="whitespace-nowrap">{formatPesos(quita.perdida)}</span> de <span className="whitespace-nowrap">{formatPesos(quita.base)}</span>
+          {conPorcentaje && quita.porcentaje && ` (${percentText(quita.porcentaje)})`}.
+        </>
+      )}
+    </dd>
+  )
+  return (
+    <>
+      {mes(maxima, 'Mayor quita en', false)}
+      {ultima && ultima.periodo !== maxima.periodo && mes(ultima, 'Último mes,')}
+      <dd className="m-0 text-xs text-slate-600">Meses con quita: {mesesConQuita(tope.meses_con_quita, tope.meses_sobre_umbral)}.</dd>
+    </>
+  )
+}
+
 export function LiquidationResults({
   result,
   previous,
   serieCobros,
   excepciones,
   focusResult = true,
+  abrirMes,
+  onMesAbierto,
 }: {
   result: LiquidationResult
   /** Resultado mostrado antes de este, para marcar lo que cambió. */
@@ -791,7 +854,16 @@ export function LiquidationResults({
   excepciones?: ResumenDeExcepciones
   /** Falso al volver a la pantalla con un resultado guardado: no se mueve el foco. */
   focusResult?: boolean
+  /** El mes que se pidió desde el comparativo: se abre una sola vez, al llegar el resultado. */
+  abrirMes?: string
+  onMesAbierto?: () => void
 }) {
+  const [pedido, setPedido] = useState<{ periodo: string }>()
+  useEffect(() => {
+    if (!abrirMes) return
+    setPedido({ periodo: abrirMes })
+    onMesAbierto?.()
+  }, [abrirMes, onMesAbierto])
   const title = useRef<HTMLHeadingElement>(null)
   const [tableFilter, setTableFilter] = useState<LiquidationFilter>('all')
   useEffect(() => {
@@ -859,7 +931,7 @@ export function LiquidationResults({
                 Datos {formatPeriodo(result.version_datos)}
               </StatusPill>
               <StatusPill tone="ink">
-                {result.tope.aplicado ? 'Tope máximo aplicado' : 'Sin quita por tope'}
+                {result.tope.aplicado ? 'Tope máximo aplicado' : result.tope.maxima ? 'Tope máximo sin aplicar' : 'Sin quita por tope'}
               </StatusPill>
               {serieCobros && (
                 <StatusPill tone="ink">{serieCobros.etiquetaCorta}</StatusPill>
@@ -910,6 +982,7 @@ export function LiquidationResults({
               {result.tope.aplicado ? 'Aplica el tope' : 'Tope sin aplicar'} · Quita máxima{' '}
               <span className="tabular-amount whitespace-nowrap">{result.tope.quita_maxima.replace('.', ',')} %</span>
             </dd>
+            <QuitasDelTope tope={result.tope} onAbrir={(periodo) => setPedido({ periodo })} />
             {regimeMonths.length > 0 && (
               <dd className="m-0 text-xs text-slate-600">No recorta el haber del régimen especial.</dd>
             )}
@@ -979,6 +1052,7 @@ export function LiquidationResults({
         serieCobros={serieCobros}
         filter={tableFilter}
         onFilterChange={setTableFilter}
+        pedido={pedido}
       />
 
       <MesesDelRegimen id="liquidacion-regimen" meses={regimeMonths}>

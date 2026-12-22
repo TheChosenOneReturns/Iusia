@@ -12,6 +12,8 @@ import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import type { SpecialRegime } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
+import { QuitasPorAlternativa } from '../topes/QuitasPorAlternativa'
+import { TopesDelHaber } from '../topes/TopesDelHaber'
 import { ComparativoChart } from './ComparativoChart'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
 
@@ -126,6 +128,13 @@ function Detalle({ resultado, escenario, caso, desactualizado }: {
               <span className="tabular-amount font-semibold">{tope!.quita_maxima.replace('.', ',')} %</span>
               {tope!.supera_umbral && <StatusPill tone="warning">Llega al 15 %</StatusPill>}
             </dd>
+            {tope!.maxima && (
+              <dd className="m-0 text-xs text-slate-600">
+                {formatPeriodo(tope!.maxima.periodo)}: <span className="whitespace-nowrap">{formatPesos(tope!.maxima.perdida)}</span> de{' '}
+                <span className="whitespace-nowrap">{formatPesos(tope!.maxima.base)}</span>
+                {!tope!.aplicado && ', sin descontar'}
+              </dd>
+            )}
           </div>
         </dl>
         {escenario.advertencias && escenario.advertencias.length > 0 && (
@@ -133,12 +142,25 @@ function Detalle({ resultado, escenario, caso, desactualizado }: {
             {escenario.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
           </ul>
         )}
+        {escenario.topes_del_haber
+          ? <TopesDelHaber topes={escenario.topes_del_haber} alternativa={escenario.nombre} />
+          : tope!.meses_con_quita !== undefined && (
+            <p className="m-0 text-sm text-slate-700">
+              El haber inicial no se forma con los topes del régimen general: sale de un régimen especial o en proporción con una caja profesional.
+            </p>
+          )}
         <StepTraceList steps={escenario.trazabilidad ?? []} />
         {!desactualizado && (
           <div className="no-print flex flex-wrap items-center gap-3">
             <ShellLink to="/liquidacion" state={{ ...pase, versionDatos: resultado.version_datos, escenario: escenario.nombre }} className="inicio-primario">
               Liquidar este escenario <ArrowRight aria-hidden="true" size={16} />
             </ShellLink>
+            {tope!.maxima && (
+              <ShellLink to="/liquidacion" className="text-link text-sm font-semibold"
+                state={{ ...pase, versionDatos: resultado.version_datos, escenario: escenario.nombre, mes: tope!.maxima.periodo }}>
+                Liquidar y abrir {formatPeriodo(tope!.maxima.periodo)}
+              </ShellLink>
+            )}
             <span className="text-xs text-slate-600">
               {pase.regimen_especial
                 ? 'Lleva el haber inicial, la movilidad del régimen con la serie del cargo y las fechas a Liquidación. Ahí se ve cómo sale cada mes.'
@@ -302,6 +324,8 @@ export function ComparativoResults({
           </div>
         )}
       </section>
+
+      <QuitasPorAlternativa escenarios={resultado.escenarios} />
 
       <section aria-labelledby="comparativo-detalles" className="grid gap-3">
         <h2 id="comparativo-detalles" className="surface-heading m-0">Detalle y trazabilidad de cada escenario</h2>

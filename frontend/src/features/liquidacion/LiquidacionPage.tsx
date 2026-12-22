@@ -2,7 +2,7 @@ import { FileCheck2 } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
@@ -200,6 +200,9 @@ export function LiquidacionPage() {
   const validation = useRef<HTMLDivElement>(null)
   const nextId = useRef(Math.max(-1, ...draft.cobrado.map(({ id }) => id)) + 1)
   const appliedHandoff = useRef<string | null>(null)
+  // El mes que pidió el comparativo se abre con el primer cálculo de esta llegada, no con los que siguen.
+  const [mesAbierto, setMesAbierto] = useState<string>()
+  const marcarMesAbierto = useCallback(() => setMesAbierto(locationKey), [locationKey])
   const propuestaCaso = propuestaLiquidacionDesdeCaso(store, comparacionVencida)
   const propuesta = propuestaHandoff ?? propuestaCaso
   const firmaPropuesta = propuesta ? firmaPropuestaLiquidacion(propuesta) : undefined
@@ -688,6 +691,8 @@ export function LiquidacionPage() {
           serieCobros={serieResultado}
           excepciones={excepciones}
           focusResult={!calculation.isIdle}
+          abrirMes={calculation.isSuccess && mesAbierto !== locationKey ? handoff?.mes : undefined}
+          onMesAbierto={marcarMesAbierto}
         />
       )}
     </div>

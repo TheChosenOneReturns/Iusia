@@ -1060,6 +1060,8 @@ paths:
                 $ref: './ejemplos/liquidacion-arca.solicitud.json'
               docente:
                 $ref: './ejemplos/liquidacion-docente.solicitud.json'
+              con_tope:
+                $ref: './ejemplos/liquidacion-tope.solicitud.json'
       responses:
         '200':
           description: Liquidación mes a mes y totales.
@@ -1089,6 +1091,8 @@ paths:
                   $ref: './ejemplos/liquidacion-arca.resultado.json'
                 docente:
                   $ref: './ejemplos/liquidacion-docente.resultado.json'
+                con_tope:
+                  $ref: './ejemplos/liquidacion-tope.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1155,6 +1159,8 @@ paths:
                 $ref: './ejemplos/comparativo.solicitud.json'
               docente:
                 $ref: './ejemplos/comparativo-docente.solicitud.json'
+              con_tope:
+                $ref: './ejemplos/comparativo-tope.solicitud.json'
       responses:
         '200':
           description: Resultado de cada escenario.
@@ -1167,6 +1173,8 @@ paths:
                   $ref: './ejemplos/comparativo.resultado.json'
                 docente:
                   $ref: './ejemplos/comparativo-docente.resultado.json'
+                con_tope:
+                  $ref: './ejemplos/comparativo-tope.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -7191,6 +7199,127 @@ components:
             El haber de la sentencia sigue la movilidad propia de un régimen especial desde `periodo_alta`, que es el
             mes base. `haber_inicial_judicial` es el haber total del alta.
 
+    QuitaDelTope:
+      type: object
+      additionalProperties: false
+      required: [periodo, base, limite, perdida]
+      description: |
+        Lo que el haber máximo (Ley 24.463 art. 9 inc. 3) le saca al haber de un mes (T-195).
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        base:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            El haber de la sentencia antes del tope, ya con el piso legal y el mínimo garantizado si corresponden. Es el
+            denominador del porcentaje.
+        limite:
+          $ref: '#/components/schemas/Monto'
+          description: El haber máximo del mes.
+        perdida:
+          $ref: '#/components/schemas/Monto'
+          description: '`base` − `limite`, o cero si no lo supera.'
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '`perdida` / `base` × 100. Falta si `base` es cero: no hay sobre qué calcularlo.'
+    TopeEnLaLiquidacion:
+      type: object
+      required: [quita_maxima, supera_umbral, aplicado]
+      description: |
+        El tope del haber máximo en los meses que se pagan. Los prescriptos no cuentan. Los campos opcionales faltan en
+        los resultados guardados antes de T-195.
+      properties:
+        quita_maxima:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Mayor quita mensual que produce el tope. Es `maxima.porcentaje`, o cero si ningún mes lo supera.
+        supera_umbral:
+          type: boolean
+          description: true si la quita llega al 15 % (criterio Rapisarda).
+        aplicado:
+          type: boolean
+          description: true si el tope se descontó en algún mes.
+        meses_con_quita:
+          type: integer
+          minimum: 0
+          description: Meses en que el haber de la sentencia supera el haber máximo.
+        meses_sobre_umbral:
+          type: integer
+          minimum: 0
+          description: |
+            Meses en que la quita llega al 15 %. Es una medición: el tope se aplica o se invalida en todos los meses
+            por igual (ver `tope_declarado_inconstitucional`).
+        maxima:
+          $ref: '#/components/schemas/QuitaDelTope'
+          description: El mes de mayor quita. Falta si ningún mes supera el haber máximo.
+        ultima:
+          $ref: '#/components/schemas/QuitaDelTope'
+          description: |
+            El último mes que se paga, aunque no pierda nada. Falta si todos están prescriptos o si rige la movilidad de
+            un régimen especial, que no lleva este tope.
+    TopeDelHaber:
+      type: object
+      additionalProperties: false
+      required: [tope, componente, situacion]
+      description: |
+        Un tope del haber inicial en una alternativa (T-195). Los importes comparan el haber sin ese tope y con los demás,
+        igual que en `CriterioJudicialHaber`: los efectos de dos topes no se suman.
+        - `anios_pc`: 35 años en la PC (Ley 24.241 art. 24).
+        - `pc`: 0,208 haberes mínimos por año en la PC (Ley 24.241 art. 26 y Res. SSS 3/2021 ap. 8).
+        - `remuneracion_actualizada`: la base imponible máxima del cese sobre cada remuneración ya actualizada.
+        - `servicios_simultaneos`: la base imponible máxima sobre la suma de los trabajos de un mismo mes.
+        - `haber_maximo`: el haber máximo del mes de alta (Ley 24.463 art. 9 inc. 3).
+      properties:
+        tope:
+          type: string
+          enum: [anios_pc, pc, remuneracion_actualizada, servicios_simultaneos, haber_maximo]
+        componente:
+          type: string
+          enum: [pc, haber]
+          description: |
+            Sobre qué se mide la quita: la PC en los dos primeros y el haber inicial en los demás, también en los del
+            promedio.
+        situacion:
+          type: string
+          enum: [aplicado, sin_efecto, invalidado, no_rige]
+          description: |
+            - `aplicado`: baja el haber inicial de la alternativa.
+            - `sin_efecto`: limitó su cuenta, pero sin este tope el haber inicial no sube, porque lo fija otro.
+            - `invalidado`: la alternativa lo saca. Los importes son los que quitaría. Solo en `haber_maximo`.
+            - `no_rige`: no limitó nada o faltan datos para saberlo. No trae importes.
+        base:
+          $ref: '#/components/schemas/Monto'
+          description: El componente sin este tope y con los demás. Es el denominador del porcentaje.
+        limite:
+          $ref: '#/components/schemas/Monto'
+          description: El componente con este tope.
+        perdida:
+          $ref: '#/components/schemas/Monto'
+          description: '`base` − `limite`.'
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '`perdida` / `base` × 100. Falta con `no_rige`; si es porque la PC es cero, `motivo` lo dice.'
+        efecto_en_haber:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Cuánto baja el haber inicial de la alternativa por este tope. Cero con `sin_efecto` y con `invalidado`.
+        alcanza_umbral:
+          type: boolean
+          description: |
+            En `haber_maximo`, la quita llega al 15 % de *Rapisarda*. En `remuneracion_actualizada`, supera el 15 % que
+            pide *Torre* (CFSS, Sala II).
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+          description: |
+            El mes del que sale el límite: el del alta en `pc` y `haber_maximo`, y el de adquisición del derecho en
+            `remuneracion_actualizada`. Falta en `anios_pc`, que es un número fijo de años, y en
+            `servicios_simultaneos`.
+        meses:
+          type: integer
+          minimum: 1
+          description: En los dos topes del promedio, en cuántos meses limitó la cuenta.
+        motivo:
+          type: string
+          description: Por qué no baja el haber inicial. Viene siempre, salvo con `aplicado`.
     MesLiquidacion:
       type: object
       required: [periodo, haber_reajustado, haber_cobrado, diferencia, prescripto, tope_aplicado, coeficiente_interes, interes, total]
@@ -7247,6 +7376,11 @@ components:
           type: boolean
         tope_aplicado:
           type: boolean
+        quita_tope:
+          $ref: '#/components/schemas/QuitaDelTope'
+          description: |
+            Solo en los meses en que el haber de la sentencia supera el haber máximo, también si la sentencia invalidó el
+            tope: `tope_aplicado` dice si se descontó.
         coeficiente_interes:
           $ref: '#/components/schemas/Decimal'
           description: |
@@ -7378,17 +7512,7 @@ components:
             criterio:
               type: string
         tope:
-          type: object
-          required: [quita_maxima, supera_umbral, aplicado]
-          properties:
-            quita_maxima:
-              $ref: '#/components/schemas/Porcentaje'
-              description: Mayor quita mensual que produce el tope.
-            supera_umbral:
-              type: boolean
-              description: true si la quita llega al 15 % (criterio Rapisarda).
-            aplicado:
-              type: boolean
+          $ref: '#/components/schemas/TopeEnLaLiquidacion'
         trazabilidad:
           type: array
           description: |
@@ -7553,16 +7677,20 @@ components:
             total:
               $ref: '#/components/schemas/Monto'
         tope:
-          type: object
-          required: [quita_maxima, supera_umbral, aplicado]
-          description: Como `LiquidacionResultado.tope`.
-          properties:
-            quita_maxima:
-              $ref: '#/components/schemas/Porcentaje'
-            supera_umbral:
-              type: boolean
-            aplicado:
-              type: boolean
+          $ref: '#/components/schemas/TopeEnLaLiquidacion'
+          description: |
+            Como `LiquidacionResultado.tope`: la quita de cada mes desde el haber inicial de la alternativa. Si el haber
+            inicial ya sale recortado, esa pérdida no está acá: está en `topes_del_haber`.
+        topes_del_haber:
+          type: array
+          description: |
+            Los cinco topes del haber inicial de la alternativa, siempre en el mismo orden y también los que no
+            recortan, con su motivo (T-195). Falta si el haber sale de un régimen especial o en proporción con una caja
+            profesional, porque no se forma con estos topes, y en los resultados guardados antes.
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/TopeDelHaber'
         trazabilidad:
           type: array
           description: |

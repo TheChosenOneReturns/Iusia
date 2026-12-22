@@ -646,6 +646,16 @@ export type PaseALiquidacion = {
   regimen_especial?: RegimenMovilDraft
 }
 
+/**
+ * En la demostración, el ejemplo del contrato que se parece a lo cargado: la movilidad del régimen (T-124) o, con dos
+ * trabajos en un mes, los topes de cada alternativa (T-195).
+ */
+export function ejemploDelComparativo({ haber_inicial, remuneraciones_cargo }: ComparativoSolicitud): string | undefined {
+  if (remuneraciones_cargo) return 'docente'
+  const meses = haber_inicial.remuneraciones?.map(({ periodo }) => periodo) ?? []
+  return new Set(meses).size < meses.length ? 'con_tope' : undefined
+}
+
 export function paseALiquidacion(
   resultado: ComparativoResultado,
   escenario: EscenarioComparado,

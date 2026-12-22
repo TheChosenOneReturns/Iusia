@@ -26,7 +26,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "706811.90",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -120,7 +129,39 @@
           "PRESCRIPCION_POR_MES",
           "TASA_PASIVA_BCRA"
         ],
-        "diferencia_porcentual": "0.00"
+        "diferencia_porcentual": "0.00",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.030,10) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.106,29) no supera el haber máximo ($ 31.495,73)."
+          }
+        ]
       },
       {
         "nombre": "ISBIC hasta 02/2009",
@@ -140,7 +181,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "776830.14",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -235,7 +285,39 @@
           "PRESCRIPCION_POR_MES",
           "TASA_PASIVA_BCRA"
         ],
-        "diferencia_porcentual": "9.91"
+        "diferencia_porcentual": "9.91",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.329,44) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.854,64) no supera el haber máximo ($ 31.495,73)."
+          }
+        ]
       },
       {
         "nombre": "ISBIC y Ley 27.426 en 2020",
@@ -261,7 +343,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "852401.17",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -374,7 +465,39 @@
           "PRESCRIPCION_POR_MES",
           "TASA_PASIVA_BCRA"
         ],
-        "diferencia_porcentual": "20.60"
+        "diferencia_porcentual": "20.60",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.329,44) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.854,64) no supera el haber máximo ($ 31.495,73)."
+          }
+        ]
       },
       {
         "nombre": "ISBIC y Ley 27.426 hasta 06/2024",
@@ -400,7 +523,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "794643.82",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -513,7 +645,39 @@
           "PRESCRIPCION_POR_MES",
           "TASA_PASIVA_BCRA"
         ],
-        "diferencia_porcentual": "12.43"
+        "diferencia_porcentual": "12.43",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.329,44) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.854,64) no supera el haber máximo ($ 31.495,73)."
+          }
+        ]
       }
     ],
     "no_aplican": [
