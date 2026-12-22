@@ -612,6 +612,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
 | `/calculo-rapido` | Lleva a `/caso`: el cálculo rápido se retiró | — | §11.3 |
+| `/clientes`, `/clientes/:id` | Clientes y su ficha | `casos` | §11.18 |
 | `/casos`, `/casos/:id` | Casos guardados y portada | `casos` | §11.4 |
 | `/caso` | Carga del caso | `carga` | §11.5 |
 | `/haber-inicial` | Haber inicial | `haber` | §11.6 |
@@ -864,9 +865,9 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.4 Casos guardados y portada del caso
 
-- **Lista:** buscar por nombre, filtrar por estado (borrador, calculado, desactualizado) y una tabla con caso y trámite, etapa, estado, responsable, modificado y acciones. **Toda la fila abre el caso**; archivar y restaurar van en el menú de la fila. En móvil, tarjetas con el nombre, el estado, la etapa, el responsable y la fecha.
+- **Lista:** buscar por caso o cliente, filtrar por estado (borrador, calculado, desactualizado), cliente y responsable, y una tabla con caso y trámite, cliente, etapa, estado, responsable, modificado y acciones. **Toda la fila abre el caso**; archivar y restaurar van en el menú de la fila. En móvil, tarjetas con el nombre, el estado, el cliente, la etapa, el responsable y la fecha.
 - **Portada:**
-  - el nombre del caso, el trámite, el responsable, la última modificación y el estado;
+  - el nombre del caso, el trámite, la última modificación y el estado; debajo, el cliente y el responsable, con «Asignar cliente» o «Cambiar»;
   - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
   - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
   - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
@@ -1116,6 +1117,17 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
   `npm run sitio:revisar` controla todo eso sobre el sitio construido. Todo el contenido se lee sin JavaScript. Falta una imagen para `og:image`.
 - **Ganchos estables:** `data-pagina` en el marco, `data-seccion` en la portada interna y en el llamado, `data-bloque` en cada bloque, `data-llamado` en los llamados y `data-modulo` donde va un color de denominación.
+
+### 11.18 Clientes
+
+`/clientes` y `/clientes/:id`, en el grupo «Caso» del riel, con el color y la viñeta de los casos.
+
+- **Lista:** búsqueda por nombre, sin acentos, o por CUIL; nombre, CUIL y cuántos casos activos tiene. Toda la fila abre la ficha. Si dos se llaman igual, la fila lo dice.
+- **Ficha:** los datos arriba, con «Editar» a la vista y «Borrar cliente» en el menú, solo para el titular. Debajo, sus casos con etapa, estado y responsable.
+- **Tres formas de sumar un caso:** «Nuevo caso», que queda a su nombre al guardarse; «Vincular un caso», que ofrece los que no tienen cliente, con los parecidos primero; o «Asignar cliente» desde la portada del caso.
+- **Quitar un caso** ofrece «Deshacer». Borrar el cliente avisa cuántos casos quedan sin cliente.
+- **En Casos guardados,** la búsqueda mira también el cliente, y los filtros de cliente y responsable aparecen si hay más de una opción para elegir.
+- **En papel y en las planillas** se nombra «Cliente · Caso»; si se llaman igual, una sola vez.
 
 ---
 
@@ -1459,6 +1471,7 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
 
 - **Nada del caso en el navegador:** ni en `localStorage` ni en `sessionStorage`. Solo las preferencias del equipo (tema, densidad, riel) y, con el mock, el id de la cuenta ficticia.
 - **Los casos guardados se cifran en el servidor** (AES-256-GCM). El nombre del caso queda en claro para buscar.
+- **De un cliente se guarda lo que el estudio cargue** (T-201, decisión del humano): nombre, CUIL, teléfono, correo y nota. Solo el nombre es obligatorio y queda en claro; lo demás va cifrado. El CUIL no viaja nunca en una dirección: se busca en la pantalla, sobre la lista ya traída.
 - **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo. El DNI y el CUIL no se guardan; el nombre, solo si la persona lo elige como nombre del caso (decisión del humano, T-65).
 - **El catálogo de actividades** se guarda solo mientras dura la pestaña, y no tiene datos del caso.
 - **Computadora compartida y pantalla compartida:** modo privado, sesión de 12 horas sin extensión y cierre de sesión visible en la cuenta.
@@ -2047,6 +2060,19 @@ Lo que lleva cada documento está en §16.2 y §16.4. Las piezas están en `feat
 - **Los parámetros son una tabla por lista** (servicios, pagos, tramos) y pares de nombre y valor para el resto. Un dato vacío no se imprime.
 - **El signo y su importe van en el mismo renglón,** también dentro de un texto.
 - **Al imprimir, el marco no ocupa lugar:** ni el alto de la barra ni el mínimo de la pantalla. Vale para todas las pantallas.
+
+### 21.1az Clientes con varios casos (E4-01, T-201)
+
+Las pantallas están en §11.18. Las piezas, en `features/clientes/`.
+
+- **No hay «asuntos» aparte:** cada caso guardado es un asunto del cliente. Otra capa obligaría a cargar un dato más sin decir nada nuevo.
+- **Nada se agrupa solo.** Los casos de antes quedan «Sin cliente». El diálogo propone crear uno con el nombre del caso, y la persona decide: dos que se llaman igual pueden no ser la misma.
+- **Un homónimo avisa; un CUIL repetido no se deja guardar** y dice de quién es.
+- **`cambiarFicha`** (`lib/casos/ficha.ts`) es la única forma de cambiar el cliente o el responsable: va en orden con el autoguardado y no choca con el caso abierto.
+- **En una tabla de casos, cada celda dice cuál es** con `data-celda`. En el teléfono se ubican por ese nombre y no por su posición: sumar una columna ya no corre a las demás.
+- **Una celda con `data-junta`** se esconde entre 48 y 78 rem, donde no entran todas; su dato va debajo del nombre del caso.
+- **El aviso de un campo va fuera de su etiqueta.** Adentro, un lector de pantalla lo lee como parte del nombre.
+- **La búsqueda rápida (Ctrl+K) se carga aparte,** con la precarga de las pantallas. Con eso el paquete principal bajó a 497,7 kB.
 
 ### 21.2 Pendiente
 

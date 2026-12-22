@@ -27,6 +27,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t201-frontend-clientes · pantallas de los clientes (T-201, #525, E4-01)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-199 (#526) y T-200 (#527): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/clientes-e4-01.md).
+- **Decisión (humano):** del cliente se guardan nombre, CUIL, teléfono, correo y nota.
+- **Decisión:** `/clientes` y su ficha, y filtros por cliente y responsable en Casos (DESIGN.md §11.18 y §21.1az). Un asunto es un caso: no hay otra entidad.
+- **Decisión:** nada se agrupa solo. La portada de un caso propone crear el cliente con el nombre del caso.
+- **Decisión:** `lib/casos/ficha.ts` cambia el cliente o el responsable en orden con el autoguardado. Si otra sesión tocó el caso, vincula igual, pero no anota esa versión: el próximo guardado encuentra el conflicto y muestra los cambios.
+- **Decisión:** en papel y en las planillas va «Cliente · Caso».
+- **Para tener en cuenta:** en las tablas de casos, cada celda lleva `data-celda`. En el teléfono se ubicaban por posición y sumar una columna las desordenaba.
+- **Paquete principal:** 497,7 kB. La búsqueda rápida (Ctrl+K) se carga aparte.
+- **Verificación:**
+  - 953 unitarias, tipos, lint y los dos builds. El piloto de E1-09, 20 de 20.
+  - `npm run test:clientes`, con FastAPI y una cuenta creada en la corrida: homónimos, CUIL repetido, vincular, deshacer y borrar dejan iguales el borrador, los resultados y las constancias.
+  - En Chrome: 77 de 77 recorridos con FastAPI y 99 de 100 con Prism. `calculadoras.spec.ts` venció con el servidor frío, como antes, y pasa al repetirla.
+  - Nueve anchos de 360 a 1440 px sin columnas cortadas, en claro y oscuro.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** revisar el PR. Lo que sigue es E4-02, los permisos por caso.
 ### 2026-12-22 · claude/t200-backend-clientes · backend de los clientes (T-200, #525)
 
 - **Decisión:** `api/clientes.py` y la migración 6, con la tabla `clientes` y `casos.cliente_id`. Los casos de antes quedan sin cliente: agruparlos por nombre uniría a dos personas que se llaman igual.
