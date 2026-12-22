@@ -7,6 +7,7 @@ import {
   revisarConflicto,
   useEsBorradorAutomatico,
   useResultadosSinGuardar,
+  useSoloEnCopia,
 } from '../../lib/casos/autoguardado'
 import { useSession } from '../../lib/casos/session'
 import { CasosError, puedeGuardar } from '../../lib/casos/types'
@@ -23,6 +24,8 @@ export function useSaveCaseAction() {
   const [busy, setBusy] = useState(false)
   const tieneResultadosSinGuardar = useResultadosSinGuardar(session.casoAbierto?.id)
   const esBorradorAuto = useEsBorradorAutomatico(session.casoAbierto?.id)
+  // Sin permiso para cambiarlo, o si ya no está, lo de la pantalla va a una copia (E4-02).
+  const soloEnCopia = useSoloEnCopia(session.casoAbierto)
   const necesitaNombre = !session.casoAbierto || esBorradorAuto
 
   useEffect(() => {
@@ -35,9 +38,9 @@ export function useSaveCaseAction() {
   async function guardar(nombre?: string) {
     if (!store) return
     try {
-      const caso = await guardarCaso(session, store, { nombre, tramite: tramiteFor(pathname) })
+      const caso = await guardarCaso(session, store, { nombre, tramite: tramiteFor(pathname), aparte: soloEnCopia })
       setSaved(true)
-      showToast(`Caso guardado: ${caso.nombre}`)
+      showToast(`Caso guardado: ${caso.nombre}${soloEnCopia && caso.reservado ? '. Es reservado: lo ven vos y el titular.' : ''}`)
     } catch (problem) {
       if (problem instanceof CasosError && problem.codigo === 'CONFLICTO') return revisarConflicto()
       throw problem
@@ -54,7 +57,7 @@ export function useSaveCaseAction() {
       return
     }
     const abierto = session.casoAbierto
-    if (!abierto || esBorradorAutomatico(abierto.id)) {
+    if (!abierto || soloEnCopia || esBorradorAutomatico(abierto.id)) {
       setNaming(true)
       return
     }
@@ -62,18 +65,12 @@ export function useSaveCaseAction() {
     try {
       await guardar()
     } catch (problem) {
-      if (problem instanceof CasosError && problem.codigo === 'NO_ENCONTRADO') return guardarComoNuevo()
+      // Le quitaron el acceso o el caso no está más: el estado ya lo dice, y lo que queda es guardar una copia.
+      if (problem instanceof CasosError && (problem.codigo === 'NO_ENCONTRADO' || problem.codigo === 'SIN_PERMISO')) return setNaming(true)
       showToast(problem instanceof Error ? problem.message : 'No pudimos guardar el caso.', 'error')
     } finally {
       setBusy(false)
     }
-  }
-
-  /** El caso abierto ya no está en el estudio: lo de la pantalla se guarda como otro. */
-  function guardarComoNuevo() {
-    session.setCasoAbierto(null)
-    showToast('Este caso ya no está en el estudio. Ponele un nombre para guardarlo como uno nuevo.', 'info')
-    setNaming(true)
   }
 
   return {
@@ -86,10 +83,10 @@ export function useSaveCaseAction() {
     busy,
     save,
     create,
-    guardarComoNuevo,
+    soloEnCopia,
     necesitaNombre,
     tieneResultadosSinGuardar,
     canSave: puedeGuardar(session.sesion),
-    defaultName: store?.get<string | undefined>('carga.nombre') ?? '',
+    defaultName: soloEnCopia ? `${session.casoAbierto!.nombre} (copia)` : store?.get<string | undefined>('carga.nombre') ?? '',
   }
 }

@@ -194,6 +194,18 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
     ALTER TABLE casos ADD COLUMN cliente_id TEXT REFERENCES clientes(id) ON DELETE SET NULL;
     CREATE INDEX casos_cliente ON casos(cliente_id)
     """,
+    """
+    ALTER TABLE casos ADD COLUMN reservado INTEGER NOT NULL DEFAULT 0 CHECK (reservado IN (0, 1));
+    CREATE TABLE accesos_caso (
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        nivel TEXT NOT NULL CHECK (nivel IN ('lectura', 'edicion')),
+        otorgado_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        desde TEXT NOT NULL,
+        PRIMARY KEY (caso_id, usuario_id)
+    );
+    CREATE INDEX accesos_usuario ON accesos_caso(usuario_id)
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 

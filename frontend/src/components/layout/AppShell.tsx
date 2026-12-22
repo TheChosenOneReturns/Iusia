@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   FolderCheck,
+  LockKeyhole,
   LayoutGrid,
   Menu,
   Search,
@@ -397,8 +398,9 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
               </ShellLink>
               {session.casoAbierto && (
                 <ShellLink to={`/casos/${session.casoAbierto.id}`} className="app-case-chip">
-                  <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
+                  {session.casoAbierto.reservado ? <LockKeyhole aria-hidden="true" size={13} strokeWidth={1.9} /> : <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />}
                   <span>{session.casoAbierto.nombre}</span>
+                  {session.casoAbierto.reservado && <span className="visually-hidden">, reservado</span>}
                 </ShellLink>
               )}
               {session.privado && <span className="status-pill tone-warning">Modo privado</span>}

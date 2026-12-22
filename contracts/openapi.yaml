@@ -2046,8 +2046,8 @@ paths:
       tags: [estudio]
       summary: Quita a un integrante del estudio
       description: |
-        Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular y
-        sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+        Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular, se
+        borran sus accesos a los demás y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
         `vencida`.
       security:
         - sesion: []
@@ -2165,8 +2165,8 @@ paths:
       tags: [clientes]
       summary: Clientes del estudio
       description: |
-        Todos los integrantes ven todos los clientes, como los casos. Orden alfabético por nombre. Dos personas pueden
-        llamarse igual: el CUIL, si está cargado, las distingue. Los casos de un cliente se piden con
+        Todos los integrantes ven todos los clientes, también si sus casos son reservados; `casos` cuenta solo los que
+        la persona puede ver. Orden alfabético por nombre. Dos personas pueden llamarse igual: el CUIL, si está cargado, las distingue. Los casos de un cliente se piden con
         `GET /v1/casos?cliente={id}`. Paginado por cursor, como `listarCasos`.
       security:
         - sesion: []
@@ -2360,8 +2360,18 @@ paths:
       tags: [casos]
       summary: Casos del estudio
       description: |
-        Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta de trabajo, no un
-        permiso. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
+        Los casos del estudio que la persona puede ver: los abiertos y, de los reservados, los que lleva o en los que
+        tiene un acceso. El titular los ve todos. Cada uno trae sus `permisos` (E4-02):
+
+        | | Titular | Quien lo lleva | Con `edicion` | Con `lectura` | Otro integrante | Otro estudio |
+        | --- | --- | --- | --- | --- | --- | --- |
+        | Ver un caso abierto y sus constancias | sí | sí | sí | sí | sí | 404 |
+        | Ver un caso reservado y sus constancias | sí | sí | sí | sí | 404 | 404 |
+        | Editar, guardar resultados, emitir y archivar | sí | sí | sí | 403 | 403 | 404 |
+        | Reservar, dar accesos y cambiar el responsable | sí | sí | 403 | 403 | 403 | 404 |
+        | Borrar un caso archivado | sí | 403 | 403 | 403 | 403 | 404 |
+
+        Un caso que la persona no puede ver responde siempre 404, como si no existiera. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
         Paginado por cursor: si `siguiente` no es `null`, se pide la página que sigue con `cursor=siguiente`.
       security:
         - sesion: []
@@ -2429,6 +2439,8 @@ paths:
               examples:
                 tres_estados:
                   $ref: './ejemplos/casos.json'
+                integrante:
+                  $ref: './ejemplos/casos-integrante.json'
         '401':
           $ref: '#/components/responses/SinSesion'
         '422':
@@ -2439,7 +2451,7 @@ paths:
       summary: Crea un caso
       description: |
         El responsable es quien lo crea, salvo que llegue `responsable_id`. Con `cliente_id`, queda vinculado a ese
-        cliente. Con la suscripción vencida, 402.
+        cliente. Con `reservado: true`, nace reservado. Con la suscripción vencida, 402.
       security:
         - sesion: []
           csrf: []
@@ -2511,6 +2523,9 @@ paths:
       description: |
         `cliente_id` vincula el caso a un cliente del estudio (422 si no es de este estudio) y `cliente_id: null` lo
         desvincula. Ninguno de los dos cambia el borrador, los resultados ni las constancias.
+        Necesita `permisos.editar` y, para `responsable_id`, también `permisos.gestionar`; si no, 403 y el caso no se
+        toca. Quien deja de llevar el caso conserva solo el acceso que se le haya dado; si el responsable nuevo tenía
+        uno, se quita, porque ya puede todo. La respuesta trae los `permisos` que quedaron.
         Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
         cambió después, 409 `CONFLICTO` y el caso no se toca; sin `If-Match`, 428 `PRECONDICION_REQUERIDA`.
         `borrador: null` lo vacía. Con la suscripción vencida, 402.
@@ -2588,7 +2603,7 @@ paths:
       description: |
         Guarda la solicitud y la respuesta de un cálculo tal como llegaron, y reemplaza el resultado anterior de esa
         etapa. El backend no recalcula. `version_datos` es la de la respuesta del cálculo: si la respuesta trae
-        `version_datos` y no coincide, 422. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
+        `version_datos` y no coincide, 422. Necesita `permisos.editar`. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
         vencida, 402.
       security:
         - sesion: []
@@ -2635,7 +2650,7 @@ paths:
       operationId: borrarResultado
       tags: [casos]
       summary: Quita el resultado de una etapa
-      description: Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Con la suscripción vencida, 402.
+      description: Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Necesita `permisos.editar`. Con la suscripción vencida, 402.
       security:
         - sesion: []
           csrf: []
@@ -2672,7 +2687,7 @@ paths:
       operationId: archivarCaso
       tags: [casos]
       summary: Archiva un caso
-      description: Lo saca de la lista principal sin borrar nada. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
+      description: Lo saca de la lista principal sin borrar nada. Necesita `permisos.archivar`. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
       security:
         - sesion: []
           csrf: []
@@ -2701,7 +2716,7 @@ paths:
       operationId: restaurarCaso
       tags: [casos]
       summary: Restaura un caso archivado
-      description: Lo devuelve a la lista principal. Se puede con la suscripción vencida.
+      description: Lo devuelve a la lista principal. Necesita `permisos.archivar`. Se puede con la suscripción vencida.
       security:
         - sesion: []
           csrf: []
@@ -2720,6 +2735,170 @@ paths:
               examples:
                 calculado:
                   $ref: './ejemplos/caso.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/accesos:
+    get:
+      operationId: obtenerAccesos
+      tags: [casos]
+      summary: Quién puede ver y cambiar un caso
+      description: |
+        La reserva del caso, quién lo lleva y los accesos que se dieron. Lo ve cualquiera que pueda ver el caso. El
+        titular del estudio puede todo y no figura en `accesos`.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/accesos/{usuario_id}:
+    put:
+      operationId: darAcceso
+      tags: [casos]
+      summary: Da o cambia el acceso de una persona al caso
+      description: |
+        Solo el titular o quien lleva el caso; si no, 403. `lectura` deja verlo aunque sea reservado; `edicion`, además,
+        editarlo, emitir constancias y archivarlo. En un caso abierto, que ya ven todos, `lectura` no cambia nada hasta que
+        se reserve.
+
+        La persona tiene que ser del estudio, y no el titular ni quien lleva el caso, que ya pueden todo: si no, 422. Se
+        puede con la suscripción vencida. No cambia la `version` ni el `modificado` del caso.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/UsuarioConAccesoEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccesoEntrada'
+            examples:
+              edicion:
+                $ref: './ejemplos/caso-acceso.solicitud.json'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+    delete:
+      operationId: quitarAcceso
+      tags: [casos]
+      summary: Quita el acceso de una persona al caso
+      description: |
+        Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Quitar un acceso que no estaba no
+        cambia nada. Solo el titular o quien lleva el caso. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/UsuarioConAccesoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/reserva:
+    post:
+      operationId: reservarCaso
+      tags: [casos]
+      summary: Reserva un caso
+      description: |
+        Desde acá lo ven solo el titular, quien lo lleva y quienes tengan un acceso. Para el resto del estudio responde
+        404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`. Los datos del cliente los siguen viendo
+        todos.
+
+        Solo el titular o quien lleva el caso. Se puede con la suscripción vencida. Reservar uno ya reservado no cambia
+        nada.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    delete:
+      operationId: abrirCaso
+      tags: [casos]
+      summary: Vuelve a abrir un caso reservado a todo el estudio
+      description: |
+        Lo ven todos los integrantes. Los accesos que se dieron quedan como estaban. Solo el titular o quien lleva el
+        caso. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                abierto:
+                  $ref: './ejemplos/caso-accesos-abierto.json'
         '401':
           $ref: '#/components/responses/SinSesion'
         '403':
@@ -2762,6 +2941,7 @@ paths:
         etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
         constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
 
+        - Necesita `permisos.emitir`; si no, 403.
         - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
         - No cambia la `version` del caso: la constancia se agrega a su cuenta corriente. Para que una etapa
           muestre el resultado, se guarda con `guardarResultado`, citando la constancia en `constancias`.
@@ -3176,6 +3356,13 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/Identificador'
+    UsuarioConAccesoEnRuta:
+      name: usuario_id
+      in: path
+      required: true
+      description: Id de un integrante del estudio.
+      schema:
+        $ref: '#/components/schemas/Identificador'
     EtapaEnRuta:
       name: etapa
       in: path
@@ -3257,7 +3444,7 @@ components:
             vencida:
               $ref: './ejemplos/error-suscripcion-vencida.json'
     SinPermiso:
-      description: '`SIN_PERMISO` (por ejemplo, un integrante que intenta borrar un caso) o `CSRF_INVALIDO`.'
+      description: '`SIN_PERMISO` (por ejemplo, cambiar un caso que lleva otra persona o borrarlo sin ser el titular) o `CSRF_INVALIDO`.'
       content:
         application/json:
           schema:
@@ -3265,8 +3452,10 @@ components:
           examples:
             sin_permiso:
               $ref: './ejemplos/error-sin-permiso.json'
+            caso_ajeno:
+              $ref: './ejemplos/error-caso-sin-permiso.json'
     NoEncontrado:
-      description: '`NO_ENCONTRADO`: no existe o es de otro estudio; las dos cosas se responden igual.'
+      description: '`NO_ENCONTRADO`: no existe, es de otro estudio o es un caso reservado que la persona no puede ver. Se responde siempre igual.'
       content:
         application/json:
           schema:
@@ -8655,7 +8844,7 @@ components:
 
     CasoResumen:
       type: object
-      required: [id, nombre, tramite, cliente, responsable, estado, archivado, etapas, version, creado, modificado]
+      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, archivado, etapas, version, creado, modificado]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
@@ -8668,6 +8857,11 @@ components:
           $ref: '#/components/schemas/ClienteDelCaso'
         responsable:
           $ref: '#/components/schemas/ResponsableCaso'
+        reservado:
+          type: boolean
+          description: Lo ven solo el titular, quien lo lleva y quienes tengan un acceso.
+        permisos:
+          $ref: '#/components/schemas/PermisosCaso'
         estado:
           $ref: '#/components/schemas/EstadoCaso'
         archivado:
@@ -8734,7 +8928,7 @@ components:
 
     Caso:
       type: object
-      required: [id, nombre, tramite, cliente, responsable, estado, archivado, etapas, version, creado, modificado, borrador, resultados]
+      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, archivado, etapas, version, creado, modificado, borrador, resultados]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
@@ -8746,6 +8940,11 @@ components:
           $ref: '#/components/schemas/ClienteDelCaso'
         responsable:
           $ref: '#/components/schemas/ResponsableCaso'
+        reservado:
+          type: boolean
+          description: Lo ven solo el titular, quien lo lleva y quienes tengan un acceso.
+        permisos:
+          $ref: '#/components/schemas/PermisosCaso'
         estado:
           $ref: '#/components/schemas/EstadoCaso'
         archivado:
@@ -8770,6 +8969,75 @@ components:
             - type: 'null'
         resultados:
           $ref: '#/components/schemas/ResultadosCaso'
+
+    PermisosCaso:
+      type: object
+      description: |
+        Qué puede hacer con el caso la persona de la sesión. Los calcula el servidor: la interfaz muestra u oculta
+        acciones con esto y no repite la regla. Ver no figura, porque un caso que no se puede ver no llega.
+      required: [editar, emitir, archivar, gestionar, borrar]
+      properties:
+        editar:
+          type: boolean
+          description: Cambiar el nombre, el cliente y el borrador, y guardar o quitar resultados.
+        emitir:
+          type: boolean
+          description: Emitir constancias.
+        archivar:
+          type: boolean
+          description: Archivarlo y restaurarlo.
+        gestionar:
+          type: boolean
+          description: Reservarlo o abrirlo, dar y quitar accesos y cambiar el responsable.
+        borrar:
+          type: boolean
+          description: Borrarlo una vez archivado. Solo el titular.
+
+    NivelAcceso:
+      type: string
+      enum: [lectura, edicion]
+      description: |
+        `lectura`: ver el caso, sus constancias y sus documentos aunque sea reservado. `edicion`: además, editarlo,
+        emitir constancias y archivarlo.
+
+    AccesoEntrada:
+      type: object
+      additionalProperties: false
+      required: [nivel]
+      properties:
+        nivel:
+          $ref: '#/components/schemas/NivelAcceso'
+
+    AccesoCaso:
+      type: object
+      required: [usuario, nivel, otorgado_por, desde]
+      properties:
+        usuario:
+          $ref: '#/components/schemas/ResponsableCaso'
+        nivel:
+          $ref: '#/components/schemas/NivelAcceso'
+        otorgado_por:
+          description: Quién dio el acceso, o `null` si esa persona ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        desde:
+          $ref: '#/components/schemas/Instante'
+          description: Cuándo se dio o se cambió por última vez.
+
+    AccesosCaso:
+      type: object
+      required: [reservado, responsable, accesos]
+      properties:
+        reservado:
+          type: boolean
+        responsable:
+          $ref: '#/components/schemas/ResponsableCaso'
+        accesos:
+          type: array
+          description: Los accesos que se dieron, por nombre. No incluye al titular ni a quien lleva el caso.
+          items:
+            $ref: '#/components/schemas/AccesoCaso'
 
     ListaCasos:
       type: object
@@ -8802,6 +9070,10 @@ components:
         cliente_id:
           $ref: '#/components/schemas/Identificador'
           description: Un cliente del estudio. Si falta, el caso queda sin cliente.
+        reservado:
+          type: boolean
+          default: false
+          description: Con `true`, el caso nace reservado. Por ejemplo, la copia de un caso reservado.
         borrador:
           $ref: '#/components/schemas/ObjetoLibre'
 

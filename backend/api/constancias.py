@@ -202,7 +202,7 @@ def emitir_constancia(request: Request, caso_id: IdCaso, datos: ConstanciaSolici
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         exigir_suscripcion(request, ctx)
-        _buscar(con, ctx, caso_id)
+        _buscar(con, ctx, caso_id, "emitir")
         respuesta, _ = _correr(request, datos.calculo, datos.solicitud)
         sello = cadena.Sello(
             calculo=datos.calculo,

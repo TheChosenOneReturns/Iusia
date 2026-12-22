@@ -715,7 +715,7 @@ El traspaso nunca recalcula ni transforma montos: lleva los valores de la API ta
 
 ### 9.5 Casos guardados y estudios
 
-- Un caso pertenece a un **estudio** y tiene un **responsable**. Es una etiqueta, no un permiso: todos los integrantes ven todos los casos.
+- Un caso pertenece a un **estudio** y tiene un **responsable**, que es quien lo lleva. Lo ve todo el estudio, salvo que sea reservado; lo cambian quien lo lleva, el titular y las personas que ellos elijan (E4-02, §11.4).
 - Cada resultado guarda su `version_datos`. Si la versión vigente es más nueva, el caso queda **Desactualizado** y ofrece **Recalcular**: nunca se recalcula solo.
 - **Archivar antes que borrar**, con «Deshacer». El borrado definitivo vive en `/cuenta`.
 - Con la suscripción vencida, se lee y se archiva, pero no se crean casos ni se guardan cambios. Precios y planes no se inventan.
@@ -878,6 +878,9 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - **Vista de diferencias**, en este orden: un resumen con el total del cálculo (A → B y la diferencia en una píldora), la solicitud, los datos oficiales y el motor; la solicitud dato por dato; las tablas oficiales que cambiaron (archivo, filas y hasta qué período); y el resultado: los datos que cambian, las listas de textos (las advertencias, con «Ahora dice» y «Ya no dice»), el paso a paso (valor de cada lado, diferencia y las fórmulas y normas que cambian) y el mes por mes (12 meses y el resto a pedido).
     - **Las cifras y las diferencias son de la API.** El frontend nombra cada dato por su ruta («Tramos de la sentencia › 1.º › Hasta», «Haberes cobrados › 03/2024 › Monto»), da formato y escribe el signo («+ $ 246.931,57», «− $ 15.431,40»), sin restar. Ningún color dice si una diferencia «es buena»: la diferencia va en neutro; «Cambia» en ámbar, «Nuevo» en tinta y «Ya no está» en el tono de prescripto, siempre con su rótulo.
     - Los números van a la derecha y en una línea; un texto largo, a la izquierda y cortado, para que los importes no se vayan de la vista.
+  - **Quién puede verlo y cambiarlo** (T-204): una fila por persona, con «Lo ve» o «Lo ve y lo cambia» (y «No lo ve» si es reservado). Quien lo lleva y el titular lo eligen en un desplegable que guarda al cambiar; los demás lo leen. **Reservar** y **Abrir al estudio** preguntan antes y dicen con nombres quién lo va a ver. No aparece en un estudio de una sola persona.
+- **Solo lectura** (T-204): un caso que la persona ve pero no puede cambiar lo dice en la portada, al abrirlo y en la barra del caso, siempre con quién lo lleva. Se recorre entero. En lugar de «Guardar» va **Guardar una copia**, y no se muestran las acciones que el servidor negaría.
+- **Un caso reservado lleva un candado** junto a su nombre en toda lista, en el chip de la barra superior y en la portada, con «Reservado» para el lector de pantalla.
 - **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
@@ -890,7 +893,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Borrador automático:** con sesión, la carga se guarda sola como borrador 1,5 s después del último cambio, sin sellar resultados (cada sello es una constancia para siempre: se sella con «Guardar»).
   - Sin caso abierto, se crea en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. Lleva el nombre elegido de la Historia Laboral o «Borrador del 6 de diciembre». Pasar de paso no crea nada, y el caso de ejemplo no se guarda.
   - Junto a «Guardar», el estado: «Guardando el borrador…», «Borrador guardado» o «Borrador sin guardar», con un punto del color del estado. Un conflicto o una sesión vencida lo pausan y se avisan una vez, sin abrir el reingreso.
-  - En pausa, el estado es un botón con la salida, también en móvil: «Revisar cambios», «Volver a ingresar» o «Guardar como nuevo». Sin conexión vuelve a intentar solo.
+  - En pausa, el estado es un botón con la salida, también en móvil: «Revisar cambios» o «Volver a ingresar». Si el caso no está más o ya no se puede cambiar, «Guardar» pasa a ser «Guardar una copia» (E4-02). Sin conexión vuelve a intentar solo.
   - Mirar un caso no es cambiarlo: pasar de paso o entrar a otra pantalla no crea una versión.
 - **Dos sesiones sobre el mismo caso:** si lo de la otra se perdería, no se guarda encima. El diálogo «… cambió en otra sesión» muestra por sección el dato en tu pantalla, el guardado y de qué lado cambió (con texto, no solo con color). Tres salidas: «Guardar lo mío aparte» (la primera, porque no pierde nada), «Reemplazar con lo mío» y «Usar la guardada». «Decidir después» no cambia nada.
 - **Después de recargar o reingresar**, la pantalla arranca vacía y, junto a «Guardar», ofrece **Retomar** el último caso propio de las últimas 12 horas. Lo trae del servidor: nada del caso queda en el navegador.
@@ -1471,6 +1474,7 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
 
 - **Nada del caso en el navegador:** ni en `localStorage` ni en `sessionStorage`. Solo las preferencias del equipo (tema, densidad, riel) y, con el mock, el id de la cuenta ficticia.
 - **Los casos guardados se cifran en el servidor** (AES-256-GCM). El nombre del caso queda en claro para buscar.
+- **Un caso reservado no se nota** (E4-02): quien no puede verlo no lo encuentra en listas, búsquedas ni en la cuenta de casos del cliente, y su dirección responde como la de un caso que no existe. La regla la aplica el servidor; esconder un botón no protege nada.
 - **De un cliente se guarda lo que el estudio cargue** (T-201, decisión del humano): nombre, CUIL, teléfono, correo y nota. Solo el nombre es obligatorio y queda en claro; lo demás va cifrado. El CUIL no viaja nunca en una dirección: se busca en la pantalla, sobre la lista ya traída.
 - **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo. El DNI y el CUIL no se guardan; el nombre, solo si la persona lo elige como nombre del caso (decisión del humano, T-65).
 - **El catálogo de actividades** se guarda solo mientras dura la pestaña, y no tiene datos del caso.
@@ -2073,6 +2077,17 @@ Las pantallas están en §11.18. Las piezas, en `features/clientes/`.
 - **Una celda con `data-junta`** se esconde entre 48 y 78 rem, donde no entran todas; su dato va debajo del nombre del caso.
 - **El aviso de un campo va fuera de su etiqueta.** Adentro, un lector de pantalla lo lee como parte del nombre.
 - **La búsqueda rápida (Ctrl+K) se carga aparte,** con la precarga de las pantallas. Con eso el paquete principal bajó a 497,7 kB.
+
+### 21.1ba Permisos por caso (E4-02, T-204)
+
+Las reglas de pantalla están en §11.4. Las piezas, en `features/casos/`.
+
+- **La pantalla no deduce permisos.** Mira `caso.permisos` y nunca el rol ni el responsable: la regla vive en `backend/api/permisos.py`.
+- **`soloLectura(caso)`** dice si se puede cambiar; **`useSoloEnCopia`** suma los casos en que se perdió el permiso con el caso abierto. Una pantalla nueva que guarde usa `useSaveCaseAction`, que ya los contempla.
+- **Los permisos cambian mientras el caso está abierto.** Lo que los cambie desde la pantalla pasa por `actualizarPermisos`.
+- **El candado es `marcaReservado`** (`piezas.ts`), en el ámbar de las advertencias.
+- **Un diálogo que confirma un cambio de estado** decide su texto al abrirse. Si lo lee del dato, mientras se cierra pasa a preguntar lo contrario.
+- **El aviso «Solo lectura» de la barra tiene fondo propio:** la barra es translúcida y se perdía sobre el veredicto.
 
 ### 21.2 Pendiente
 

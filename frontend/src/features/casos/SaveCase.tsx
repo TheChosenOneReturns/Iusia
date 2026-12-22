@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { guardarYa, revisarConflicto, useEstadoAutoguardado, type EstadoAutoguardado } from '../../lib/casos/autoguardado'
+import { soloLectura } from '../../lib/casos/session'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
 import { RetomarCaso } from './RetomarCaso'
 import { useSaveCaseAction } from './useSaveCaseAction'
 
 /** Nombre del caso nuevo, en un diálogo corto: es la única pregunta que hace guardar por primera vez. */
-export function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSave: (nombre: string) => Promise<void>; onClose: () => void }) {
+export function NameDialog({ inicial, copia, onSave, onClose }: { inicial: string; copia?: boolean; onSave: (nombre: string) => Promise<void>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   // El nombre de la Historia Laboral, si la persona lo eligió al importarla.
   const [nombre, setNombre] = useState(inicial)
@@ -47,7 +48,7 @@ export function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSa
     <dialog ref={dialog} className="reauth-dialog" aria-labelledby="guardar-titulo" data-closing={closing || undefined}
       onCancel={(event) => { event.preventDefault(); requestClose() }}>
       <form method="dialog" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4">
-        <h2 id="guardar-titulo" className="surface-heading m-0">Guardar el caso</h2>
+        <h2 id="guardar-titulo" className="surface-heading m-0">{copia ? 'Guardar una copia' : 'Guardar el caso'}</h2>
         <label htmlFor="caso-nombre" className="grid gap-1 text-sm font-semibold text-slate-800">
           Nombre del caso
           <input id="caso-nombre" autoComplete="off" value={nombre} aria-invalid={Boolean(error)}
@@ -55,7 +56,7 @@ export function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSa
             onChange={(event) => { setNombre(event.target.value); setError('') }}
             className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
         </label>
-        <p id="caso-nombre-ayuda" className="m-0 text-xs text-slate-600">Usá una referencia interna, por ejemplo «Expediente 12». El título queda visible para tu estudio.</p>
+        <p id="caso-nombre-ayuda" className="m-0 text-xs text-slate-600">Usá una referencia interna, por ejemplo «Expediente 12». {copia ? 'La copia la llevás vos. El caso original no cambia.' : 'Lo ve tu estudio, salvo que después reserves el caso.'}</p>
         {error && <p id="caso-nombre-error" role="alert" className="callout-banner is-danger m-0">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="inicio-secundario" onClick={requestClose}>Cancelar</button>
@@ -99,7 +100,7 @@ function EstadoBorrador({ estado, resultadoSinGuardar }: { estado: EstadoAutogua
  * guarda el caso en memoria tal como está: campos de cada pantalla, resultados y etapas.
  */
 export function SaveCase() {
-  const { session, store, pathname, naming, setNaming, saved, busy, save, create, guardarComoNuevo, necesitaNombre, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
+  const { session, store, pathname, naming, setNaming, saved, busy, save, create, soloEnCopia, necesitaNombre, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
   const autoguardado = useEstadoAutoguardado()
   const avisado = useRef('')
 
@@ -107,7 +108,9 @@ export function SaveCase() {
   const salidas = {
     conflicto: { label: 'Revisar cambios', onClick: revisarConflicto },
     sesion: { label: 'Volver a ingresar', onClick: () => void guardarYa({ reingresar: true }) },
-    borrado: { label: 'Guardar como nuevo', onClick: guardarComoNuevo },
+    // El botón de al lado ya dice «Guardar una copia».
+    borrado: undefined,
+    permiso: undefined,
     suscripcion: undefined,
   }
   const salida = autoguardado.estado === 'pausado' ? salidas[autoguardado.causa] : undefined
@@ -142,13 +145,17 @@ export function SaveCase() {
         data-pendiente={tieneResultadosSinGuardar || undefined}
         title={canSave ? undefined : 'Con la suscripción vencida no se guardan cambios.'}>
         <AnimatedAsset name="guardado" state={saved ? 'check' : 'nube'} />
-        {busy ? 'Guardando…' : necesitaNombre ? 'Guardar caso' : 'Guardar'}
+        {busy ? 'Guardando…' : soloEnCopia ? 'Guardar una copia' : necesitaNombre ? 'Guardar caso' : 'Guardar'}
       </button>
-      {salida
-        ? <button type="button" className="case-autosave is-accion" data-estado="pausado" title={autoguardado.estado === 'pausado' ? autoguardado.mensaje : undefined} onClick={salida.onClick}>{salida.label}</button>
-        : <EstadoBorrador estado={autoguardado} resultadoSinGuardar={tieneResultadosSinGuardar} />}
+      {soloLectura(session.casoAbierto) ? (
+        <span className="case-autosave" data-estado="lectura" title={`Lo lleva ${session.casoAbierto!.responsable}. Lo que cambies se guarda en una copia.`}>
+          Solo lectura<span className="visually-hidden">: lo lleva {session.casoAbierto!.responsable}. Lo que cambies se guarda en una copia.</span>
+        </span>
+      ) : salida ? (
+        <button type="button" className="case-autosave is-accion" data-estado="pausado" title={autoguardado.estado === 'pausado' ? autoguardado.mensaje : undefined} onClick={salida.onClick}>{salida.label}</button>
+      ) : <EstadoBorrador estado={autoguardado} resultadoSinGuardar={tieneResultadosSinGuardar} />}
       <RetomarCaso pathname={pathname} />
-      {naming && <NameDialog inicial={defaultName} onSave={create} onClose={() => setNaming(false)} />}
+      {naming && <NameDialog inicial={defaultName} copia={soloEnCopia} onSave={create} onClose={() => setNaming(false)} />}
     </>
   )
 }

@@ -11,6 +11,14 @@
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
         },
+        "reservado": false,
+        "permisos": {
+          "editar": true,
+          "emitir": true,
+          "archivar": true,
+          "gestionar": true,
+          "borrar": true
+        },
         "estado": "borrador",
         "archivado": false,
         "etapas": [],
@@ -30,6 +38,14 @@
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
         },
+        "reservado": false,
+        "permisos": {
+          "editar": true,
+          "emitir": true,
+          "archivar": true,
+          "gestionar": true,
+          "borrar": true
+        },
         "estado": "calculado",
         "archivado": false,
         "etapas": [
@@ -47,6 +63,14 @@
         "responsable": {
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
+        },
+        "reservado": false,
+        "permisos": {
+          "editar": true,
+          "emitir": true,
+          "archivar": true,
+          "gestionar": true,
+          "borrar": true
         },
         "estado": "desactualizado",
         "archivado": false,

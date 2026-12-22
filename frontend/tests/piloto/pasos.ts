@@ -43,14 +43,14 @@ const meses = ({ desde, hasta, monto }: Tramo) => {
 }
 
 /** La cuenta de la corrida: se crea desde la pantalla, con una contraseña que solo existe en esta base temporal. */
-const CUENTA = { nombre: 'Cuenta de Prueba', correo: 'piloto@ejemplo.test', contrasena: `Piloto-${randomBytes(9).toString('hex')}-7` }
+export const CUENTA = { nombre: 'Cuenta de Prueba', correo: 'piloto@ejemplo.test', contrasena: `Piloto-${randomBytes(9).toString('hex')}-7` }
 
-export async function ingresar(page: Page, destino = '/casos') {
+export async function ingresar(page: Page, destino = '/casos', cuenta = CUENTA) {
   await page.goto(`/ingresar?volver=${encodeURIComponent(destino)}`)
-  await page.getByLabel('Correo').fill(CUENTA.correo)
-  await page.getByLabel('Contraseña', { exact: true }).fill(CUENTA.contrasena)
+  await page.getByLabel('Correo').fill(cuenta.correo)
+  await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click()
-  await page.waitForURL(`**${destino}`)
+  await page.waitForURL(`**${destino}`, { timeout: 15_000 })
 }
 /** Reingresa en el diálogo que aparece cuando la sesión venció. */
 export async function reingresar(page: Page) {

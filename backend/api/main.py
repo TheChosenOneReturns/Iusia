@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from api.accesos import accesos
 from api.casos import casos
 from api.clientes import clientes
 from api.config import Configuracion
@@ -141,6 +142,7 @@ def crear_app(
     app.include_router(estudio)
     app.include_router(clientes)
     app.include_router(casos)
+    app.include_router(accesos)
     app.include_router(cuenta)
     app.include_router(constancias)
 

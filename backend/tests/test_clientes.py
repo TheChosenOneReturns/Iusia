@@ -472,9 +472,10 @@ def test_la_migracion_no_agrupa_ni_cambia_los_casos(tmp_path, monkeypatch):
         antes = [tuple(f) for f in con.execute("SELECT * FROM casos ORDER BY id")]
         resultados = [tuple(f) for f in con.execute("SELECT * FROM resultados")]
 
-    monkeypatch.setattr("persistencia.base.MIGRACIONES", MIGRACIONES)
+    # Hasta la de los clientes: las que siguen suman columnas y tienen su propia prueba.
+    monkeypatch.setattr("persistencia.base.MIGRACIONES", MIGRACIONES[:6])
     with Almacen(ruta).transaccion() as con:
-        assert con.execute("PRAGMA user_version").fetchone()[0] == len(MIGRACIONES)
+        assert con.execute("PRAGMA user_version").fetchone()[0] == 6
         despues = [tuple(f) for f in con.execute("SELECT * FROM casos ORDER BY id")]
         assert despues == [(*fila, None) for fila in antes]
         assert [tuple(f) for f in con.execute("SELECT * FROM resultados")] == resultados

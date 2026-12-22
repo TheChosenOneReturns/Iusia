@@ -60,6 +60,12 @@ export type DatosDelCliente = components['schemas']['ClienteCreacion']
 /** Solo lo que cambia; `null` vacía un dato. */
 export type CambiosDelCliente = components['schemas']['ClienteModificacion']
 
+/** Lo que la persona de la sesión puede hacer con un caso que ve (contrato T-202). La regla vive en el servidor. */
+export type PermisosCaso = components['schemas']['PermisosCaso']
+export type NivelAcceso = components['schemas']['NivelAcceso']
+/** Quién lleva el caso, si es reservado y los accesos que se dieron. El titular no figura: puede todo. */
+export type AccesosCaso = components['schemas']['AccesosCaso']
+
 /** Lo que se cambia de un caso sin tocar su contenido: de quién es y quién lo lleva. */
 export interface CambiosDeFicha {
   cliente_id?: string | null
@@ -72,6 +78,9 @@ export interface CasoResumen {
   tramite: Tramite
   cliente: ClienteCitado | null
   responsable: { id: string; nombre: string }
+  /** Solo lo ven quien lo lleva, el titular y las personas con acceso (E4-02). */
+  reservado: boolean
+  permisos: PermisosCaso
   /** Lo informa la API en cada lectura. El mock no lo trae y se calcula con `caseState`. */
   estado?: EstadoCaso
   /** Versión de datos de cada resultado guardado. */
@@ -220,7 +229,7 @@ export interface Repositorio {
     listarPapelera(): Promise<CasoResumen[]>
     obtener(id: string): Promise<Caso>
     /** Con `clienteId`, queda vinculado; si ese cliente ya no está en el estudio, se crea sin cliente. */
-    crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot; clienteId?: string }): Promise<Caso>
+    crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot; clienteId?: string; reservado?: boolean }): Promise<Caso>
     guardar(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
     /** Solo el borrador, sin sellar resultados: lo usa el autoguardado de la carga (T-65). Con `nombre`, lo renombra. */
     guardarBorrador(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
@@ -228,6 +237,11 @@ export interface Repositorio {
     modificarFicha(id: string, datos: CambiosDeFicha & { version: number }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
     eliminarDefinitivo(id: string): Promise<void>
+    /** Quién ve y quién cambia el caso. Dar, quitar y reservar no cambian su versión (T-202). */
+    accesos(id: string): Promise<AccesosCaso>
+    /** Con `null`, le quita el acceso. */
+    darAcceso(id: string, usuarioId: string, nivel: NivelAcceso | null): Promise<AccesosCaso>
+    reservar(id: string, reservado: boolean): Promise<AccesosCaso>
   }
   constancias: {
     /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */

@@ -20,6 +20,7 @@ from api.cuentas import _Estricto
 from api.errores import ErrorApi
 from api.esquemas import Correo
 from api.estudio import PATRON_ID
+from api.permisos import visibles
 from api.problemas import PATRON_CUIL, incoherente
 from api.sesion import (
     Contexto,
@@ -124,11 +125,15 @@ def _verificar_repetido(
 
 # --- Lectura ----------------------------------------------------------------------------------
 
-SELECT_CLIENTE = """
-    SELECT cl.*,
-        (SELECT count(*) FROM casos c WHERE c.cliente_id = cl.id AND c.archivado = 0) AS casos
-    FROM clientes cl
-"""
+
+def _seleccionar(ctx: Contexto) -> tuple[str, list[object]]:
+    """Los clientes del estudio, con cuántos casos activos puede ver la persona de cada uno."""
+    ve, valores = visibles(ctx)
+    return (
+        "SELECT cl.*, (SELECT count(*) FROM casos c WHERE c.cliente_id = cl.id "
+        f"AND c.archivado = 0 AND {ve}) AS casos FROM clientes cl WHERE cl.estudio_id = ?",
+        [*valores, ctx.estudio["id"]],
+    )
 
 
 def _a_contrato(srv: Servicios, fila: sqlite3.Row, campos: tuple[str, ...] = PRIVADOS) -> dict:
@@ -146,10 +151,8 @@ def _a_contrato(srv: Servicios, fila: sqlite3.Row, campos: tuple[str, ...] = PRI
 
 
 def _buscar(con: sqlite3.Connection, ctx: Contexto, cliente_id: str) -> sqlite3.Row:
-    fila = con.execute(
-        SELECT_CLIENTE + " WHERE cl.id = ? AND cl.estudio_id = ?",
-        (cliente_id, ctx.estudio["id"]),
-    ).fetchone()
+    consulta, valores = _seleccionar(ctx)
+    fila = con.execute(f"{consulta} AND cl.id = ?", (*valores, cliente_id)).fetchone()
     if fila is None:
         raise ErrorApi(404, "NO_ENCONTRADO", NO_ENCONTRADO)
     return fila
@@ -197,19 +200,16 @@ def listar_clientes(
     srv = servicios(request)
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        condiciones, valores = ["cl.estudio_id = ?"], [ctx.estudio["id"]]
+        consulta, valores = _seleccionar(ctx)
         if q:
-            condiciones.append("cl.nombre_busqueda LIKE ? ESCAPE '\\'")
+            consulta += " AND cl.nombre_busqueda LIKE ? ESCAPE '\\'"
             valores.append(patron_de_busqueda(q))
         if cursor:
             nombre, ultimo_id = _despues_de(con, ctx, cursor)
-            condiciones.append("(cl.nombre_busqueda, cl.id) > (?, ?)")
+            consulta += " AND (cl.nombre_busqueda, cl.id) > (?, ?)"
             valores += [nombre, ultimo_id]
         filas = con.execute(
-            SELECT_CLIENTE
-            + " WHERE "
-            + " AND ".join(condiciones)
-            + " ORDER BY cl.nombre_busqueda, cl.id LIMIT ?",
+            f"{consulta} ORDER BY cl.nombre_busqueda, cl.id LIMIT ?",
             (*valores, limite + 1),
         ).fetchall()
     pagina = filas[:limite]

@@ -1,0 +1,87 @@
+{
+  "summary": "Lo que ve un integrante: un caso reservado que lleva, uno abierto que solo puede leer y uno reservado con acceso de edición",
+  "value": {
+    "casos": [
+      {
+        "id": "caso_1d8e5b6c22",
+        "nombre": "Gómez Ficticia, Ana",
+        "tramite": "jubilacion_ordinaria",
+        "cliente": null,
+        "responsable": {
+          "id": "usr_9c3t7w1p",
+          "nombre": "Tomás Ficticio"
+        },
+        "reservado": true,
+        "permisos": {
+          "editar": true,
+          "emitir": true,
+          "archivar": true,
+          "gestionar": true,
+          "borrar": false
+        },
+        "estado": "borrador",
+        "archivado": false,
+        "etapas": [],
+        "version": 1,
+        "creado": "2026-12-03T09:12:00-03:00",
+        "modificado": "2026-12-03T09:12:00-03:00"
+      },
+      {
+        "id": "caso_7f3a9c2e41",
+        "nombre": "Pérez Ficticio, Juan",
+        "tramite": "jubilacion_ordinaria",
+        "cliente": {
+          "id": "cli_5b8d2f6a91",
+          "nombre": "Pérez Ficticio, Juan"
+        },
+        "responsable": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "reservado": false,
+        "permisos": {
+          "editar": false,
+          "emitir": false,
+          "archivar": false,
+          "gestionar": false,
+          "borrar": false
+        },
+        "estado": "calculado",
+        "archivado": false,
+        "etapas": [
+          "haber_inicial"
+        ],
+        "version": 4,
+        "creado": "2026-11-28T10:15:00-03:00",
+        "modificado": "2026-12-02T11:40:00-03:00"
+      },
+      {
+        "id": "caso_3a9f0d7b13",
+        "nombre": "Rodríguez Ficticia, Marta",
+        "tramite": "jubilacion_ordinaria",
+        "cliente": null,
+        "responsable": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "reservado": true,
+        "permisos": {
+          "editar": true,
+          "emitir": true,
+          "archivar": true,
+          "gestionar": false,
+          "borrar": false
+        },
+        "estado": "desactualizado",
+        "archivado": false,
+        "etapas": [
+          "haber_inicial"
+        ],
+        "version": 2,
+        "creado": "2026-10-20T08:30:00-03:00",
+        "modificado": "2026-10-21T12:05:00-03:00"
+      }
+    ],
+    "siguiente": null
+  }
+}

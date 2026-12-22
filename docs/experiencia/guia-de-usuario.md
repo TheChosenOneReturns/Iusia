@@ -188,8 +188,10 @@ Los casos que guardaste antes de esta versión aparecen **sin cliente**: Iusia n
 
 - **Buscar por caso o cliente** y filtrar por **estado** (Calculado, Borrador, Desactualizado), por **cliente** y por **responsable**. Los casos que todavía no tienen cliente se encuentran con **Sin cliente**.
 - La tabla muestra el caso, su cliente, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
+- Un **candado** junto al nombre marca los casos reservados.
 - **Abrir** carga el caso en memoria y lo deja como caso abierto (lo nombra el chip de la barra superior).
 - **Cliente y responsable**, en el menú de cada caso, cambia de quién es y quién lo lleva, sin tocar lo cargado.
+- En un caso que lleva otra persona, esas acciones aparecen solo si te dio permiso para cambiarlo.
 - **Archivar** lo saca de la lista; el aviso ofrece **Deshacer**.
 - **Nuevo caso** empieza uno en blanco.
 
@@ -203,6 +205,11 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 - **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
+- **Quién puede verlo y cambiarlo:** aparece si en el estudio trabajan dos personas o más.
+  - Un caso lo ve todo el estudio. Lo cambian quien lo lleva, el titular y las personas que ellos elijan.
+  - Si lo llevás vos, o sos titular, elegís para cada persona **Lo ve** o **Lo ve y lo cambia**.
+  - **Reservar** hace que solo lo vean las personas con acceso y el titular. A las demás no les aparece en ningún lado. El nombre y los datos del cliente los sigue viendo el estudio, y lo que alguien ya descargó no se puede retirar.
+- **Solo lectura:** un caso que no podés cambiar se abre y se recorre igual, y podés descargar sus constancias. Lo que cambies se guarda con **Guardar una copia**, que pasa a ser un caso tuyo. Si te quitan el permiso mientras lo tenés abierto, lo que cargaste sigue en pantalla y se guarda de la misma forma.
 - **Constancias de cálculo:** la cuenta corriente del caso. Cada vez que guardás, el servidor vuelve a hacer cada cálculo y lo sella: queda qué se calculó, quién, cuándo y con qué datos, y un **código de verificación**. Las constancias no se borran ni se cambian. Una etapa sellada dice **Con constancia**.
 - **Reproducir** una constancia vuelve a hacer el cálculo sellado con el motor y las tablas oficiales de hoy, sin crear otra constancia. Si da lo mismo, la pantalla dice **Da idéntico**; si no, **Hoy da distinto** y qué cambió: la versión del motor, las tablas oficiales (cuáles) y cada número del resultado.
 - **Comparar** dos constancias del mismo cálculo explica por qué dan distinto. Elegís la constancia A y la B, y la pantalla muestra el total de cada una con la diferencia, qué dato de la solicitud cambió (por ejemplo, el fin de un tramo de la sentencia), si cambiaron las tablas o el motor, y el resultado paso por paso y mes por mes. Las diferencias las calcula el servidor: son B menos A.

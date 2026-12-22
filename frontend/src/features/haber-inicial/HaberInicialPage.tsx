@@ -87,7 +87,7 @@ const topeAplicado = {
 }
 
 function GuardarResultadoAction() {
-  const { session, store, naming, setNaming, busy, save, create, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
+  const { session, store, naming, setNaming, busy, save, create, soloEnCopia, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
   if (!store || session.estado !== 'activa') return null
 
   const guardadoEnCaso = Boolean(session.casoAbierto && !tieneResultadosSinGuardar)
@@ -104,13 +104,13 @@ function GuardarResultadoAction() {
           className="inicio-primario"
           onClick={() => void save()}
           aria-disabled={busy || !canSave}
-          title={canSave ? 'Guardar este resultado dentro del caso' : 'Con la suscripción vencida no se guardan cambios.'}
+          title={soloEnCopia ? 'Este caso es de solo lectura: el resultado se guarda en una copia.' : canSave ? 'Guardar este resultado dentro del caso' : 'Con la suscripción vencida no se guardan cambios.'}
         >
           <CloudUpload aria-hidden="true" size={16} strokeWidth={1.9} />
-          {busy ? 'Guardando…' : 'Guardar resultado'}
+          {busy ? 'Guardando…' : soloEnCopia ? 'Guardar en una copia' : 'Guardar resultado'}
         </button>
       )}
-      {naming && <NameDialog inicial={defaultName} onSave={create} onClose={() => setNaming(false)} />}
+      {naming && <NameDialog inicial={defaultName} copia={soloEnCopia} onSave={create} onClose={() => setNaming(false)} />}
     </>
   )
 }
