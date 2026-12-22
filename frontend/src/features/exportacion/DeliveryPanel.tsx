@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { apiEnv } from '../../api/client'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
-import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import { useCaseStore } from '../../lib/caso/caseStore'
 import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
@@ -13,6 +13,7 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { downloadWorkbook } from './download'
 import { avisosDelExpediente, caseFileWorkbook, dataVersionOf, readCaseFile, sectionsOf, sectionTitles } from './expediente'
 import { conCaso, type WorkbookReport } from './reportData'
+import { useEntregar } from './useEntregar'
 import { versionDelCalculo } from './versionDelCalculo'
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
@@ -31,7 +32,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
   const navigate = useNavigate()
   const store = useCaseStore()
   const session = useSession()
-  const markStage = useMarkStage()
+  const entregar = useEntregar()
   const file = readCaseFile(store)
   const sections = sectionsOf(file)
   const [formato, setFormato] = useState<'pdf' | 'xlsx'>('pdf')
@@ -56,8 +57,9 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
     if (busy) return
     setError('')
     if (formato === 'pdf') {
-      markStage('entrega', window.location.pathname)
+      // El resumen y el expediente se anotan al imprimirlos, en su pantalla.
       if (alcance === 'resultado') {
+        entregar(alcance, formato)
         requestClose()
         window.setTimeout(() => window.print(), 260)
       } else {
@@ -71,7 +73,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
         ? buildReport()
         : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`, avisosDelExpediente(store)), nombreCompleto(session.casoAbierto), versionDelCalculo(store))
       await downloadWorkbook(report)
-      markStage('entrega', window.location.pathname)
+      entregar(alcance, formato)
       showToast(`Planilla descargada: ${report.filename}`)
       setDone(report.filename)
     } catch {

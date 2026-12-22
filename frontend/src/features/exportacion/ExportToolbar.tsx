@@ -8,8 +8,9 @@ import { casosModo } from '../../lib/casos'
 import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { useConstanciasVigentes } from './constanciasVigentes'
 import { showToast } from '../../lib/toast'
-import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import { useCaseStore } from '../../lib/caso/caseStore'
 import { downloadWorkbook } from './download'
+import { useEntregar } from './useEntregar'
 
 const DeliveryPanel = lazy(() => import('./DeliveryPanel').then((m) => ({ default: m.DeliveryPanel })))
 
@@ -25,7 +26,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
   const [error, setError] = useState(false)
   const [open, setOpen] = useState(false)
   const [panel, setPanel] = useState(false)
-  const markStage = useMarkStage()
+  const entregar = useEntregar()
   const store = useCaseStore()
   function planillaActual() {
     // La comparación ISBIC del haber es independiente de la pantalla Comparar escenarios.
@@ -44,8 +45,6 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  /** Exportar o imprimir completa la etapa de entrega del hilo (DESIGN.md §9.3). La barra también vive fuera del router en las pruebas. */
-  const delivered = () => markStage('entrega', window.location.pathname)
 
   useEffect(() => {
     if (!open) return
@@ -75,7 +74,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
       const report = conCaso(planillaActual(), caso)
       await downloadWorkbook(report)
       showToast(`Planilla descargada: ${report.filename}`)
-      delivered()
+      entregar('resultado', 'xlsx')
       setOpen(false)
     } catch {
       setError(true)
@@ -94,7 +93,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
       </button>
       {open && (
         <div id={menuId} role="group" aria-label="Exportar informe" className="entregar-menu">
-          <button type="button" data-menu-item className="entregar-opcion" aria-label="Imprimir / Guardar PDF" onClick={() => { setOpen(false); delivered(); window.print() }}>
+          <button type="button" data-menu-item className="entregar-opcion" aria-label="Imprimir / Guardar PDF" onClick={() => { setOpen(false); entregar('resultado', 'pdf'); window.print() }}>
             <Printer aria-hidden="true" size={16} />
             <span className="grid text-start">
               <span>Imprimir / Guardar PDF</span>

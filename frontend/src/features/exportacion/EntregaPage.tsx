@@ -2,7 +2,7 @@ import { ArrowLeft, Printer, Scale } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { apiEnv } from '../../api/client'
-import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { nombreCompleto, useSession } from '../../lib/casos/session'
@@ -22,6 +22,7 @@ import { avisosDelExpediente, dataVersionOf, parametrosDeSeccion, readCaseFile, 
 import { ParametrosDelCalculo, RemuneracionesDelPromedio } from './ParametrosDelCalculo'
 import { HojaDelCliente } from './HojaDelCliente'
 import { LARGO_DE_LA_NOTA, resumenCliente } from './resumenCliente'
+import { useEntregar } from './useEntregar'
 import { versionDelCalculo } from './versionDelCalculo'
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
@@ -49,7 +50,7 @@ type Documento = keyof typeof documentos
 export function EntregaPage() {
   const store = useCaseStore()
   const session = useSession()
-  const markStage = useMarkStage()
+  const entregar = useEntregar()
   const [parametros, setParametros] = useSearchParams()
   const [recomendacion, setRecomendacion] = useCaseField('entrega.recomendacion', '')
   const [emision] = useState(() => new Date())
@@ -105,7 +106,7 @@ export function EntregaPage() {
         <Link to="/inicio" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-link underline">
           <ArrowLeft aria-hidden="true" size={15} /> Volver
         </Link>
-        <button type="button" className="inicio-primario" onClick={() => { markStage('entrega', '/entrega'); window.print() }}>
+        <button type="button" className="inicio-primario" onClick={() => { entregar(documento, 'pdf', '/entrega'); window.print() }}>
           <Printer aria-hidden="true" size={16} /> Imprimir o guardar PDF
         </button>
       </div>

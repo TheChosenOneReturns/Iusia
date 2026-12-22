@@ -62,7 +62,7 @@ function quien(constancia: Constancia) {
  * Cada constancia se puede **reproducir** con el motor y los datos de hoy, y dos del mismo cálculo se pueden
  * **comparar** (T-61): la API explica qué cambió y calcula las diferencias; acá solo se muestran.
  */
-export function CuentaCorriente({ casoId }: { casoId: string }) {
+export function CuentaCorriente({ casoId, onDescarga }: { casoId: string; onDescarga?: (constanciaId: string, formato: FormatoDocumento) => void }) {
   const { conSesion } = useSession()
   const [estado, setEstado] = useState<{ sellado: boolean; constancias: Constancia[] } | 'cargando' | { error: string }>('cargando')
   const [todas, setTodas] = useState(false)
@@ -80,6 +80,7 @@ export function CuentaCorriente({ casoId }: { casoId: string }) {
     try {
       const documento = await conSesion((repo) => repo.constancias.documento(casoId, constancia.id, formato))
       guardarArchivo(documento.archivo, documento.nombre)
+      onDescarga?.(constancia.id, formato)
       setAvisoDescarga({ texto: `Descargaste ${FORMATOS[formato]} de ${constancia.codigo_verificacion}. Cualquiera puede comprobarlo en la página de verificación.` })
     } catch (problema) {
       setAvisoDescarga({ texto: mensajeDe(problema, 'No pudimos armar el documento.'), error: true })

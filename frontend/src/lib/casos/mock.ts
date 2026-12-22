@@ -2,8 +2,8 @@ import { exampleRequest } from '../../features/inicio/quickCase'
 import haberEjemplo from './haberEjemplo.json'
 import {
   CasosError, puedeGuardar, snapshotVersions,
-  type AccesosCaso, type Caso, type Cliente, type Integrante, type Invitacion, type NivelAcceso, type PermisosCaso, type Repositorio, type Rol,
-  type Sesion, type SituacionTarea, type Tarea, type Usuario, type VencimientoEntrada,
+  type AccesosCaso, type Caso, type Cliente, type Entrega, type Integrante, type Invitacion, type NivelAcceso, type PermisosCaso, type Repositorio, type Rol,
+  type SenalCaso, type Sesion, type SituacionTarea, type Tarea, type Usuario, type VencimientoEntrada,
 } from './types'
 import { estaVencidoEnPapelera, fechaReferenciaPapelera } from './papelera'
 import { borradorParaAutoguardar, separar, unir, type Etapa } from './resultados'
@@ -78,7 +78,7 @@ function wizardFields(calculado: boolean) {
 const TODO: PermisosCaso = { editar: true, emitir: true, archivar: true, gestionar: true, borrar: true }
 
 function seed(responsable: Usuario): Caso[] {
-  const base = { responsable: { id: responsable.id, nombre: responsable.nombre }, reservado: false, permisos: TODO, archivado: false, version: 1 }
+  const base = { responsable: { id: responsable.id, nombre: responsable.nombre }, reservado: false, permisos: TODO, senales: [], archivado: false, version: 1 }
   const calculado = { ...haberEjemplo }
   const anterior = { ...haberEjemplo, version_datos: '2026-10' }
   const casos: Omit<Caso, 'versiones'>[] = [
@@ -119,7 +119,7 @@ const correrDias = (dia: string, dias: number) => new Date(Date.parse(`${dia}T00
 
 /** Una tarea guardada: el responsable y los autores son ids, como en el servidor. */
 interface TareaGuardada {
-  id: string; caso: string; titulo: string; nota?: string; responsable: string | null
+  id: string; caso: string; tipo: Tarea['tipo']; titulo: string; nota?: string; responsable: string | null
   vencimiento: (VencimientoEntrada & { puestoPor: string; puestoEl: string }) | null
   hecha: { por: string; cuando: string } | null
   version: number; creadaPor: string; creada: string; modificada: string
@@ -128,7 +128,7 @@ interface TareaGuardada {
 function tareasDeEjemplo(): TareaGuardada[] {
   const hoy = diaArgentino.format(new Date())
   const ayer = `${correrDias(hoy, -1)}T10:30:00-03:00`
-  const base = { hecha: null, version: 1, creadaPor: ID_CUENTA_DEMO, creada: ayer, modificada: ayer }
+  const base = { tipo: 'tarea' as const, hecha: null, version: 1, creadaPor: ID_CUENTA_DEMO, creada: ayer, modificada: ayer }
   const vence = (dias: number, origen: VencimientoEntrada['origen'], detalle?: string) => ({ fecha: correrDias(hoy, dias), origen, ...(detalle ? { detalle } : {}), puestoPor: ID_CUENTA_DEMO, puestoEl: ayer })
   return [
     { ...base, id: 'tarea-01', caso: 'caso-borrador', titulo: 'Pedir la certificación de servicios', responsable: 'usr-02', vencimiento: vence(-1, 'estudio') },
@@ -136,6 +136,15 @@ function tareasDeEjemplo(): TareaGuardada[] {
     { ...base, id: 'tarea-03', caso: 'caso-desactualizado', titulo: 'Volver a calcular con los datos vigentes', responsable: null, vencimiento: null },
   ]
 }
+
+/** Una entrega guardada: quién la generó es un id, como en el servidor. */
+type EntregaGuardada = Omit<Entrega, 'por' | 'vigente'> & { caso: string; por: string }
+
+const DIA = 86_400_000
+
+/** Cuándo se guardó el último resultado: el mock lo toma de las etapas con datos. */
+const ultimoResultado = ({ snapshot }: Pick<Caso, 'snapshot'>) =>
+  Math.max(0, ...Object.values(snapshot.stages).flatMap((etapa) => etapa?.versionDatos ? [Date.parse(etapa.at)] : []))
 
 export function createMockRepositorio({ latencia = [150, 400] as [number, number] } = {}): Repositorio {
   const titular: Cuenta = { id: ID_CUENTA_DEMO, nombre: 'Laura Ficticia', ...MOCK_CUENTA, rol: 'titular', desde: '2026-11-01T09:00:00-03:00' }
@@ -154,6 +163,9 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     version: 1, creado: '2026-12-01T09:00:00-03:00', modificado: '2026-12-01T09:00:00-03:00',
   }]
   let tareas = tareasDeEjemplo()
+  let entregas: EntregaGuardada[] = [{
+    id: 'entrega-01', caso: 'caso-desactualizado', alcance: 'resumen', formato: 'pdf', por: ID_CUENTA_DEMO, cuando: new Date(Date.now() - 3 * DIA).toISOString(),
+  }]
   let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
   let siguiente = 1
@@ -228,8 +240,25 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
 
   const loVe = (caso: Caso, cuenta: Cuenta) => !caso.reservado || permisosDe(caso, cuenta).gestionar || Boolean(accesos.get(caso.id)?.has(cuenta.id))
 
-  /** Los casos que ve la persona de la sesión, con lo que puede hacer en cada uno. */
-  const susCasos = () => casos.flatMap((caso) => loVe(caso, actual!) ? [{ ...caso, permisos: permisosDe(caso, actual!) }] : [])
+  /** Las mismas reglas que `senales()` en `backend/api/casos.py` (T-209). */
+  function senalesDe(caso: Caso): SenalCaso[] {
+    if (caso.archivado) return []
+    const resultado = ultimoResultado(caso)
+    const entrega = Math.max(0, ...entregas.filter((item) => item.caso === caso.id).map(({ cuando }) => Date.parse(cuando)))
+    return [
+      ...(!resultado && Date.parse(caso.modificado) <= Date.now() - 7 * DIA ? ['borrador_detenido' as const] : []),
+      ...(tareas.some((tarea) => tarea.caso === caso.id && tarea.tipo === 'revision' && !tarea.hecha) ? ['en_revision' as const] : []),
+      ...(resultado && entrega < resultado ? ['sin_entregar' as const] : []),
+      ...(entrega >= Date.now() - 30 * DIA ? ['entregado' as const] : []),
+    ]
+  }
+
+  /** Los casos que ve la persona de la sesión, con sus señales y lo que puede hacer en cada uno. */
+  const susCasos = () => casos.flatMap((caso) => loVe(caso, actual!) ? [{ ...caso, permisos: permisosDe(caso, actual!), senales: senalesDe(caso) }] : [])
+
+  const comoEntrega = ({ caso, por, ...entrega }: EntregaGuardada): Entrega => ({
+    ...entrega, por: citar(por), vigente: Date.parse(entrega.cuando) >= ultimoResultado(casos.find((item) => item.id === caso)!),
+  })
 
   const citar = (usuarioId: string | null) => {
     const cuenta = cuentas.find((item) => item.id === usuarioId)
@@ -254,10 +283,10 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
   }
 
   function comoTarea(tarea: TareaGuardada, caso: Caso): Tarea {
-    const { id, titulo, nota, vencimiento, hecha, version, creada, modificada } = tarea
+    const { id, tipo, titulo, nota, vencimiento, hecha, version, creada, modificada } = tarea
     const { editar } = caso.permisos
     return {
-      id, caso: { id: caso.id, nombre: caso.nombre, cliente: caso.cliente }, titulo, ...(nota ? { nota } : {}), responsable: citar(tarea.responsable),
+      id, tipo, caso: { id: caso.id, nombre: caso.nombre, cliente: caso.cliente }, titulo, ...(nota ? { nota } : {}), responsable: citar(tarea.responsable),
       vencimiento: vencimiento && {
         fecha: vencimiento.fecha, origen: vencimiento.origen, ...(vencimiento.detalle ? { detalle: vencimiento.detalle } : {}),
         puesto_por: citar(vencimiento.puestoPor), puesto_el: vencimiento.puestoEl,
@@ -529,7 +558,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         const caso: Caso = {
           id: `caso-nuevo-${siguiente++}`, nombre, tramite, cliente: cliente ? { id: cliente.id, nombre: cliente.nombre } : null, responsable: { id: usuario.id, nombre: usuario.nombre },
           reservado, permisos: { ...TODO, borrar: usuario.rol === 'titular' },
-          versiones: snapshotVersions(snapshot), archivado: false, version: 1, creado: ahora, modificado: ahora, snapshot: copia(snapshot),
+          senales: [], versiones: snapshotVersions(snapshot), archivado: false, version: 1, creado: ahora, modificado: ahora, snapshot: copia(snapshot),
         }
         casos = [...casos, caso]
         return copia(caso)
@@ -594,6 +623,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         casoDe(id, 'borrar')
         casos = casos.filter((item) => item.id !== id)
         tareas = tareas.filter((tarea) => tarea.caso !== id)
+        entregas = entregas.filter((entrega) => entrega.caso !== id)
         accesos.delete(id)
       },
       async accesos(id) {
@@ -637,13 +667,13 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         casoDe(casoId)
         return { hoy: diaArgentino.format(new Date()), tareas: [...susTareas(false, casoId), ...susTareas(true, casoId)] }
       },
-      async crear(casoId, { titulo, nota, responsable_id, vencimiento }) {
+      async crear(casoId, { tipo = 'tarea', titulo, nota, responsable_id, vencimiento }) {
         const yo = await requerirGuardar()
         const caso = casoDe(casoId, 'editar')
         verificarResponsable(casoId, responsable_id)
         const ahora = new Date().toISOString()
         const tarea: TareaGuardada = {
-          id: `tarea-nueva-${siguiente++}`, caso: casoId, titulo, nota, responsable: responsable_id ?? null, hecha: null,
+          id: `tarea-nueva-${siguiente++}`, caso: casoId, tipo, titulo, nota, responsable: responsable_id ?? null, hecha: null,
           vencimiento: vencimiento ? { ...vencimiento, puestoPor: yo.id, puestoEl: ahora } : null, version: 1, creadaPor: yo.id, creada: ahora, modificada: ahora,
         }
         tareas = [...tareas, tarea]
@@ -675,6 +705,25 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         await requerirSesion()
         tareaDe(id)
         tareas = tareas.filter((item) => item.id !== id)
+      },
+    },
+    entregas: {
+      async delCaso(casoId) {
+        await requerirSesion()
+        casoDe(casoId)
+        return { entregas: entregas.filter(({ caso }) => caso === casoId).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 50).map(comoEntrega) }
+      },
+      async registrar(casoId, datos) {
+        const yo = await requerirSesion()
+        const caso = casoDe(casoId, 'emitir')
+        const resultado = ultimoResultado(caso)
+        if (!resultado) throw new CasosError('SOLICITUD_INVALIDA', 'El caso no tiene resultados guardados para entregar.')
+        const repetida = entregas.find((item) => item.caso === casoId && item.por === yo.id && item.alcance === datos.alcance && item.formato === datos.formato
+          && item.version_calculo === datos.version_calculo && Date.parse(item.cuando) >= Math.max(resultado, Date.now() - 600_000))
+        if (repetida) return comoEntrega(repetida)
+        const entrega: EntregaGuardada = { id: `entrega-nueva-${siguiente++}`, caso: casoId, ...datos, por: yo.id, cuando: new Date().toISOString() }
+        entregas = [...entregas, entrega]
+        return comoEntrega(entrega)
       },
     },
     // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.

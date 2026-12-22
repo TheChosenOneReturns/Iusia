@@ -1545,6 +1545,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/casos/{caso_id}/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entregas registradas de un caso
+         * @description Las 50 más recientes, la última primero. Las ve cualquiera que pueda ver el caso, también si está archivado. No
+         *     incluye lo que se imprimió antes de que el servidor las registrara.
+         */
+        get: operations["listarEntregas"];
+        put?: never;
+        /**
+         * Registra que se imprimió o se descargó un documento del caso
+         * @description La interfaz la manda al imprimir o descargar resultados que ya están guardados. No comprueba que el papel haya
+         *     llegado a nadie: dice quién generó qué y cuándo. Necesita `permisos.emitir`: si no, 403. Un caso sin resultados
+         *     guardados no tiene qué entregar: 422. Se puede con la suscripción vencida. No cambia la `version` ni el
+         *     `modificado` del caso.
+         *
+         *     Repetir la misma entrega (misma persona, alcance, formato y versión) dentro de los diez minutos, sin haber
+         *     vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
+         */
+        post: operations["registrarEntrega"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/casos/{caso_id}/tareas": {
         parameters: {
             query?: never;
@@ -5440,6 +5471,17 @@ export interface components {
          * @enum {string}
          */
         EstadoCaso: "borrador" | "calculado" | "desactualizado";
+        /**
+         * @description Por qué un caso activo pide atención, o qué se hizo con él. Las calcula el servidor en cada lectura (T-208):
+         *
+         *     - `borrador_detenido`: no tiene resultados y no cambia desde hace siete días o más.
+         *     - `en_revision`: tiene pendiente una tarea de tipo `revision`.
+         *     - `sin_entregar`: tiene resultados y ninguna entrega registrada después del último. Vuelve si se recalcula. Una
+         *       entrega anterior al registro del servidor no cuenta.
+         *     - `entregado`: tiene una entrega registrada en los últimos treinta días, aunque después se haya recalculado.
+         * @enum {string}
+         */
+        SenalCaso: "borrador_detenido" | "en_revision" | "sin_entregar" | "entregado";
         /** @description Objeto JSON que el backend guarda y devuelve tal cual. */
         ObjetoLibre: {
             [key: string]: unknown;
@@ -5514,6 +5556,11 @@ export interface components {
             reservado: boolean;
             permisos: components["schemas"]["PermisosCaso"];
             estado: components["schemas"]["EstadoCaso"];
+            /**
+             * @description En el orden del enum. Puede no haber ninguna. Un caso archivado no tiene. Contar los casos de `listarCasos`
+             *     con una señal da siempre los que la persona puede ver.
+             */
+            senales: components["schemas"]["SenalCaso"][];
             archivado: boolean;
             /** @description Etapas con resultado guardado, en el orden del enum `Etapa`. */
             etapas: components["schemas"]["Etapa"][];
@@ -5558,6 +5605,11 @@ export interface components {
             reservado: boolean;
             permisos: components["schemas"]["PermisosCaso"];
             estado: components["schemas"]["EstadoCaso"];
+            /**
+             * @description En el orden del enum. Puede no haber ninguna. Un caso archivado no tiene. Contar los casos de `listarCasos`
+             *     con una señal da siempre los que la persona puede ver.
+             */
+            senales: components["schemas"]["SenalCaso"][];
             archivado: boolean;
             etapas: components["schemas"]["Etapa"][];
             version: number;
@@ -5638,7 +5690,16 @@ export interface components {
             puesto_por: components["schemas"]["ResponsableCaso"] | null;
             puesto_el: components["schemas"]["Instante"];
         };
+        /**
+         * @description `revision` es un pedido de que otra persona mire el cálculo antes de seguir. Se asigna, vence y se completa como
+         *     cualquier tarea: completarla dice quién lo revisó y cuándo. No bloquea nada ni valida el cálculo. No se cambia
+         *     después de crearla.
+         * @enum {string}
+         */
+        TipoTarea: "tarea" | "revision";
         TareaCreacion: {
+            /** @default tarea */
+            tipo?: components["schemas"]["TipoTarea"];
             /** @description Se guarda cifrado, como la nota. */
             titulo: string;
             nota?: string;
@@ -5663,6 +5724,7 @@ export interface components {
         };
         Tarea: {
             id: components["schemas"]["Identificador"];
+            tipo: components["schemas"]["TipoTarea"];
             caso: {
                 id: components["schemas"]["Identificador"];
                 nombre: string;
@@ -5690,6 +5752,42 @@ export interface components {
             creada_por: components["schemas"]["ResponsableCaso"] | null;
             creada: components["schemas"]["Instante"];
             modificada: components["schemas"]["Instante"];
+        };
+        /**
+         * @description `resultado` es un solo cálculo o su planilla; `resumen`, la hoja para el cliente; `expediente`, el técnico; y
+         *     `ambos`, los dos en la misma impresión.
+         * @enum {string}
+         */
+        AlcanceEntrega: "resultado" | "resumen" | "expediente" | "ambos";
+        /**
+         * @description `pdf` es lo que se imprime o se guarda como PDF desde el navegador; `xlsx`, la planilla.
+         * @enum {string}
+         */
+        FormatoEntrega: "pdf" | "xlsx";
+        /**
+         * @description El código que la interfaz imprime en el resumen y en el expediente (E3-07), para saber qué papel es. Identifica,
+         *     no prueba: para eso está la constancia sellada.
+         */
+        VersionDelCalculo: string;
+        EntregaCreacion: {
+            alcance: components["schemas"]["AlcanceEntrega"];
+            formato: components["schemas"]["FormatoEntrega"];
+            version_calculo?: components["schemas"]["VersionDelCalculo"];
+        };
+        Entrega: {
+            id: components["schemas"]["Identificador"];
+            alcance: components["schemas"]["AlcanceEntrega"];
+            formato: components["schemas"]["FormatoEntrega"];
+            /** @description Falta si no se mandó. */
+            version_calculo?: components["schemas"]["VersionDelCalculo"];
+            /** @description Quién la generó, o `null` si ya no tiene cuenta. */
+            por: components["schemas"]["ResponsableCaso"] | null;
+            cuando: components["schemas"]["Instante"];
+            /** @description `false` si después se guardó otro resultado: lo entregado ya no es lo que dice el caso. */
+            vigente: boolean;
+        };
+        EntregasDelCaso: {
+            entregas: components["schemas"]["Entrega"][];
         };
         ListaTareas: {
             /** @description La fecha en Argentina con que se calculó `situacion`. */
@@ -8284,6 +8382,69 @@ export interface operations {
             401: components["responses"]["SinSesion"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+        };
+    };
+    listarEntregas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entregas del caso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntregasDelCaso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    registrarEntrega: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntregaCreacion"];
+            };
+        };
+        responses: {
+            /** @description La misma entrega, registrada hace menos de diez minutos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entrega"];
+                };
+            };
+            /** @description Entrega registrada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entrega"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            422: components["responses"]["SolicitudInvalida"];
         };
     };
     listarTareasDelCaso: {

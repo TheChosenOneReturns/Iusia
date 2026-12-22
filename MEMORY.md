@@ -27,6 +27,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t210-frontend-actividad · los números de Casos y las entregas (T-210, #537, pedido por el humano)
+
+- **Contexto:** E4-05 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-208 (#538) y T-209 (#539). [Qué hace](docs/plan-maestro/actividad-e4-05.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0810-E4-05.md).
+- **Decisión:** cinco números arriba de la tabla de Casos, que son filtros de esa tabla (DESIGN.md §21.1bc). Los filtros van en la dirección con identificadores; lo que se busca no, porque puede ser un nombre.
+- **Decisión:** `useEntregar` reemplaza a `markStage('entrega', …)` en todo lo que imprime o descarga un resultado. Anota la entrega solo si el resultado en memoria es el guardado.
+- **Decisión:** «Pedir una revisión» es `TareaDialogo` con otros textos.
+- **Para tener en cuenta:** los casos ya entregados aparecen como «Sin entregar» hasta la próxima entrega. Antes solo quedaba anotado en el borrador, que va cifrado.
+- **Verificación:**
+  - Tipos, lint, builds de la app y del sitio, y `sitio:revisar`. 995 unitarias, 18 nuevas.
+  - En Chrome: 100 de 100 con Prism, 77 de 77 con FastAPI, 20 de 20 del piloto y 5 de 5 con cuentas reales. El recorrido nuevo compara cada número con su lista y con la API, para tres personas.
+  - Capturas a 1440, 1024, 768, 390 y 360 px, en claro y oscuro, sin desborde ni errores en la consola.
+- **No verificado:** con un estudio real, ni si siete y treinta días son los plazos que sirven.
+- **Pendiente para la otra parte:** revisar el PR. Una pantalla nueva que imprima o descargue un resultado usa `useEntregar`.
 ### 2026-12-22 · claude/t209-backend-actividad · el servidor calcula las señales y registra las entregas (T-209, #537)
 
 - **Decisión:** `senales()` (`api/casos.py`) es el único lugar que decide qué cuenta cada número. Sale de datos que ya estaban en claro: `modificado`, la fecha de los resultados, las tareas de revisión y las entregas.

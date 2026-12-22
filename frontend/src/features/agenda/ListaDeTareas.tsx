@@ -63,7 +63,7 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
   const session = useSession()
   /** Lo que se acaba de tocar, hasta que el servidor contesta. */
   const [marcando, setMarcando] = useState<boolean>()
-  const { titulo, nota, caso, responsable, vencimiento, situacion, hecha, permisos } = tarea
+  const { tipo, titulo, nota, caso, responsable, vencimiento, situacion, hecha, permisos } = tarea
   const estaHecha = marcando ?? situacion === 'hecha'
   const ajeno = session.privado && session.casoAbierto?.id !== caso.id ? 'is-private' : undefined
   const variasPersonas = (session.sesion?.estudio.integrantes ?? 1) > 1
@@ -84,6 +84,7 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
       <div className="tarea-cuerpo">
         <p className={`tarea-nombre ${ajeno ?? ''}`}>{titulo}</p>
         <p className="tarea-datos">
+          {tipo === 'revision' && <StatusPill tone="prescribed">Revisión</StatusPill>}
           {!enCaso && (
             <span className={ajeno}>
               <Link to={`/casos/${caso.id}`} className="text-link underline">{caso.nombre}</Link>
@@ -101,7 +102,7 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
             {vencimiento.detalle && <span className={ajeno}> ({vencimiento.detalle})</span>}
           </p>
         )}
-        {hecha && <p className="tarea-fuente">La hizo {hecha.por?.nombre ?? 'alguien que ya no está en el estudio'} {whenModified(hecha.cuando)}</p>}
+        {hecha && <p className="tarea-fuente">{tipo === 'revision' ? 'Lo revisó' : 'La hizo'} {hecha.por?.nombre ?? 'alguien que ya no está en el estudio'} {whenModified(hecha.cuando)}</p>}
       </div>
       <p className="tarea-vence">
         {vencimiento && <>
