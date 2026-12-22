@@ -48,6 +48,17 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from tablas import SinDatos, TablaMontos
+from tablas.badaro import FUENTE as FUENTE_PAUTA
+from tablas.badaro import FUENTE_INDEC, TablaBadaro, cargar_badaro
+from tablas.badaro import FUENTE_URL as FUENTE_URL_BADARO
+from tablas.indices import Serie
+from tablas.movilidad import TablaMovilidadHistorica
+from tablas.periodos import sumar_meses
+from tablas.tasa_pasiva import FUENTE, FUENTE_URL, VARIABLE_BCRA, TasaPasiva, ultimo_dia
+from tablas.tasas_arca import TablaTasasArca
+from tablas.zona_austral import ZONAS, ZonaAustralDesde, tabla_zona_austral
+
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.criterios_interes import (
@@ -100,16 +111,6 @@ from motor.regimenes_especiales import DEFINICIONES
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto, ubicar
 from motor.topes import UMBRAL_RAPISARDA, QuitaDelTope, TopeEnLaLiquidacion
 from motor.zona_austral import AVISO_ZONA_LIQUIDACION
-from tablas import SinDatos, TablaMontos
-from tablas.badaro import FUENTE as FUENTE_PAUTA
-from tablas.badaro import FUENTE_INDEC, TablaBadaro, cargar_badaro
-from tablas.badaro import FUENTE_URL as FUENTE_URL_BADARO
-from tablas.indices import Serie
-from tablas.movilidad import TablaMovilidadHistorica
-from tablas.periodos import sumar_meses
-from tablas.tasa_pasiva import FUENTE, FUENTE_URL, VARIABLE_BCRA, TasaPasiva, ultimo_dia
-from tablas.tasas_arca import TablaTasasArca
-from tablas.zona_austral import ZONAS, ZonaAustralDesde, tabla_zona_austral
 
 MESES_PRESCRIPCION = 24
 DIGITOS_COEFICIENTE = Decimal("0.000001")

@@ -20,6 +20,9 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from tablas import MontosMensuales
+from tablas.montos_historicos import MontosHistoricos
+
 from motor import criterios, formato, nombres
 from motor.regimenes_especiales import (
     AVISO_CARGOS,
@@ -57,8 +60,6 @@ from motor.tipos import (
     dentro_de,
 )
 from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
-from tablas import MontosMensuales
-from tablas.montos_historicos import MontosHistoricos
 
 CIEN = Decimal(100)
 CERO = Decimal("0.00")

@@ -18,11 +18,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
+from tablas.garantias import BonoMes, SmvmMes
+
 from motor import criterios, formato
 from motor.servicios import sumar_periodos, unir_periodos
 from motor.tipos import Servicio, texto_monto
 from motor.zona_austral import BonificacionZonaAustral
-from tablas.garantias import BonoMes, SmvmMes
 
 PORCENTAJE_SMVM = Decimal("0.82")
 INICIO_SUPLEMENTO = "2018-01"

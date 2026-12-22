@@ -5,11 +5,11 @@ from collections.abc import Iterator
 from decimal import Decimal, InvalidOperation
 
 import pytest
+from api.errores import RESULTADO_ENORME, registrar_manejadores
+from api.problemas import DEMASIADO_GRANDE, MAXIMO_CIFRAS
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.errores import RESULTADO_ENORME, registrar_manejadores
-from api.problemas import DEMASIADO_GRANDE, MAXIMO_CIFRAS
 from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra
 from tests.test_rechazos import RUTAS, con, ruta_de
 

@@ -22,6 +22,8 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from tablas.periodos import sumar_meses
+
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.liquidacion import ResultadoLiquidacion, SolicitudLiquidacion
@@ -40,7 +42,6 @@ from motor.tipos import (
 )
 from motor.topes import TopeEnLaLiquidacion
 from motor.topes_del_haber import TopeMedido
-from tablas.periodos import sumar_meses
 
 MAX_ESCENARIOS = 8
 INICIO_BADARO = "2002-01"

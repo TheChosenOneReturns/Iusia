@@ -5,8 +5,8 @@ from copy import deepcopy
 from decimal import Decimal
 
 import pytest
-
 from motor.movilidad_especial import MovilidadRegimenEspecial, RegimenMovil
+
 from tests.contrato import ejemplo, errores_contra
 
 TOPE = "Mayor quita del tope del haber máximo"

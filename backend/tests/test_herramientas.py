@@ -4,7 +4,6 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
-
 from motor.herramientas import (
     AVISO_ACTUALIZACION,
     AVISO_INTERESES,
@@ -17,6 +16,7 @@ from motor.herramientas import (
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import DISPOSICIONES_INDICE, cargar_indice_remuneraciones
 from tablas.tasa_pasiva import TasaPasiva
+
 from tests.contrato import ejemplo, errores_contra
 
 

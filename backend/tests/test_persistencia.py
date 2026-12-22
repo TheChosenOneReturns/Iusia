@@ -1,7 +1,6 @@
 """Cifrado, contraseñas, límite de intentos, correo y configuración de la persistencia (T-34)."""
 
 import pytest
-
 from api.config import Configuracion
 from api.correo import CorreoSmtp, Mensaje, correo_desde_entorno
 from api.limites import Limitador
@@ -11,6 +10,7 @@ from persistencia.base import MIGRACIONES
 from persistencia.cifrado import ClaveInvalida, generar_clave
 from persistencia.secretos import hashear_contrasena, verificar_contrasena
 from persistencia.sellos import generar_clave_firma
+
 from tests.conftest import CLAVE_DE_PRUEBA
 
 

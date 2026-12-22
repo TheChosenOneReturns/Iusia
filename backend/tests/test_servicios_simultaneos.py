@@ -9,9 +9,9 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
 from motor.actualizacion import con_norma_del_tope, norma_servicios_simultaneos
 from motor.servicios import TiempoDelTramo, texto_meses
+
 from tests.contrato import ejemplo, errores_contra
 
 BASE_11_2026 = Decimal("4861685.38")

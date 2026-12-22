@@ -5,12 +5,12 @@ from decimal import InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from motor import DatosFaltantes, ErrorDeSolicitud
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from tablas import SinDatos
 
 from api.esquemas import DetalleError, Error
 from api.problemas import campo_de, problema_de
-from motor import DatosFaltantes, ErrorDeSolicitud
-from tablas import SinDatos
 
 CODIGOS_POR_ESTADO = {404: "SIN_DATOS", 405: "METODO_NO_PERMITIDO"}
 

@@ -6,10 +6,10 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
 from api.criterios import aviso_pendientes
 from motor import calcular_haber_inicial, criterios
 from tablas.criterios import Criterio, cargar_criterios
+
 from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra
 from tests.test_motor_regimenes_especiales import (  # noqa: F401 (noviembre es un fixture)
     CARGO,

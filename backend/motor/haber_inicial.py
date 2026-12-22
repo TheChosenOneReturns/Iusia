@@ -11,6 +11,11 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Literal
 
+from tablas import MontosMensuales
+from tablas.garantias import BonoMes, SmvmMes
+from tablas.montos_historicos import MontosHistoricos
+from tablas.remuneraciones import periodo_de_cese
+
 from motor import criterios, formato, ley_27675
 from motor.actualizacion import (
     DetallePromedio,
@@ -92,10 +97,6 @@ from motor.topes import FUENTE_BO, aplicar_topes
 from motor.topes_del_haber import SIN_PC, Limitacion, NoRige, Tope, TopesDelHaber
 from motor.varias_actividades import aplicar_diferenciales
 from motor.zona_austral import AVISO_ZONA_AUSTRAL, bonificacion_zona_austral
-from tablas import MontosMensuales
-from tablas.garantias import BonoMes, SmvmMes
-from tablas.montos_historicos import MontosHistoricos
-from tablas.remuneraciones import periodo_de_cese
 
 TASA_POR_ANIO = Decimal("0.015")
 TOPE_ANIOS = 35

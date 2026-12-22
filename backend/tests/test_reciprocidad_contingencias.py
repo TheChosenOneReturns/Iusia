@@ -3,9 +3,9 @@
 from decimal import Decimal
 
 import pytest
-
 from motor.criterios import PRORRATA_CAJA_PROFESIONAL, PRORRATA_EN_INVALIDEZ_Y_PENSION
 from motor.reciprocidad import AVISO_POR_SU_CUENTA, REQUISITO_CAJA
+
 from tests.contrato import ejemplo, errores_contra
 
 RETIRO = "/v1/retiro-invalidez"

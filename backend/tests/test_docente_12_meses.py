@@ -4,7 +4,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import calcular_haber_inicial
 from motor.criterios import DOCENTE_12_MESES_EN_EL_CARGO, registrar
 from motor.regimenes_especiales import aviso_12_meses

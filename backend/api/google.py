@@ -17,6 +17,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
+from persistencia.secretos import hash_token, iguales, nuevo_id, nuevo_token
 
 from api.cuentas import crear_estudio
 from api.errores import ErrorApi
@@ -31,7 +32,6 @@ from api.oidc import (
     verificador_pkce,
 )
 from api.sesion import SIN_CONTRASENA, Servicios, abrir_sesion, ip, limitar, servicios
-from persistencia.secretos import hash_token, iguales, nuevo_id, nuevo_token
 
 NO_DISPONIBLE = "El ingreso con Google no está disponible en este servidor."
 COOKIE = "iusia_google"

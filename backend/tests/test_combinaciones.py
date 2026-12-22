@@ -5,7 +5,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import calcular_haber_inicial
 from motor.criterios import PRORRATEO_DOCENTE_CON_DIFERENCIALES, registrar
 from motor.haber_inicial import AVISO_DIFERENCIALES_COMUNES
@@ -25,6 +24,7 @@ from motor.tipos import (
     SolicitudHaberInicial,
 )
 from tablas import cargar_montos
+
 from tests.contrato import ejemplo, errores_contra
 
 DORADO = "haber-inicial-docente-diferencial"

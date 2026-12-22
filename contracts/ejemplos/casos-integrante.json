@@ -20,6 +20,9 @@
           "borrar": false
         },
         "estado": "borrador",
+        "senales": [
+          "borrador_detenido"
+        ],
         "archivado": false,
         "etapas": [],
         "version": 1,
@@ -47,6 +50,10 @@
           "borrar": false
         },
         "estado": "calculado",
+        "senales": [
+          "en_revision",
+          "sin_entregar"
+        ],
         "archivado": false,
         "etapas": [
           "haber_inicial"
@@ -73,6 +80,9 @@
           "borrar": false
         },
         "estado": "desactualizado",
+        "senales": [
+          "entregado"
+        ],
         "archivado": false,
         "etapas": [
           "haber_inicial"

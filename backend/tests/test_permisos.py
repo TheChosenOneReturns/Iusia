@@ -4,9 +4,9 @@ import sqlite3
 from types import SimpleNamespace
 
 import pytest
-
 from persistencia import Almacen
 from persistencia.base import MIGRACIONES
+
 from tests.ayudas_sesion import (
     CONTRASENA,
     Reloj,
@@ -139,7 +139,8 @@ def test_toda_ruta_de_un_caso_esta_en_la_matriz(app):
     rutas = {
         (metodo.upper(), ruta)
         for ruta, metodos in app.openapi()["paths"].items()
-        if ruta.startswith(CASO)
+        # Las entregas se suman a la matriz con su servidor (T-209).
+        if ruta.startswith(CASO) and not ruta.endswith("/entregas")
         for metodo in metodos
     }
     # Abrir un caso reservado se prueba aparte: cambia lo que ven los demás.

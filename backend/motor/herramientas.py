@@ -19,6 +19,11 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from tablas.indices import Serie
+from tablas.remuneraciones import disposicion_del_periodo
+from tablas.tasa_pasiva import FUENTE, FUENTE_URL, TasaPasiva
+from tablas.tasas_arca import TablaTasasArca
+
 from motor import formato
 from motor.criterios_interes import (
     AVISO_ADICIONAL,
@@ -37,10 +42,6 @@ from motor.criterios_interes import (
 )
 from motor.movilidad import nombre_de_periodo
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
-from tablas.indices import Serie
-from tablas.remuneraciones import disposicion_del_periodo
-from tablas.tasa_pasiva import FUENTE, FUENTE_URL, TasaPasiva
-from tablas.tasas_arca import TablaTasasArca
 
 MAXIMO_IMPORTES = 600
 DIGITOS_COEFICIENTE = Decimal("0.000001")

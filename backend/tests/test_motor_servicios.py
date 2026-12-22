@@ -2,7 +2,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import formato
 from motor.servicios import (
     FECHA_CORTE_PC,

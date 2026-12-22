@@ -4,9 +4,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import criterios
 from motor.actualizacion import norma_tope_al_cese
+
 from tests.contrato import ejemplo, errores_contra
 
 BASE_11_2026 = Decimal("4861685.38")

@@ -6,12 +6,12 @@ import hashlib
 import sqlite3
 
 import pytest
-
 from api.config import Configuracion
 from api.main import crear_app
 from persistencia.constancias import verificar_cadena
 from persistencia.sellos import HUELLA_INICIAL, Sellador, canonico, digesto_del_registro, huella
 from scripts.rotar_clave import rotar
+
 from tests.ayudas_sesion import Reloj, crear_titular
 from tests.contrato import ejemplo, errores_contra
 

@@ -1,7 +1,6 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
-
 from tablas.badaro import cargar_badaro
 from tablas.montos import ErrorDeTabla
 

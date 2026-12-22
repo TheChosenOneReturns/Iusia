@@ -12,7 +12,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor.criterios_interes import (
     AVISO_ARCA,
     TasaDeArca,
@@ -23,6 +22,7 @@ from motor.pagos_a_cuenta import imputar_pagos
 from tablas import SinDatos
 from tablas.frescura import REGLAS, por_norma
 from tablas.tasas_arca import cargar_tasas_arca
+
 from tests.contrato import ejemplo, errores_contra, sin_criterios
 
 TABLA = cargar_tasas_arca()

@@ -188,6 +188,11 @@ jobs:
           sesion POST /v1/casos/caso_7f3a9c2e41/tareas tarea.creacion.json | jq -e '.vencimiento.origen == "estudio" and .vencimiento.puesto_por.nombre == "Laura Ficticia"'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41/tareas" -H "$C" | jq -e '[.tareas[] | .hecha != null] == [false, false, true]'
           curl -sf -X POST "$base/v1/tareas/tar_1z4b7n2m5k/completada" -H "$C" -H "$X" | jq -e '.hecha.por.id == "usr_9c3t7w1p"'
+          # T-208: las señales de cada caso, el pedido de revisión y las entregas.
+          curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].senales] == [["borrador_detenido"], ["en_revision", "sin_entregar"], ["entregado"]]'
+          sesion POST /v1/casos/caso_7f3a9c2e41/tareas tarea.creacion-revision.json | jq -e '.tipo == "tarea"'
+          sesion POST /v1/casos/caso_7f3a9c2e41/entregas entrega.creacion.json | jq -e '.vigente and .version_calculo == "7KQ2-M9XD"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas" -H "$C" | jq -e '[.entregas[].vigente] == [true, false]'
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).

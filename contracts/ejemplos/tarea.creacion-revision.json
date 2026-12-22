@@ -1,0 +1,8 @@
+{
+  "summary": "El pedido de que otra persona revise el cálculo",
+  "value": {
+    "tipo": "revision",
+    "titulo": "Revisar el cálculo",
+    "responsable_id": "usr_4f8k2m9q"
+  }
+}

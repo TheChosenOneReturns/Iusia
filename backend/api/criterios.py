@@ -1,7 +1,6 @@
 """Criterios de interpretación en las respuestas (B-12) y el registro público."""
 
 from fastapi import APIRouter, Request
-
 from tablas.criterios import Criterio, RegistroDeCriterios
 
 rutas_criterios = APIRouter(prefix="/v1")

@@ -8,7 +8,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import Afiliado, ErrorDeSolicitud, criterios
 from motor.especial_en_contingencia import (
     AVISO_CIRCULAR,
@@ -41,6 +40,7 @@ from tablas.montos_historicos import (
     cargar_montos_historicos,
     montos_del_mes,
 )
+
 from tests.contrato import ejemplo, errores_contra
 
 RETIROS = ("retiro-invalidez-docente", "retiro-invalidez-magistrado")

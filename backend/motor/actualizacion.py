@@ -6,14 +6,6 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from motor import criterios, formato
-from motor.tipos import (
-    CriterioActualizacion,
-    ErrorDeSolicitud,
-    ModoPromedio,
-    Remuneracion,
-    texto_monto,
-)
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import TablaBasesAnteriores, TablaMontosHistoricos
 from tablas.periodos import sumar_meses
@@ -27,6 +19,15 @@ from tablas.remuneraciones import (
     Isbic,
     disposicion_del_periodo,
     periodo_de_cese,
+)
+
+from motor import criterios, formato
+from motor.tipos import (
+    CriterioActualizacion,
+    ErrorDeSolicitud,
+    ModoPromedio,
+    Remuneracion,
+    texto_monto,
 )
 
 MESES_PROMEDIO_DEPENDENCIA = 120

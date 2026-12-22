@@ -3,7 +3,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import Afiliado, ErrorDeSolicitud, Remuneracion
 from motor.retiro_invalidez import (
     AVISO_REQUISITOS,
@@ -16,6 +15,7 @@ from motor.retiro_invalidez import (
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.periodos import sumar_meses
+
 from tests.contrato import errores_contra
 
 

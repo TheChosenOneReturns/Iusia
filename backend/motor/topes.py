@@ -9,10 +9,11 @@ copartícipes.
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from motor import formato
-from motor.tipos import Paso, TopeAplicado, texto_decimal, texto_monto
 from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
+
+from motor import formato
+from motor.tipos import Paso, TopeAplicado, texto_decimal, texto_monto
 
 FUENTE_BO = "Boletín Oficial"
 NORMA_TOPES = "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3"

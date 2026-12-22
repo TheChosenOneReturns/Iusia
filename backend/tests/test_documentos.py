@@ -4,11 +4,11 @@ import json
 from decimal import Decimal
 
 import pytest
-
 from documentos import contenido
 from documentos.pdf import documento_pdf
 from documentos.planilla import NOTA_SIN_FORMULA, documento_xlsx, excel_redondear, libro
 from persistencia.sellos import canonico, huella
+
 from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra
 from tests.test_reproduccion import _emitir, caso, reloj, titular  # noqa: F401 (fixtures)
 
@@ -235,9 +235,8 @@ def test_las_hojas_comunes_y_las_tablas_usadas():
 
 def test_el_perfil_de_color_no_depende_de_la_maquina(monkeypatch):
     """Little CMS escribe la plataforma del sistema («MSFT», «APPL»): el PDF la lleva fija."""
-    from PIL import ImageCms
-
     import documentos.pdf as pdf
+    from PIL import ImageCms
 
     original = ImageCms.ImageCmsProfile.tobytes
 

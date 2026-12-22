@@ -8,13 +8,13 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor.criterios_interes import (
     AVISO_ADICIONAL,
     AdicionalDelTitulo,
     TasaPasivaBcra,
     TasaPasivaConAdicional,
 )
+
 from tests.contrato import ejemplo, errores_contra, sin_criterios
 
 SENTENCIA = "Juzgado ficticio N.º 0, sentencia de prueba"

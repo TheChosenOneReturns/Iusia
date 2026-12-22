@@ -7,9 +7,8 @@ informa el mínimo y el haber garantizado, el mayor de los dos.
 from decimal import Decimal
 
 import pytest
-from fastapi.testclient import TestClient
-
 from api.main import app
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture(scope="module")

@@ -3,7 +3,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import (
     Afiliado,
     ErrorDeSolicitud,
@@ -35,6 +34,7 @@ from motor.regimenes_diferenciales import (
 )
 from motor.tipos import RequisitosDiferenciales
 from tablas import cargar_montos
+
 from tests.contrato import errores_contra
 
 CESE = date(2026, 10, 31)

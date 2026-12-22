@@ -4,7 +4,6 @@ import random
 from decimal import Decimal
 
 import pytest
-
 from motor import criterios
 from motor.recibo import (
     DESTINOS,
@@ -15,6 +14,7 @@ from motor.recibo import (
     leer_recibo,
     normalizar,
 )
+
 from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
 
 EJEMPLOS = ("recibo", "recibo-para-revisar")

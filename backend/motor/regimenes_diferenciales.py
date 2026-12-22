@@ -42,6 +42,8 @@ from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import get_args
 
+from tablas.actividades_diferenciales import FilaActividad, tabla_actividades_diferenciales
+
 from motor import criterios, formato, nombres
 from motor.computo_diferencial import (
     ANIOS_GENERALES,
@@ -69,7 +71,6 @@ from motor.tipos import (
     SolicitudHaberInicial,
     texto_decimal,
 )
-from tablas.actividades_diferenciales import FilaActividad, tabla_actividades_diferenciales
 
 EDAD_GENERAL = {"mujer": 60, "varon": 65}
 MESES_CONSTRUCCION = 300

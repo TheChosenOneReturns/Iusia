@@ -41,6 +41,10 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
+from tablas import MontosMensuales
+from tablas.garantias import BonoMes, SmvmMes
+from tablas.montos_historicos import MontosHistoricos
+
 from motor import criterios, formato
 from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
 from motor.analisis_haber import CriterioJudicial
@@ -85,9 +89,6 @@ from motor.zona_austral import (
     BonificacionZonaAustral,
     bonificacion_zona_austral,
 )
-from tablas import MontosMensuales
-from tablas.garantias import BonoMes, SmvmMes
-from tablas.montos_historicos import MontosHistoricos
 
 Situacion = Literal["jubilado", "en_actividad"]
 TipoBeneficiario = Literal["conyuge", "conviviente", "hijo"]

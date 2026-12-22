@@ -2,7 +2,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor.garantias import (
     MOTIVO_VIA,
     bono_previsional,

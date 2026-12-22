@@ -11,13 +11,13 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
-from scripts import datos_del_mes as script
 from tablas import SinDatos, cargar_montos, verificar_cadena
 from tablas.garantias import cargar_bonos
 from tablas.manifiesto import CARPETA_DATOS
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import ARCHIVO_DISPOSICIONES, cargar_disposiciones_indice
+
+from scripts import datos_del_mes as script
 
 COLUMNAS_PROPUESTAS = (
     "periodo",

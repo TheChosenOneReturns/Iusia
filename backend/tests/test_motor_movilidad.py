@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 import pytest
-
 from motor import DatosFaltantes, ErrorDeSolicitud
 from motor.movilidad import (
     Tramo,

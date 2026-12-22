@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 import pytest
-
 from tablas import SinDatos
 from tablas.indices import cargar_series
 

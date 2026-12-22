@@ -3,7 +3,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import (
     Afiliado,
     DatosFaltantes,
@@ -19,6 +18,7 @@ from motor.haber_inicial import AVISO_REQUISITOS, AVISO_TOPE_ANIOS
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.periodos import sumar_meses
+
 from tests.contrato import VERSION_DATOS_DORADA, ejemplo, errores_contra, sin_criterios
 
 PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")

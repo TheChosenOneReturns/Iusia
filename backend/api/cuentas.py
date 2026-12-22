@@ -7,6 +7,13 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
+from persistencia.secretos import (
+    hash_token,
+    hashear_contrasena,
+    nuevo_id,
+    nuevo_token,
+    verificar_contrasena,
+)
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api import correo
@@ -25,13 +32,6 @@ from api.sesion import (
     limitar,
     servicios,
     sesion_a_contrato,
-)
-from persistencia.secretos import (
-    hash_token,
-    hashear_contrasena,
-    nuevo_id,
-    nuevo_token,
-    verificar_contrasena,
 )
 
 Contrasena = Annotated[str, Field(min_length=10, max_length=128)]

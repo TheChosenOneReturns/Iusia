@@ -4,25 +4,6 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Request
-
-from api.criterios import con_criterios
-from api.montos import montos_a_contrato
-from api.solicitudes import (
-    ActualizacionEntrada,
-    ComparativoEntrada,
-    ConciliacionEntrada,
-    DerechoEntrada,
-    EncuadreEntrada,
-    FechasDeCeseEntrada,
-    HaberInicialEntrada,
-    InteresesEntrada,
-    LiquidacionEntrada,
-    MoratoriaEntrada,
-    MovilidadEntrada,
-    PensionEntrada,
-    ReciboEntrada,
-    RetiroInvalidezEntrada,
-)
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
@@ -45,6 +26,25 @@ from motor.tipos import dentro_de, texto_decimal
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
+
+from api.criterios import con_criterios
+from api.montos import montos_a_contrato
+from api.solicitudes import (
+    ActualizacionEntrada,
+    ComparativoEntrada,
+    ConciliacionEntrada,
+    DerechoEntrada,
+    EncuadreEntrada,
+    FechasDeCeseEntrada,
+    HaberInicialEntrada,
+    InteresesEntrada,
+    LiquidacionEntrada,
+    MoratoriaEntrada,
+    MovilidadEntrada,
+    PensionEntrada,
+    ReciboEntrada,
+    RetiroInvalidezEntrada,
+)
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
 SerieIndice = Literal[

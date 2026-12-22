@@ -16,6 +16,9 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
+from persistencia.base import instante
+from persistencia.cifrado import Cifrador
+from persistencia.secretos import nuevo_id
 from pydantic import Field, StringConstraints
 
 from api.casos import IdCaso, _buscar, version_pedida
@@ -24,9 +27,6 @@ from api.errores import ErrorApi
 from api.estudio import PATRON_ID
 from api.permisos import NIVEL_PROPIO, VE_EL_CASO, exigir, permisos_de, soltar_tareas, visibles
 from api.sesion import Contexto, Servicios, autenticar, exigir_suscripcion, servicios
-from persistencia.base import instante
-from persistencia.cifrado import Cifrador
-from persistencia.secretos import nuevo_id
 
 NO_ENCONTRADA = "No encontramos esa tarea."
 CONFLICTO = "Otra persona del estudio cambió esta tarea. Revisá cómo quedó antes de guardar."
@@ -134,6 +134,7 @@ def _a_contrato(srv: Servicios, ctx: Contexto, fila: sqlite3.Row, hoy: date) -> 
     editar = permisos_de(ctx, _caso_de(fila))["editar"]
     return {
         "id": fila["id"],
+        "tipo": "tarea",
         "caso": {
             "id": fila["caso_id"],
             "nombre": fila["caso_nombre"],

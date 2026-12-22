@@ -2,7 +2,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import ErrorDeSolicitud
 from motor.pension import (
     AVISO_CONCURRENCIA,
@@ -16,6 +15,7 @@ from motor.pension import (
 )
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
+
 from tests.contrato import errores_contra
 
 FALLECIMIENTO = date(2026, 10, 15)

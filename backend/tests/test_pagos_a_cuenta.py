@@ -4,8 +4,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
-
 from motor.pagos_a_cuenta import PagoACuenta, aporte_de_la_diferencia, imputar_pagos
+
 from tests.contrato import ejemplo, errores_contra
 
 UNO = Decimal(1)

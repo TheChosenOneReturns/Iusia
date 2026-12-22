@@ -5,13 +5,13 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
 from motor import calcular_haber_inicial
 from motor.criterios import CAJA_OTORGANTE_POR_TIEMPO, PRORRATA_CAJA_PROFESIONAL, registrar
 from motor.reciprocidad import AVISO_MORATORIA, AVISO_SOLO_ANSES, REQUISITO_CAJA
 from motor.tipos import Afiliado, ErrorDeSolicitud, Servicio, SolicitudHaberInicial
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
+
 from tests.contrato import ejemplo, errores_contra
 
 RUTA = "/v1/haber-inicial"

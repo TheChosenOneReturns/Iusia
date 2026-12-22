@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Request, Response
+from persistencia.secretos import hashear_contrasena, verificar_contrasena
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api.errores import ErrorApi
@@ -18,7 +19,6 @@ from api.sesion import (
     limitar,
     servicios,
 )
-from persistencia.secretos import hashear_contrasena, verificar_contrasena
 
 CONTRASENA_INCORRECTA = "La contraseña no coincide con la de tu cuenta."
 FALTA_CONTRASENA = "Escribí la contraseña de tu cuenta."

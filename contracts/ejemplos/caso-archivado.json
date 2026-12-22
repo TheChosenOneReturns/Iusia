@@ -21,6 +21,7 @@
       "borrar": true
     },
     "estado": "calculado",
+    "senales": [],
     "archivado": true,
     "etapas": [
       "haber_inicial"

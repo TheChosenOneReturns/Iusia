@@ -4,9 +4,9 @@ from copy import deepcopy
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
-
 from motor.analisis_haber import NOTA_ART_10_BIS
 from motor.integracion import NOTA_LEY_24016, NOTA_ULTIMO_CESE
+
 from tests.contrato import ejemplo, errores_contra
 
 RUTA = "/v1/encuadre"

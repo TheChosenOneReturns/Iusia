@@ -18,6 +18,9 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
+from tablas.periodos import sumar_meses
+from tablas.remuneraciones import periodo_de_cese
+
 from motor import formato
 from motor.actualizacion import (
     DOCE_DECIMALES,
@@ -37,8 +40,6 @@ from motor.tipos import (
     TipoServicio,
     texto_monto,
 )
-from tablas.periodos import sumar_meses
-from tablas.remuneraciones import periodo_de_cese
 
 Estado = Literal["coincide", "difiere", "sin_dato"]
 EstadoMes = Literal["coincide", "difiere", "solo_en_el_documento", "solo_en_el_caso"]

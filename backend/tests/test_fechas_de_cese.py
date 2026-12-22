@@ -8,12 +8,12 @@ import copy
 from datetime import date
 
 import pytest
-
 from motor.actualizacion import FuenteOficial
 from motor.fechas_de_cese import AVISO_RECORTE, MAX_MESES, ultimo_dia
 from tablas import cargar_montos
 from tablas.montos_historicos import cargar_montos_historicos
 from tablas.remuneraciones import cargar_indice_remuneraciones
+
 from tests.contrato import ejemplo, errores_contra
 
 RUTA = "/v1/haber-inicial/fechas-de-cese"

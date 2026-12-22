@@ -47,6 +47,10 @@ tags:
     description: |
       Lo pendiente de cada caso, con su responsable y su vencimiento (T-205). Siguen los permisos del caso (T-202). El
       título, la nota y el detalle de la fecha se guardan cifrados.
+  - name: entregas
+    description: |
+      Qué se imprimió o descargó de cada caso, quién y cuándo (T-208). Siguen los permisos del caso (T-202). Registran el
+      hecho, no guardan el documento.
   - name: constancias
     description: |
       Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
@@ -2952,6 +2956,86 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/casos/{caso_id}/entregas:
+    get:
+      operationId: listarEntregas
+      tags: [entregas]
+      summary: Entregas registradas de un caso
+      description: |
+        Las 50 más recientes, la última primero. Las ve cualquiera que pueda ver el caso, también si está archivado. No
+        incluye lo que se imprimió antes de que el servidor las registrara.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Entregas del caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntregasDelCaso'
+              examples:
+                dos_entregas:
+                  $ref: './ejemplos/caso-entregas.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      operationId: registrarEntrega
+      tags: [entregas]
+      summary: Registra que se imprimió o se descargó un documento del caso
+      description: |
+        La interfaz la manda al imprimir o descargar resultados que ya están guardados. No comprueba que el papel haya
+        llegado a nadie: dice quién generó qué y cuándo. Necesita `permisos.emitir`: si no, 403. Un caso sin resultados
+        guardados no tiene qué entregar: 422. Se puede con la suscripción vencida. No cambia la `version` ni el
+        `modificado` del caso.
+
+        Repetir la misma entrega (misma persona, alcance, formato y versión) dentro de los diez minutos, sin haber
+        vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntregaCreacion'
+            examples:
+              expediente:
+                $ref: './ejemplos/entrega.creacion.json'
+      responses:
+        '200':
+          description: La misma entrega, registrada hace menos de diez minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrega'
+              examples:
+                expediente:
+                  $ref: './ejemplos/entrega.json'
+        '201':
+          description: Entrega registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrega'
+              examples:
+                expediente:
+                  $ref: './ejemplos/entrega.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/casos/{caso_id}/tareas:
     get:
       operationId: listarTareasDelCaso
@@ -3000,6 +3084,8 @@ paths:
             examples:
               con_vencimiento:
                 $ref: './ejemplos/tarea.creacion.json'
+              revision:
+                $ref: './ejemplos/tarea.creacion-revision.json'
       responses:
         '201':
           description: Tarea creada.
@@ -8981,6 +9067,18 @@ components:
         Lo calcula el backend en cada lectura: `borrador` sin resultados; `desactualizado` si algún resultado tiene
         una `version_datos` menor que la de `/v1/salud`; si no, `calculado`. Se compara texto `AAAA-MM`, no montos.
 
+    SenalCaso:
+      type: string
+      enum: [borrador_detenido, en_revision, sin_entregar, entregado]
+      description: |
+        Por qué un caso activo pide atención, o qué se hizo con él. Las calcula el servidor en cada lectura (T-208):
+
+        - `borrador_detenido`: no tiene resultados y no cambia desde hace siete días o más.
+        - `en_revision`: tiene pendiente una tarea de tipo `revision`.
+        - `sin_entregar`: tiene resultados y ninguna entrega registrada después del último. Vuelve si se recalcula. Una
+          entrega anterior al registro del servidor no cuenta.
+        - `entregado`: tiene una entrega registrada en los últimos treinta días, aunque después se haya recalculado.
+
     ObjetoLibre:
       type: object
       additionalProperties: true
@@ -9134,7 +9232,7 @@ components:
 
     CasoResumen:
       type: object
-      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, archivado, etapas, version, creado, modificado]
+      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, senales, archivado, etapas, version, creado, modificado]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
@@ -9154,6 +9252,14 @@ components:
           $ref: '#/components/schemas/PermisosCaso'
         estado:
           $ref: '#/components/schemas/EstadoCaso'
+        senales:
+          type: array
+          uniqueItems: true
+          description: |
+            En el orden del enum. Puede no haber ninguna. Un caso archivado no tiene. Contar los casos de `listarCasos`
+            con una señal da siempre los que la persona puede ver.
+          items:
+            $ref: '#/components/schemas/SenalCaso'
         archivado:
           type: boolean
         etapas:
@@ -9218,7 +9324,7 @@ components:
 
     Caso:
       type: object
-      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, archivado, etapas, version, creado, modificado, borrador, resultados]
+      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, senales, archivado, etapas, version, creado, modificado, borrador, resultados]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
@@ -9237,6 +9343,14 @@ components:
           $ref: '#/components/schemas/PermisosCaso'
         estado:
           $ref: '#/components/schemas/EstadoCaso'
+        senales:
+          type: array
+          uniqueItems: true
+          description: |
+            En el orden del enum. Puede no haber ninguna. Un caso archivado no tiene. Contar los casos de `listarCasos`
+            con una señal da siempre los que la persona puede ver.
+          items:
+            $ref: '#/components/schemas/SenalCaso'
         archivado:
           type: boolean
         etapas:
@@ -9379,11 +9493,23 @@ components:
         puesto_el:
           $ref: '#/components/schemas/Instante'
 
+    TipoTarea:
+      type: string
+      enum: [tarea, revision]
+      description: |
+        `revision` es un pedido de que otra persona mire el cálculo antes de seguir. Se asigna, vence y se completa como
+        cualquier tarea: completarla dice quién lo revisó y cuándo. No bloquea nada ni valida el cálculo. No se cambia
+        después de crearla.
+
     TareaCreacion:
       type: object
       additionalProperties: false
       required: [titulo]
       properties:
+        tipo:
+          allOf:
+            - $ref: '#/components/schemas/TipoTarea'
+          default: tarea
         titulo:
           type: string
           minLength: 1
@@ -9439,10 +9565,12 @@ components:
 
     Tarea:
       type: object
-      required: [id, caso, titulo, responsable, vencimiento, situacion, hecha, permisos, version, creada_por, creada, modificada]
+      required: [id, tipo, caso, titulo, responsable, vencimiento, situacion, hecha, permisos, version, creada_por, creada, modificada]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
+        tipo:
+          $ref: '#/components/schemas/TipoTarea'
         caso:
           type: object
           required: [id, nombre, cliente]
@@ -9499,6 +9627,70 @@ components:
           $ref: '#/components/schemas/Instante'
         modificada:
           $ref: '#/components/schemas/Instante'
+
+    AlcanceEntrega:
+      type: string
+      enum: [resultado, resumen, expediente, ambos]
+      description: |
+        `resultado` es un solo cálculo o su planilla; `resumen`, la hoja para el cliente; `expediente`, el técnico; y
+        `ambos`, los dos en la misma impresión.
+
+    FormatoEntrega:
+      type: string
+      enum: [pdf, xlsx]
+      description: '`pdf` es lo que se imprime o se guarda como PDF desde el navegador; `xlsx`, la planilla.'
+
+    VersionDelCalculo:
+      type: string
+      pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+      description: |
+        El código que la interfaz imprime en el resumen y en el expediente (E3-07), para saber qué papel es. Identifica,
+        no prueba: para eso está la constancia sellada.
+
+    EntregaCreacion:
+      type: object
+      additionalProperties: false
+      required: [alcance, formato]
+      properties:
+        alcance:
+          $ref: '#/components/schemas/AlcanceEntrega'
+        formato:
+          $ref: '#/components/schemas/FormatoEntrega'
+        version_calculo:
+          $ref: '#/components/schemas/VersionDelCalculo'
+
+    Entrega:
+      type: object
+      required: [id, alcance, formato, por, cuando, vigente]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        alcance:
+          $ref: '#/components/schemas/AlcanceEntrega'
+        formato:
+          $ref: '#/components/schemas/FormatoEntrega'
+        version_calculo:
+          $ref: '#/components/schemas/VersionDelCalculo'
+          description: Falta si no se mandó.
+        por:
+          description: Quién la generó, o `null` si ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        cuando:
+          $ref: '#/components/schemas/Instante'
+        vigente:
+          type: boolean
+          description: '`false` si después se guardó otro resultado: lo entregado ya no es lo que dice el caso.'
+
+    EntregasDelCaso:
+      type: object
+      required: [entregas]
+      properties:
+        entregas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entrega'
 
     ListaTareas:
       type: object

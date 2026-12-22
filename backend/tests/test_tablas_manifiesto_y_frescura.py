@@ -4,8 +4,6 @@ import json
 from datetime import date
 
 import pytest
-
-from scripts import estado_datos
 from tablas.frescura import (
     REGLAS,
     Frescura,
@@ -18,6 +16,8 @@ from tablas.frescura import (
     vigencia,
 )
 from tablas.manifiesto import CARPETA_DATOS, Manifiesto, TablaDeDatos, generar_manifiesto
+
+from scripts import estado_datos
 
 # --- Manifiesto --------------------------------------------------------------------------------
 

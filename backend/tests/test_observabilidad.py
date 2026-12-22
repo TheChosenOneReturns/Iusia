@@ -4,10 +4,9 @@ import json
 import logging
 
 import pytest
-from fastapi.testclient import TestClient
-
 from api.observabilidad import id_de_solicitud
 from api.registro import FormatoJson, configurar_registro
+from fastapi.testclient import TestClient
 
 FRONTEND = "http://localhost:5173"
 

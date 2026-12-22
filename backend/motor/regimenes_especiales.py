@@ -24,6 +24,9 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
+from tablas import MontosMensuales
+from tablas.montos_historicos import MontosHistoricos
+
 from motor import criterios, formato, nombres, prorrata_tempore
 from motor.prorrateo_docente import (
     ANIOS_FRENTE_A_ALUMNOS,
@@ -49,8 +52,6 @@ from motor.tipos import (
     dentro_de,
 )
 from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
-from tablas import MontosMensuales
-from tablas.montos_historicos import MontosHistoricos
 
 URL_LEY_24016 = "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
 URL_RES_33_2009 = (

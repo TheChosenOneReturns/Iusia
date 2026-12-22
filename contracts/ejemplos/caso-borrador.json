@@ -18,6 +18,7 @@
       "borrar": true
     },
     "estado": "borrador",
+    "senales": [],
     "archivado": false,
     "etapas": [],
     "version": 1,

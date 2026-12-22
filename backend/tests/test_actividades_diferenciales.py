@@ -8,7 +8,6 @@ from decimal import Decimal
 from typing import get_args
 
 import pytest
-
 from motor import (
     Afiliado,
     ErrorDeSolicitud,
@@ -32,6 +31,7 @@ from tablas.actividades_diferenciales import (
     tabla_actividades_diferenciales,
 )
 from tablas.montos import ErrorDeTabla
+
 from tests.contrato import ejemplo, errores_contra
 
 CESE = date(2026, 10, 31)

@@ -2,6 +2,7 @@
   "summary": "La misma persona la hizo antes de que venciera",
   "value": {
     "id": "tar_1z4b7n2m5k",
+    "tipo": "tarea",
     "caso": {
       "id": "caso_7f3a9c2e41",
       "nombre": "Pérez Ficticio, Juan",

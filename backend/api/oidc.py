@@ -18,9 +18,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from persistencia.secretos import iguales
+
 from api.config import Configuracion
 from api.esquemas import PATRON_CORREO
-from persistencia.secretos import iguales
 
 EMISORES = frozenset({"https://accounts.google.com", "accounts.google.com"})
 """Los dos valores de `iss` que usa Google en sus ID tokens."""
