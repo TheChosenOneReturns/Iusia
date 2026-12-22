@@ -28,6 +28,20 @@ def test_cada_operacion_del_contrato_esta_implementada(app):
     assert _operaciones(contrato()) - implementadas == set()
 
 
+def test_cada_calculo_del_contrato_pide_la_sesion():
+    """La seguridad vacía es la del servidor de demostración (T-225)."""
+    calculos = [
+        (ruta, operacion)
+        for ruta, metodos in contrato()["paths"].items()
+        for operacion in metodos.values()
+        if "calculos" in operacion.get("tags", ())
+    ]
+    assert len(calculos) >= 14
+    for ruta, operacion in calculos:
+        assert operacion["security"] == [{"sesion": []}, {}], ruta
+        assert operacion["responses"]["401"] == {"$ref": "#/components/responses/SinSesion"}, ruta
+
+
 # --- Montos -----------------------------------------------------------------------------------
 
 

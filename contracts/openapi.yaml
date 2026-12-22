@@ -14,7 +14,7 @@ info:
     - **Períodos**: `AAAA-MM`. **Fechas**: `AAAA-MM-DD`.
     - Todo cálculo devuelve `trazabilidad`: la lista de pasos con fórmula, norma y fuente. La interfaz la muestra tal cual y no recalcula.
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
-    - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio, los clientes y los casos guardados (etiquetas `cuentas`, `estudio`, `clientes` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
+    - **Los cálculos** (etiqueta `calculos`) son para quien tiene cuenta (T-225): llevan la cookie de sesión `iusia_sesion` y sin ella responden 401. No llevan `X-CSRF-Token`, porque no guardan nada. Las cuentas, el estudio, los clientes y los casos guardados (etiquetas `cuentas`, `estudio`, `clientes` y `casos`) usan la misma cookie y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Ingreso con Google** (`iniciarIngresoGoogle` y `completarIngresoGoogle`): flujo Authorization Code del lado del servidor, con PKCE, `state` y `nonce`. El navegador va y vuelve por redirecciones; al final queda la misma cookie `iusia_sesion` que con la contraseña. `listarMetodosIngreso` dice si el servidor lo tiene configurado.
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
     - **Criterios** (`listarCriterios`): cada decisión de interpretación que la norma deja abierta o que sale de un fallo tiene un identificador estable, su norma y su estado (`validado` por un previsionalista o `pendiente`). Cada resultado de cálculo lista en `criterios` los que usó y, si tiene `advertencias`, avisa ahí los que no están validados.
@@ -32,7 +32,10 @@ tags:
   - name: datos
     description: Montos e índices oficiales vigentes por período.
   - name: calculos
-    description: Haber inicial, movilidad y liquidación de sentencias.
+    description: |
+      Haber inicial, movilidad y liquidación de sentencias. Piden una sesión (T-225). La seguridad vacía (`{}`) de cada
+      operación es solo para la demostración y las pruebas: un servidor de desarrollo los puede abrir con
+      `IUSIA_CALCULOS_SIN_CUENTA`. En producción no se acepta.
   - name: cuentas
     description: Sesión, ingreso con Google, alta y baja de la cuenta, verificación del correo, contraseña e invitaciones recibidas.
   - name: estudio
@@ -288,6 +291,9 @@ paths:
         (`criterios_judiciales`). La investigación está en `docs/primer-haber-variantes.md` (T-82). Con servicios de
         tareas penosas, `criterios_judiciales` suma el haber con los años diferenciales equivalentes en la PC y la
         PAP, en dos lecturas (T-127, ejemplo `equivalencia_diferencial`).
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -444,6 +450,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-simultaneos.resultado.json'
                 dos_promedios:
                   $ref: './ejemplos/haber-inicial-dos-promedios.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -482,6 +490,9 @@ paths:
         alta no cubren responde 404 `SIN_DATOS`; sin rango, los meses sin datos se dejan afuera y la respuesta lo
         advierte. Un error de una fecha (por ejemplo, sin remuneraciones en su ventana) responde como
         `/v1/haber-inicial`, con la fecha al principio del mensaje.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -506,6 +517,8 @@ paths:
               examples:
                 escalon_de_septiembre:
                   $ref: './ejemplos/fechas-de-cese.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -545,6 +558,9 @@ paths:
 
         No lee archivos ni guarda nada: el documento se lee en el navegador y acá llegan solo los valores. ANSES no publica
         el formato del detalle, así que cada dato es opcional.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -573,6 +589,8 @@ paths:
                   $ref: './ejemplos/conciliacion.resultado.json'
                 promedio_simulado:
                   $ref: './ejemplos/conciliacion-simulado.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -600,6 +618,9 @@ paths:
 
         Con servicios marcados en la universidad y en otro régimen especial a la vez, `integracion` informa el reclamo por
         los dos haberes (T-187, ejemplo `investigador_y_universitario`). No cambia ninguna vía ni `mayor_haber`.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -628,6 +649,8 @@ paths:
                   $ref: './ejemplos/encuadre.resultado.json'
                 investigador_y_universitario:
                   $ref: './ejemplos/encuadre-dos-regimenes.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -646,6 +669,9 @@ paths:
         No acredita un derecho: evalúa lo que declara la solicitud. La PUAM depende de condiciones que la API no puede
         comprobar (residencia, derecho a otra prestación, desempleo, trabajo y la evaluación de ANSES). Cuando es la vía
         que queda, la respuesta las lista en `a_confirmar` y el `resumen` dice que falta confirmarlas.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -674,6 +700,8 @@ paths:
                   $ref: './ejemplos/derecho.resultado.json'
                 puam_a_confirmar:
                   $ref: './ejemplos/derecho-puam.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
@@ -702,6 +730,9 @@ paths:
         Regímenes especiales (`regimen` y `regimen_especial`, ejemplos `regimen_docente` y `regimen_magistrado`): con
         la persona en funciones, al haber general se le suma la diferencia hasta el 82 % o el 85 % de la base del
         régimen. Las reglas están en `RegimenEspecialContingencia`. Sin `regimen`, nada cambia.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -746,6 +777,8 @@ paths:
                   $ref: './ejemplos/retiro-invalidez-docente.resultado.json'
                 regimen_magistrado:
                   $ref: './ejemplos/retiro-invalidez-magistrado.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -778,6 +811,9 @@ paths:
         Un mes se puede regularizar solo si no tiene servicios registrados de ningún tipo (Ley 27.705 art. 3). Los
         meses de la Ley 27.705 cuentan solo para el mínimo de servicios de la PBU (arts. 7 y 17): en
         `servicios_propuestos` van con `regimen_moratoria: ley_27705`, y el haber inicial no los suma a PC ni PAP.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -802,6 +838,8 @@ paths:
               examples:
                 unidad_de_pago:
                   $ref: './ejemplos/moratoria.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -841,6 +879,9 @@ paths:
         Regímenes especiales (`causante.regimen` y `causante.regimen_especial`, ejemplos `regimen_docente` y
         `regimen_magistrado`): la pensión del grupo llega al mismo porcentaje del haber del régimen. Las reglas están
         en `RegimenEspecialContingencia`. Sin `regimen`, nada cambia.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -893,6 +934,8 @@ paths:
                   $ref: './ejemplos/pension-docente.resultado.json'
                 regimen_magistrado:
                   $ref: './ejemplos/pension-magistrado.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -915,6 +958,9 @@ paths:
           del cargo en actividad, y no la movilidad general. Cada mes el haber es el haber general (con la movilidad
           general) más el suplemento hasta el haber del régimen, menos la deducción del art. 9 ap. 2 de la Ley 24.463
           si corresponde. Ver `MovilidadRegimenEspecial`. No va con `tramos_sentencia` (422).
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -967,6 +1013,8 @@ paths:
                   $ref: './ejemplos/movilidad-docente.resultado.json'
                 magistrado:
                   $ref: './ejemplos/movilidad-magistrado.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1054,6 +1102,9 @@ paths:
           ap. 2, va `regimen_especial.deduccion` en false. No va con `tramos_sentencia` (422).
         - La trazabilidad suma, para el último mes, el haber del régimen, el haber general, el suplemento y la
           deducción, y no trae «Mayor quita del tope del haber máximo».
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -1110,6 +1161,8 @@ paths:
                   $ref: './ejemplos/liquidacion-docente.resultado.json'
                 con_tope:
                   $ref: './ejemplos/liquidacion-tope.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1170,6 +1223,9 @@ paths:
           movilidad, la general (Res. SSS 10/2020 anexo I pt. 4 g).
         - Sin `cobrado`, la diferencia es contra la movilidad general. ANSES mueve el haber docente con el RIPDOC, así
           que la respuesta avisa que hace falta lo cobrado para el retroactivo.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -1201,6 +1257,8 @@ paths:
                   $ref: './ejemplos/comparativo-tope.resultado.json'
                 con_bono:
                   $ref: './ejemplos/comparativo-bono.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1240,6 +1298,9 @@ paths:
         Adicional del título (T-109): con `adicional_titulo`, el coeficiente de la tasa pasiva suma el porcentaje
         mensual simple que ordena la sentencia (ver `AdicionalTitulo`), la trazabilidad suma «Adicional que ordena
         la sentencia» y las advertencias, que no tiene fuente legal propia. Con una tasa de ARCA, 422.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -1272,6 +1333,8 @@ paths:
                   $ref: './ejemplos/intereses-arca.resultado.json'
                 adicional_titulo:
                   $ref: './ejemplos/intereses-adicional-titulo.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1303,6 +1366,9 @@ paths:
         respuesta lo advierte en lugar del aviso general. La trazabilidad cita la norma del índice y la disposición
         que rige para `periodo_destino` como mes de adquisición, igual que el haber inicial: hasta 2026-11, la
         Disposición SSSS 10/2026; desde 2026-12, la 15/2026.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -1331,6 +1397,8 @@ paths:
                   $ref: './ejemplos/actualizacion.resultado.json'
                 remuneraciones:
                   $ref: './ejemplos/actualizacion-remuneraciones.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1357,6 +1425,9 @@ paths:
         Con `neto`, la respuesta controla la lectura: los cobros menos los descuentos tienen que dar el neto.
 
         No lee archivos: el documento se lee en el navegador y acá llegan solo los renglones.
+      security:
+        - sesion: []
+        - {}
       requestBody:
         required: true
         content:
@@ -1385,6 +1456,8 @@ paths:
                   $ref: './ejemplos/recibo.resultado.json'
                 para_revisar:
                   $ref: './ejemplos/recibo-para-revisar.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
@@ -3372,7 +3445,7 @@ paths:
       description: |
         El servidor valida `solicitud` con el esquema del cálculo (`HaberInicialSolicitud`, `MovilidadSolicitud`,
         etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
-        constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
+        constancia con su `resultado`, que es la misma respuesta que daría el endpoint del cálculo.
 
         - Necesita `permisos.emitir`; si no, 403.
         - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
@@ -10085,7 +10158,7 @@ components:
       type: string
       enum: [haber_inicial, retiro_invalidez, pension, movilidad, liquidacion, moratoria]
       description: |
-        El cálculo que corre el servidor, uno por endpoint público: `POST /v1/haber-inicial`,
+        El cálculo que corre el servidor, uno por endpoint: `POST /v1/haber-inicial`,
         `/v1/retiro-invalidez`, `/v1/pension`, `/v1/movilidad`, `/v1/liquidacion` y `/v1/moratoria`.
 
     ConstanciaSolicitud:
@@ -10139,7 +10212,7 @@ components:
           $ref: '#/components/schemas/CalculoSellable'
         endpoint:
           type: string
-          description: El endpoint público equivalente, por ejemplo `/v1/haber-inicial`.
+          description: El endpoint equivalente, por ejemplo `/v1/haber-inicial`.
         secuencia:
           type: integer
           minimum: 1
@@ -10190,7 +10263,7 @@ components:
               $ref: '#/components/schemas/ObjetoLibre'
             resultado:
               $ref: '#/components/schemas/ObjetoLibre'
-              description: La respuesta del motor, igual a la del endpoint público del cálculo.
+              description: La respuesta del motor, igual a la del endpoint del cálculo.
 
     ListaConstancias:
       type: object
@@ -10461,7 +10534,7 @@ components:
           $ref: '#/components/schemas/DiferenciasRespuesta'
         resultado:
           $ref: '#/components/schemas/ObjetoLibre'
-          description: La respuesta nueva del motor, igual a la que daría hoy el endpoint público del cálculo.
+          description: La respuesta nueva del motor, igual a la que daría hoy el endpoint del cálculo.
         advertencias:
           type: array
           description: Por ejemplo, que con el mismo motor y los mismos datos la respuesta no salió idéntica.

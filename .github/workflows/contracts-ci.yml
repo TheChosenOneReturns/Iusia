@@ -226,6 +226,9 @@ jobs:
           echo "Casos sin cookie -> HTTP $code"
           test "$code" = "401"
 
+          # Los cálculos responden 401 con la sesión vencida (T-225). Sin cookie, el mock contesta igual.
+          curl -s -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: code=401' --data "$(jq -c .value contracts/ejemplos/haber-inicial.solicitud.json)" | jq -e '.codigo == "SESION_VENCIDA"'
+
           # Una solicitud inválida debe ser rechazada por el contrato.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' --data '{"periodo_alta":"2026-13"}')
           echo "Solicitud inválida -> HTTP $code"
