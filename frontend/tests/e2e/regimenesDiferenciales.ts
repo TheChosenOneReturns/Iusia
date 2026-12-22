@@ -85,7 +85,7 @@ async function loadCase(page: Page, input: DifferentialExample, chooseActivity: 
   await chooseActivity(page)
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Simular con promedio ya actualizado').check()
-  await page.getByLabel(/^Promedio actualizado/).fill(input.promedio_actualizado.replace('.00', ''))
+  await page.getByLabel(/^Promedio (actualizado|en dependencia)/).fill(input.promedio_actualizado.replace('.00', ''))
   await page.getByRole('button', { name: 'Revisar solicitud' }).click()
 }
 

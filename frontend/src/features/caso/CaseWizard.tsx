@@ -31,6 +31,8 @@ import { ServiceFundField } from './ServiceFundField'
 import { fundName } from './serviceFund'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { controlarServicios, esTipoDeServicio } from './coberturaDeServicios'
+import { pagosDeLaBase, tieneLasDosClases } from './dosPromedios'
+import { PromedioAutonomoInput } from './PromedioAutonomoInput'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import {
   baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
@@ -73,6 +75,7 @@ const mockExampleNotes = {
   magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
   magistrado_prorrata_tempore: 'Con menos de 10 años continuos o 15 discontinuos en el cargo, muestra el ejemplo del juez con 6 años de cámara, que cobra el suplemento a prorrata.',
   servicios_simultaneos: 'Con trabajo en dependencia y como autónomo, muestra el ejemplo de 24 meses con las dos actividades.',
+  dos_promedios: 'Con un promedio en dependencia y otro de autónomo, muestra el ejemplo de un varón de 65 años con 36 años de servicios, los últimos dos también como autónomo.',
   universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
@@ -208,7 +211,8 @@ function CaseReview({ request }: { request: CaseRequest }) {
           <dt className="text-sm text-slate-600">{special ? 'Base para el haber general' : 'Base para el haber'}</dt>
           <dd className="m-0 font-medium">
             {request.promedio_actualizado
-              ? 'Simulación · ' + formatPesos(request.promedio_actualizado)
+              ? 'Simulación · ' + formatPesos(request.promedio_actualizado) + (request.promedio_autonomo
+                ? ' en dependencia y ' + formatPesos(request.promedio_autonomo) + ' como autónomo' : '')
               : request.remuneraciones
                 ? request.remuneraciones.length + ' remuneraciones'
                 : 'Remuneraciones pendientes'}
@@ -373,6 +377,7 @@ export function CaseWizard({
   const [mode, setMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
   const [modoPromedio, setModoPromedio] = useCaseField<'ultimas_120_remuneraciones' | 'ultimos_10_anios_calendario'>('carga.modo_promedio', 'ultimas_120_remuneraciones')
   const [average, setAverage] = useCaseField('carga.promedio', '')
+  const [selfEmployedAverage, setSelfEmployedAverage] = useCaseField('carga.promedio_autonomo', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [servicesOpen, setServicesOpen] = useState(false)
@@ -418,6 +423,7 @@ export function CaseWizard({
   // Un caso antiguo puede apuntar a Revisión sin solicitud. Conservá el borrador y volvé a validarlo.
   const step = availableStep === 3 && !request ? 0 : availableStep
   const stepIndex = order.indexOf(step)
+  const bothKinds = tieneLasDosClases(services)
   const inferredMaxStep = request
     ? 3
     : payRows.length > 0 || average.trim() !== ''
@@ -765,12 +771,9 @@ export function CaseWizard({
         return false
       }
       if (checkUntilStep >= 2) {
-        const pay = payDetailsSchema.safeParse({
-          modo: mode,
-          remuneraciones: payRows,
-          modo_promedio: modoPromedio,
-          promedio_actualizado: average,
-        })
+        const pay = payDetailsSchema.safeParse(pagosDeLaBase({
+          modo: mode, modoPromedio, promedio: average, promedioAutonomo: selfEmployedAverage, remuneraciones: payRows,
+        }, services))
         if (!pay.success) {
           showErrors(pay.error.issues)
           return false
@@ -1185,10 +1188,17 @@ export function CaseWizard({
             </div>
           </fieldset>
           {mode === 'simulacion' ? (
-            <CaseInput id="promedio_actualizado" label="Promedio actualizado" inputMode="decimal" required ayuda={ayudas.promedio}
-              hint="Importe en pesos sin separador de miles. Admite coma o punto decimal."
-              value={average} error={errors.promedio_actualizado}
-              onChange={(value) => { setAverage(value); clearErrors('promedio_actualizado') }} />
+            <div className={`grid items-start gap-4${bothKinds ? ' sm:grid-cols-2' : ''}`}>
+              <CaseInput id="promedio_actualizado" label={bothKinds ? 'Promedio en dependencia' : 'Promedio actualizado'}
+                inputMode="decimal" required ayuda={ayudas.promedio}
+                hint={`${bothKinds ? 'Ya actualizado al cese. ' : ''}Importe en pesos sin separador de miles. Admite coma o punto decimal.`}
+                value={average} error={errors.promedio_actualizado}
+                onChange={(value) => { setAverage(value); clearErrors('promedio_actualizado') }} />
+              {bothKinds && (
+                <PromedioAutonomoInput id="promedio_autonomo" value={selfEmployedAverage} error={errors.promedio_autonomo}
+                  onChange={(value) => { setSelfEmployedAverage(value); clearErrors('promedio_autonomo') }} />
+              )}
+            </div>
           ) : (
             <>
               <fieldset className="min-w-0 grid gap-2">

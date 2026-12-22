@@ -15274,7 +15274,7 @@ body:has(.case-bar) {
 .derecho-estimacion-datos dd { margin: 0; }
 .derecho-estimacion-datos dd + dd { color: var(--text-secondary); font-size: 0.8125rem; }
 .derecho-estimacion-base { display: grid; grid-template-columns: minmax(0, 24rem); justify-items: start; gap: 0.75rem; }
-.derecho-estimacion-base > :first-child { inline-size: 100%; }
+.derecho-estimacion-base > :not(button) { inline-size: 100%; }
 
 .derecho-kpis {
   display: grid;

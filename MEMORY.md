@@ -27,6 +27,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t218-dos-promedios · los dos promedios en la carga y en Derecho (T-220, #553, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-218 y T-219: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-22-1738-B14.md).
+- **Decisión:** el segundo importe aparece solo con servicios de las dos clases que entren en la PC o la PAP (`tieneLasDosClases`). Es opcional: vacío, el primero vale para todos los años, como antes.
+- **Decisión:** la ficha del resultado, la planilla y «Del promedio» dicen de cuál de los dos hablan. Vale también con la carga mes por mes, que mostraba solo el de dependencia.
+- **Cambio de rótulo:** con las dos clases, «Promedio actualizado» pasa a «Promedio en dependencia». Un recorrido que cargue un caso mixto tiene que buscarlo así.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 1.074 unitarias, 21 nuevas. Piloto, 20 de 20, y 9 recorridos de estudio.
+  - e2e: 105 con Prism y 84 con FastAPI. En la primera corrida fallaron siete: dos por el rótulo nuevo, corregidos, y cinco por tiempo con todo a la vez, que repetidos pasan.
+  - Contra el motor: el mismo importe con los dos promedios, con los meses cargados y en la consulta de derecho.
+  - Diez errores puestos a propósito, los diez detectados. Mirado a 1280 y 390 px, en claro y oscuro.
+- **No verificado:** con un caso real.
+- **Pendiente para la otra parte:** una pantalla nueva que pida el promedio usa `pagosDeLaBase` y `PromedioAutonomoInput`. Lo que sigue de la matriz es B48, el bono en la comparación.
+
 ### 2026-12-22 · claude/t219-backend-dos-promedios · el motor con un promedio de cada clase (T-219, #553)
 
 - **Decisión:** cada promedio entra donde entraba el de la carga mes por mes (`_dos_promedios_informados`, en `motor/haber_inicial.py`). La fórmula, los topes y los 35 años no cambian. La conciliación, el comparativo y el encuadre lo toman sin cambios propios.

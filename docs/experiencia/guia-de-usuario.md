@@ -326,7 +326,9 @@ En el **retiro por invalidez** y la **pensión de un afiliado en actividad**, ab
 Elegí el **origen de los importes**:
 
 - **Remuneraciones mensuales:** las 120 últimas, mes a mes, con su SAC aparte si el documento lo informa. Se pueden importar por CSV. El libro muestra 12 filas y el resto a pedido.
-- **Simular con promedio ya actualizado:** un solo importe. El resultado avisa que es una simulación.
+- **Simular con promedio ya actualizado:** el importe del promedio, sin cargar los meses. El resultado avisa que es una simulación.
+  - Si la persona trabajó en dependencia y como autónomo, aparece un segundo importe, el **promedio de autónomo**. Cada promedio se usa para el tiempo de su clase, igual que con los meses cargados. Si lo dejás vacío, el primero vale para todos los años.
+  - Si en algún mes trabajó de las dos formas a la vez, los dos promedios tienen que venir sin lo que la suma pasa de la base imponible máxima. Con los meses cargados, Iusia lo descuenta solo.
 
 ### Paso 4 · Revisión
 
@@ -349,7 +351,7 @@ El resultado dice si cumple, qué le falta y qué otras vías tiene.
 **Haber estimado.** Si cumple una vía, debajo aparece cuánto cobraría el primer mes y cuánto le quedaría en mano.
 
 - Si importaste la Historia Laboral o cargaste remuneraciones, sale solo.
-- Si no, escribí el **promedio actualizado** ahí mismo. Podés probar con otros: el último queda en el caso.
+- Si no, escribí el **promedio actualizado** ahí mismo. Podés probar con otros: el último queda en el caso. Con trabajo en dependencia y como autónomo, podés escribir uno de cada clase.
 - **Qué tener en cuenta** junta las advertencias del cálculo.
 - Es el mismo importe que da el paso siguiente, **Calcular primer haber con estos datos**, que además trae cada cuenta con su norma.
 - Si no cumple ninguna vía, no hay importe. La PUAM tiene un valor fijo, que se muestra en su tarjeta.

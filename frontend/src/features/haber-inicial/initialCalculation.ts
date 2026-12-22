@@ -80,6 +80,7 @@ export function initialExample(body: Request) {
   }
   if (body.actividad_diferencial === 'ley_20740_autonomo') return 'tareas_penosas_camionero_autonomo'
   if (differential) return 'tareas_penosas_regimen_general'
+  if (body.promedio_autonomo !== undefined) return 'dos_promedios'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
   if (body.zona_austral) return 'zona_austral'
   if (body.detalle_promedio) {

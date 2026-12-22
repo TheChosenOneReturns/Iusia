@@ -1,16 +1,9 @@
 import type { components } from '../../api/schema'
-import { payDetailsSchema, prepareCase, type CaseDetails, type CaseRequest, type PayInput } from '../caso/caseDraft'
+import { payDetailsSchema, prepareCase, type CaseDetails, type CaseRequest } from '../caso/caseDraft'
+import { pagosDeLaBase, type BaseDelHaber } from '../caso/dosPromedios'
 
 type DerechoSolicitud = components['schemas']['DerechoSolicitud']
 export type ViaDeJubilacion = CaseRequest['prestacion']
-
-/** La base del haber, como está en el borrador del caso. */
-export interface BaseDelHaber {
-  modo: 'mensual' | 'simulacion'
-  modoPromedio?: 'ultimas_120_remuneraciones' | 'ultimos_10_anios_calendario'
-  promedio: string
-  remuneraciones: readonly PayInput[]
-}
 
 /**
  * El mes desde el que cobra: el del día siguiente al cese. Con un cese el 31/10 es 11, y el 15/10, el mismo mes. Si para
@@ -40,9 +33,7 @@ export function prepararEstimacion({ evaluada, via, alta, datos, base, regimen }
 }): { solicitud: CaseRequest; falta?: never } | { solicitud?: never; falta: 'regimen' | 'base' | 'incompleta' } {
   if (regimen && regimen !== 'general' && via !== 'edad_avanzada') return { falta: 'regimen' }
   if (base.modo === 'simulacion' ? !base.promedio.trim() : base.remuneraciones.length === 0) return { falta: 'base' }
-  const pagos = payDetailsSchema.safeParse(base.modo === 'simulacion'
-    ? { modo: 'simulacion', promedio_actualizado: base.promedio }
-    : { modo: 'mensual', remuneraciones: base.remuneraciones, modo_promedio: base.modoPromedio })
+  const pagos = payDetailsSchema.safeParse(pagosDeLaBase(base, evaluada.servicios))
   if (!pagos.success) return { falta: 'incompleta' }
   const { fecha_evaluacion: cese, afiliado, servicios = [], actividad_diferencial, requisitos_diferenciales, otras_prestaciones, fecha_diagnostico } = evaluada
   return {

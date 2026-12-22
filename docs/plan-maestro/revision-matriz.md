@@ -13,6 +13,7 @@ La matriz compara Iusia con lo que publica BlueCorp, en 65 observaciones. Esta p
 | B07, B21, B24, B35, B36, B40, T03 y T12 · Ya estaban cubiertas | |
 | B12 · Ayuda de campo | [E1-07](acciones-y-fundamento-e1-07.md) |
 | B20, B43 y B45 · Conciliación con el detalle del beneficio | [E2-04](conciliacion-e2-04.md). Falta un detalle real |
+| **B14 · Un promedio en dependencia y otro de autónomo** | T-218 a T-220, [#553](https://github.com/TheChosenOneReturns/Iusia/issues/553) |
 | **B25 · Cuánto cobraría, en la consulta de derecho** | T-216, [#549](https://github.com/TheChosenOneReturns/Iusia/issues/549) |
 | **B30 · La consulta de derecho como parte del caso** | T-217, [#551](https://github.com/TheChosenOneReturns/Iusia/issues/551) |
 | B31 · Cerrar la base conciliada: revisada, pendiente o con excepción | [E2-04](conciliacion-e2-04.md) |
@@ -26,10 +27,7 @@ La matriz compara Iusia con lo que publica BlueCorp, en 65 observaciones. Esta p
 
 ## Se puede seguir sin esperar a nadie
 
-En este orden, por cuánto aparece en el recorrido de todos los días:
-
-1. **B14 · Dos promedios, uno en dependencia y otro como autónomo.** Hoy la simulación admite uno solo.
-2. **B48 · El bono en los dos lados de la comparación.** El comparativo compara el haber ordinario y lo dice; no lo desglosa.
+- **B48 · El bono en los dos lados de la comparación.** El comparativo compara el haber ordinario y lo dice; no lo desglosa.
 
 ## Necesita a un profesional
 

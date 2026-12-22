@@ -105,6 +105,7 @@ const NOMBRES: Record<string, string> = {
   prescripto: 'Prescripto',
   prestacion: 'Prestación',
   promedio_actualizado: 'Promedio actualizado',
+  promedio_autonomo: 'Promedio de autónomo',
   promedio_remuneraciones: 'Promedio de las remuneraciones',
   quita_maxima: 'Quita máxima',
   quita_tope: 'Quita del tope',

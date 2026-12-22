@@ -178,6 +178,7 @@ export interface paths {
          * Calcula el primer haber jubilatorio
          * @description Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
          *     Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
+         *     Con servicios en dependencia y como autónomo, `promedio_autonomo` informa el segundo promedio (T-218).
          *     Si no llega ninguno de los dos, responde 422.
          *
          *     Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
@@ -2818,6 +2819,7 @@ export interface components {
             /** @default [] */
             remuneraciones?: components["schemas"]["Remuneracion"][];
             promedio_actualizado?: components["schemas"]["Monto"];
+            promedio_autonomo?: components["schemas"]["MontoNoNegativo"];
             /**
              * @description Lo cargado de cada régimen especial, uno por régimen (si se repite, 422).
              * @default []
@@ -3094,8 +3096,23 @@ export interface components {
              *     Con servicios mixtos van las dos clases de filas; cada promedio se aplica a sus propios años.
              */
             remuneraciones?: components["schemas"]["Remuneracion"][];
-            /** @description Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`. */
+            /**
+             * @description Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`. Vale para todos los
+             *     servicios o, si además llega `promedio_autonomo`, solo para los de dependencia.
+             */
             promedio_actualizado?: components["schemas"]["Monto"];
+            /**
+             * @description Modo simulación, con servicios en dependencia y como autónomo (T-218): el promedio de las rentas de
+             *     referencia a valores del cese (Ley 24.241 art. 24 inc. b). Cada promedio se aplica al tiempo de su clase,
+             *     igual que con la carga mes por mes.
+             *     - Exige `promedio_actualizado`, que pasa a ser el de dependencia, y servicios con aportes de las dos clases
+             *       (si no, 422). Sin este campo, `promedio_actualizado` vale para las dos.
+             *     - Si hay meses trabajados de las dos formas a la vez, los dos promedios tienen que venir con el excedente
+             *       sobre la base imponible máxima ya descontado (Res. SSS 3/2021 ap. 7). Una advertencia lo recuerda.
+             *     - En la respuesta, `promedio_actualizado` es el de dependencia y el de autónomo va en `trazabilidad`, igual
+             *       que con `remuneraciones`.
+             */
+            promedio_autonomo?: components["schemas"]["MontoNoNegativo"];
             regimen?: components["schemas"]["Regimen"];
             regimen_especial?: components["schemas"]["RegimenEspecialSolicitud"];
             requisitos_diferenciales?: components["schemas"]["RequisitosDiferencialesSolicitud"];
