@@ -80,9 +80,14 @@ export type SituacionTarea = components['schemas']['SituacionTarea']
 export type ListaTareas = components['schemas']['ListaTareas']
 export type TareasDelCaso = components['schemas']['TareasDelCaso']
 
-/** Quién imprimió o descargó qué de un caso y cuándo (contrato T-208). No guarda el documento. */
+/** Quién imprimió o descargó qué de un caso y cuándo (contrato T-208). Si es `recuperable`, se puede abrir (T-213). */
 export type Entrega = components['schemas']['Entrega']
 export type DatosDeEntrega = components['schemas']['EntregaCreacion']
+/** Una entrega con el caso como estaba al generarla. Sin `caso`, es anterior a que el servidor guardara una copia. */
+export interface EntregaAbierta extends Entrega {
+  recomendacion?: string
+  caso?: { nombre: string; cliente: string | null; estudio: string; snapshot: CaseSnapshot; sellos: SellosDelCaso }
+}
 export type EntregasDelCaso = components['schemas']['EntregasDelCaso']
 
 /** Lo que se cambia de un caso sin tocar su contenido: de quién es y quién lo lleva. */
@@ -280,8 +285,13 @@ export interface Repositorio {
   entregas: {
     /** Las 50 más recientes, la última primero. */
     delCaso(casoId: string): Promise<EntregasDelCaso>
-    /** Solo de un caso con resultados guardados. Repetirla enseguida devuelve la misma. */
-    registrar(casoId: string, datos: DatosDeEntrega): Promise<Entrega>
+    /**
+     * Solo de un caso con resultados guardados. Repetirla enseguida devuelve la misma. Con `version`, falla con
+     * `CONFLICTO` si el caso ya cambió: la copia no sería lo que se imprimió.
+     */
+    registrar(casoId: string, datos: DatosDeEntrega, version?: number): Promise<Entrega>
+    /** Lo que se entregó, tal como estaba (T-213). */
+    abrir(casoId: string, entregaId: string): Promise<EntregaAbierta>
   }
   constancias: {
     /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */

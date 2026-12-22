@@ -32,7 +32,7 @@ Desde la portada de un caso con resultados, **Pedir una revisión** crea una tar
 
 ## Entregas
 
-El servidor anota quién imprimió o descargó qué, cuándo y con qué versión del cálculo. No hay nada que cargar. La portada del caso las lista y dice si cada una es del último cálculo.
+El servidor anota quién imprimió o descargó qué, cuándo y con qué versión del cálculo. No hay nada que cargar. La portada del caso las lista y dice si cada una es del último cálculo. Desde [E4-03](entregas-e4-03.md), cada una se puede abrir como estaba.
 
 | Situación | Qué hace Iusia |
 | --- | --- |
@@ -42,6 +42,7 @@ El servidor anota quién imprimió o descargó qué, cuándo y con qué versión
 | Se vuelve a calcular | El caso vuelve a «Sin entregar» y la entrega vieja queda marcada como «De un cálculo anterior» |
 | Se descarga el PDF sellado de un resultado vigente | Lo anota |
 | Se descarga una constancia vieja | No lo anota |
+| Se descarga una calculadora o la comparación con ANSES | No lo anota: no es parte del expediente |
 | La persona solo puede leer el caso | Descarga igual, y no se anota |
 | No hay conexión con el servidor | El documento sale igual y Iusia avisa que no pudo anotarlo |
 
@@ -61,7 +62,7 @@ El servidor anota quién imprimió o descargó qué, cuándo y con qué versión
 ## Afuera de esta entrega
 
 - **Comparar personas** o medir productividad: el plan pide encontrar trabajo parado, no evaluar a nadie.
-- **Abrir el documento exacto que se entregó.** Es E4-03, y necesita la decisión de cuánto se conservan los documentos.
+- **Abrir el documento exacto que se entregó.** Se hizo después, en [E4-03](entregas-e4-03.md).
 - **Avisos por correo.**
 
 ## No verificado

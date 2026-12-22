@@ -120,10 +120,13 @@ export function OrigenDeBase({
 export function AvisoResultadosDesactualizados({
   items,
   rutaActual,
+  sinEnlaces = false,
   className = '',
 }: {
   items: readonly ResultadoDesactualizado[]
   rutaActual?: string
+  /** Lo que ya se entregó no se corrige desde ahí: los enlaces llevarían al caso abierto. */
+  sinEnlaces?: boolean
   className?: string
 }) {
   if (items.length === 0) return null
@@ -141,7 +144,7 @@ export function AvisoResultadosDesactualizados({
         {items.map((item) => (
           <li key={item.etapa}>
             <strong>{item.titulo}:</strong> {item.motivo}
-            {rutaActual !== item.ruta && (
+            {!sinEnlaces && rutaActual !== item.ruta && (
               <>
                 {' '}
                 <ShellLink to={item.ruta} className="no-print font-semibold underline">

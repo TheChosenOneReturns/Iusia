@@ -67,6 +67,15 @@ function resumen(caso: CasoResumenApi): CasoResumen {
   }
 }
 
+/** Las constancias de cada etapa, con la firma del resultado que respaldan. */
+function sellosDe(resultados: Partial<Record<Etapa, S['ResultadoEntregado']>>) {
+  const sellos: SellosDelCaso = {}
+  for (const [etapa, r] of Object.entries(resultados) as [Etapa, S['ResultadoEntregado']][]) {
+    if (r.constancias?.length) sellos[etapa] = { firma: firma(r), constancias: r.constancias }
+  }
+  return sellos
+}
+
 export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (...args) => fetch(...args)): Repositorio {
   /** `GET /v1/cuentas/metodos` se pide una vez por carga: no cambia mientras corre el servidor. */
   let googleDisponible: Promise<boolean> | null = null
@@ -125,15 +134,11 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     const resultados = caso.resultados as Partial<Record<Etapa, S['ResultadoGuardado']>>
     guardados.set(caso.id, new Map(Object.entries(resultados).map(([etapa, r]) => [etapa as Etapa, firma(r!)])))
     const snapshot = unir(caso.borrador, resultados)
-    const sellos: SellosDelCaso = {}
-    for (const [etapa, r] of Object.entries(resultados) as [Etapa, S['ResultadoGuardado']][]) {
-      if (r.constancias?.length) sellos[etapa] = { firma: firma(r), constancias: r.constancias }
-    }
     return {
       ...resumen(caso),
       versiones: [...new Set(Object.values(resultados).map((r) => r!.version_datos))],
       snapshot: { ...snapshot, stages: Object.keys(snapshot.stages).length ? snapshot.stages : etapasDe(caso.etapas as Etapa[], caso.modificado, resultados) },
-      sellos,
+      sellos: sellosDe(resultados),
     }
   }
 
@@ -421,7 +426,13 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     },
     entregas: {
       delCaso: (casoId) => pedir<S['EntregasDelCaso']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/entregas`),
-      registrar: (casoId, datos) => pedir<S['Entrega']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/entregas`, { cuerpo: datos }),
+      registrar: (casoId, datos, version) => pedir<S['Entrega']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/entregas`, { cuerpo: datos, ifMatch: version }),
+      async abrir(casoId, entregaId) {
+        const { caso, ...entrega } = await pedir<S['EntregaDetalle']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/entregas/${encodeURIComponent(entregaId)}`)
+        if (!caso) return entrega
+        const { nombre, cliente, estudio, borrador, resultados } = caso
+        return { ...entrega, caso: { nombre, cliente, estudio, snapshot: unir(borrador, resultados), sellos: sellosDe(resultados) } }
+      },
     },
     constancias: {
       sellado: true,

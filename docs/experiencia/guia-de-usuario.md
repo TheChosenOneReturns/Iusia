@@ -50,6 +50,7 @@ Tres reglas valen en todas las pantallas:
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
 | `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
 | `/entrega` | Entrega del expediente | Imprimir el resumen para el cliente y el expediente técnico | — |
+| `/casos/…/entregas/…` | Lo entregado | Volver a leer o imprimir un documento como salió, aunque el caso haya cambiado | — |
 | `/cuenta` | Cuenta | Perfil, estudio, suscripción, preferencias y sesión | — |
 
 El color de cada módulo es una ayuda para ubicarse: aparece en el ícono de la pantalla actual en el menú, en el encabezado de la pantalla y en los atajos de Inicio. **Nunca** indica un estado ni un criterio: para eso están los colores de la sección «Colores que significan algo».
@@ -232,6 +233,8 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 - **Tareas y vencimientos:** lo que falta en este caso, con su fecha y su responsable, y lo que ya se hizo. **Nueva tarea** suma una. También están en la agenda.
   - **Pedir una revisión** le deja a otra persona la tarea de mirar el cálculo. Al completarla queda quién lo revisó y cuándo. No bloquea el caso ni valida el cálculo.
 - **Entregas:** qué se imprimió o se descargó, quién, cuándo y con qué versión, y si es del último cálculo. Lo anota Iusia cuando usás sus botones con un resultado ya guardado. Dice que el documento se generó, no que llegó.
+  - **Abrir** muestra lo que se entregó ese día, aunque después hayas recalculado, y lo compara con lo que dice hoy el caso.
+  - El botón con la cadena **copia el enlace** a esa entrega. Lo abre quien tenga cuenta en el estudio y pueda ver el caso: no sirve para mandárselo al cliente.
 - **Quién puede verlo y cambiarlo:** aparece si en el estudio trabajan dos personas o más.
   - Un caso lo ve todo el estudio. Lo cambian quien lo lleva, el titular y las personas que ellos elijan.
   - Si lo llevás vos, o sos titular, elegís para cada persona **Lo ve** o **Lo ve y lo cambia**.
@@ -549,6 +552,8 @@ Desde cualquier resultado, **Entregar el expediente** abre el panel:
 **El expediente técnico** lleva portada, índice y cada resultado con sus parámetros y su trazabilidad abierta (la liquidación, apaisada). También las remuneraciones del promedio mes por mes.
 
 Los dos llevan la misma **versión del cálculo**, por ejemplo `KQYS-QAS1`, al pie de cada hoja. Si recalculás algo, cambia: sirve para saber si dos papeles son del mismo cálculo.
+
+Si el caso está guardado, lo que imprimís o descargás queda en la portada, en **Entregas**. Desde ahí se vuelve a abrir como salió.
 
 Si el caso está guardado, cada resultado lleva el **código de su constancia**, un **QR** y la dirección para verificarla: quien recibe el papel escanea el QR con el teléfono y llega a la verificación. Si recalculaste algo después de guardar, ese resultado sale sin código hasta que vuelvas a guardar: la pantalla te lo avisa.
 

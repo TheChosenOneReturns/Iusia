@@ -18,7 +18,7 @@ import { createApiRepositorio } from '../../src/lib/casos/api'
 import { marcarResultadosGuardados, reiniciarAutoguardado } from '../../src/lib/casos/autoguardado'
 import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { SessionContext, type SessionValue } from '../../src/lib/casos/session'
-import type { Repositorio } from '../../src/lib/casos/types'
+import { CasosError, type Repositorio } from '../../src/lib/casos/types'
 import { preloadAllRoutes, preloadRoute } from '../../src/routes'
 
 /** E4-05: cada número de Casos abre la lista que lo explica. Qué cuenta cada señal se prueba en el servidor. */
@@ -216,6 +216,7 @@ describe('Qué se anota al imprimir y descargar', () => {
     store = new CaseStore()
     store.load({ 'haber.calculo': { result: haberResult.value, criterion: 'oficial' }, 'carga.solicitud': {} })
     registrar.mockClear()
+    downloadWorkbook.mockClear()
     imprimir.mockClear()
     vi.stubGlobal('print', imprimir)
   })
@@ -229,11 +230,33 @@ describe('Qué se anota al imprimir y descargar', () => {
     ['descarga', 'Descargar Excel', 'xlsx'],
   ])('al que %s un resultado guardado, con su versión', async (_, opcion, formato) => {
     const user = userEvent.setup()
-    montar(<ExportToolbar buildReport={reporte} />)
+    montar(<ExportToolbar buildReport={reporte} seccion="haber_inicial" />)
     await user.click(screen.getByRole('button', { name: 'Entregar' }))
     await user.click(screen.getByRole('button', { name: opcion }))
-    await waitFor(() => expect(registrar).toHaveBeenCalledExactlyOnceWith('caso-1', { alcance: 'resultado', formato, version_calculo: version }))
+    await waitFor(() => expect(registrar).toHaveBeenCalledExactlyOnceWith('caso-1', { alcance: 'resultado', seccion: 'haber_inicial', formato, version_calculo: version }, 2))
     expect(store.getStages().entrega).toBeDefined()
+  })
+
+  it('nada al descargar una calculadora: no es parte del caso abierto', async () => {
+    const user = userEvent.setup()
+    montar(<ExportToolbar buildReport={reporte} />)
+    await user.click(screen.getByRole('button', { name: 'Entregar' }))
+    await user.click(screen.getByRole('button', { name: 'Descargar Excel' }))
+    await waitFor(() => expect(downloadWorkbook).toHaveBeenCalled())
+    await act(async () => undefined)
+    expect(registrar).not.toHaveBeenCalled()
+  })
+
+  it('la recomendación viaja con el documento que la lleva, y no con el expediente', async () => {
+    const user = userEvent.setup()
+    store.set('entrega.recomendacion', '  Conviene iniciar el trámite.  ')
+    const vista = montar(<EntregaPage />, { ruta: '/entrega?documento=resumen' })
+    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
+    await waitFor(() => expect(registrar).toHaveBeenLastCalledWith('caso-1', { alcance: 'resumen', formato: 'pdf', version_calculo: version, recomendacion: 'Conviene iniciar el trámite.' }, 2))
+    vista.unmount()
+    montar(<EntregaPage />, { ruta: '/entrega' })
+    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
+    await waitFor(() => expect(registrar).toHaveBeenLastCalledWith('caso-1', { alcance: 'expediente', formato: 'pdf', version_calculo: version }, 2))
   })
 
   it.each([
@@ -242,7 +265,7 @@ describe('Qué se anota al imprimir y descargar', () => {
     ['alguien que solo puede leer', { emitir: false }],
   ])('nada con %s: el documento sale igual', async (_, opciones) => {
     const user = userEvent.setup()
-    montar(<ExportToolbar buildReport={reporte} />, opciones)
+    montar(<ExportToolbar buildReport={reporte} seccion="haber_inicial" />, opciones)
     await user.click(screen.getByRole('button', { name: 'Entregar' }))
     await user.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }))
     expect(imprimir).toHaveBeenCalledOnce()
@@ -251,7 +274,7 @@ describe('Qué se anota al imprimir y descargar', () => {
 
   it('un resultado que cambió después de guardar tampoco', async () => {
     const user = userEvent.setup()
-    montar(<ExportToolbar buildReport={reporte} />)
+    montar(<ExportToolbar buildReport={reporte} seccion="haber_inicial" />)
     act(() => store.set('haber.calculo', { result: { ...haberResult.value, haber_inicial: '1.00' }, criterion: 'oficial' }))
     await user.click(screen.getByRole('button', { name: 'Entregar' }))
     await user.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }))
@@ -267,19 +290,22 @@ describe('Qué se anota al imprimir y descargar', () => {
     panel.unmount()
     montar(<EntregaPage />, { ruta: '/entrega?documento=ambos' })
     await user.click(screen.getByRole('button', { name: 'Imprimir o guardar PDF' }))
-    await waitFor(() => expect(registrar).toHaveBeenCalledExactlyOnceWith('caso-1', { alcance: 'ambos', formato: 'pdf', version_calculo: version }))
+    await waitFor(() => expect(registrar).toHaveBeenCalledExactlyOnceWith('caso-1', { alcance: 'ambos', formato: 'pdf', version_calculo: version }, 2))
   })
 
-  it('si el servidor no contesta, el documento sale y se avisa', async () => {
+  it.each([
+    ['el servidor no contesta', new Error('sin conexión'), 'no pudimos anotar la entrega'],
+    ['el caso cambió en otra sesión', new CasosError('CONFLICTO', 'Otra persona lo cambió.'), 'el caso cambió en otra sesión: la entrega no quedó anotada'],
+  ])('si %s, el documento sale y se avisa', async (_, problema, aviso) => {
     const user = userEvent.setup()
-    registrar.mockRejectedValueOnce(new Error('sin conexión'))
+    registrar.mockRejectedValueOnce(problema)
     const toasts = await import('../../src/lib/toast')
     const avisar = vi.spyOn(toasts, 'showToast')
-    montar(<ExportToolbar buildReport={reporte} />)
+    montar(<ExportToolbar buildReport={reporte} seccion="haber_inicial" />)
     await user.click(screen.getByRole('button', { name: 'Entregar' }))
     await user.click(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' }))
     expect(imprimir).toHaveBeenCalledOnce()
-    await waitFor(() => expect(avisar).toHaveBeenCalledWith(expect.stringContaining('no pudimos anotar la entrega'), 'info'))
+    await waitFor(() => expect(avisar).toHaveBeenCalledWith(expect.stringContaining(aviso), 'info'))
   })
 })
 

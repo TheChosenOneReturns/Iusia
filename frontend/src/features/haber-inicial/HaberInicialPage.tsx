@@ -436,12 +436,14 @@ function InitialComparison({
   )
 }
 
-export function HaberInicialPage({ calculation, onCalculated, embedded = false }: {
+export function HaberInicialPage({ calculation, onCalculated, embedded = false, nombre }: {
   calculation?: InitialCalculation
   /** Para pedir la comparación de criterios desde el resultado (DESIGN.md §3.6). */
   onCalculated?: (calculation: InitialCalculation) => void
   /** Dentro del expediente para imprimir: sin encabezado de pantalla, foco ni siguiente paso. */
   embedded?: boolean
+  /** El caso del que es, si no es el que está abierto (E4-03). */
+  nombre?: string
 }) {
   const result = calculation?.result
   const criterion = calculation?.criterion
@@ -597,7 +599,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
           actions={calculation && result ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
               <GuardarResultadoAction />
-              <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} etapas={ETAPAS_DEL_HABER} />
+              <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} etapas={ETAPAS_DEL_HABER} seccion="haber_inicial" />
             </div>
           ) : undefined}
         />
@@ -624,7 +626,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
           )}
 
           {/* Capa 0 · La ficha del caso: quién, con qué promedio, cuántos años y cuándo cesa. */}
-          <CaseSummary result={result} request={calculation.request} nombre={caseName ?? session.casoAbierto?.nombre} />
+          <CaseSummary result={result} request={calculation.request} nombre={caseName ?? nombre ?? session.casoAbierto?.nombre} />
 
           {/* Capa 1 · Veredicto en 3 segundos + Gráfico de composición */}
           <section
@@ -1025,7 +1027,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 onToggle={() => toggleModule('remuneraciones-section')}
                 embedded={embedded}
               >
-                <RemuneracionesExport result={result} request={calculation.request} nombre={caseName ?? session.casoAbierto?.nombre}
+                <RemuneracionesExport result={result} request={calculation.request} nombre={caseName ?? nombre ?? session.casoAbierto?.nombre}
                   criterio={criterion ? criteria[criterion] : undefined} />
               </HaberModulo>
             )}

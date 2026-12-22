@@ -27,6 +27,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t215-frontend-entregas · abrir lo que se entregó (T-215, #545, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-213 (#546) y T-214 (#547): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/entregas-e4-03.md).
+- **Decisión:** `/casos/:id/entregas/:entregaId` muestra la copia con las mismas piezas de `/entrega`, que pasan a `features/exportacion/DocumentosDelCaso.tsx` (DESIGN.md §16.5 y §21.1be). Un cambio en el documento va ahí y alcanza a los dos.
+- **Decisión:** la copia se arma en un `CaseStore` propio y con la sesión sin caso abierto: nada de adentro puede guardar ni anotar sobre el caso que esté abierto.
+- **Decisión:** el enlace no da permiso. Sin acceso responde lo mismo que un caso que no existe. Un enlace para el cliente, sin cuenta, queda afuera.
+- **Arreglo:** descargar una calculadora o la comparación con ANSES con un caso abierto quedaba anotado como entrega de ese caso. `ExportToolbar` pide ahora `seccion`, y sin ella no anota.
+- **Arreglo:** al ingresar desde un enlace se perdía la parte de la dirección que sigue al `#`.
+- **Verificación:**
+  - Tipos, lint, build y sitio. 1.014 unitarias, 104 recorridos con Prism, 77 con FastAPI, el piloto, 20 de 20, y los 8 con cuentas reales. Diez errores puestos a propósito en la pantalla hacen fallar alguna prueba.
+  - Con tres cuentas contra FastAPI, el texto del papel de la copia es idéntico al original después de recalcular, con la misma cantidad de hojas.
+  - En Chrome a 1280 y 390 px, en claro y oscuro, y el PDF en A4.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** un botón nuevo que guarde o entregue desde un resultado tiene que mirar `EsUnaCopia`, y uno que descargue una parte del caso, pasar `seccion`.
+
 ### 2026-12-22 · claude/t214-backend-entregas · copia de lo que se entregó (T-214, #545)
 
 - **Decisión:** al registrar una entrega, `api/entregas.py` copia el borrador y los resultados que el caso tiene guardados, con los nombres de ese momento. Va cifrada y atada a su entrega, en `entregas.copia` (migración 10).

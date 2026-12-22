@@ -2,7 +2,7 @@ import { exampleRequest } from '../../features/inicio/quickCase'
 import haberEjemplo from './haberEjemplo.json'
 import {
   CasosError, puedeGuardar, snapshotVersions,
-  type AccesosCaso, type Caso, type Cliente, type Entrega, type Integrante, type Invitacion, type NivelAcceso, type PermisosCaso, type Repositorio, type Rol,
+  type AccesosCaso, type Caso, type Cliente, type Entrega, type EntregaAbierta, type Integrante, type Invitacion, type NivelAcceso, type PermisosCaso, type Repositorio, type Rol,
   type SenalCaso, type Sesion, type SituacionTarea, type Tarea, type Usuario, type VencimientoEntrada,
 } from './types'
 import { estaVencidoEnPapelera, fechaReferenciaPapelera } from './papelera'
@@ -137,10 +137,13 @@ function tareasDeEjemplo(): TareaGuardada[] {
   ]
 }
 
-/** Una entrega guardada: quién la generó es un id, como en el servidor. */
-type EntregaGuardada = Omit<Entrega, 'por' | 'vigente'> & { caso: string; por: string }
+/** Una entrega guardada: quién la generó es un id, como en el servidor. La copia es el caso como estaba (T-214). */
+type EntregaGuardada = Omit<Entrega, 'por' | 'vigente' | 'recuperable'> & { caso: string; por: string; recomendacion?: string; copia: NonNullable<EntregaAbierta['caso']> }
 
 const DIA = 86_400_000
+
+const comoEsta = ({ nombre, cliente, snapshot }: Caso, estudio: string): EntregaGuardada['copia'] =>
+  structuredClone({ nombre, cliente: cliente?.nombre ?? null, estudio, snapshot, sellos: {} })
 
 /** Cuándo se guardó el último resultado: el mock lo toma de las etapas con datos. */
 const ultimoResultado = ({ snapshot }: Pick<Caso, 'snapshot'>) =>
@@ -165,6 +168,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
   let tareas = tareasDeEjemplo()
   let entregas: EntregaGuardada[] = [{
     id: 'entrega-01', caso: 'caso-desactualizado', alcance: 'resumen', formato: 'pdf', por: ID_CUENTA_DEMO, cuando: new Date(Date.now() - 3 * DIA).toISOString(),
+    copia: comoEsta(casos.find(({ id }) => id === 'caso-desactualizado')!, estudio.nombre),
   }]
   let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
@@ -256,8 +260,9 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
   /** Los casos que ve la persona de la sesión, con sus señales y lo que puede hacer en cada uno. */
   const susCasos = () => casos.flatMap((caso) => loVe(caso, actual!) ? [{ ...caso, permisos: permisosDe(caso, actual!), senales: senalesDe(caso) }] : [])
 
-  const comoEntrega = ({ caso, por, ...entrega }: EntregaGuardada): Entrega => ({
-    ...entrega, por: citar(por), vigente: Date.parse(entrega.cuando) >= ultimoResultado(casos.find((item) => item.id === caso)!),
+  const comoEntrega = ({ id, caso, alcance, seccion, formato, version_calculo, por, cuando }: EntregaGuardada): Entrega => ({
+    id, alcance, ...(seccion ? { seccion } : {}), formato, ...(version_calculo ? { version_calculo } : {}), por: citar(por), cuando,
+    recuperable: true, vigente: Date.parse(cuando) >= ultimoResultado(casos.find((item) => item.id === caso)!),
   })
 
   const citar = (usuarioId: string | null) => {
@@ -713,17 +718,28 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         casoDe(casoId)
         return { entregas: entregas.filter(({ caso }) => caso === casoId).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 50).map(comoEntrega) }
       },
-      async registrar(casoId, datos) {
+      async registrar(casoId, datos, version) {
         const yo = await requerirSesion()
         const caso = casoDe(casoId, 'emitir')
         const resultado = ultimoResultado(caso)
         if (!resultado) throw new CasosError('SOLICITUD_INVALIDA', 'El caso no tiene resultados guardados para entregar.')
-        const repetida = entregas.find((item) => item.caso === casoId && item.por === yo.id && item.alcance === datos.alcance && item.formato === datos.formato
-          && item.version_calculo === datos.version_calculo && Date.parse(item.cuando) >= Math.max(resultado, Date.now() - 600_000))
+        if (version !== undefined && version !== caso.version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
+        const repetida = entregas.find((item) => item.caso === casoId && item.por === yo.id && item.alcance === datos.alcance && item.seccion === datos.seccion
+          && item.formato === datos.formato && item.version_calculo === datos.version_calculo && item.recomendacion === datos.recomendacion
+          && Date.parse(item.cuando) >= Math.max(resultado, Date.now() - 600_000))
         if (repetida) return comoEntrega(repetida)
-        const entrega: EntregaGuardada = { id: `entrega-nueva-${siguiente++}`, caso: casoId, ...datos, por: yo.id, cuando: new Date().toISOString() }
+        const entrega: EntregaGuardada = {
+          id: `entrega-nueva-${siguiente++}`, caso: casoId, ...datos, por: yo.id, cuando: new Date().toISOString(), copia: comoEsta(caso, estudio.nombre),
+        }
         entregas = [...entregas, entrega]
         return comoEntrega(entrega)
+      },
+      async abrir(casoId, entregaId) {
+        await requerirSesion()
+        casoDe(casoId)
+        const entrega = entregas.find((item) => item.id === entregaId && item.caso === casoId)
+        if (!entrega) throw new CasosError('NO_ENCONTRADO', 'No encontramos esa entrega en el caso.')
+        return copia({ ...comoEntrega(entrega), ...(entrega.recomendacion ? { recomendacion: entrega.recomendacion } : {}), caso: entrega.copia })
       },
     },
     // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.

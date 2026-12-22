@@ -1481,6 +1481,15 @@ Una hoja A4 para quien no sabe de cálculo previsional (`HojaDelCliente`, `resum
 - **Siempre una hoja.** Según cuánto haya para decir baja la letra (`data-densidad="compacta"`), nunca de 8 puntos, y si ni así entra, las advertencias van corridas (`"corrida"`). No se saca ninguna.
 - **Palabras del cliente:** «lo que cobró», «en mano», «PAMI». Sin siglas de componentes. Cada ajuste tiene su frase en `EN_PALABRAS_DEL_CLIENTE` (T-212): «Años de aportes: 30 o más», y no «Suplemento 82 % SMVM». Un ajuste nuevo suma la suya, y una prueba lo exige.
 
+### 16.5 Lo entregado (`/casos/:id/entregas/:entregaId`, E4-03, T-215)
+
+Es el documento de un día, para volver a leerlo. No es el caso.
+
+- **Primero dice qué es:** «Lo entregado el …», quién lo generó y si es del último cálculo. Recién abajo, el documento.
+- **Es el mismo papel.** `DocumentosDelCaso` arma `/entrega` y la copia: un cambio en el documento va ahí, nunca en una de las dos pantallas.
+- **La comparación pone los dos importes, sin restarlos.** Si coinciden dice «El mismo importe», para que se vea qué cambió.
+- **El margen de cada hoja dice «copia de lo entregado el …».** Un papel viejo no puede pasar por el de hoy.
+
 ---
 
 ## 17. Confidencialidad y datos personales
@@ -2131,6 +2140,15 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Ninguna pantalla termina en un error.** Un caso que no está, o al que no hay acceso, dice los dos motivos posibles, a quién pedírselo y «Volver a los casos». El texto es el mismo en los dos: decir cuál es revelaría que el caso existe.
 - **La cantidad concuerda con la palabra.** `contar(n, 'advertencia', 'advertencias')`, en `lib/format.ts`. Nunca «1 advertencias».
 - **Que un recorrido pase no dice que se entienda.** Al cerrar una etapa, mirar una captura de cada paso como si fuera la primera vez.
+
+### 21.1be Abrir lo entregado (E4-03, T-215)
+
+- **La copia vive en su propia memoria.** `EntregadaPage` arma un `CaseStore` con lo que mandó el servidor y pone la sesión sin caso abierto alrededor del documento. Así nada de adentro puede guardar, sellar ni anotar sobre el caso que la persona tenga abierto.
+- **`EsUnaCopia`** saca de los resultados lo que actúa sobre el caso. Un botón nuevo que guarde o entregue lo tiene que mirar.
+- **Un resultado no toma datos del caso abierto si se los pueden pasar.** La ficha del haber leía ahí el nombre y en la copia lo perdía. Lo encontró la prueba que compara el papel palabra por palabra.
+- **`seccion` en `ExportToolbar`:** dice qué parte del caso es. Sin ella, como en las calculadoras, no se anota ninguna entrega.
+- **`CopiarEnlace`** confirma en el botón y con un aviso, que dice quién lo puede abrir. Si el navegador no deja copiar, explica cómo.
+- **Un enlace con `#` tiene que sobrevivir al ingreso** (`RequireSession` lo lleva en `volver`).
 
 ### 21.2 Pendiente
 

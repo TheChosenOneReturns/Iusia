@@ -1555,7 +1555,7 @@ export interface paths {
         /**
          * Entregas registradas de un caso
          * @description Las 50 más recientes, la última primero. Las ve cualquiera que pueda ver el caso, también si está archivado. No
-         *     incluye lo que se imprimió antes de que el servidor las registrara.
+         *     incluye lo que se imprimió antes de que el servidor las registrara. Cada una se abre con `obtenerEntrega`.
          */
         get: operations["listarEntregas"];
         put?: never;
@@ -1566,10 +1566,40 @@ export interface paths {
          *     guardados no tiene qué entregar: 422. Se puede con la suscripción vencida. No cambia la `version` ni el
          *     `modificado` del caso.
          *
-         *     Repetir la misma entrega (misma persona, alcance, formato y versión) dentro de los diez minutos, sin haber
-         *     vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
+         *     El servidor copia, cifrado, lo que el caso tiene guardado en ese momento: el borrador y los resultados. Con esa
+         *     copia `obtenerEntrega` vuelve a mostrar lo entregado aunque después se recalcule (T-213). Vive lo mismo que el
+         *     caso y se borra con él. `If-Match` es opcional: si llega y el caso ya cambió, 409, porque la copia no sería lo
+         *     que se imprimió.
+         *
+         *     Repetir la misma entrega (misma persona, alcance, sección, formato, versión y recomendación) dentro de los diez
+         *     minutos, sin haber vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
          */
         post: operations["registrarEntrega"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/entregas/{entrega_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lo que se entregó, tal como estaba
+         * @description La entrega con la copia de lo que el caso tenía guardado al generarla, para volver a mostrar el mismo documento
+         *     aunque después se haya recalculado (T-213). El backend no recalcula: devuelve lo guardado.
+         *
+         *     La abre cualquiera que pueda ver el caso, también si está archivado o con la suscripción vencida. A quien no lo
+         *     puede ver le responde 404, igual que si no existiera. Una entrega anterior a T-214 no tiene copia:
+         *     `recuperable` es `false` y `caso` falta.
+         */
+        get: operations["obtenerEntrega"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5769,14 +5799,31 @@ export interface components {
          *     no prueba: para eso está la constancia sellada.
          */
         VersionDelCalculo: string;
+        /**
+         * @description Cada resultado que puede ir en un documento. No es `Etapa`: los dos criterios del haber van dentro de
+         *     `haber_inicial`, y `comparativo` son los escenarios de `/v1/comparativo`, que viajan en el borrador.
+         * @enum {string}
+         */
+        SeccionDelExpediente: "haber_inicial" | "retiro_invalidez" | "pension" | "comparativo" | "movilidad" | "liquidacion";
         EntregaCreacion: {
             alcance: components["schemas"]["AlcanceEntrega"];
+            /** @description Qué resultado se entregó. Solo con `alcance` `resultado`; con otro, 422. */
+            seccion?: components["schemas"]["SeccionDelExpediente"];
             formato: components["schemas"]["FormatoEntrega"];
             version_calculo?: components["schemas"]["VersionDelCalculo"];
+            /**
+             * @description La recomendación, tal como salió impresa. Solo con `alcance` `resumen` o `ambos`; con otro, 422. Va aparte
+             *     del borrador porque puede no haberse guardado todavía. Si salió sin recomendación, no se manda.
+             */
+            recomendacion?: components["schemas"]["RecomendacionDelEstudio"];
         };
+        /** @description Lo que el estudio le escribió al cliente en el resumen. No la calcula Iusia. */
+        RecomendacionDelEstudio: string;
         Entrega: {
             id: components["schemas"]["Identificador"];
             alcance: components["schemas"]["AlcanceEntrega"];
+            /** @description Qué resultado se entregó. Falta si el alcance es otro o si no se mandó. */
+            seccion?: components["schemas"]["SeccionDelExpediente"];
             formato: components["schemas"]["FormatoEntrega"];
             /** @description Falta si no se mandó. */
             version_calculo?: components["schemas"]["VersionDelCalculo"];
@@ -5785,6 +5832,49 @@ export interface components {
             cuando: components["schemas"]["Instante"];
             /** @description `false` si después se guardó otro resultado: lo entregado ya no es lo que dice el caso. */
             vigente: boolean;
+            /** @description `true` si `obtenerEntrega` trae la copia de lo entregado. Es `false` en las anteriores a T-214. */
+            recuperable: boolean;
+        };
+        /** @description Una entrega con lo que el caso tenía guardado al generarla. */
+        EntregaDetalle: components["schemas"]["Entrega"] & {
+            /** @description Falta si el documento salió sin recomendación. */
+            recomendacion?: components["schemas"]["RecomendacionDelEstudio"];
+            caso?: components["schemas"]["CasoEntregado"];
+        };
+        /**
+         * @description El caso como estaba al entregarlo. Los nombres también son los de ese momento. Falta si la entrega no tiene
+         *     copia.
+         */
+        CasoEntregado: {
+            nombre: string;
+            /** @description El nombre del cliente, o `null` si el caso no tenía. */
+            cliente: string | null;
+            /** @description El nombre del estudio, como salió en el documento. */
+            estudio: string;
+            borrador: components["schemas"]["ObjetoLibre"] | null;
+            resultados: components["schemas"]["ResultadosEntregados"];
+        };
+        /** @description Un resultado por etapa, como estaba al entregarlo; las etapas sin resultado no aparecen. */
+        ResultadosEntregados: {
+            haber_inicial?: components["schemas"]["ResultadoEntregado"];
+            comparacion?: components["schemas"]["ResultadoEntregado"];
+            retiro_invalidez?: components["schemas"]["ResultadoEntregado"];
+            pension?: components["schemas"]["ResultadoEntregado"];
+            movilidad?: components["schemas"]["ResultadoEntregado"];
+            liquidacion?: components["schemas"]["ResultadoEntregado"];
+        };
+        /**
+         * @description Como `ResultadoGuardado`, sin quién lo guardó: la copia no conserva el nombre de una persona que después dé de
+         *     baja su cuenta. Quién entregó está en `Entrega.por`.
+         */
+        ResultadoEntregado: {
+            solicitud: components["schemas"]["ObjetoLibre"];
+            resultado: components["schemas"]["ObjetoLibre"];
+            version_datos: components["schemas"]["Periodo"];
+            /** @description Cuándo se guardó. */
+            calculado: components["schemas"]["Instante"];
+            /** @description Las constancias que lo respaldaban. Falta si no tenía. */
+            constancias?: components["schemas"]["ConstanciaCitada"][];
         };
         EntregasDelCaso: {
             entregas: components["schemas"]["Entrega"][];
@@ -6651,6 +6741,7 @@ export interface components {
         PeriodoEnRuta: components["schemas"]["Periodo"];
         ClienteEnRuta: components["schemas"]["Identificador"];
         CasoEnRuta: components["schemas"]["Identificador"];
+        EntregaEnRuta: components["schemas"]["Identificador"];
         TareaEnRuta: components["schemas"]["Identificador"];
         /** @description Id de un integrante del estudio. */
         UsuarioConAccesoEnRuta: components["schemas"]["Identificador"];
@@ -8411,7 +8502,10 @@ export interface operations {
     registrarEntrega: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
+                "If-Match"?: components["parameters"]["IfMatchOpcional"];
+            };
             path: {
                 caso_id: components["parameters"]["CasoEnRuta"];
             };
@@ -8435,6 +8529,8 @@ export interface operations {
             /** @description Entrega registrada. */
             201: {
                 headers: {
+                    /** @description Ruta de la entrega. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -8444,7 +8540,33 @@ export interface operations {
             401: components["responses"]["SinSesion"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
             422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    obtenerEntrega: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                entrega_id: components["parameters"]["EntregaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La entrega y su copia. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntregaDetalle"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
         };
     };
     listarTareasDelCaso: {

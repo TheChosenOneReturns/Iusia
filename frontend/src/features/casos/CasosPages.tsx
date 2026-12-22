@@ -8,14 +8,15 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
 import { caseStages } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
-import { actualizarPermisos } from '../../lib/casos/autoguardado'
+import { actualizarPermisos, enOrden, versionVigente } from '../../lib/casos/autoguardado'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
 import { caseState, CasosError, puedeGuardar, type Caso, type CasoResumen } from '../../lib/casos/types'
 import { diasRestantesPapelera, DIAS_RETENCION_PAPELERA, etiquetaVencimientoPapelera } from '../../lib/casos/papelera'
-import { etapaDelHilo, type Etapa } from '../../lib/casos/resultados'
+import { etapaDelHilo, type Etapa, type SelloDeEtapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
+import { avisarSinAnotar } from '../exportacion/useEntregar'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { lastStage, caseEntryPath, tramiteLabels, useEmpezarCaso, useOpenCase } from './caseActions'
 import { AsignarCaso } from '../clientes/AsignarCaso'
@@ -513,13 +514,16 @@ export function CasoPortadaPage() {
 
   /** El documento sellado de un resultado vigente es una entrega como cualquier otra; el de uno viejo, no. */
   async function descargado(constanciaId: string, formato: 'pdf' | 'xlsx') {
-    const vigentes = Object.values(caso?.sellos ?? {}).flatMap((sello) => sello?.constancias ?? [])
-    if (!caso?.permisos.emitir || !vigentes.some((constancia) => constancia.id === constanciaId)) return
+    const sellos = Object.entries(caso?.sellos ?? {}) as [Etapa, SelloDeEtapa][]
+    const etapa = sellos.find(([, { constancias }]) => constancias.some((constancia) => constancia.id === constanciaId))?.[0]
+    if (!caso?.permisos.emitir || !etapa) return
+    // Los dos criterios del haber van en la misma sección.
+    const seccion = etapa === 'comparacion' ? 'haber_inicial' : etapa
     try {
-      await conSesion((repo) => repo.entregas.registrar(id, { alcance: 'resultado', formato }), { reingresar: false })
+      await enOrden(() => conSesion((repo) => repo.entregas.registrar(id, { alcance: 'resultado', seccion, formato }, versionVigente(id, caso.version)), { reingresar: false }))
       setEntregas((veces) => veces + 1)
-    } catch {
-      showToast('El documento salió bien, pero no pudimos anotar la entrega en el caso.', 'info')
+    } catch (problema) {
+      avisarSinAnotar(problema)
     }
   }
 

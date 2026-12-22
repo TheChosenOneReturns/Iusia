@@ -18,6 +18,7 @@ import type { LiquidationDraft, LiquidationResult } from '../liquidacion/liquida
 import { clasificarSerieCobros, type ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { parametrosDe, type Parametros } from './parametros'
 import { comparisonReport, initialReport, liquidationReport, movementReport, type WorkbookReport } from './reportData'
+import { sectionTitles, type SectionKey } from './secciones'
 
 type Retiro = components['schemas']['RetiroInvalidezResultado']
 type Pension = components['schemas']['PensionResultado']
@@ -111,6 +112,17 @@ export function avisosDelExpediente(store: CaseStore | null): ResultadoDesactual
   return motivo ? [...avisos, { etapa: 'comparacion', titulo: 'Comparar escenarios', ruta: '/comparativo', motivo }] : avisos
 }
 
+/** Los avisos que van en el documento: los de las secciones que trae y los de un resultado que se pidió y no está. */
+export function avisosDeLasSecciones(store: CaseStore | null, secciones: readonly SectionKey[]) {
+  return avisosDelExpediente(store).filter(({ etapa }) => {
+    if (etapa === 'haber') return secciones.includes('haber') || Boolean(store?.get('haber.calculo'))
+    if (etapa === 'movilidad') return secciones.includes('movilidad') || Boolean(store?.get('movilidad.solicitud'))
+    if (etapa === 'comparacion') return secciones.includes('comparativo')
+    if (etapa === 'liquidacion') return secciones.includes('liquidacion') || Boolean(store?.get('liquidacion.solicitud'))
+    return false
+  })
+}
+
 /** Lo que ya está mes por mes en otra tabla del expediente, o no dice nada del cálculo. */
 const FUERA_DE_PARAMETROS: Record<SectionKey, readonly string[]> = {
   haber: ['remuneraciones', 'detalle_promedio'],
@@ -131,16 +143,7 @@ export function parametrosDeSeccion(key: SectionKey, { solicitudes }: CaseFile):
   return { propios, caso: parametrosDe(caso, FUERA_DE_PARAMETROS.haber) }
 }
 
-export const sectionTitles = {
-  haber: 'Haber inicial',
-  retiro: 'Retiro por invalidez',
-  pension: 'Pensión por fallecimiento',
-  comparativo: 'Escenarios comparados',
-  movilidad: 'Movilidad',
-  liquidacion: 'Liquidación de sentencia',
-} as const
-
-export type SectionKey = keyof typeof sectionTitles
+export { sectionTitles, type SectionKey }
 
 export function sectionsOf(file: CaseFile): SectionKey[] {
   return (Object.keys(sectionTitles) as SectionKey[]).filter((key) => file[key])
