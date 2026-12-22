@@ -137,7 +137,8 @@ def test_toda_ruta_de_un_caso_esta_en_la_matriz(app):
     rutas = {
         (metodo.upper(), ruta)
         for ruta, metodos in app.openapi()["paths"].items()
-        if ruta.startswith(CASO)
+        # Las tareas del caso se suman a la matriz con su servidor (T-206).
+        if ruta.startswith(CASO) and not ruta.endswith("/tareas")
         for metodo in metodos
     }
     # Abrir un caso reservado se prueba aparte: cambia lo que ven los demás.
