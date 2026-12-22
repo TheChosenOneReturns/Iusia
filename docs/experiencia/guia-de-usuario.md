@@ -46,7 +46,7 @@ Tres reglas valen en todas las pantallas:
 | `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
 | `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
-| `/entrega` | Entrega del expediente | Imprimir el expediente completo o descargar la planilla | — |
+| `/entrega` | Entrega del expediente | Imprimir el resumen para el cliente y el expediente técnico | — |
 | `/cuenta` | Cuenta | Perfil, estudio, suscripción, preferencias y sesión | — |
 
 El color de cada módulo es una ayuda para ubicarse: aparece en el ícono de la pantalla actual en el menú, en el encabezado de la pantalla y en los atajos de Inicio. **Nunca** indica un estado ni un criterio: para eso están los colores de la sección «Colores que significan algo».
@@ -485,9 +485,15 @@ El resultado muestra el **total de la liquidación**, el **capital retroactivo**
 Desde cualquier resultado, **Entregar el expediente** abre el panel:
 
 1. **Formato:** PDF (para imprimir o guardar) o planilla Excel.
-2. **Alcance:** este resultado o todo el caso (hace falta más de un resultado).
+2. **Alcance:** este resultado, el resumen para el cliente o el expediente técnico. El resumen es solo PDF.
 3. La **vista previa de la portada** muestra el caso, la fecha y la versión de datos.
-4. **Imprimir o guardar PDF** abre `/entrega`: portada con la banda iridiscente, índice y cada resultado con su trazabilidad abierta, en A4 (la liquidación, apaisada). **Descargar la planilla** arma un libro con una hoja por resultado.
+4. **Ver el resumen** o **Ver el expediente para imprimir** abre `/entrega`. Ahí se puede cambiar de documento o elegir **Los dos**. **Descargar la planilla** arma un libro con las hojas de cada resultado y los parámetros.
+
+**El resumen para el cliente** es una hoja A4 para leer sin saber de cálculo previsional: el importe principal, lo que cobró y lo que da el cálculo, qué se tuvo en cuenta, los escenarios comparados y las advertencias. En **Recomendación del estudio** podés escribir qué conviene hacer: sale en la hoja, separada de lo que calcula Iusia, y se guarda con el caso.
+
+**El expediente técnico** lleva portada, índice y cada resultado con sus parámetros y su trazabilidad abierta (la liquidación, apaisada). También las remuneraciones del promedio mes por mes.
+
+Los dos llevan la misma **versión del cálculo**, por ejemplo `KQYS-QAS1`, al pie de cada hoja. Si recalculás algo, cambia: sirve para saber si dos papeles son del mismo cálculo.
 
 Si el caso está guardado, cada resultado lleva el **código de su constancia**, un **QR** y la dirección para verificarla: quien recibe el papel escanea el QR con el teléfono y llega a la verificación. Si recalculaste algo después de guardar, ese resultado sale sin código hasta que vuelvas a guardar: la pantalla te lo avisa.
 
