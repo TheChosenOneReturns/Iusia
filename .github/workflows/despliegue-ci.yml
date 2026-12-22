@@ -90,7 +90,7 @@ jobs:
           iusia exec -T copias python -m scripts.respaldo
           copia="$(iusia exec -T copias sh -c 'ls /datos/respaldos/iusia-*.sqlite3 | tail -n 1')"
           iusia stop web copias api
-          iusia run --rm --no-deps -T api sh -c 'mkdir /datos/danada && mv /datos/iusia.sqlite3* /datos/danada/'
+          iusia run --rm --no-deps -T api sh -c 'd=/datos/danada-$(date +%s) && mkdir $d && mv /datos/iusia.sqlite3* $d/'
           iusia run --rm --no-deps -T api python -m scripts.restaurar "$copia" --definitiva
           docker compose -f despliegue/compose.yaml -f despliegue/pruebas/puertos.yaml -f despliegue/pruebas/compose.yaml up -d --wait
           test "$(contar)" = "$antes"

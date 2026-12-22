@@ -66,7 +66,7 @@ git switch --detach <commit>
 sh despliegue/publicar.sh
 ```
 
-Si la versión nueva había cambiado la estructura de la base y la anterior no arranca, hay que [volver a la copia](plan-maestro/restauracion-e4-07.md#recuperación) que se hizo al actualizar. Se pierde lo guardado después.
+Si la versión nueva había cambiado la estructura de la base y la anterior no arranca, hay que [volver a la copia](plan-maestro/restauracion-e4-07.md#recuperación) que se hizo al actualizar. Se pierde lo guardado después. Para volver a la última versión, `git switch main` y el mismo comando.
 
 ## 4. Las copias
 
@@ -92,7 +92,7 @@ Leé antes [qué se pierde y qué revisar después](plan-maestro/restauracion-e4
 
 ```bash
 docker compose -f despliegue/compose.yaml stop web copias api
-docker compose -f despliegue/compose.yaml run --rm --no-deps api sh -c 'mkdir /datos/danada && mv /datos/iusia.sqlite3* /datos/danada/'
+docker compose -f despliegue/compose.yaml run --rm --no-deps api sh -c 'd=/datos/danada-$(date +%s) && mkdir $d && mv /datos/iusia.sqlite3* $d/'
 docker compose -f despliegue/compose.yaml run --rm --no-deps api python -m scripts.restaurar /datos/respaldos/iusia-X.sqlite3 --definitiva
 docker compose -f despliegue/compose.yaml up --detach --wait
 ```
@@ -108,7 +108,7 @@ Si la copia estaba fuera del servidor, primero traela: `docker compose -f despli
 | Que se hagan las copias | `docker compose -f despliegue/compose.yaml ps`: si `copias` dice `unhealthy`, la última tiene más de tres horas |
 | Qué pasó | `docker compose -f despliegue/compose.yaml logs --since 1h` |
 
-El registro no guarda nombres, correos, direcciones IP ni nada de los casos.
+El registro de la API no guarda nombres, correos, direcciones IP ni nada de los casos. Cuando algo falla, el detalle del error puede incluir la dirección IP o el correo de quien lo pidió: no publicarlo tal cual.
 
 ## 6. Cómo queda armado
 

@@ -1,9 +1,10 @@
 """Controla Iusia publicada desde afuera: https, cabeceras, archivos, límites y quién es quién.
 
-    python despliegue/pruebas/servidor.py https://localhost [--limites]
+    python despliegue/pruebas/servidor.py https://localhost
+    python despliegue/pruebas/servidor.py https://localhost --limites
 
-Solo usa la biblioteca estándar. Con `--limites` gasta los intentos de crear cuentas de esta IP: el
-correo tiene que ir al registro (despliegue/pruebas/compose.yaml).
+Solo usa la biblioteca estándar. `--limites` va aparte: gasta los intentos de crear cuentas de
+esta IP: el correo tiene que ir al registro (despliegue/pruebas/compose.yaml).
 """
 
 import http.client
@@ -150,9 +151,10 @@ con.request('POST', '/v1/cuentas', json.dumps(datos), {'Content-Type': 'applicat
 print(con.getresponse().status)
 """
 
-cabeceras_y_archivos()
-quien_puede()
 if "--limites" in sys.argv:
     limites()
+else:
+    cabeceras_y_archivos()
+    quien_puede()
 if fallas:
     sys.exit(f"No cumple: {len(fallas)} de los controles.")
