@@ -45,6 +45,7 @@ function CambiarReserva({ caso, reservar, conAcceso, integrantes, onConfirmar, o
               <>
                 <p className="m-0">Solo lo {conAcceso.length === 1 ? 'va' : 'van'} a ver <strong>{lista.format(conAcceso)}</strong>. Al resto deja de aparecerle en la lista y en las búsquedas.</p>
                 {caso.cliente && <p className="m-0">El nombre y los datos de contacto de {caso.cliente.nombre} los sigue viendo todo el estudio.</p>}
+                <p className="m-0">Si alguien que deja de verlo tenía tareas pendientes, quedan sin responsable.</p>
                 <p className="m-0">Lo que ya descargaron o copiaron no se puede retirar.</p>
               </>
             ) : (
@@ -68,7 +69,7 @@ function CambiarReserva({ caso, reservar, conAcceso, integrantes, onConfirmar, o
  * Quién puede ver y cambiar el caso (E4-02, DESIGN.md §11.4). Lo maneja quien lo lleva o el titular; los demás lo
  * leen. No aparece en un estudio de una sola persona, salvo que el caso haya quedado reservado.
  */
-export function AccesosDelCaso({ caso, onCambio }: { caso: Caso; onCambio: (caso: Caso) => void }) {
+export function AccesosDelCaso({ caso, onCambio, onAccesos }: { caso: Caso; onCambio: (caso: Caso) => void; onAccesos: () => void }) {
   const { conSesion, sesion } = useSession()
   const [datos, setDatos] = useState<{ accesos: AccesosCaso; integrantes: Integrante[] }>()
   const [error, setError] = useState('')
@@ -112,7 +113,7 @@ export function AccesosDelCaso({ caso, onCambio }: { caso: Caso; onCambio: (caso
     anotar({ ...antes, accesos: pedido ? [...otros, { usuario: { id: persona.id, nombre: persona.nombre }, nivel: pedido, otorgado_por: null, desde: '' }] : otros })
     setError('')
     cola.current = cola.current.then(() => conSesion((repo) => repo.casos.darAcceso(id, persona.id, pedido))).then(
-      (accesos) => { anotar(accesos); showToast(`${persona.nombre}: ${puede[nivel].toLowerCase()}`) },
+      (accesos) => { anotar(accesos); onAccesos(); showToast(`${persona.nombre}: ${puede[nivel].toLowerCase()}`) },
       async (problem: unknown) => {
         setError(problem instanceof Error ? problem.message : 'No pudimos cambiar el acceso.')
         // Lo que se ve tiene que ser lo que quedó, no lo que se pidió.
@@ -125,6 +126,7 @@ export function AccesosDelCaso({ caso, onCambio }: { caso: Caso; onCambio: (caso
     const accesos = await conSesion((repo) => repo.casos.reservar(id, reservar))
     anotar(accesos)
     onCambio({ ...caso, reservado: accesos.reservado })
+    onAccesos()
     showToast(accesos.reservado ? 'Caso reservado' : 'Caso abierto a todo el estudio')
   }
 

@@ -20,6 +20,7 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { lastStage, caseEntryPath, tramiteLabels, useEmpezarCaso, useOpenCase } from './caseActions'
 import { AsignarCaso } from '../clientes/AsignarCaso'
 import { contiene } from '../clientes/cuil'
+import { TareasDelCaso } from '../agenda/TareasDelCaso'
 import { AccesosDelCaso } from './AccesosDelCaso'
 import { CuentaCorriente } from './CuentaCorriente'
 import { marcaReservado, stateLabels, stateTones, useRequireSession, whenModified } from './piezas'
@@ -431,6 +432,8 @@ export function CasoPortadaPage() {
   const [caso, setCaso] = useState<Caso>()
   const [error, setError] = useState('')
   const [asignando, setAsignando] = useState(false)
+  /** Sube cuando cambia quién ve el caso: sus tareas pueden haber quedado sin responsable. */
+  const [accesos, setAccesos] = useState(0)
   const conSesion = session.conSesion
 
   useEffect(() => {
@@ -464,6 +467,7 @@ export function CasoPortadaPage() {
       }
     }
     setCaso(nuevo)
+    setAccesos((veces) => veces + 1)
   }
 
   const estado = caseState(caso, vigente)
@@ -558,7 +562,8 @@ export function CasoPortadaPage() {
         </div>
       </section>
 
-      <AccesosDelCaso caso={caso} onCambio={cambio} />
+      <TareasDelCaso caso={caso} accesos={accesos} />
+      <AccesosDelCaso caso={caso} onCambio={cambio} onAccesos={() => setAccesos((veces) => veces + 1)} />
       <CuentaCorriente casoId={caso.id} />
       {asignando && <AsignarCaso caso={caso} onListo={(nuevo) => void reasignado(nuevo)} onClose={() => setAsignando(false)} />}
     </div>

@@ -41,6 +41,7 @@ type Request = components['schemas']['HaberInicialSolicitud']
 
 // Los casos recientes viajan aparte: Inicio está en el paquete principal y no carga el código de casos.
 const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ default: m.RecentCases })))
+const ResumenDeAgenda = lazy(() => import('../agenda/ResumenDeAgenda').then((m) => ({ default: m.ResumenDeAgenda })))
 
 type Shortcut = { to: string; state?: object; title: string; detail: string; icon: LucideIcon; modulo: Modulo }
 
@@ -218,7 +219,7 @@ export function InicioPage({
     <div className="inicio">
       <header className="inicio-portico" data-entra={primeraVez || undefined}>
         <div className="inicio-portico-texto">
-          <Hoy />
+          <div className="inicio-hoy"><Hoy /><Suspense fallback={null}><ResumenDeAgenda /></Suspense></div>
           <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos <em>hoy?</em></h1>
           <ContinueCase calculation={calculation} />
         </div>

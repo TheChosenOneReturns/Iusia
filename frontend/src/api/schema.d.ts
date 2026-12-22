@@ -1230,7 +1230,7 @@ export interface paths {
         /**
          * Quita a un integrante del estudio
          * @description Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular, se
-         *     borran sus accesos a los demás y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+         *     borran sus accesos a los demás, sus tareas pendientes quedan sin responsable y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
          *     `vencida`.
          */
         delete: operations["quitarIntegrante"];
@@ -1281,6 +1281,90 @@ export interface paths {
          * @description Solo el titular. El enlace deja de servir.
          */
         delete: operations["cancelarInvitacion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tareas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agenda del estudio
+         * @description Las tareas de los casos que la persona puede ver, sin las de los casos archivados. Una tarea de un caso
+         *     reservado no le llega a quien no puede ver el caso.
+         *
+         *     Las pendientes van por fecha de vencimiento, la más antigua primero, y al final las que no tienen fecha. Las
+         *     hechas, la última completada primero. `situacion` la calcula el servidor contra `hoy`, la fecha en Argentina.
+         *     Paginado por cursor, como `listarCasos`.
+         *
+         *     Un vencimiento es una tarea con fecha. La fecha la pone una persona y dice de dónde sale: la API no calcula ni
+         *     sugiere plazos legales.
+         */
+        get: operations["listarTareas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tareas/{tarea_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Borra una tarea
+         * @description Hace falta poder editar el caso: si no, 403. No se puede deshacer; para dejar constancia de que se hizo, se
+         *     completa. Se puede con la suscripción vencida.
+         */
+        delete: operations["borrarTarea"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambia o reasigna una tarea
+         * @description Cambia solo los campos que llegan; `null` vacía la nota, el responsable o el vencimiento. Exige `If-Match` con la
+         *     `version` de la tarea. Hace falta poder editar el caso: si no, 403. No cambia la `version` del caso, así que no
+         *     choca con quien lo tiene abierto. Con la suscripción vencida, 402.
+         *
+         *     Un `vencimiento` distinto del que tenía queda a nombre de quien lo cambia. A quien no puede ver el caso no se le
+         *     puede asignar: 422.
+         */
+        patch: operations["modificarTarea"];
+        trace?: never;
+    };
+    "/v1/tareas/{tarea_id}/completada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marca una tarea como hecha
+         * @description Queda en el caso con quién la completó y cuándo. Lo puede hacer quien edita el caso y también la persona
+         *     responsable de la tarea, aunque el caso solo lo lea. Completar una que ya estaba hecha no cambia nada. Se puede
+         *     con la suscripción vencida.
+         */
+        post: operations["completarTarea"];
+        /**
+         * Vuelve a dejar pendiente una tarea
+         * @description Las mismas personas que pueden completarla. Reabrir una pendiente no cambia nada.
+         */
+        delete: operations["reabrirTarea"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1461,6 +1545,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/casos/{caso_id}/tareas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tareas de un caso, pendientes y hechas
+         * @description Todas, sin paginar: primero las pendientes por fecha y después las hechas, la última completada primero. Las ve
+         *     cualquiera que pueda ver el caso, también si está archivado.
+         */
+        get: operations["listarTareasDelCaso"];
+        put?: never;
+        /**
+         * Suma una tarea a un caso
+         * @description Hace falta poder editar el caso: si no, 403. Sin `responsable_id` queda sin responsable, y la agenda la muestra
+         *     aparte. A quien no puede ver el caso no se le puede asignar: 422. Un caso admite hasta 200 tareas; pasado ese
+         *     número, 422. Con la suscripción vencida, 402. No cambia la `version` ni el `modificado` del caso.
+         */
+        post: operations["crearTarea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/casos/{caso_id}/accesos": {
         parameters: {
             query?: never;
@@ -1503,7 +1614,8 @@ export interface paths {
         post?: never;
         /**
          * Quita el acceso de una persona al caso
-         * @description Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Quitar un acceso que no estaba no
+         * @description Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Si ya no puede ver el caso, sus
+         *     tareas pendientes en él quedan sin responsable. Quitar un acceso que no estaba no
          *     cambia nada. Solo el titular o quien lleva el caso. Se puede con la suscripción vencida.
          */
         delete: operations["quitarAcceso"];
@@ -1524,7 +1636,8 @@ export interface paths {
         /**
          * Reserva un caso
          * @description Desde acá lo ven solo el titular, quien lo lleva y quienes tengan un acceso. Para el resto del estudio responde
-         *     404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`. Los datos del cliente los siguen viendo
+         *     404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`, y sus tareas pendientes en el caso quedan
+         *     sin responsable. Los datos del cliente los siguen viendo
          *     todos.
          *
          *     Solo el titular o quien lleva el caso. Se puede con la suscripción vencida. Reservar uno ya reservado no cambia
@@ -5496,6 +5609,99 @@ export interface components {
             /** @description Los accesos que se dieron, por nombre. No incluye al titular ni a quien lleva el caso. */
             accesos: components["schemas"]["AccesoCaso"][];
         };
+        /**
+         * @description La calcula el servidor con la fecha de hoy en Argentina: `vencida` si la fecha ya pasó, `proxima` si cae en los
+         *     siete días que siguen a hoy. Una tarea hecha es `hecha`, haya vencido o no.
+         * @enum {string}
+         */
+        SituacionTarea: "vencida" | "hoy" | "proxima" | "mas_adelante" | "sin_fecha" | "hecha";
+        /**
+         * @description De dónde sale la fecha, según quien la puso: `notificacion` (una cédula, carta documento o aviso recibido),
+         *     `turno` (un turno o una audiencia), `expediente` (una resolución o providencia) o `estudio` (la eligió el
+         *     estudio). La API no la comprueba.
+         * @enum {string}
+         */
+        OrigenFecha: "estudio" | "notificacion" | "turno" | "expediente";
+        VencimientoEntrada: {
+            fecha: components["schemas"]["Fecha"];
+            origen: components["schemas"]["OrigenFecha"];
+            /** @description Por ejemplo, qué se notificó y cuándo. Se guarda cifrado. */
+            detalle?: string;
+        };
+        /** @description Una fecha puesta a mano, con su autor y su origen. */
+        Vencimiento: {
+            fecha: components["schemas"]["Fecha"];
+            origen: components["schemas"]["OrigenFecha"];
+            /** @description Falta si no se cargó. */
+            detalle?: string;
+            /** @description Quién puso esta fecha, o `null` si esa persona ya no tiene cuenta. */
+            puesto_por: components["schemas"]["ResponsableCaso"] | null;
+            puesto_el: components["schemas"]["Instante"];
+        };
+        TareaCreacion: {
+            /** @description Se guarda cifrado, como la nota. */
+            titulo: string;
+            nota?: string;
+            /** @description Un integrante del estudio que pueda ver el caso. */
+            responsable_id?: components["schemas"]["Identificador"];
+            vencimiento?: components["schemas"]["VencimientoEntrada"];
+        };
+        TareaModificacion: {
+            titulo?: string;
+            nota?: string | null;
+            /** @description `null` la deja sin responsable. */
+            responsable_id?: components["schemas"]["Identificador"] | null;
+            /** @description `null` le quita la fecha. */
+            vencimiento?: components["schemas"]["VencimientoEntrada"] | null;
+        };
+        /** @description Qué puede hacer con la tarea la persona de la sesión, calculado por el servidor. */
+        PermisosTarea: {
+            /** @description Cambiarla, reasignarla y borrarla. Es `editar` del caso. */
+            editar: boolean;
+            /** @description Completarla y reabrirla. También la persona responsable de la tarea. */
+            completar: boolean;
+        };
+        Tarea: {
+            id: components["schemas"]["Identificador"];
+            caso: {
+                id: components["schemas"]["Identificador"];
+                nombre: string;
+                cliente: components["schemas"]["ClienteDelCaso"];
+            };
+            titulo: string;
+            /** @description Falta si no se cargó. */
+            nota?: string;
+            /**
+             * @description Quién la tiene que hacer, o `null`. Queda en `null` si la persona responsable deja de poder ver el caso o deja
+             *     el estudio: una tarea nunca queda a nombre de alguien que no la ve.
+             */
+            responsable: components["schemas"]["ResponsableCaso"] | null;
+            vencimiento: components["schemas"]["Vencimiento"] | null;
+            situacion: components["schemas"]["SituacionTarea"];
+            /** @description Quién la completó y cuándo, o `null` si está pendiente. */
+            hecha: {
+                /** @description `null` si esa persona ya no tiene cuenta. */
+                por: components["schemas"]["ResponsableCaso"] | null;
+                cuando: components["schemas"]["Instante"];
+            } | null;
+            permisos: components["schemas"]["PermisosTarea"];
+            /** @description Sube con cada cambio de la tarea. Es la que va en `If-Match`. */
+            version: number;
+            creada_por: components["schemas"]["ResponsableCaso"] | null;
+            creada: components["schemas"]["Instante"];
+            modificada: components["schemas"]["Instante"];
+        };
+        ListaTareas: {
+            /** @description La fecha en Argentina con que se calculó `situacion`. */
+            hoy: components["schemas"]["Fecha"];
+            tareas: components["schemas"]["Tarea"][];
+            /** @description Cursor de la página siguiente, o `null` si no hay más. */
+            siguiente: string | null;
+        };
+        TareasDelCaso: {
+            hoy: components["schemas"]["Fecha"];
+            tareas: components["schemas"]["Tarea"][];
+        };
         ListaCasos: {
             casos: components["schemas"]["CasoResumen"][];
             /** @description Cursor de la página siguiente, o `null` si no hay más. */
@@ -6347,6 +6553,7 @@ export interface components {
         PeriodoEnRuta: components["schemas"]["Periodo"];
         ClienteEnRuta: components["schemas"]["Identificador"];
         CasoEnRuta: components["schemas"]["Identificador"];
+        TareaEnRuta: components["schemas"]["Identificador"];
         /** @description Id de un integrante del estudio. */
         UsuarioConAccesoEnRuta: components["schemas"]["Identificador"];
         EtapaEnRuta: components["schemas"]["Etapa"];
@@ -7516,6 +7723,148 @@ export interface operations {
             404: components["responses"]["NoEncontrado"];
         };
     };
+    listarTareas: {
+        parameters: {
+            query?: {
+                estado?: "pendiente" | "hecha";
+                /** @description Id de un integrante, para ver solo sus tareas. */
+                responsable?: components["schemas"]["Identificador"];
+                /** @description `true` lista solo las que no tienen responsable. Con `responsable`, 422. */
+                sin_responsable?: boolean;
+                cursor?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de tareas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaTareas"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    borrarTarea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tarea_id: components["parameters"]["TareaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tarea borrada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    modificarTarea: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description El `ETag` de la última respuesta del caso o del cliente, por ejemplo `"4"`. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                tarea_id: components["parameters"]["TareaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TareaModificacion"];
+            };
+        };
+        responses: {
+            /** @description Tarea modificada, con la versión nueva. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tarea"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["SolicitudInvalida"];
+            428: components["responses"]["PrecondicionRequerida"];
+        };
+    };
+    completarTarea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tarea_id: components["parameters"]["TareaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tarea hecha. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tarea"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    reabrirTarea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tarea_id: components["parameters"]["TareaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tarea pendiente. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tarea"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
     listarClientes: {
         parameters: {
             query?: {
@@ -7935,6 +8284,62 @@ export interface operations {
             401: components["responses"]["SinSesion"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+        };
+    };
+    listarTareasDelCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tareas del caso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TareasDelCaso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    crearTarea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TareaCreacion"];
+            };
+        };
+        responses: {
+            /** @description Tarea creada. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tarea"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            422: components["responses"]["SolicitudInvalida"];
         };
     };
     obtenerAccesos: {
