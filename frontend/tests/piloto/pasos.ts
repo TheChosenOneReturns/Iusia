@@ -72,6 +72,23 @@ export const pedir = <T>(page: Page, ruta: string, opciones: { method?: string; 
     return (respuesta.status === 204 ? null : await respuesta.json()) as unknown
   }, [API, ruta, opciones] as const) as Promise<T>
 
+/** Otra persona del estudio, con la contraseña de la corrida. */
+export const persona = (nombre: string, correo: string) => ({ nombre, correo, contrasena: CUENTA.contrasena })
+
+/** Suma a alguien al estudio como lo haría esa persona: con el enlace de la invitación. */
+export async function sumar(titular: Page, browser: Browser, servidor: Servidor, cuenta: typeof CUENTA) {
+  await pedir(titular, '/v1/estudio/invitaciones', { method: 'POST', cuerpo: { correo: cuenta.correo } })
+  const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage()
+  await page.goto(await servidor.enlace('/invitacion'))
+  await page.getByLabel('Nombre y apellido').fill(cuenta.nombre)
+  await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: /Crear la cuenta/ }).click()
+  await expect(page.getByText(/ya sos parte de/)).toBeVisible()
+  await ingresar(page, '/casos', cuenta)
+  return page
+}
+
 interface CasoGuardado { id: string; version: number; resultados?: { etapa: string; resultado: unknown }[] | Record<string, unknown> }
 
 /**

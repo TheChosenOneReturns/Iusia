@@ -1,7 +1,7 @@
-import type { Browser, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { abrirEjemplo } from '../e2e/abrirEjemplo'
-import { CUENTA, expect, ingresar, pedir, test } from './pasos'
-import { API, WEB, type Servidor } from './servidor'
+import { expect, ingresar, pedir, persona, sumar, test } from './pasos'
+import { API, WEB } from './servidor'
 
 /**
  * E4-02 contra FastAPI, con tres cuentas del mismo estudio y cada una en su navegador. Es la aceptación del Plan
@@ -10,23 +10,8 @@ import { API, WEB, type Servidor } from './servidor'
 interface CasoApi { id: string; version: number; nombre: string; reservado: boolean; responsable: { nombre: string }; borrador: unknown; resultados: object }
 /** La base es la de toda la corrida: este nombre separa sus casos de los de las otras pruebas. */
 const NOMBRE = 'Reservado Ficticio, Juan'
-const persona = (nombre: string, correo: string) => ({ nombre, correo, contrasena: CUENTA.contrasena })
 const TOMAS = persona('Tomás Ficticio', 'tomas@ejemplo.test')
 const SOFIA = persona('Sofía Ficticia', 'sofia@ejemplo.test')
-
-/** Suma a alguien al estudio como lo haría esa persona: con el enlace de la invitación. */
-async function sumar(titular: Page, browser: Browser, servidor: Servidor, cuenta: typeof TOMAS) {
-  await pedir(titular, '/v1/estudio/invitaciones', { method: 'POST', cuerpo: { correo: cuenta.correo } })
-  const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage()
-  await page.goto(await servidor.enlace('/invitacion'))
-  await page.getByLabel('Nombre y apellido').fill(cuenta.nombre)
-  await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
-  await page.getByRole('checkbox').check()
-  await page.getByRole('button', { name: /Crear la cuenta/ }).click()
-  await expect(page.getByText(/ya sos parte de/)).toBeVisible()
-  await ingresar(page, '/casos', cuenta)
-  return page
-}
 
 const lista = async (page: Page) => (await pedir<{ casos: CasoApi[] }>(page, '/v1/casos')).casos.filter(({ nombre }) => nombre.startsWith(NOMBRE))
 const panel = (page: Page) => page.getByRole('region', { name: 'Quién puede verlo y cambiarlo' })
