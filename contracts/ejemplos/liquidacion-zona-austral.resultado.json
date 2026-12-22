@@ -138,7 +138,58 @@
         "unidad": "pesos",
         "formula": "$ 500.000,00 × movilidad de 2026-02 a 2026-08 (+20,18 %), antes del tope",
         "norma": "DNU 274/2024",
-        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+        "insumos": [
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "valores": [
+              {
+                "desde": "2026-02",
+                "valor": "2.85",
+                "norma": "Res. ANSES 21/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337725/20260126"
+              },
+              {
+                "desde": "2026-03",
+                "valor": "2.88",
+                "norma": "Res. ANSES 38/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338571/20260220"
+              },
+              {
+                "desde": "2026-04",
+                "valor": "2.90",
+                "norma": "Res. ANSES 74/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-74-2026/"
+              },
+              {
+                "desde": "2026-05",
+                "valor": "3.38",
+                "norma": "Res. ANSES 110/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-110-2026/"
+              },
+              {
+                "desde": "2026-06",
+                "valor": "2.58",
+                "norma": "Res. ANSES 139/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+              },
+              {
+                "desde": "2026-07",
+                "valor": "2.15",
+                "norma": "Res. ANSES 186/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+              },
+              {
+                "desde": "2026-08",
+                "valor": "1.89",
+                "norma": "Res. ANSES 232/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Mayor quita del tope del haber máximo",
@@ -147,7 +198,22 @@
         "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
         "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
         "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto",
+        "insumos": [
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 232/2026 arts. 1 y 2",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+            "valores": [
+              {
+                "desde": "2026-08",
+                "valor": "2824694.49"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Primer período no prescripto",
@@ -170,7 +236,23 @@
         "formula": "Chubut: la diferencia de cada mes, ya sin el suplemento cobrado, y la del aguinaldo, × 0,40 de enero 2026 a agosto 2026. Va incluida en la diferencia.",
         "norma": "Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)",
         "fuente": "Tabla de coeficientes por zona austral",
-        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/140000-144999/144600/norma.htm"
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/140000-144999/144600/norma.htm",
+        "insumos": [
+          {
+            "dato": "zona_austral",
+            "concepto": "Coeficiente por zona austral",
+            "unidad": "coeficiente",
+            "norma": "Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/140000-144999/144600/norma.htm",
+            "valores": [
+              {
+                "desde": "2026-01",
+                "hasta": "2026-08",
+                "valor": "1.40"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Capital",
@@ -186,7 +268,54 @@
         "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "dato": "tasa_pasiva_bcra",
+            "concepto": "Índice de la tasa pasiva",
+            "unidad": "indice",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "valores": [
+              {
+                "desde": "2026-01-31",
+                "valor": "24157.1468"
+              },
+              {
+                "desde": "2026-02-28",
+                "valor": "24598.1093"
+              },
+              {
+                "desde": "2026-03-31",
+                "valor": "25051.7925"
+              },
+              {
+                "desde": "2026-04-30",
+                "valor": "25438.9023"
+              },
+              {
+                "desde": "2026-05-31",
+                "valor": "25820.0657"
+              },
+              {
+                "desde": "2026-06-30",
+                "valor": "26176.7225"
+              },
+              {
+                "desde": "2026-07-31",
+                "valor": "26546.3254"
+              },
+              {
+                "desde": "2026-08-31",
+                "valor": "26949.5600"
+              },
+              {
+                "desde": "2026-11-30",
+                "valor": "28194.8218"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total a cobrar",

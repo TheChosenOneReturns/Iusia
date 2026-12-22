@@ -500,7 +500,102 @@
         "formula": "Promedio de 36 remuneraciones de 2023-11 a 2026-10, con tope mensual (1 mes topeado por la base imponible máxima) y actualizadas al cese; sin el SAC informado en 6 meses; en 1 mes la remuneración actualizada se limitó a la base imponible máxima del cese ($ 4.861.685,38); coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
         "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
         "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+        "insumos": [
+          {
+            "dato": "indice_remuneraciones",
+            "concepto": "Índice de remuneraciones",
+            "unidad": "indice",
+            "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "valores": [
+              {
+                "desde": "2023-11",
+                "valor": "37328.4327273294"
+              },
+              {
+                "desde": "2023-12",
+                "hasta": "2024-02",
+                "valor": "46462.0265625426"
+              },
+              {
+                "desde": "2024-03",
+                "hasta": "2024-05",
+                "valor": "59749.932301148"
+              },
+              {
+                "desde": "2024-06",
+                "hasta": "2024-08",
+                "valor": "87081.5366537338"
+              },
+              {
+                "desde": "2024-09",
+                "hasta": "2024-11",
+                "valor": "115130.326390291"
+              },
+              {
+                "desde": "2024-12",
+                "hasta": "2025-02",
+                "valor": "132645.174429468"
+              },
+              {
+                "desde": "2025-03",
+                "hasta": "2025-05",
+                "valor": "148410.277611206"
+              },
+              {
+                "desde": "2025-06",
+                "hasta": "2025-08",
+                "valor": "168222.00921873"
+              },
+              {
+                "desde": "2025-09",
+                "hasta": "2025-11",
+                "valor": "181130.087713268"
+              },
+              {
+                "desde": "2025-12",
+                "hasta": "2026-02",
+                "valor": "191456.015558325"
+              },
+              {
+                "desde": "2026-03",
+                "hasta": "2026-05",
+                "valor": "201537.569937756"
+              },
+              {
+                "desde": "2026-06",
+                "hasta": "2026-08",
+                "valor": "219071.157285627"
+              },
+              {
+                "desde": "2026-09",
+                "hasta": "2026-11",
+                "valor": "236370.027667255"
+              }
+            ]
+          },
+          {
+            "dato": "base_imponible_maxima",
+            "concepto": "Base imponible máxima",
+            "unidad": "pesos",
+            "valores": [
+              {
+                "desde": "2026-03",
+                "valor": "4045590.45",
+                "norma": "Res. ANSES 38/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338571/20260220"
+              },
+              {
+                "desde": "2026-11",
+                "valor": "4861685.38",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Años computados",
@@ -518,7 +613,22 @@
         "formula": "Valor fijo mensual vigente en 2026-11",
         "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "pbu",
+            "concepto": "Prestación Básica Universal",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 art. 4",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "203182.22"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Prestación Compensatoria (PC)",
@@ -548,7 +658,35 @@
         "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.387.099,73))",
         "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "haber_minimo",
+            "concepto": "Haber mínimo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "444158.46"
+              }
+            ]
+          },
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "2988765.82"
+              }
+            ]
+          }
+        ]
       }
     ],
     "advertencias": [

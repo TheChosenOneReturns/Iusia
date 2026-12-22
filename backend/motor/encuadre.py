@@ -22,6 +22,7 @@ from motor import formato, ley_27675, nombres
 from motor.analisis_haber import Alternativa, alternativa_calculada, alternativa_puam
 from motor.clases_especiales import REGIMENES, completar, en_el_regimen, marcados, periodos_de
 from motor.haber_inicial import reune_los_de_anses
+from motor.insumos import Montos
 from motor.integracion import UNIVERSITARIO, Candidato, Integracion, integrar
 from motor.prorrateo_docente import REQUISITO_PRORRATEO, REQUISITO_PRORRATEO_CON_DIFERENCIALES
 from motor.reciprocidad import (
@@ -400,7 +401,7 @@ def _especial(
 
 
 def _integracion(
-    vias: list[Via], servicios: tuple[Servicio, ...], periodo_alta: str, haber_maximo: Decimal
+    vias: list[Via], servicios: tuple[Servicio, ...], periodo_alta: str, montos: Montos
 ) -> Integracion | None:
     """El reclamo por los dos regímenes, si uno es el universitario (T-188)."""
     if not en_el_regimen(servicios, UNIVERSITARIO):
@@ -417,7 +418,7 @@ def _integracion(
         for v in vias
         if v.especial is not None and v.haber is not None
     ]
-    return integrar(candidatos, periodo_alta, haber_maximo)
+    return integrar(candidatos, periodo_alta, montos)
 
 
 def _ley_27675(s: SolicitudHaberInicial, calcular) -> Via:
@@ -450,8 +451,7 @@ NOTA_27675_CON_REGIMEN = (
 def encuadrar(
     s: SolicitudHaberInicial,
     datos: Mapping[RegimenEspecial, DatosRegimenEspecial],
-    haber_minimo: Decimal,
-    haber_maximo: Decimal,
+    montos: Montos,
     calcular: Callable[[SolicitudHaberInicial], ResultadoHaberInicial],
 ) -> ResultadoEncuadre:
     """Las vías posibles de `s`, que llega como jubilación ordinaria del régimen general.
@@ -482,7 +482,7 @@ def encuadrar(
         vias.append(via)
     avanzada = replace(ordinaria, prestacion="edad_avanzada")
     vias.append(_de_alternativa("edad_avanzada", avanzada, calcular(avanzada)))
-    vias.append(_de_puam(alternativa_puam(ordinaria, haber_minimo)))
+    vias.append(_de_puam(alternativa_puam(ordinaria, montos.haber_minimo)))
 
     advertencias = [AVISO_ELECCION]
     con_servicios = marcados(s.servicios)
@@ -503,7 +503,7 @@ def encuadrar(
         resumen="",
         advertencias=tuple(advertencias),
         version_datos=general.version_datos,
-        integracion=_integracion(vias, s.servicios, s.periodo_alta, haber_maximo),
+        integracion=_integracion(vias, s.servicios, s.periodo_alta, montos),
     )
     return replace(resultado, resumen=_resumen(resultado))
 

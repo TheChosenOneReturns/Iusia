@@ -59,7 +59,143 @@
         "formula": "Promedio de 60 remuneraciones de 2021-10 a 2026-09, con tope mensual (1 mes topeado por la base imponible máxima) y actualizadas a la invalidez; en 1 mes lo actualizado se limitó a la base imponible máxima de la fecha de la invalidez ($ 4.769.631,49); sin ese tope, $ 2.283.962,89; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
         "norma": "Ley 24.241 arts. 97 y 9 · Ley 27.609 art. 4 · Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
         "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+        "insumos": [
+          {
+            "dato": "indice_remuneraciones",
+            "concepto": "Índice de remuneraciones",
+            "unidad": "indice",
+            "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "valores": [
+              {
+                "desde": "2021-10",
+                "hasta": "2021-11",
+                "valor": "10426.7948975845"
+              },
+              {
+                "desde": "2021-12",
+                "hasta": "2022-02",
+                "valor": "11616.6330471691"
+              },
+              {
+                "desde": "2022-03",
+                "hasta": "2022-05",
+                "valor": "12656.9441222263"
+              },
+              {
+                "desde": "2022-06",
+                "hasta": "2022-08",
+                "valor": "14955.4772037543"
+              },
+              {
+                "desde": "2022-09",
+                "hasta": "2022-11",
+                "valor": "17431.4680471169"
+              },
+              {
+                "desde": "2022-12",
+                "hasta": "2023-02",
+                "valor": "20408.6863567741"
+              },
+              {
+                "desde": "2023-03",
+                "hasta": "2023-05",
+                "valor": "23956.2007164756"
+              },
+              {
+                "desde": "2023-06",
+                "hasta": "2023-08",
+                "valor": "29595.3422057859"
+              },
+              {
+                "desde": "2023-09",
+                "hasta": "2023-11",
+                "valor": "37328.4327273294"
+              },
+              {
+                "desde": "2023-12",
+                "hasta": "2024-02",
+                "valor": "46462.0265625426"
+              },
+              {
+                "desde": "2024-03",
+                "hasta": "2024-05",
+                "valor": "59749.932301148"
+              },
+              {
+                "desde": "2024-06",
+                "hasta": "2024-08",
+                "valor": "87081.5366537338"
+              },
+              {
+                "desde": "2024-09",
+                "hasta": "2024-11",
+                "valor": "115130.326390291"
+              },
+              {
+                "desde": "2024-12",
+                "hasta": "2025-02",
+                "valor": "132645.174429468"
+              },
+              {
+                "desde": "2025-03",
+                "hasta": "2025-05",
+                "valor": "148410.277611206"
+              },
+              {
+                "desde": "2025-06",
+                "hasta": "2025-08",
+                "valor": "168222.00921873"
+              },
+              {
+                "desde": "2025-09",
+                "hasta": "2025-11",
+                "valor": "181130.087713268"
+              },
+              {
+                "desde": "2025-12",
+                "hasta": "2026-02",
+                "valor": "191456.015558325"
+              },
+              {
+                "desde": "2026-03",
+                "hasta": "2026-05",
+                "valor": "201537.569937756"
+              },
+              {
+                "desde": "2026-06",
+                "hasta": "2026-08",
+                "valor": "219071.157285627"
+              },
+              {
+                "desde": "2026-09",
+                "hasta": "2026-10",
+                "valor": "236370.027667255"
+              }
+            ]
+          },
+          {
+            "dato": "base_imponible_maxima",
+            "concepto": "Base imponible máxima",
+            "unidad": "pesos",
+            "valores": [
+              {
+                "desde": "2023-12",
+                "valor": "1157112.83",
+                "norma": "Res. ANSES 220/2023",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/298786/20231122"
+              },
+              {
+                "desde": "2026-10",
+                "valor": "4769631.49",
+                "norma": "Res. ANSES 284/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Porcentaje del ingreso base",
@@ -83,7 +219,35 @@
         "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.585.741,86))",
         "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "haber_minimo",
+            "concepto": "Haber mínimo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "444158.46"
+              }
+            ]
+          },
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "2988765.82"
+              }
+            ]
+          }
+        ]
       }
     ],
     "advertencias": [

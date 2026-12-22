@@ -106,7 +106,22 @@
         "formula": "Valor fijo mensual vigente en 2026-11",
         "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "pbu",
+            "concepto": "Prestación Básica Universal",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 art. 4",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "203182.22"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Prestación Compensatoria (PC)",
@@ -166,7 +181,22 @@
         "formula": "15 % × máx(0; $ 1.312.000,00 − $ 2.988.765,82)",
         "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm",
+        "insumos": [
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "2988765.82"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Haber inicial",

@@ -37,7 +37,7 @@ Antes de abril 1995 no hay tablas (Ley 18.037, Chocobar, Sánchez): la movilidad
 período.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
@@ -45,6 +45,7 @@ from typing import Literal
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
+from motor.insumos import Insumo, Uso, insumo
 from motor.movilidad_especial import (
     MesRegimenEspecial,
     MovilidadRegimenEspecial,
@@ -56,6 +57,7 @@ from motor.zona_austral import bonificacion_zona_austral
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
 from tablas.badaro import FUENTE_INDEC, IndiceBadaro, TablaBadaro, VariacionBadaro, cargar_badaro
+from tablas.badaro import FUENTE_URL as FUENTE_URL_BADARO
 from tablas.badaro import INDICES as INDICES_BADARO
 from tablas.badaro import INICIO as INICIO_BADARO
 from tablas.garantias import TablaBonos, TablaSmvm, cargar_bonos, cargar_smvm
@@ -179,6 +181,8 @@ class Ajuste:
     """El aumento no lleva el haber por encima de este monto (Decreto 1199/2004 art. 2)."""
     factor: Decimal | None = None
     """Multiplicador exacto, cuando no es 1 + movilidad / 100 (Badaro: índice final / inicial)."""
+    insumos: tuple[Insumo, ...] = ()
+    """Los valores de las tablas con que se hizo."""
 
 
 @dataclass(frozen=True)
@@ -201,6 +205,9 @@ class MesMovilidad:
     """Con `minimo_garantizado`: máx(haber; haber mínimo). Es el que se paga; no se arrastra."""
     regimen_especial: MesRegimenEspecial | None = None
     """Con `regimen_especial`: el haber del régimen, el general del mes y el suplemento (T-124)."""
+    insumos: tuple[Insumo, ...] = ()
+    """Los valores de las tablas con que se hizo el ajuste. La movilidad oficial ya está en el mes,
+    con su norma: en la respuesta van solo los índices de un ajuste recalculado."""
 
     def a_contrato(self) -> dict:
         """Esquema MesMovilidad del contrato."""
@@ -223,6 +230,8 @@ class MesMovilidad:
             mes["haber_garantizado"] = texto_monto(self.haber_garantizado)
         if self.regimen_especial is not None:
             mes["regimen_especial"] = self.regimen_especial.a_contrato()
+        if indices := [i.a_contrato() for i in self.insumos if i.dato != "movilidad"]:
+            mes["insumos"] = indices
         return mes
 
 
@@ -363,6 +372,7 @@ def _ajuste(
             fila.movilidad,
             f"DNU 274/2024 · {fila.norma}",
             f"IPC INDEC, {nombre_de_periodo(fila.ipc_referencia)}",
+            insumos=movilidad_oficial(periodo, montos, historica),
         )
     ajuste = historica.de(periodo)
     if ajuste is None:
@@ -374,7 +384,62 @@ def _ajuste(
         norma += (
             f" ({formato.decimal_coma(ajuste.movilidad)} % + {formato.pesos(ajuste.suma_fija)})"
         )
-    return Ajuste(ajuste.movilidad, norma, "Boletín Oficial", ajuste.suma_fija, ajuste.tope_aumento)
+    return Ajuste(
+        ajuste.movilidad,
+        norma,
+        "Boletín Oficial",
+        ajuste.suma_fija,
+        ajuste.tope_aumento,
+        insumos=movilidad_oficial(periodo, montos, historica),
+    )
+
+
+def movilidad_oficial(
+    periodo: str, montos: TablaMontos, historica: TablaMovilidadHistorica
+) -> tuple[Insumo, ...]:
+    """El porcentaje de la movilidad legal del mes con la norma que lo fijó, si hubo ajuste."""
+    fila = montos.de(periodo) if periodo >= INICIO_DNU_274 else historica.de(periodo)
+    if fila is None or not fila.movilidad:
+        return ()
+    norma = fila.norma
+    if suma_fija := getattr(fila, "suma_fija", None):
+        norma += f", más {formato.pesos(suma_fija)}"
+    return insumo("movilidad", (Uso(periodo, fila.movilidad, norma, fila.fuente_url),))
+
+
+def _de_las_series(series: dict[str, Serie], periodos: tuple[str, ...], *nombres: str):
+    """Los valores de las series con que se recalcula un ajuste."""
+    return tuple(
+        i
+        for nombre in nombres
+        for i in insumo(
+            nombre,
+            [Uso(p, series[nombre].valor(p)) for p in periodos],
+            fuente=series[nombre].definicion.fuente,
+            fuente_url=series[nombre].definicion.fuente_url,
+        )
+    )
+
+
+def insumos_de_badaro(
+    variaciones: Iterable[VariacionBadaro], indice: IndiceBadaro
+) -> tuple[Insumo, ...]:
+    """El índice de salarios al comienzo y al final de cada variación."""
+    usos = []
+    for variacion in variaciones:
+        inicial, final = variacion.indices(indice)
+        base = variacion.desde_de(indice).startswith("base")
+        usos.append(
+            Uso(
+                f"{variacion.anio - 1}-12",
+                inicial,
+                "Base de la serie (IV trimestre 2001 = 100)" if base else None,
+            )
+        )
+        usos.append(Uso(f"{variacion.anio}-12", final))
+    return insumo(
+        "indice_salarios", usos, fuente=_fuente_badaro(indice), fuente_url=FUENTE_URL_BADARO
+    )
 
 
 def _tramo_badaro(periodo: str, tramos: tuple[Tramo, ...]) -> Tramo | None:
@@ -424,6 +489,7 @@ def _ajuste_badaro(
             f"{_norma_badaro(indice)}: {_texto_badaro(variacion, indice)}",
             _fuente_badaro(indice),
             factor=factor,
+            insumos=insumos_de_badaro((variacion,), indice),
         )
     norma = f"{_norma_badaro(indice)}: sin ajuste en este mes"
     oficial = historica.de(periodo)
@@ -484,6 +550,7 @@ def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) ->
                 ley_27426_recalculada(periodo, series),
                 f"Ley 27.426 por sentencia: 0,7 × IPC + 0,3 × RIPTE de {inicio} a {fin}",
                 FUENTE_SERIES,
+                insumos=_de_las_series(series, (inicio, fin), "ipc", "ripte"),
             )
         if formula == "dnu_274_2024":
             referencia = sumar_meses(periodo, -2)
@@ -491,6 +558,7 @@ def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) ->
                 ipc_mensual_recalculado(periodo, series),
                 f"IPC mensual por sentencia (criterio DNU 274/2024): IPC de {referencia}",
                 FUENTE_SERIES,
+                insumos=_de_las_series(series, (sumar_meses(periodo, -3), referencia), "ipc"),
             )
     except SinDatos as falta:
         raise DatosFaltantes(str(falta)) from None
@@ -619,7 +687,7 @@ def calcular_movilidad(
         movilidad = max(Decimal(0), ajuste.movilidad)
         factor = ajuste.factor if ajuste.factor is not None else 1 + movilidad / 100
         nuevo = formato.redondear(base * factor + ajuste.suma_fija)
-        norma, fuente = ajuste.norma, ajuste.fuente
+        norma, fuente, usados = ajuste.norma, ajuste.fuente, ajuste.insumos
         if ajuste.tope is not None and nuevo > max(base, ajuste.tope):
             nuevo = max(base, ajuste.tope)
             movilidad = _porcentaje(nuevo / base - 1)
@@ -628,6 +696,7 @@ def calcular_movilidad(
         if diferida is not None:
             variacion, indice = diferida
             movilidad = _porcentaje(factor_diferido * (1 + movilidad / 100) - 1)
+            usados = (*insumos_de_badaro((variacion,), indice), *usados)
             texto = f"variación {variacion.anio} de Badaro: {_texto_badaro(variacion, indice)}"
             if fuente == SIN_AJUSTE:
                 norma, fuente = f"{norma}; se aplica la {texto}", _fuente_badaro(indice)
@@ -668,6 +737,7 @@ def calcular_movilidad(
                 haber_minimo=minimo,
                 haber_garantizado=garantizado,
                 regimen_especial=especial,
+                insumos=usados,
             )
         )
 

@@ -256,6 +256,11 @@ def _cambio_de_paso(tipo: str, nombre: str, antes: dict | None, despues: dict | 
     return cambio
 
 
+NO_SE_COMPARAN = ("periodo", "insumos")
+"""El período empareja los meses. Los índices de un ajuste recalculado no son un cambio aparte: si
+cambian, cambian la movilidad y el haber del mes."""
+
+
 def diferencias_de_meses(antes: list, despues: list) -> tuple[list[dict], int]:
     """Los meses que cambian (esquema `CambioMes`), por período, y cuántos quedan iguales."""
     de_a = {m["periodo"]: m for m in antes if isinstance(m, dict) and "periodo" in m}
@@ -263,8 +268,8 @@ def diferencias_de_meses(antes: list, despues: list) -> tuple[list[dict], int]:
     resultado = []
     iguales = 0
     for periodo in sorted(set(de_a) | set(de_b)):
-        mes_a = {k: v for k, v in de_a.get(periodo, {}).items() if k != "periodo"}
-        mes_b = {k: v for k, v in de_b.get(periodo, {}).items() if k != "periodo"}
+        mes_a = {k: v for k, v in de_a.get(periodo, {}).items() if k not in NO_SE_COMPARAN}
+        mes_b = {k: v for k, v in de_b.get(periodo, {}).items() if k not in NO_SE_COMPARAN}
         if periodo not in de_b:
             tipo, campos = "quitado", _entero(mes_a, "", "quitado")
         elif periodo not in de_a:

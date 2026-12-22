@@ -1,7 +1,7 @@
 {
   "summary": "Manifiesto abreviado: 3 de las 13 tablas",
   "value": {
-    "version_motor": "1.17.0",
+    "version_motor": "1.18.0",
     "commit": "87d2d87",
     "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
     "tablas": [

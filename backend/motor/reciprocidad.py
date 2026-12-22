@@ -26,6 +26,7 @@ from fractions import Fraction
 from typing import Literal
 
 from motor import criterios, formato
+from motor.insumos import cita_haberes, del_mes
 from motor.servicios import (
     sumar_periodos,
     texto_meses,
@@ -43,7 +44,7 @@ from motor.tipos import (
     SolicitudHaberInicial,
     texto_decimal,
 )
-from motor.topes import FUENTE_BO, NORMA_TOPES, ConTopes, cita_haberes
+from motor.topes import FUENTE_BO, NORMA_TOPES, ConTopes
 
 NORMA_9316 = "Ley 24.241 art. 168 · Decreto-Ley 9316/46 art. 7 · Decreto 78/94 ap. 3"
 URL_9316 = "https://www.argentina.gob.ar/normativa/nacional/norma-639/actualizacion"
@@ -174,6 +175,7 @@ class Prorrata:
                 norma=f"{NORMA_363} · {NORMA_TOPES} · {cita_haberes(montos)}",
                 fuente=FUENTE_BO,
                 fuente_url=montos.fuente_url,
+                insumos=del_mes(montos, "haber_maximo"),
             ),
         )
 

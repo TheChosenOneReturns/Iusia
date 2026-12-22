@@ -29,6 +29,7 @@ from motor.actualizacion import (
     SinCoeficientesCargados,
     base_al_cese,
     con_norma_del_tope,
+    insumos_del_promedio,
     marcar_tope_al_cese,
     norma_servicios_simultaneos,
     norma_tope_al_cese,
@@ -206,6 +207,10 @@ class IngresoBase:
     sin_tope_al_cese: Decimal | None = None
     """El IB sin ningún tope a lo ya actualizado, si rigió en algún mes."""
     reclamos: tuple["IngresoBaseReclamado", ...] = ()
+    actualizados: tuple[str, ...] = ()
+    """Los meses en dependencia: llevan el índice."""
+    topeados: tuple[str, ...] = ()
+    """Los que limitó la base imponible máxima de su mes."""
 
 
 @dataclass(frozen=True)
@@ -245,7 +250,7 @@ def ingreso_base(
     if not meses:
         raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.", "remuneraciones")
 
-    con_tope = 0
+    con_tope = []
     totales: dict[str, Decimal] = {}
     for periodo in meses:
         if periodo in dependencia:
@@ -253,7 +258,8 @@ def ingreso_base(
             if periodo >= INICIO_TOPE_REMUNERACIONES:
                 maxima = fuente.base_imponible_maxima(periodo)
                 if monto > maxima:
-                    monto, con_tope = maxima, con_tope + 1
+                    monto = maxima
+                    con_tope.append(periodo)
             actualizado = monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
         else:
             actualizado = Decimal(0)
@@ -303,13 +309,15 @@ def ingreso_base(
         len(meses),
         desde,
         hasta,
-        con_tope,
+        len(con_tope),
         len(autonomo),
         con_sac,
         len(limitados),
         al_cese,
         sin_tope / len(meses) if limitados else None,
         reclamos,
+        tuple(sorted(dependencia)),
+        tuple(con_tope),
     )
 
 
@@ -467,6 +475,14 @@ def paso_ingreso_base(
             norma=norma,
             fuente=texto_fuente,
             fuente_url=fuente_url,
+            insumos=insumos_del_promedio(
+                fuente,
+                fecha,
+                criterio,
+                list(ib.actualizados),
+                list(ib.topeados),
+                con_base_del_cese=bool(ib.meses_con_tope_al_cese),
+            ),
         ),
     )
 

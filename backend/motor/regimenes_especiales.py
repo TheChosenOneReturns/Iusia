@@ -25,6 +25,7 @@ from datetime import date
 from decimal import Decimal
 
 from motor import criterios, formato, nombres, prorrata_tempore
+from motor.insumos import Insumo, cita_haberes, del_mes
 from motor.prorrateo_docente import (
     ANIOS_FRENTE_A_ALUMNOS,
     URL_RES_33_2005,
@@ -48,7 +49,7 @@ from motor.tipos import (
     TopeAplicado,
     dentro_de,
 )
-from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
+from motor.topes import FUENTE_BO, NORMA_TOPES
 from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
 
@@ -1042,6 +1043,13 @@ def deduccion_art9(
     return Decimal("0.00"), escala, f"{total} no supera {formato.pesos(Decimal(3100))}"
 
 
+def insumos_de_la_deduccion(
+    escala: EscalaDeduccion, montos: MontosMensuales | MontosHistoricos
+) -> tuple[Insumo, ...]:
+    """El haber máximo del alta. La escala de la Ley 25.239 no usa ningún valor de las tablas."""
+    return del_mes(montos, "haber_maximo") if escala == "res_sss_6_2009" else ()
+
+
 @dataclass(frozen=True)
 class Deduccion:
     """La deducción del art. 9 ap. 2 de un haber con suplemento, con su paso y su aviso."""
@@ -1056,7 +1064,7 @@ def deducir(
     total: Decimal,
     suplemento: Decimal,
     periodo_alta: str,
-    haber_maximo: Decimal,
+    montos: MontosMensuales | MontosHistoricos,
     definicion: Definicion,
     alcance: tuple[AlcanceTitulo, ...],
 ) -> Deduccion | None:
@@ -1068,10 +1076,12 @@ def deducir(
     if suplemento <= 0:
         return Deduccion(Decimal("0.00"), escala)
     avisos: tuple[str, ...] = ()
+    usados: tuple[Insumo, ...] = ()
     if "sin_deduccion" in alcance:
         valor, formula = Decimal("0.00"), "Excluida por el título de ejecución"
     else:
-        valor, escala, formula = deduccion_art9(total, periodo_alta, haber_maximo)
+        valor, escala, formula = deduccion_art9(total, periodo_alta, montos.haber_maximo)
+        usados = insumos_de_la_deduccion(escala, montos)
         if escala == "ley_25239":
             avisos = (AVISO_ESCALA_LEY_25239,)
     norma_escala = "Res. SSS 6/2009 art. 9" if escala == "res_sss_6_2009" else "Ley 25.239 art. 25"
@@ -1083,6 +1093,7 @@ def deducir(
         f"Ley 24.463 art. 9 ap. 2 · {norma_escala} · {definicion.norma_deduccion}",
         FUENTE_BO,
         URL_RES_6_2009 if escala == "res_sss_6_2009" else URL_LEY_25239,
+        usados,
     )
     return Deduccion(valor, escala, (paso,), avisos)
 
@@ -1124,6 +1135,7 @@ def paso_otorgado(
     formula: str,
     montos: MontosMensuales | MontosHistoricos,
     paso: str = "Haber del régimen general otorgado",
+    sin_maximo: bool = False,
 ) -> Paso:
     return Paso(
         paso,
@@ -1133,6 +1145,7 @@ def paso_otorgado(
         f"{NORMA_TOPES} · {cita_haberes(montos)}",
         FUENTE_BO,
         montos.fuente_url,
+        del_mes(montos, "haber_minimo", *(() if sin_maximo else ("haber_maximo",))),
     )
 
 
@@ -1158,7 +1171,8 @@ def aplicar_regimen_especial(
         haber_general, montos, "sin_tope_maximo" in alcance
     )
     if otorgado != haber_general or "sin_tope_maximo" in alcance:
-        pasos.append(paso_otorgado(otorgado, formula_otorgado, montos))
+        sin_maximo = "sin_tope_maximo" in alcance
+        pasos.append(paso_otorgado(otorgado, formula_otorgado, montos, sin_maximo=sin_maximo))
     nombre_general = (
         "Haber del régimen general"
         if otorgado == haber_general
@@ -1266,7 +1280,7 @@ def aplicar_regimen_especial(
         )
     )
 
-    descuento = deducir(total, suplemento, s.periodo_alta, montos.haber_maximo, definicion, alcance)
+    descuento = deducir(total, suplemento, s.periodo_alta, montos, definicion, alcance)
     deduccion = escala = None
     if descuento is not None:
         deduccion, escala = descuento.valor, descuento.escala

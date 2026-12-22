@@ -37,7 +37,22 @@
         "formula": "Índice de Precios al Consumidor, nivel general nacional (índice base diciembre 2016 = 100)",
         "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
         "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
-        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv"
+        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+        "insumos": [
+          {
+            "dato": "ipc",
+            "concepto": "IPC, nivel general nacional",
+            "unidad": "indice",
+            "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+            "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+            "valores": [
+              {
+                "desde": "2026-10",
+                "valor": "12785.9321"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Importes actualizados",
@@ -46,7 +61,30 @@
         "formula": "Por importe: monto × (valor de octubre 2026 / valor de su período), con el coeficiente a seis decimales y el resultado al centavo",
         "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
         "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
-        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv"
+        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+        "insumos": [
+          {
+            "dato": "ipc",
+            "concepto": "IPC, nivel general nacional",
+            "unidad": "indice",
+            "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+            "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+            "valores": [
+              {
+                "desde": "2020-01",
+                "valor": "289.8299"
+              },
+              {
+                "desde": "2023-12",
+                "valor": "3533.1922"
+              },
+              {
+                "desde": "2026-10",
+                "valor": "12785.9321"
+              }
+            ]
+          }
+        ]
       }
     ],
     "advertencias": [

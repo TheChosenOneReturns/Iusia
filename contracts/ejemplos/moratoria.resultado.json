@@ -115,7 +115,22 @@
         "formula": "29 % × base imponible mínima de 2024-06 ($ 69.694,36) = $ 20.211,36 por mes; × 87 meses = $ 1.758.388,32; en 120 cuotas de $ 14.653,24",
         "norma": "Ley 27.705 arts. 8, 9 y 10",
         "fuente": "Ley 27.705",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-380615/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-380615/texto",
+        "insumos": [
+          {
+            "dato": "base_imponible_minima",
+            "concepto": "Base imponible mínima",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 188/2024",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-399552/texto",
+            "valores": [
+              {
+                "desde": "2024-06",
+                "valor": "69694.36"
+              }
+            ]
+          }
+        ]
       }
     ],
     "advertencias": [

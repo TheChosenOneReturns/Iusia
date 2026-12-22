@@ -65,6 +65,7 @@ from motor.criterios_interes import (
     paso_del_adicional,
     tasa_de_interes,
 )
+from motor.insumos import Insumo, MontosDe, Uso, de_los_meses, insumo, reunir
 from motor.movilidad import (
     INICIO_DNU_274,
     LEYES,
@@ -73,6 +74,8 @@ from motor.movilidad import (
     calcular_movilidad,
     formula_legal,
     haberes_maximos,
+    insumos_de_badaro,
+    movilidad_oficial,
     nombre_de_periodo,
 )
 from motor.movilidad_especial import (
@@ -474,6 +477,8 @@ class PisoLegal:
     periodo_base: str
     haber_base: Decimal
     haberes: dict[str, Decimal]
+    insumos: tuple[Insumo, ...] = ()
+    """La movilidad legal de cada mes."""
 
 
 def _piso_legal(
@@ -492,7 +497,18 @@ def _piso_legal(
     if base >= ultimo:
         return None
     legal = calcular_movilidad(reajustado[base], base, ultimo, montos, historica, (), series)
-    return PisoLegal(inicio, base, reajustado[base], {m.periodo: m.haber for m in legal.meses})
+    return PisoLegal(
+        inicio,
+        base,
+        reajustado[base],
+        {m.periodo: m.haber for m in legal.meses},
+        _de_la_cadena(legal),
+    )
+
+
+def _de_la_cadena(movilidad: ResultadoMovilidad) -> tuple[Insumo, ...]:
+    """Los valores oficiales de todos los ajustes de la movilidad."""
+    return reunir(i for m in movilidad.meses for i in m.insumos)
 
 
 def _aumentos_reemplazados(
@@ -538,8 +554,12 @@ def liquidar_sentencia(
     haber_minimo: Callable[[str], Decimal] | None = None,
     version_datos: str | None = None,
     tasas_arca: TablaTasasArca | None = None,
+    montos_de: MontosDe | None = None,
 ) -> ResultadoLiquidacion:
     """`haber_minimo` da el haber mínimo de cada mes: lo usa el aporte general al INSSJP.
+
+    `montos_de` da los montos oficiales de un mes: con ellos, los pasos citan la norma del haber
+    mínimo y del máximo de cada mes que usaron.
 
     `tasas_arca` hace falta solo si `s.tasa` es una tasa de ARCA.
 
@@ -600,7 +620,7 @@ def liquidar_sentencia(
 
     zonas = tabla_zona_austral() if s.zona_austral is not None else None
     meses = []
-    meses_al_minimo = 0
+    al_minimo: dict[str, Decimal] = {}
     for periodo, haber_cobrado in cobrado.items():
         judicial, maximo = reajustado[periodo], maximos[periodo]
         sentencia = max(judicial, pisos[periodo]) if periodo in pisos else judicial
@@ -608,7 +628,7 @@ def liquidar_sentencia(
         minimo_mes = haber_minimo(periodo) if s.minimo_garantizado else None
         if minimo_mes is not None and minimo_mes > sentencia:
             sentencia = minimo_mes
-            meses_al_minimo += 1
+            al_minimo[periodo] = minimo_mes
         # El haber máximo no recorta el haber de un régimen especial.
         quita = QuitaDelTope(periodo, sentencia, maximo) if s.regimen_especial is None else None
         tope = bool(quita and quita.perdida) and not s.tope_declarado_inconstitucional
@@ -734,11 +754,12 @@ def liquidar_sentencia(
         intereses,
         del_maximo,
         criterio_interes,
+        montos_de,
     )
     pasos[2:2] = (
-        _pasos_del_regimen(s, movilidad)
+        _pasos_del_regimen(s, movilidad, montos_de)
         + _pasos_de_la_sentencia(s, movilidad, piso, montos, historica, vigentes, badaro)
-        + _pasos_del_minimo(s, meses_al_minimo, len(meses))
+        + _pasos_del_minimo(s, al_minimo, len(meses), montos_de)
     )
     indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
     pasos[indice_capital:indice_capital] = _pasos_de_zona(s, vigentes) + _pasos_de_lo_pagado(
@@ -765,7 +786,19 @@ def liquidar_sentencia(
     aporte_inssjp = (
         sum((m.aporte_inssjp for m in vigentes), Decimal(0)) if s.aporte_inssjp else None
     )
-    pasos += _pasos_de_pagos_y_aportes(s, capital + intereses, imputacion, aporte_inssjp)
+    con_aporte = {
+        m.periodo: haber_minimo(m.periodo)
+        for m in vigentes
+        if s.aporte_inssjp == "general" and m.aporte_inssjp
+    }
+    pasos += _pasos_de_pagos_y_aportes(
+        s,
+        capital + intereses,
+        imputacion,
+        aporte_inssjp,
+        criterio_interes.insumos([p.fecha for p in s.pagos_a_cuenta], s.fecha_liquidacion),
+        de_los_meses(montos_de, "haber_minimo", con_aporte),
+    )
     advertencias = _advertencias_de_pagos_y_aportes(s, advertencias, imputacion)
     zona_austral = None
     if s.zona_austral is not None:
@@ -804,6 +837,8 @@ def _pasos_de_pagos_y_aportes(
     total: Decimal,
     imputacion: Imputacion | None,
     aporte_inssjp: Decimal | None,
+    de_los_pagos: tuple[Insumo, ...] = (),
+    minimos: tuple[Insumo, ...] = (),
 ) -> list[Paso]:
     """Después del total: pagos a cuenta, saldo, aporte al INSSJP y neto, si corresponden."""
     pasos = []
@@ -827,6 +862,7 @@ def _pasos_de_pagos_y_aportes(
                 norma=NORMA_PAGOS,
                 fuente=FUENTE_PAGOS,
                 fuente_url=FUENTE_URL_PAGOS,
+                insumos=de_los_pagos,
             )
         )
         base = imputacion.saldo
@@ -862,6 +898,7 @@ def _pasos_de_pagos_y_aportes(
                 norma=NORMA_INSSJP[s.aporte_inssjp],
                 fuente=FUENTE_INSSJP,
                 fuente_url=FUENTE_URL_INSSJP,
+                insumos=minimos,
             )
         )
         pasos.append(
@@ -925,7 +962,9 @@ def _lista(aumentos: list[tuple[str, str, str]]) -> str:
 URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
 
 
-def _pasos_del_regimen(s: SolicitudLiquidacion, movilidad: ResultadoMovilidad) -> list[Paso]:
+def _pasos_del_regimen(
+    s: SolicitudLiquidacion, movilidad: ResultadoMovilidad, montos_de: MontosDe | None
+) -> list[Paso]:
     """Cómo sale el haber del último mes con la movilidad propia del régimen especial."""
     if s.regimen_especial is None or not movilidad.meses:
         return []
@@ -952,6 +991,7 @@ def _pasos_del_regimen(s: SolicitudLiquidacion, movilidad: ResultadoMovilidad) -
             f"(+{variacion} %)",
             _norma_movilidad(movilidad),
             "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+            insumos=_de_la_cadena(movilidad),
         ),
         Paso(
             f"Suplemento del régimen en {cuando}",
@@ -972,12 +1012,20 @@ def _pasos_del_regimen(s: SolicitudLiquidacion, movilidad: ResultadoMovilidad) -
                 norma,
                 "Boletín Oficial",
                 enlace,
+                de_los_meses(montos_de, "haber_maximo", {periodo: mes.haber_maximo})
+                if mes.usa_el_maximo
+                else (),
             )
         )
     return pasos
 
 
-def _pasos_del_minimo(s: SolicitudLiquidacion, al_minimo: int, total: int) -> list[Paso]:
+def _pasos_del_minimo(
+    s: SolicitudLiquidacion,
+    al_minimo: dict[str, Decimal],
+    total: int,
+    montos_de: MontosDe | None,
+) -> list[Paso]:
     """El paso del mínimo garantizado, solo si se pidió (criterio del issue #105)."""
     if not s.minimo_garantizado:
         return []
@@ -985,12 +1033,13 @@ def _pasos_del_minimo(s: SolicitudLiquidacion, al_minimo: int, total: int) -> li
     return [
         Paso(
             "Haber mínimo garantizado",
-            f"{al_minimo} de {total} meses",
+            f"{len(al_minimo)} de {total} meses",
             "texto",
             "Haber de la sentencia = máx(haber de la sentencia; haber mínimo del mes)"
-            f"{antes_del_tope}; llega al mínimo en {al_minimo} de {total} meses",
+            f"{antes_del_tope}; llega al mínimo en {len(al_minimo)} de {total} meses",
             "Ley 24.241 art. 125",
             fuente_url=URL_LEY_24241,
+            insumos=de_los_meses(montos_de, "haber_minimo", al_minimo),
         )
     ]
 
@@ -1025,6 +1074,9 @@ def _pasos_de_la_sentencia(
                     else "La movilidad de la sentencia reemplaza la legal en sus tramos"
                 ),
                 fuente="Boletín Oficial",
+                insumos=reunir(
+                    i for p, _, _ in aumentos for i in movilidad_oficial(p, montos, historica)
+                ),
             )
         )
     if piso is not None:
@@ -1051,6 +1103,7 @@ def _pasos_de_la_sentencia(
                     "la movilidad legal de cada período"
                 ),
                 fuente="Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+                insumos=piso.insumos,
             )
         )
     return pasos
@@ -1099,6 +1152,7 @@ def _pasos_badaro(
                 ),
                 fuente=FUENTE_INDEC if exacto else FUENTE_PAUTA,
                 fuente_url=FUENTE_URL_BADARO,
+                insumos=insumos_de_badaro(variaciones, indice),
             )
         )
     return pasos
@@ -1141,6 +1195,10 @@ def _pasos_de_zona(s: SolicitudLiquidacion, vigentes: list[MesLiquidacion]) -> l
             norma=" · ".join(normas) or "Ley 19.485 art. 1",
             fuente="Tabla de coeficientes por zona austral",
             fuente_url=filas[-1].fuente_url if filas else None,
+            insumos=insumo(
+                "zona_austral",
+                [Uso(d, c, f.norma, f.fuente_url, h) for c, d, h, f in tramos if f is not None],
+            ),
         )
     ]
 
@@ -1245,6 +1303,7 @@ def _paso_del_tope(
     s: SolicitudLiquidacion,
     del_maximo: TopeEnLaLiquidacion,
     historica: TablaMovilidadHistorica,
+    montos_de: MontosDe | None,
 ) -> Paso:
     ancla = next(a for a in historica if a.haber_maximo)
     if (mayor := del_maximo.maxima) is not None:
@@ -1266,6 +1325,11 @@ def _paso_del_tope(
         norma=norma,
         fuente=f"Haber máximo encadenado desde {ancla.norma} con la movilidad oficial",
         fuente_url=ancla.fuente_url,
+        insumos=de_los_meses(
+            montos_de,
+            "haber_maximo",
+            {q.periodo: q.limite for q in del_maximo.con_quita or del_maximo.quitas[-1:]},
+        ),
     )
 
 
@@ -1282,7 +1346,8 @@ def _trazabilidad(
     capital,
     intereses,
     del_maximo: TopeEnLaLiquidacion,
-    criterio_interes: Tasa | None = None,
+    criterio_interes: Tasa,
+    montos_de: MontosDe | None = None,
 ) -> list[Paso]:
     ultimo = meses[-1].periodo
     piso_legal = any(m.piso_legal is not None for m in meses)
@@ -1311,10 +1376,11 @@ def _trazabilidad(
             ),
             norma=_norma_movilidad(movilidad),
             fuente="Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+            insumos=_de_la_cadena(movilidad),
         ),
     ]
     if s.regimen_especial is None:
-        pasos.append(_paso_del_tope(s, del_maximo, historica))
+        pasos.append(_paso_del_tope(s, del_maximo, historica, montos_de))
     pasos += [
         Paso(
             paso="Primer período no prescripto",
@@ -1370,9 +1436,12 @@ def _paso_de_intereses(
     s: SolicitudLiquidacion,
     intereses: Decimal,
     indice_final: Decimal | None,
-    criterio_interes: Tasa | None,
+    criterio_interes: Tasa,
     vigentes: list[MesLiquidacion],
 ) -> Paso:
+    usados = criterio_interes.insumos(
+        [min(ultimo_dia(m.periodo), s.fecha_liquidacion) for m in vigentes], s.fecha_liquidacion
+    )
     if not isinstance(criterio_interes, TasaDeArca):
         return Paso(
             paso="Intereses a tasa pasiva",
@@ -1391,6 +1460,7 @@ def _paso_de_intereses(
             norma="CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             fuente=f"{FUENTE}, API de estadísticas, variable {VARIABLE_BCRA}",
             fuente_url=FUENTE_URL,
+            insumos=usados,
         )
     desde = min(
         (min(ultimo_dia(m.periodo), s.fecha_liquidacion) for m in vigentes),
@@ -1412,6 +1482,7 @@ def _paso_de_intereses(
         ),
         fuente=FUENTE_ARCA,
         fuente_url=FUENTE_URL_ARCA,
+        insumos=usados,
     )
 
 

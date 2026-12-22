@@ -41,8 +41,6 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | Cálculos sin límite de uso por cuenta (desde T-226 piden la sesión) | `api/rutas.py` | B-04 |
 | Limitador en memoria: una sola instancia | `api/limites.py` | B-03, B-29 |
 | Tablas actualizadas a mano | `scripts/actualizar_series.py` | B-06 |
-| El servidor guarda el resultado que manda el navegador, sin recalcular, uno por etapa y pisándolo | `api/casos.py` | B-10 |
-| Sin versión del motor ni huella de los datos en los resultados | — | B-11 |
 | Suscripción manual | `scripts/suscripcion.py` | B-08 |
 
 ## 2. Principios para todo lo nuevo
@@ -62,30 +60,30 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-01 | Contenedor y arranque de producción | 0 | P0 | No | No | Hecho (T-224) |
 | B-02 | Topología de despliegue y dominio | 0 | P0 | No | Proveedor | Armado y probado (T-224); faltan el servidor y el dominio |
 | B-03 | Base de datos, migraciones y copias | 0 | P0 | No | No | En curso: copias cada hora y restauración (T-211, T-224); falta llevarlas fuera del servidor |
-| B-04 | Acceso y límites en los cálculos | 0 | P0 | Sí (429) | Plan gratuito | — |
+| B-04 | Acceso y límites en los cálculos | 0 | P0 | Sí (401) | No | Hecho: solo con cuenta (T-225 a T-227) |
 | B-05 | Observabilidad | 0 | P0 | No | No | En curso |
-| B-06 | Tablas oficiales automáticas y alertas | 0 | P0 | No | No | En curso |
+| B-06 | Tablas oficiales automáticas y alertas | 0 | P0 | No | No | En curso: el IPC, el RIPTE y la tasa pasiva se bajan solos y abren un PR; el resto lo recuerda un issue. Falta un mes entero de uso |
 | B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | En curso: un comando publica, actualiza y vuelve atrás (T-224); falta que salga solo al mergear |
 | B-08 | Suscripción, pagos y facturación | 0 | P0 | Sí | Precios | — |
 | B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | — |
 | B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-11 | Versión del motor y manifiesto de datos | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
-| B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | En curso (registro y criterios aplicados: T-112, T-113; faltan los insumos por paso) |
+| B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | Hecho (criterios: T-112 a T-114; valores oficiales de cada paso: T-228 a T-230) |
 | B-13 | Verificación pública | 1 | P1 | Sí | No | Hecho (T-58 a T-60 y T-118 a T-120) |
 | B-14 | Reproducir y comparar constancias | 1 | P1 | Sí | No | Hecho (T-61, T-62; falta reproducir con la imagen de la versión sellada) |
 | B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | Hecho (T-118 a T-120; falta validar con veraPDF) |
-| B-16 | Conciliación con ANSES | 1 | P1 | Sí | No | — |
+| B-16 | Conciliación con ANSES | 1 | P1 | Sí | No | Hecho (T-190 a T-192; falta contrastarla con un detalle real) |
 | B-17 | Variantes de la Ley 27.609 | 2 | P0 comercial | Sí | **Sí** | — |
-| B-18 | Escenarios comparativos | 2 | P1 | Sí | No | — |
+| B-18 | Escenarios comparativos | 2 | P1 | Sí | No | Hecho, como `POST /v1/comparativo` (T-70 a T-72) |
 | B-19 | Haberes cobrados reconstruidos | 2 | P1 | Sí | Redondeo y mínimo | — |
-| B-20 | Datos del PRPA y de recibos | 2 | P1 | Sí | No | — |
+| B-20 | Datos del PRPA y de recibos | 2 | P1 | Sí | No | Hecho (T-148 a T-150 y T-190 a T-192; falta probar con documentos reales) |
 | B-21 | Autónomos por categoría | 2 | P1 | Sí | **Sí** | — |
 | B-22 | Ley 18.037, *Sánchez* y altas de 1994-1995 | 2 | P1 | Sí | **Sí** | — |
 | B-23 | Reajuste de la PBU | 2 | P1 | Sí | **Sí** | — |
 | B-24 | Ganancias | 2 | P2 | Sí | **Sí** | — |
-| B-25 | Herramientas sueltas y series | 2 | P1 | Sí (salvo ISBIC) | No | En curso (ISBIC) |
+| B-25 | Herramientas sueltas y series | 2 | P1 | Sí (salvo ISBIC) | No | En curso: intereses, actualización, montos y series (T-79 a T-81, T-91 a T-96); faltan `salarios_indec` y la conversión de moneda |
 | B-26 | Escritos | 2 | P2 | Sí | Plantillas | — |
-| B-27 | Determinación del derecho | 2 | P1 | Sí | Parcial | — |
+| B-27 | Determinación del derecho | 2 | P1 | Sí | Parcial | Hecho, como `POST /v1/derecho` (T-145 a T-147, T-216); la fecha de cese va aparte (T-97 a T-99) |
 | B-28 | Reciprocidad con cajas provinciales | 2 | P3 | Sí | **Sí** | — |
 | B-29 | Escala: PostgreSQL y varias instancias | 3 | P2 | No | No | — |
 | B-30 | API para terceros | 3 | P2 | Sí | Plan | — |
@@ -254,7 +252,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
 
 - **Qué:** cada paso dice qué valores de tabla usó y qué criterio aplicó, y si ese criterio está validado.
 - **Diseño:**
-  - **Insumos de cada paso:** `Paso.insumos[]` con `{tabla, clave, valor, norma, fuente_url, publicado}`. Por ejemplo, el coeficiente de un mes, la movilidad de un período o el índice de la tasa pasiva de un día. Los arma `tablas/` al leer, sin que el motor conozca archivos.
+  - **Valores oficiales de cada paso:** `Paso.insumos[]`, un `InsumoOficial` por dato, con sus valores, el mes o el día de cada uno y la norma o la fuente. Por ejemplo, el índice de un mes, la movilidad de un período o la tasa pasiva de un día.
   - **Registro de criterios:** `backend/criterios.yaml` con un identificador estable para cada criterio. Por ejemplo:
     - `ISBIC_BLANCO`: actualización de las remuneraciones con el ISBIC;
     - `TOPE_RAPISARDA_15`: tope del haber máximo con el umbral del 15 %;
@@ -270,7 +268,11 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - Un solo aviso nombra los pendientes, no uno por criterio.
   - `GET /v1/criterios` devuelve el registro.
   - Un test recorre los ejemplos dorados: cada criterio usado está en el registro y cada paso tiene norma. Cada criterio tiene un caso que lo dispara.
-- **Falta:** `Paso.insumos` (los valores de tabla de cada paso).
+- **Hecho (T-228 a T-230):** los valores oficiales de cada paso, en la pantalla, el papel, las planillas y los documentos sellados.
+  - `motor/insumos.py` los arma. Un paso nuevo que lea una tabla suma `insumos=…` con `del_mes` (un monto), `de_los_meses` (varios) o `insumo` (una serie).
+  - Van solo los que entraron en la cuenta. Sin nombres de archivos ni de columnas: la norma y el enlace alcanzan para encontrarlos.
+  - Las pruebas rehacen la cuenta de cada paso con lo que informa y los datos del caso, sin usar el motor.
+  - Los escenarios del comparativo no los traen, para que el resultado entre en el caso.
 - **Para validar un criterio:** su fila pasa a `validado`, con la fecha, el PR y el enlace público al dictamen (`dictamen_url`, T-158), y el aviso deja de nombrarlo. El nombre del profesional no va en la tabla: figura en el dictamen.
 
 ### B-13 · Verificación pública

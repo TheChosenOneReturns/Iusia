@@ -25,6 +25,7 @@ from decimal import Decimal
 
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
+from motor.insumos import reunir
 from motor.movilidad import ResultadoMovilidad
 from motor.servicios import duracion
 from motor.tipos import (
@@ -319,6 +320,7 @@ def _paso_comparable(
         ),
         norma=normas,
         fuente=fuentes,
+        insumos=reunir(i for m in movilidad.meses for i in m.insumos),
     )
 
 

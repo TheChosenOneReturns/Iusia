@@ -222,7 +222,55 @@
         "unidad": "pesos",
         "formula": "$ 800,00 × movilidad de 2002-01 a 2007-03 (+113,08 %), antes del tope",
         "norma": "CSJN, Badaro (por sentencia), Ley 24.463",
-        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+        "insumos": [
+          {
+            "dato": "indice_salarios",
+            "concepto": "Índice de salarios, nivel general",
+            "unidad": "indice",
+            "fuente": "INDEC, índice de salarios, nivel general (base IV trimestre 2001 = 100)",
+            "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+            "valores": [
+              {
+                "desde": "2001-12",
+                "valor": "99.87"
+              },
+              {
+                "desde": "2002-12",
+                "valor": "107.45"
+              },
+              {
+                "desde": "2003-12",
+                "valor": "120.42"
+              },
+              {
+                "desde": "2004-12",
+                "valor": "131.65"
+              },
+              {
+                "desde": "2005-12",
+                "valor": "158.39"
+              },
+              {
+                "desde": "2006-12",
+                "valor": "188.32"
+              }
+            ]
+          },
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "norma": "Ley 26.198 art. 45 (13 %)",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/120000-124999/123956/norma.htm",
+            "valores": [
+              {
+                "desde": "2007-01",
+                "valor": "13.00"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Variación de Badaro",
@@ -231,7 +279,42 @@
         "formula": "Índice de diciembre 2006 / diciembre 2001 = 188,32 / 99,87, en 5 variaciones anuales aplicadas cada enero (2003-01 a 2007-01)",
         "norma": "CSJN, Badaro (2007): índice de salarios, nivel general, del 1/1/2002 al 31/12/2006; índice exacto, el 88,57 % del considerando 17",
         "fuente": "INDEC, índice de salarios, nivel general (base IV trimestre 2001 = 100)",
-        "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls"
+        "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+        "insumos": [
+          {
+            "dato": "indice_salarios",
+            "concepto": "Índice de salarios, nivel general",
+            "unidad": "indice",
+            "fuente": "INDEC, índice de salarios, nivel general (base IV trimestre 2001 = 100)",
+            "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+            "valores": [
+              {
+                "desde": "2001-12",
+                "valor": "99.87"
+              },
+              {
+                "desde": "2002-12",
+                "valor": "107.45"
+              },
+              {
+                "desde": "2003-12",
+                "valor": "120.42"
+              },
+              {
+                "desde": "2004-12",
+                "valor": "131.65"
+              },
+              {
+                "desde": "2005-12",
+                "valor": "158.39"
+              },
+              {
+                "desde": "2006-12",
+                "valor": "188.32"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Aumentos generales que reemplaza la sentencia",
@@ -239,7 +322,28 @@
         "unidad": "texto",
         "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) en 2004-09; Decreto 764/2006 art. 1 (11 %) en 2006-06",
         "norma": "CSJN, Badaro (2007): autoriza a deducir el aumento del Decreto 764/2006; el suplemento del Decreto 1199/2004 se descuenta igual",
-        "fuente": "Boletín Oficial"
+        "fuente": "Boletín Oficial",
+        "insumos": [
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "valores": [
+              {
+                "desde": "2004-09",
+                "valor": "10.00",
+                "norma": "Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000)",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+              },
+              {
+                "desde": "2006-06",
+                "valor": "11.00",
+                "norma": "Decreto 764/2006 art. 1 (11 %)",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-117103/texto"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Mayor quita del tope del haber máximo",
@@ -248,7 +352,22 @@
         "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
         "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
         "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto",
+        "insumos": [
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Ley 26.198 arts. 45 y 46 (movilidad del 13 % y mínimo)",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/120000-124999/123956/norma.htm",
+            "valores": [
+              {
+                "desde": "2007-03",
+                "valor": "3888.33"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Primer período no prescripto",
@@ -286,7 +405,82 @@
         "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/06/2008 (427,0011) / índice al último día de cada mes",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "dato": "tasa_pasiva_bcra",
+            "concepto": "Índice de la tasa pasiva",
+            "unidad": "indice",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "valores": [
+              {
+                "desde": "2006-01-31",
+                "valor": "372.4220"
+              },
+              {
+                "desde": "2006-02-28",
+                "valor": "373.5591"
+              },
+              {
+                "desde": "2006-03-31",
+                "valor": "374.8618"
+              },
+              {
+                "desde": "2006-04-30",
+                "valor": "376.2814"
+              },
+              {
+                "desde": "2006-05-31",
+                "valor": "377.7593"
+              },
+              {
+                "desde": "2006-06-30",
+                "valor": "379.2274"
+              },
+              {
+                "desde": "2006-07-31",
+                "valor": "380.8786"
+              },
+              {
+                "desde": "2006-08-31",
+                "valor": "382.5898"
+              },
+              {
+                "desde": "2006-09-30",
+                "valor": "384.2083"
+              },
+              {
+                "desde": "2006-10-31",
+                "valor": "385.8603"
+              },
+              {
+                "desde": "2006-11-30",
+                "valor": "387.5052"
+              },
+              {
+                "desde": "2006-12-31",
+                "valor": "389.3097"
+              },
+              {
+                "desde": "2007-01-31",
+                "valor": "391.0904"
+              },
+              {
+                "desde": "2007-02-28",
+                "valor": "392.6403"
+              },
+              {
+                "desde": "2007-03-31",
+                "valor": "394.3824"
+              },
+              {
+                "desde": "2008-06-30",
+                "valor": "427.0011"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total a cobrar",

@@ -79,7 +79,22 @@
         "formula": "máx($ 444.158,46; $ 4.200.000,00), sin haber máximo",
         "norma": "Ley 24.241 arts. 98 y 125 · Ley 24.018 art. 32 · Res. SSS 10/2020 anexo I pt. 8.b · Res. ANSES 304/2026 arts. 1 y 2",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "haber_minimo",
+            "concepto": "Haber mínimo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "444158.46"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total de pensiones",

@@ -125,6 +125,8 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `casos.json`, `caso*.json` | Forma | Un caso en cada estado. `caso.json` y `caso-resultado.solicitud.json` guardan la solicitud y la respuesta del caso dorado de haber inicial tal cual |
 | `indice-ripte.json`, `liquidacion.*.json` | Ilustrativo | Solo la forma; los números son de muestra hasta que existan las tablas del BCRA y las series completas |
 
+Desde T-228, los pasos de los resultados dorados traen en `insumos` los valores de tablas oficiales que usaron. Los escenarios del comparativo no.
+
 Los ejemplos usan datos ficticios: nunca datos personales reales.
 
 ## Uso local

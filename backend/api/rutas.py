@@ -285,7 +285,7 @@ def encuadrar_caso(request: Request, solicitud: EncuadreEntrada):
 
     caso, datos = solicitud.al_motor()
     with registrar() as usados:
-        resultado = encuadrar(caso, datos, montos.haber_minimo, montos.haber_maximo, calcular)
+        resultado = encuadrar(caso, datos, montos, calcular)
     respuesta = resultado.a_contrato()
     for via, contrato in zip(resultado.vias, respuesta["vias"], strict=True):
         if (propia := solicitud.solicitud_de(via)) is not None:
@@ -315,18 +315,16 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
 
 @calculos.post("/moratoria", operation_id="planificarMoratoria")
 def planificar(request: Request, solicitud: MoratoriaEntrada):
-    tabla = _tabla(request)
+    montos_de = _montos_de(request)
 
     def base_minima(periodo: str) -> Decimal:
-        montos = montos_del_mes(
-            periodo, tabla, request.app.state.montos_historicos, request.app.state.montos_anteriores
-        )
+        montos = montos_de(periodo)
         if montos.base_imponible_minima is None:
             raise DatosFaltantes(f"No está cargada la base imponible mínima de {periodo}.")
         return montos.base_imponible_minima
 
     with registrar() as usados:
-        resultado = planificar_moratoria(solicitud.al_motor(), base_minima)
+        resultado = planificar_moratoria(solicitud.al_motor(), base_minima, montos_de)
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
@@ -350,18 +348,23 @@ def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntra
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
+def _montos_de(request: Request):
+    """Los montos oficiales de cada mes desde abril 1995."""
+    estado, tabla = request.app.state, _tabla(request)
+
+    def montos_de(periodo: str):
+        return montos_del_mes(periodo, tabla, estado.montos_historicos, estado.montos_anteriores)
+
+    return montos_de
+
+
 def _haber_minimo(request: Request):
     """El haber mínimo de cada mes desde abril 1995, de las tablas de montos."""
-    tabla = _tabla(request)
+    montos_de = _montos_de(request)
 
     def haber_minimo(periodo: str) -> Decimal:
         try:
-            return montos_del_mes(
-                periodo,
-                tabla,
-                request.app.state.montos_historicos,
-                request.app.state.montos_anteriores,
-            ).haber_minimo
+            return montos_de(periodo).haber_minimo
         except SinDatos as falta:
             raise DatosFaltantes(f"Falta el haber mínimo de {periodo}: {falta}") from None
 
@@ -411,6 +414,7 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
             haber_minimo=haber_minimo,
             version_datos=_version_datos(request),
             tasas_arca=request.app.state.tasas_arca,
+            montos_de=_montos_de(request),
         )
     return con_criterios(request, resultado.a_contrato(), usados)
 

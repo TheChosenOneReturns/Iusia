@@ -66,6 +66,15 @@ def _titulo(valor: str) -> Celda:
     return Celda(valor, formato="titulo")
 
 
+FORMATO_DEL_VALOR = {
+    "pesos": "pesos",
+    "porcentaje": "porcentaje",
+    "indice": "indice",
+    "coeficiente": "coeficiente",
+}
+"""El formato de celda de cada unidad de los valores oficiales."""
+
+
 # --- Hojas comunes ----------------------------------------------------------------------------
 
 
@@ -111,7 +120,7 @@ def _hoja_trazabilidad(respuesta: dict) -> Hoja | None:
     pasos = respuesta.get("trazabilidad") or []
     if not pasos:
         return None
-    hoja = Hoja("Trazabilidad", [6, 38, 20, 70, 52, 34, 80])
+    hoja = Hoja("Trazabilidad", [6, 38, 20, 70, 52, 34, 34])
     hoja.fila(
         _titulo("N.º"),
         _titulo("Paso"),
@@ -119,17 +128,13 @@ def _hoja_trazabilidad(respuesta: dict) -> Hoja | None:
         _titulo("Fórmula"),
         _titulo("Norma"),
         _titulo("Fuente"),
-        _titulo("Valores de tabla"),
+        _titulo("Valores oficiales"),
     )
     for numero, paso in enumerate(pasos, start=1):
         valor = (
             _pesos(paso["valor"])
             if paso["unidad"] == "pesos"
             else _texto(contenido.valor_del_paso(paso))
-        )
-        insumos = "; ".join(
-            f"{i['concepto']}: {contenido.valor_del_insumo(i)} ({contenido.origen_del_insumo(i)})"
-            for i in paso.get("insumos") or []
         )
         hoja.fila(
             Celda(numero, formato="entero"),
@@ -138,32 +143,32 @@ def _hoja_trazabilidad(respuesta: dict) -> Hoja | None:
             _texto(paso["formula"]),
             _texto(paso["norma"]),
             _texto(paso.get("fuente")),
-            _texto(insumos),
+            _texto("; ".join(i["concepto"] for i in paso.get("insumos") or [])),
         )
     return hoja
 
 
-def _hoja_tablas(respuesta: dict) -> Hoja | None:
-    usados = contenido.insumos(respuesta)
-    if not usados:
+def _hoja_valores_oficiales(respuesta: dict) -> Hoja | None:
+    """Un renglón por valor de las tablas oficiales, con el paso que lo usó (B-12)."""
+    pasos = contenido.pasos_y_meses(respuesta)
+    if not pasos:
         return None
-    hoja = Hoja("Tablas usadas", [32, 20, 28, 14, 22, 44, 60])
-    hoja.fila(
-        *(_titulo(t) for t in ("Concepto", "Valor", "Tabla", "Fila", "Columna", "Norma", "Fuente"))
-    )
-    for insumo in usados:
-        formato = {"pesos": "pesos", "porcentaje": "porcentaje"}.get(
-            insumo["unidad"], "coeficiente"
-        )
-        hoja.fila(
-            _texto(insumo["concepto"]),
-            Celda(Decimal(insumo["valor"]), formato=formato),
-            _texto(insumo["tabla"]),
-            _texto(insumo["clave"]),
-            _texto(insumo["campo"]),
-            _texto(insumo.get("norma")),
-            _texto(insumo.get("fuente_url")),
-        )
+    titulos = ("Paso o mes", "Dato", "Desde", "Hasta", "Valor", "Norma", "Fuente")
+    hoja = Hoja("Valores oficiales", [38, 32, 12, 12, 20, 52, 44, 60])
+    hoja.fila(*(_titulo(t) for t in (*titulos, "Enlace")))
+    for nombre, insumos in pasos:
+        for insumo in insumos:
+            for valor in insumo["valores"]:
+                hoja.fila(
+                    _texto(nombre),
+                    _texto(insumo["concepto"]),
+                    _texto(contenido.dia_o_mes(valor["desde"])),
+                    _texto(contenido.dia_o_mes(valor.get("hasta") or valor["desde"])),
+                    Celda(Decimal(valor["valor"]), formato=FORMATO_DEL_VALOR[insumo["unidad"]]),
+                    _texto(valor.get("norma") or insumo.get("norma")),
+                    _texto(insumo.get("fuente")),
+                    _texto(valor.get("fuente_url") or insumo.get("fuente_url")),
+                )
     return hoja
 
 
@@ -348,7 +353,7 @@ def libro(detalle: dict) -> list[Hoja]:
         hojas.append(propias[calculo](respuesta))
     hojas += [
         _hoja_trazabilidad(respuesta),
-        _hoja_tablas(respuesta),
+        _hoja_valores_oficiales(respuesta),
         _hoja_criterios(respuesta),
         _hoja_advertencias(respuesta),
     ]
@@ -362,6 +367,7 @@ FORMATOS = {
     "titulo": {"bold": True, "bg_color": "#F4F2FA", "bottom": 1, "valign": "top"},
     "pesos": {"num_format": '"$" #,##0.00', "valign": "top"},
     "coeficiente": {"num_format": "0.000000", "valign": "top"},
+    "indice": {"num_format": "#,##0.0000##########", "valign": "top"},
     "porcentaje": {"num_format": '0.00" %"', "valign": "top"},
     "entero": {"num_format": "0", "valign": "top"},
 }

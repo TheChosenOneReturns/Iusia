@@ -229,7 +229,7 @@ def test_las_hojas_comunes_y_las_tablas_usadas():
 
     nombres = [h.nombre for h in libro(detalle)]
 
-    assert nombres[:3] == ["Constancia", "Haber", "Trazabilidad"]
+    assert nombres[:4] == ["Constancia", "Haber", "Trazabilidad", "Valores oficiales"]
     assert "Criterios" in nombres and "Advertencias" in nombres
 
 
