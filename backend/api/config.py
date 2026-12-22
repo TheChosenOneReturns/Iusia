@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from persistencia.secretos import SCRYPT_N
 from tablas import cargar_montos
@@ -101,6 +102,15 @@ class Configuracion:
     horas_sesion: int = 12
     minutos_reingreso: int = 10
     """Una cuenta sin contraseña crea una o se da de baja solo con una sesión así de reciente."""
+
+    @property
+    def origenes_que_escriben(self) -> frozenset[str]:
+        """Desde dónde se puede cambiar algo con la sesión: el propio frontend y los de CORS.
+
+        El navegador manda `Origin` también cuando la página y la API comparten dominio.
+        """
+        partes = urlsplit(self.url_frontend)
+        return frozenset((*self.origenes_cors, f"{partes.scheme}://{partes.netloc.lower()}"))
 
     @property
     def google_configurado(self) -> bool:

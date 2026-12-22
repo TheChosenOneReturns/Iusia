@@ -18,6 +18,7 @@ from persistencia.cifrado import ClaveInvalida, generar_clave
 from persistencia.secretos import hashear_contrasena, verificar_contrasena
 from persistencia.sellos import generar_clave_firma
 from scripts import probar_correo
+from tests.ayudas_sesion import crear_titular
 from tests.conftest import CLAVE_DE_PRUEBA
 
 
@@ -227,3 +228,29 @@ def test_probar_el_correo_dice_que_revisar(error, dice, monkeypatch, capsys):
         texto = str(salida.value)
         assert texto.startswith("El correo no salió: smtp.ejemplo.test ")
     assert dice in texto and "clave-ficticia" not in texto
+
+
+def test_publicada_en_su_dominio_deja_guardar_y_solo_desde_ahi(config, correo, monkeypatch):
+    """El navegador manda `Origin` también al mismo dominio: sin aceptarlo, no se guarda nada."""
+    for variable in ("IUSIA_CORS_ORIGINS", "IUSIA_ENTORNO"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("IUSIA_ENTORNO", "produccion")
+    monkeypatch.setenv("IUSIA_URL_FRONTEND", "https://App.Iusia.test/")
+    publicada = replace(
+        Configuracion(),
+        ruta_base_datos=config.ruta_base_datos,
+        clave_datos=config.clave_datos,
+        clave_firma=generar_clave_firma(),
+        costo_scrypt=config.costo_scrypt,
+    )
+    laura, _ = crear_titular(crear_app(publicada, correo=correo), correo)
+    caso = {"nombre": "Pérez Ficticio, Juan", "tramite": "pension", "borrador": {"paso": 1}}
+
+    def guardar(origen: str):
+        return laura.post("/v1/casos", json=caso, headers={"Origin": origen})
+
+    assert guardar("https://app.iusia.test").status_code == 201
+    ajenos = ("http://app.iusia.test", "https://otra.test", "http://localhost:5173", "null")
+    for ajeno in ajenos:
+        respuesta = guardar(ajeno)
+        assert (respuesta.status_code, respuesta.json()["codigo"]) == (403, "CSRF_INVALIDO"), ajeno

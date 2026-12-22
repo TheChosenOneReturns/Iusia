@@ -120,7 +120,7 @@ test('calcula, guarda con su constancia y entrega el PDF y la planilla', async (
 async function verOriginal(page: Page) {
   const dialogo = page.getByRole('dialog')
   await dialogo.getByRole('tab', { name: /Remuneraciones/ }).click()
-  await dialogo.getByRole('button', { name: /^Ver en el original: 06\/2026/ }).first().click()
+  await dialogo.getByRole('button', { name: /^Ver en el original/ }).first().click()
   await expect(dialogo.locator('.visor-marca')).toBeVisible()
 }
 

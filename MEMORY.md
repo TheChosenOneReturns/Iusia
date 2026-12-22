@@ -33,6 +33,7 @@ Reglas:
 - **Decisión:** `despliegue/` levanta la API, Caddy y las copias con Compose. Caddy sirve el frontend y pasa `/v1` en el mismo dominio, con el certificado automático. `sh despliegue/publicar.sh` publica y actualiza, y hace una copia de la base antes.
 - **Decisión:** el frontend publicado lleva una política de seguridad (CSP) que arma `despliegue/csp.mjs`. Solo ejecuta y consulta lo del propio dominio, también en los procesos que leen los PDF y las fotos. El script del tema de `index.html` va por su huella.
 - **Decisión:** los archivos de versiones anteriores se sirven 30 días más, para las pestañas que quedaron abiertas.
+- **Error que ya estaba en `main`:** publicada en su propio dominio, la API rechazaba toda escritura (403 `CSRF_INVALIDO`), porque comparaba el origen solo con la lista de CORS. Ahora acepta también el de `IUSIA_URL_FRONTEND`. Lo encontró `despliegue-ci`: en desarrollo no se ve.
 - **Arreglos en el backend:** STARTTLS comprueba el certificado del correo (antes aceptaba cualquiera); en producción no se admite `localhost:5173` como origen si no se configura, y la base se crea y se migra al arrancar. `scripts.respaldo` suma `--cada` y `--conservar`, y `scripts.probar_correo` dice por qué no sale un correo.
 - **CI:** `despliegue-ci` publica con el mismo comando, controla desde afuera, actualiza, pierde la base y la recupera, y recorre la aplicación en Chrome por https (`npm run test:publicado`).
 - **No verificado:** en un servidor y un dominio reales, con correo real ni en otro navegador que Chrome.
