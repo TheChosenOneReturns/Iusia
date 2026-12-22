@@ -652,6 +652,11 @@ export interface paths {
          *     criterios: compone esos cálculos. Compara el haber ordinario: no suma el suplemento del art. 125 bis, el
          *     bono ni la bonificación por zona austral, y no descuenta subsidios ni pagos reconocidos.
          *
+         *     El bono previsional se informa aparte, en las dos partes (T-221): `bono` en el resultado, con lo que pagó
+         *     ANSES, y `bono` en cada escenario, con su haber. Si el haber sube, el bono baja, así que cerca del haber
+         *     mínimo una parte del aumento, o todo, puede no notarse en lo que se cobra. No entra en `diferencia_mensual`
+         *     ni en `totales`.
+         *
          *     Sin `escenarios`, la API propone los que aplican al caso, con el cálculo legal primero:
          *     - «Cálculo legal»: índice oficial, tope y movilidad legal.
          *     - «ISBIC hasta 02/2009»: si hay remuneraciones en relación de dependencia anteriores a marzo 2009.
@@ -5207,11 +5212,73 @@ export interface components {
             /** @description Las advertencias de su liquidación. */
             advertencias?: string[];
             /**
-             * @description Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial o en su
-             *     liquidación (T-157). Uno que no está en ningún escenario se usó solo para estimar lo que pagó ANSES. Falta
-             *     en los resultados guardados antes.
+             * @description Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial, en su
+             *     liquidación (T-157) o en su bono (T-221). Uno que no está en ningún escenario se usó solo para lo que pagó
+             *     ANSES. Falta en los resultados guardados antes.
              */
             criterios_aplicados?: string[];
+            bono?: components["schemas"]["BonoDelEscenario"];
+        };
+        /**
+         * @description El bono previsional de los meses que se reclaman (los que no prescribieron), con lo que pagó ANSES (T-221). Es
+         *     el que corresponde por decreto a quien cobra ese haber; la API no sabe si ANSES lo pagó. Se informa y no se
+         *     suma: por decreto, el bono no se computa para ningún otro concepto, así que no entra en
+         *     `diferencia_mensual` ni en `totales`. Va sobre el haber y, si la vía de acceso son los aportes, el suplemento
+         *     del art. 125 bis, sin la bonificación por zona austral.
+         *     Falta en estos casos, y en los dos primeros `advertencias` lo dice:
+         *     - `haber_inicial.otras_prestaciones` trae un importe: el decreto mira la suma de todas y no se conoce el de cada
+         *       mes;
+         *     - el haber es una parte en proporción con una caja profesional (`reciprocidad.prorrata`);
+         *     - ningún mes que se reclama tiene decreto de bono, o ningún escenario se pudo calcular;
+         *     - en los resultados guardados antes.
+         */
+        BonoDelComparativo: {
+            /** @description Suma del bono de `meses`. */
+            total: components["schemas"]["Monto"];
+            /**
+             * @description Lo que se cobra en `periodo_hasta`: `cobrado_final`, el suplemento y el bono. Falta si el decreto de ese mes
+             *     todavía no está cargado; `advertencias` lo dice.
+             */
+            total_mensual?: components["schemas"]["Monto"];
+            /** @description Los meses que se reclaman y tienen decreto de bono, en orden. */
+            meses: {
+                periodo: components["schemas"]["Periodo"];
+                /** @description Con este haber o más no hay bono: U + B del decreto (ver `BonoPrevisional`), el mayor si hay dos tramos. */
+                limite: components["schemas"]["Monto"];
+                bono: components["schemas"]["BonoPrevisional"];
+            }[];
+        };
+        /**
+         * @description El bono que correspondería con el haber del escenario, en los mismos meses que `ComparativoResultado.bono`
+         *     (T-221). Viene si viene aquel y el escenario se pudo calcular.
+         */
+        BonoDelEscenario: {
+            /** @description Suma del bono de los meses que se reclaman. */
+            total: components["schemas"]["Monto"];
+            /**
+             * @description `total` − `ComparativoResultado.bono.total`. Negativa si el haber del escenario es mayor. No está descontada
+             *     de `totales`: si la sentencia manda descontar lo cobrado por bonos, va en `/v1/liquidacion`
+             *     (`fallo_abarca_subsidios`).
+             */
+            diferencia: components["schemas"]["Monto"];
+            /** @description Lo que se cobraría en `periodo_hasta`: `haber_final`, el suplemento y el bono. */
+            total_mensual?: components["schemas"]["Monto"];
+            /**
+             * @description `total_mensual` − `ComparativoResultado.bono.total_mensual`: lo que cambia en lo que se cobra ese mes. Con
+             *     `total_mensual`, falta si el decreto de ese mes todavía no está cargado.
+             */
+            diferencia_total_mensual?: components["schemas"]["Monto"];
+            /** @description Los meses en que el bono de alguna de las dos partes no es cero. Vacío si las dos pasan el límite siempre. */
+            meses: {
+                periodo: components["schemas"]["Periodo"];
+                /** @description El haber del escenario en ese mes, con el suplemento. */
+                haber_considerado: components["schemas"]["Monto"];
+                monto: components["schemas"]["Monto"];
+                /** @description `monto` − el bono de ese mes con lo que pagó ANSES. */
+                diferencia: components["schemas"]["Monto"];
+                /** @description Como `BonoPrevisional.formula`. El decreto es el de ese mes en `ComparativoResultado.bono`. */
+                formula: string;
+            }[];
         };
         EscenarioNoAplicable: {
             nombre: string;
@@ -5241,6 +5308,7 @@ export interface components {
             /** @description "Lo que pagó ANSES" (o "Lo que pagó ANSES (estimado)"), con su cálculo. */
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            bono?: components["schemas"]["BonoDelComparativo"];
             criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };

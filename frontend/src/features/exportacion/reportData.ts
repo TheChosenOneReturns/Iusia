@@ -487,6 +487,9 @@ export function comparisonReport(result: ComparisonResult, mock: boolean, serieC
     ...[tope.base, tope.limite, tope.perdida].map((monto) => (monto ? money(monto) : '')),
     tope.porcentaje ? percentage(tope.porcentaje) : '', tope.efecto_en_haber ? money(tope.efecto_en_haber) : '', tope.motivo ?? '',
   ]))
+  const opcional = (monto?: string) => (monto ? money(monto) : '')
+  const { bono } = result
+  const conBono = disponibles.filter((escenario) => bono && escenario.bono)
   return {
     filename: `iusia-escenarios-${result.periodo_hasta}.xlsx`,
     sheets: [
@@ -522,6 +525,29 @@ export function comparisonReport(result: ComparisonResult, mock: boolean, serieC
       ...(topes.length > 0 ? [{
         name: 'Topes del haber', headers: ['Escenario', 'Tope', 'Situación', 'Sin el tope', 'Con el tope', 'Pérdida', 'Quita', 'Baja el haber en', 'Motivo'],
         widths: [38, 32, 14, 18, 18, 18, 12, 18, 90], rows: topes,
+      }] : []),
+      ...(bono && conBono.length > 0 ? [{
+        name: 'Bono',
+        headers: ['Escenario', 'Bono de los meses reclamados', 'Cambio del bono', `Se cobra en ${result.periodo_hasta}, con el bono`, 'Cambio en lo que se cobra', 'Cambio del haber', 'Observación'],
+        widths: [38, 22, 20, 24, 22, 20, 70],
+        rows: [
+          ['Lo que pagó ANSES', money(bono.total), '', opcional(bono.total_mensual), '', '', 'El que corresponde por decreto con ese haber. No entra en la diferencia ni en el retroactivo.'],
+          ...conBono.map(({ nombre, diferencia_mensual, bono: propio }) => [
+            nombre, money(propio!.total), money(propio!.diferencia), opcional(propio!.total_mensual), opcional(propio!.diferencia_total_mensual), opcional(diferencia_mensual), '',
+          ]),
+        ],
+      }, {
+        name: 'Bono por mes', headers: ['Parte', 'Mes', 'Haber considerado', 'Bono', 'Cambio del bono', 'Máximo del decreto', 'No hay bono desde', 'Cuenta', 'Norma', 'Fuente'],
+        widths: [38, 11, 20, 18, 18, 18, 18, 90, 40, 60],
+        rows: [
+          ...bono.meses.map(({ periodo, limite, bono: mes }) => [
+            'Lo que pagó ANSES', periodo, money(mes.haber_considerado!), money(mes.monto), '', money(mes.maximo), money(limite), mes.formula, mes.norma, mes.fuente_url,
+          ]),
+          ...conBono.flatMap(({ nombre, bono: propio }) => propio!.meses.map((mes) => {
+            const decreto = bono.meses.find(({ periodo }) => periodo === mes.periodo)
+            return [nombre, mes.periodo, money(mes.haber_considerado), money(mes.monto), money(mes.diferencia), opcional(decreto?.bono.maximo), opcional(decreto?.limite), mes.formula, decreto?.bono.norma ?? '', decreto?.bono.fuente_url ?? '']
+          })),
+        ],
       }] : []),
       {
         ...traceSheet([]), headers: ['Escenario', ...traceSheet([]).headers], widths: [38, ...traceSheet([]).widths],

@@ -49,6 +49,7 @@ Tres reglas valen en todas las pantallas:
 | `/pension` | Pensión por fallecimiento | Calcular la pensión y su reparto entre beneficiarios | Magenta |
 | `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
 | `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
+| `/comparativo` | Comparar escenarios | Ver qué paga cada criterio y cada fallo para el mismo caso | Azul |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
 | `/calculadoras` | Calculadoras | Intereses, actualización y montos de un mes, sin armar un caso | Ocre |
 | `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
@@ -531,6 +532,24 @@ Muestra:
 El resultado compara el **criterio legal** con el **escenario de la sentencia**: un gráfico (la línea judicial va punteada), el haber final de cada uno, y el **detalle mensual** con la movilidad, la fórmula, la norma, el bono y el suplemento de cada mes. Los filtros cambian la vista sin recalcular. **Liquidar la sentencia** lleva el haber y los tramos a la liquidación.
 
 **Si el haber es de un régimen especial** (docentes, docentes universitarios, investigadores, magistrados o Servicio Exterior), abrí **Movilidad de un régimen especial** y elegí el régimen: el haber sigue la remuneración del cargo, no la movilidad general. Hacen falta el **haber general** del período base y la **remuneración del cargo** en cada mes en que cambió, a mano o pegada desde una planilla. No hay una tabla oficial por cargo: sale de la grilla salarial, de los recibos de alguien en actividad o de un informe del empleador. El resultado compara las dos movilidades y muestra **cómo sale el haber de cada mes**. No se combina con tramos de sentencia.
+
+---
+
+## Comparar escenarios (`/comparativo`)
+
+**Para qué:** decidir si conviene reclamar y con qué criterio. Usa el caso ya cargado y muestra, para cada escenario, el haber, la diferencia por mes con lo que paga ANSES y el retroactivo con intereses.
+
+1. **Fechas** (opcionales): la del reclamo y la de liquidación. Vacías, es lo que se reclamaría hoy.
+2. **Lo que pagó ANSES:** estimado con el cálculo legal, o los haberes que cargaste en Liquidación.
+3. **Comparar escenarios.** Iusia propone los que aplican al caso; **Duplicar o editar estos escenarios** deja armar los tuyos.
+
+**El bono en las dos partes.** El bono baja cuando el haber sube. Para quien cobra cerca del haber mínimo, una parte del aumento, o todo, puede no notarse en lo que cobra. Esta sección muestra:
+
+- el bono de los meses que se reclaman, con lo que pagó ANSES y con el haber de cada escenario;
+- lo que se cobra en el último mes en cada caso, con el haber, el suplemento y el bono, y cuánto cambia;
+- dentro del detalle de cada escenario, **El bono, mes por mes**, con el decreto de cada uno.
+
+El bono **no entra** en la diferencia por mes ni en el retroactivo, porque cada decreto dice que no se computa para ningún otro concepto. Si la sentencia manda descontar los bonos ya cobrados, eso se carga en Liquidación. El bono que se muestra es el que corresponde por decreto: el que pagó ANSES está en el recibo. No se compara si el caso informa otras prestaciones o si el haber va en proporción con otra caja, y el resultado lo dice.
 
 ---
 

@@ -103,6 +103,7 @@ export function HojaDelCliente({
               ))}
             </tbody>
           </table>
+          {alternativas.conElBono && <p>{sinCortar(alternativas.conElBono)}</p>}
           <p>
             El mayor importe no es una recomendación: cuál conviene reclamar lo define el profesional.
             {alternativas.sinCalcular > 0 && ` ${alternativas.sinCalcular === 1 ? 'Una alternativa no se pudo calcular' : `${alternativas.sinCalcular} alternativas no se pudieron calcular`}: el motivo está en el expediente técnico.`}

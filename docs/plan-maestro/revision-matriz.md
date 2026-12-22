@@ -16,6 +16,7 @@ La matriz compara Iusia con lo que publica BlueCorp, en 65 observaciones. Esta p
 | **B14 · Un promedio en dependencia y otro de autónomo** | T-218 a T-220, [#553](https://github.com/TheChosenOneReturns/Iusia/issues/553) |
 | **B25 · Cuánto cobraría, en la consulta de derecho** | T-216, [#549](https://github.com/TheChosenOneReturns/Iusia/issues/549) |
 | **B30 · La consulta de derecho como parte del caso** | T-217, [#551](https://github.com/TheChosenOneReturns/Iusia/issues/551) |
+| **B48 · El bono en los dos lados de la comparación** | T-221 a T-223, [#557](https://github.com/TheChosenOneReturns/Iusia/issues/557) |
 | B31 · Cerrar la base conciliada: revisada, pendiente o con excepción | [E2-04](conciliacion-e2-04.md) |
 | B28 y B29 · Clientes, agenda y actividad | [E4-01](clientes-e4-01.md), [E4-04](agenda-e4-04.md) y [E4-05](actividad-e4-05.md). Los cobros a clientes son E4-06 |
 | B34 · Editor de escenarios | [E3-01](comparativo-e3-01.md) |
@@ -27,7 +28,7 @@ La matriz compara Iusia con lo que publica BlueCorp, en 65 observaciones. Esta p
 
 ## Se puede seguir sin esperar a nadie
 
-- **B48 · El bono en los dos lados de la comparación.** El comparativo compara el haber ordinario y lo dice; no lo desglosa.
+Nada de la matriz. Lo que queda necesita a un profesional, un documento de ejemplo o una decisión del titular.
 
 ## Necesita a un profesional
 

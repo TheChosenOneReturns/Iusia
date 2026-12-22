@@ -647,13 +647,15 @@ export type PaseALiquidacion = {
 }
 
 /**
- * En la demostración, el ejemplo del contrato que se parece a lo cargado: la movilidad del régimen (T-124) o, con dos
- * trabajos en un mes, los topes de cada alternativa (T-195).
+ * En la demostración, el ejemplo del contrato que se parece a lo cargado: la movilidad del régimen (T-124), con dos
+ * trabajos en un mes, los topes de cada alternativa (T-195) y, con lo cobrado de seis meses o menos en una simulación,
+ * el bono de cada parte (T-221).
  */
-export function ejemploDelComparativo({ haber_inicial, remuneraciones_cargo }: ComparativoSolicitud): string | undefined {
+export function ejemploDelComparativo({ haber_inicial, remuneraciones_cargo, cobrado }: ComparativoSolicitud): string | undefined {
   if (remuneraciones_cargo) return 'docente'
   const meses = haber_inicial.remuneraciones?.map(({ periodo }) => periodo) ?? []
-  return new Set(meses).size < meses.length ? 'con_tope' : undefined
+  if (new Set(meses).size < meses.length) return 'con_tope'
+  return haber_inicial.promedio_actualizado && cobrado?.length && cobrado.length <= 6 ? 'con_bono' : undefined
 }
 
 export function paseALiquidacion(

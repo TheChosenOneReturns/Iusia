@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t221-bono-comparativo · el bono en las dos partes, en pantalla (T-223, #557, B48)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-221 (#559) y T-222 (#560): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-22-2050-B48.md).
+- **Decisión:** `BonoPorEscenario` va después de «Topes y quitas» (DESIGN.md §21.1bi). El veredicto dice «Contando el bono, lo que se cobra por mes no cambia» solo si el cambio es distinto del que ya muestra.
+- **Decisión:** la planilla suma las hojas «Bono» y «Bono por mes», y la hoja del cliente, una oración para la alternativa de mayor importe.
+- **Guía de usuario:** suma la sección de «Comparar escenarios», que faltaba.
+- **Verificación:** en el PR.
+- **No verificado:** contra recibos reales. El bono es el que corresponde por decreto, no el que pagó ANSES.
+- **Pendiente para la otra parte:** revisar el PR. Con esto, la matriz del Plan maestro no tiene más puntos que se puedan hacer sin un profesional, un documento de ejemplo o una decisión del titular.
+
 ### 2026-12-22 · claude/t222-backend-bono-comparativo · el motor calcula el bono de las dos partes (T-222, #557)
 
 - **Decisión:** `motor/bono_comparado.py` usa las mismas garantías del haber inicial y de la movilidad, mes por mes, con el haber cobrado y con el que da la liquidación de cada escenario.

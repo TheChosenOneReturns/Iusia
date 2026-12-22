@@ -14,13 +14,10 @@ import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { QuitasPorAlternativa } from '../topes/QuitasPorAlternativa'
 import { TopesDelHaber } from '../topes/TopesDelHaber'
+import { BonoMesPorMes, BonoPorEscenario } from './BonoPorEscenario'
 import { ComparativoChart } from './ComparativoChart'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
-
-/** Cero va sin signo; lo demás, con «+» o «−» como llega de la API. Solo da formato: no calcula. */
-const esCero = (valor: string) => !/[1-9]/.test(valor)
-const porcentaje = (valor: string) => `${valor.startsWith('-') || esCero(valor) ? '' : '+'}${valor.replace('.', ',')} %`
-const conSigno = (monto: string) => (monto.startsWith('-') || esCero(monto) ? formatPesos(monto) : `+${formatPesos(monto)}`)
+import { cambioContandoElBono, conSigno, porcentaje, subeOBaja } from './importes'
 
 /**
  * El ancho de cada barra es la proporción del total de su escenario sobre el mayor: solo coloca en pantalla los
@@ -149,6 +146,7 @@ function Detalle({ resultado, escenario, caso, conPase }: {
               El haber inicial no se forma con los topes del régimen general: sale de un régimen especial o en proporción con una caja profesional.
             </p>
           )}
+        <BonoMesPorMes resultado={resultado} escenario={escenario} />
         <StepTraceList steps={escenario.trazabilidad ?? []} />
         {conPase && (
           <div className="no-print flex flex-wrap items-center gap-3">
@@ -193,6 +191,7 @@ export function ComparativoResults({
   useEffect(() => { if (!embedded) heading.current?.focus() }, [resultado, embedded])
   const disponibles = resultado.escenarios.filter((e) => e.disponible)
   const mayor = resultado.escenarios.find((e) => e.nombre === resultado.mayor_total)
+  const conElBono = mayor && cambioContandoElBono(mayor)
   const mayorTotal = Math.max(0, ...disponibles.map((e) => Number(e.totales!.total)))
   const hasta = formatPeriodo(resultado.periodo_hasta)
   const baseEstimada = resultado.cobrado === 'estimado' ? resultado.escenarios[0] : undefined
@@ -251,6 +250,11 @@ export function ComparativoResults({
                 {mayor.diferencia_porcentual && ` (${porcentaje(mayor.diferencia_porcentual)})`}
                 {' · '}reclamo del {formatIsoDate(resultado.fecha_reclamo)}, intereses al {formatIsoDate(resultado.fecha_liquidacion)}
               </p>
+              {conElBono !== undefined && (
+                <p className="m-0 text-sm text-white/85">
+                  Contando el bono, lo que se cobra por mes <span className="whitespace-nowrap">{subeOBaja(conElBono, 'no cambia')}</span>.
+                </p>
+              )}
               <p className="m-0 text-xs text-white/80">
                 Mayor importe calculado con los supuestos elegidos. No constituye recomendación profesional ni evalúa la viabilidad procesal del reclamo.
               </p>
@@ -329,6 +333,8 @@ export function ComparativoResults({
       </section>
 
       <QuitasPorAlternativa escenarios={resultado.escenarios} />
+
+      <BonoPorEscenario resultado={resultado} />
 
       <section aria-labelledby="comparativo-detalles" className="grid gap-3">
         <h2 id="comparativo-detalles" className="surface-heading m-0">Detalle y trazabilidad de cada escenario</h2>
