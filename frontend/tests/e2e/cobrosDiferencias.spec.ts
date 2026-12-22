@@ -66,9 +66,7 @@ test('Comparar escenarios identifica series incompletas/mixtas cargadas en Liqui
     buffer: Buffer.from(JSON.stringify(comparativoSolicitud.value.haber_inicial)),
   })
   await expect(page.getByText('Solicitud abierta: caso-comparativo.json')).toBeVisible()
-  if (!page.url().endsWith('/haber-inicial')) {
-    await page.getByRole('link', { name: 'Ver resultado' }).click()
-  }
+  // Inicio pasa solo al resultado: hacer clic en «Ver resultado» compite con esa transición.
   await page.waitForURL('**/haber-inicial')
   await page.locator('html:not([data-nav-direction])').waitFor()
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()

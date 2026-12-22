@@ -16,8 +16,14 @@ PATRON_PORCENTAJE = r"^-?\d+(\.\d+)?$"
 PATRON_COEFICIENTE = r"^\d+(\.\d+)?$"
 PATRON_PORCENTAJE_MENSUAL = r"^\d{1,2}(\.\d{1,4})?$"
 
+MAXIMO_CIFRAS = 26
+"""Cifras de un importe antes de los centavos: con ellos son las 28 de precisión del motor."""
+DEMASIADO_GRANDE = f"El importe es demasiado grande: admite hasta {MAXIMO_CIFRAS} cifras."
+
 INCOHERENTE = "dato_incoherente"
-"""`type` de los errores propios: un dato bien escrito que no va con otro del mismo grupo."""
+ENORME = "importe_enorme"
+"""`type` de los errores propios: un dato bien escrito que no va con otro del mismo grupo, o un
+importe que no entra en la precisión del motor. El problema va en su `ctx`."""
 GENERICO = "El valor no es válido."
 FORMATOS = {
     PATRON_MONTO: "Debe ser un importe con dos decimales, por ejemplo 1253182.22.",
@@ -94,6 +100,13 @@ PROBLEMAS: dict[str, str | Callable[[dict], str]] = {
 }
 
 
+def que_entre(monto: str) -> str:
+    """Un importe que el motor puede redondear al centavo. Uno más largo cortaría la cuenta."""
+    if len(monto.lstrip("-0").split(".")[0]) > MAXIMO_CIFRAS:
+        raise PydanticCustomError(ENORME, "{problema}", {"problema": DEMASIADO_GRANDE})
+    return monto
+
+
 def incoherente(campo: str, problema: str) -> PydanticCustomError:
     """Para un `model_validator`: el problema es de `campo`, no del grupo entero."""
     return PydanticCustomError(INCOHERENTE, "{problema}", {"campo": campo, "problema": problema})
@@ -101,7 +114,7 @@ def incoherente(campo: str, problema: str) -> PydanticCustomError:
 
 def problema_de(error: dict) -> str:
     """El problema de un error de Pydantic (un elemento de `errors()`)."""
-    if error["type"] == INCOHERENTE:
+    if error["type"] in (INCOHERENTE, ENORME):
         return error["ctx"]["problema"]
     previsto = PROBLEMAS.get(error["type"], GENERICO)
     return previsto if isinstance(previsto, str) else previsto(error.get("ctx", {}))

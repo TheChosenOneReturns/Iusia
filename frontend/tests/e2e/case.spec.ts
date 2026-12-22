@@ -14,7 +14,7 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await page.getByLabel(/^Sexo a efectos/).selectOption('varon')
   await page.getByLabel(/^Fecha de nacimiento/).fill('1961-05-20')
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.getByRole('heading', { name: 'Servicios' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Servicios', exact: true })).toBeFocused()
 
   await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByRole('group', { name: 'Agregá al menos un período de servicios.' })).toBeFocused()

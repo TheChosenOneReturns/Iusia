@@ -27,6 +27,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · humano/t194-importes-y-recorridos · importes gigantes sin error 500 y recorridos de Chrome al día (T-194, #517)
+
+- **Contexto:** pedido por el humano. En una rama `humano/` porque toca `backend/` y `frontend/tests/e2e/`.
+- **Error 500:** el motor trabaja con 28 cifras de precisión. Un importe que las pasaba cortaba la cuenta en 43 campos de 11 cálculos, y ahora responde 422.
+- **Decisión:** `que_entre` (`api/problemas.py`) rechaza, con el nombre del dato, un importe de más de 26 cifras antes de los centavos. Si el importe entra pero el resultado no, el 422 lo dice sin señalar un campo (`_desborde`, en `api/errores.py`).
+- **Decisión:** `_desborde` atrapa solo ese caso. Una división indefinida o un texto que no es número siguen siendo un 500, porque serían una falla del motor.
+- **Contratos:** sin cambios. Ninguna solicitud que ya calculaba responde distinto y `VERSION_MOTOR` no cambia.
+- **Recorridos de Chrome:** `case.spec.ts` buscaba un título «Servicios» y desde #513 hay dos que lo contienen. Los dos de `cobrosDiferencias` hacían clic en «Ver resultado» mientras Inicio ya pasaba solo al resultado. El CI no corre estos recorridos: hay que correrlos al tocar esas pantallas.
 ### 2026-12-21 · claude/criterios-revisables · los 71 criterios como preguntas de sí o no (#15)
 
 - **Contexto:** el humano pidió la lista de criterios pendientes para mostrársela a un previsionalista y para analizarla con otra IA.
