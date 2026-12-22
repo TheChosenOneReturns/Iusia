@@ -219,6 +219,8 @@ Los casos que guardaste antes de esta versión aparecen **sin cliente**: Iusia n
 
 Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 
+**La papelera no es una copia de seguridad.** Sirve para recuperar un caso que alguien archivó, y lo hacés desde acá. Un caso eliminado de la papelera no se puede recuperar desde Iusia. Si se perdiera el servidor entero, quien lo administra restaura la última copia: todos vuelven a ingresar, y lo guardado después de esa copia hay que cargarlo de nuevo.
+
 ## Portada del caso (`/casos/:id`)
 
 **Para qué:** ver de un vistazo en qué etapa está un caso.

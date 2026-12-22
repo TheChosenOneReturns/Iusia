@@ -93,6 +93,15 @@ jobs:
           PY
           docker exec iusia python -m scripts.estado_datos --hoy 2026-12-05
 
+      - name: Ensayar la restauración de una copia
+        # E4-07: con el servicio andando, dentro de la imagen y con una cuenta ficticia en la base.
+        run: |
+          curl -fsS -X POST http://127.0.0.1:8000/v1/cuentas -H 'Content-Type: application/json' -o /dev/null \
+            -d '{"nombre": "Laura Ficticia", "correo": "laura@ejemplo.test", "contrasena": "contrasena-ficticia-2026", "acepta_terminos": true}'
+          docker exec iusia python -m scripts.respaldo /datos/respaldos/ensayo.sqlite3
+          docker exec iusia python -m scripts.restaurar /datos/respaldos/ensayo.sqlite3
+          docker exec iusia python -m scripts.respaldo --controlar --horas 1
+
       - name: Esperar el healthcheck de Docker
         run: |
           for intento in $(seq 1 30); do

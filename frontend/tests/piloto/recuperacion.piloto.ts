@@ -74,7 +74,9 @@ test('R3 · respaldo y restauración', async ({ page, recorrido, servidor }) => 
   await servidor.perderYRestaurar(copia)
   const segundos = ((Date.now() - inicio) / 1000).toFixed(1).replace('.', ',')
 
+  // La recuperación cierra las sesiones (T-211): hay que volver a ingresar.
+  await ingresar(page)
   expect(await r.guardado()).toEqual(antes)
   await r.reabrir([{ pantalla: 'Haber inicial', importes: [pesos(e.haber_inicial)] }])
-  r.nota = `Base borrada y restaurada desde el respaldo en ${segundos} s: mismo caso, misma sesión y constancias válidas.`
+  r.nota = `Base borrada y restaurada desde el respaldo en ${segundos} s: mismo caso y constancias válidas, con un nuevo ingreso.`
 })

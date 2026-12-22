@@ -27,6 +27,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t211-restauracion · ensayo de restauración y recuperación (T-211, #541, pedido por el humano)
+
+- **Contexto:** E4-07 del Plan maestro. Lo hizo claude, en una rama `humano/` porque el recorrido está en `frontend/tests/`. [Procedimiento](docs/plan-maestro/restauracion-e4-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0836-E4-07.md).
+- **Decisión:** `python -m scripts.restaurar <copia>` ensaya en una carpeta temporal y no cambia nada. Con `--definitiva` pone la copia en `IUSIA_BASE_DATOS`, solo si la revisión cierra y ahí no hay nada, tampoco un `-wal`.
+- **Decisión:** la recuperación cierra todas las sesiones y anula los enlaces y las invitaciones pendientes. Una copia puede traer alguno que después se había cerrado.
+- **Decisión:** `scripts.respaldo` deja una ficha (`<copia>.json`) con la huella y las cantidades, sin datos de nadie. `--controlar` avisa si la última copia es vieja.
+- **CI:** el job `imagen` hace el ensayo dentro de la imagen de producción.
+- **Verificación:**
+  - Suite completa y ruff. 30 pruebas nuevas, con 18 copias que no sirven. Se detectan 15 errores puestos a propósito.
+  - En Chrome, con cuentas reales: 6 de 6. Después de perder la base, cada persona ve lo mismo que antes. El recorrido R3 del piloto ahora usa este comando.
+  - 65 MB, con 2.000 casos y sus constancias: 3,1 s el ensayo y 3,3 s la recuperación.
+- **No verificado:** en un servidor real, ni con una copia traída desde afuera.
+- **Pendiente del humano:** los responsables, cada cuánto se copia y dónde se guardan.
+- **Pendiente para la otra parte:** nada. No cambia el contrato ni la interfaz.
 ### 2026-12-22 · humano/t210-frontend-actividad · los números de Casos y las entregas (T-210, #537, pedido por el humano)
 
 - **Contexto:** E4-05 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-208 (#538) y T-209 (#539). [Qué hace](docs/plan-maestro/actividad-e4-05.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0810-E4-05.md).

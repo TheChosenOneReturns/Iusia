@@ -1,7 +1,7 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { copyFile, mkdtemp, mkdir, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -84,14 +84,20 @@ export class Servidor {
     return destino
   }
 
-  /** Se pierde la base entera y el servidor vuelve desde la copia, con las mismas claves. */
+  /** `python -m scripts.restaurar`: sin `definitiva` es el ensayo, que se puede hacer con el servicio andando. */
+  async restaurar(copia: string, { definitiva = false } = {}) {
+    const { stdout } = await promisify(execFile)(python, ['-m', 'scripts.restaurar', copia, '--json', ...(definitiva ? ['--definitiva'] : [])], { cwd: BACKEND, env: this.entorno })
+    return JSON.parse(stdout) as { cierra: boolean; total_ms: number; controles: { nombre: string; revisados: number; ms: number; problemas: string[] }[] }
+  }
+
+  /** Se pierde la base entera y el servidor vuelve desde la copia, con las mismas claves y las sesiones cerradas. */
   async perderYRestaurar(copia: string) {
     await this.apagar()
     await rm(this.datos, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
     if (existsSync(this.datos)) throw new Error('La base sigue ahí: la prueba no simula una pérdida.')
-    await mkdir(this.datos, { recursive: true })
-    await copyFile(copia, path.join(this.datos, 'iusia.sqlite3'))
+    const informe = await this.restaurar(copia, { definitiva: true })
     await this.encender()
+    return informe
   }
 
   async terminar() {
