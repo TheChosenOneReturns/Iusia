@@ -23,10 +23,6 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
-from tablas import SinDatos
-from tablas.periodos import sumar_meses
-from tablas.remuneraciones import periodo_de_cese
-
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.movilidad import ResultadoMovilidad
@@ -41,6 +37,9 @@ from motor.tipos import (
     texto_monto,
 )
 from motor.varias_actividades import sin_actividad_ausente
+from tablas import SinDatos
+from tablas.periodos import sumar_meses
+from tablas.remuneraciones import periodo_de_cese
 
 MAX_MESES = 36
 MESES_POR_DEFECTO = 12

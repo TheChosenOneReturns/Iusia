@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+
 from motor import (
     Afiliado,
     ErrorDeSolicitud,
@@ -37,7 +38,6 @@ from tablas.montos_historicos import (
     cargar_montos_historicos,
     montos_del_mes,
 )
-
 from tests.contrato import errores_contra
 
 # Caso base: 31 años computados y promedio de $ 1.300.000, así que el haber general es

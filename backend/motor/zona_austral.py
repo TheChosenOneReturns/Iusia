@@ -15,10 +15,9 @@ el haber máximo.
 from dataclasses import dataclass
 from decimal import Decimal
 
-from tablas.zona_austral import ZONAS, TablaZonaAustral, tabla_zona_austral
-
 from motor import formato
 from motor.tipos import texto_decimal, texto_monto
+from tablas.zona_austral import ZONAS, TablaZonaAustral, tabla_zona_austral
 
 NORMA_SUPLEMENTO = "Res. SSS 25-E/2017 anexo punto 5"
 AVISO_ZONA_AUSTRAL = (

@@ -24,14 +24,13 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
+from motor import criterios, formato
+from motor.tipos import Paso, texto_decimal
 from tablas.montos import SinDatos
 from tablas.tasa_pasiva import TasaPasiva
 from tablas.tasas_arca import FUENTE as FUENTE_ARCA
 from tablas.tasas_arca import FUENTE_URL as FUENTE_URL_ARCA
 from tablas.tasas_arca import TablaTasasArca, TasaArca
-
-from motor import criterios, formato
-from motor.tipos import Paso, texto_decimal
 
 PASIVA_BCRA = "pasiva_bcra"
 ARCA_RESARCITORIO = "arca_resarcitorio"

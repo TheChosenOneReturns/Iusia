@@ -5,9 +5,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor.clases_especiales import datos_de_los_servicios
 from motor.tipos import Servicio
-
 from tests.contrato import ejemplo, errores_contra
 
 RUTA = "/v1/encuadre"

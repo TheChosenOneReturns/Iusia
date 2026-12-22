@@ -3,8 +3,8 @@
 from decimal import Decimal
 
 import pytest
-from motor.topes import QuitaDelTope, TopeEnLaLiquidacion
 
+from motor.topes import QuitaDelTope, TopeEnLaLiquidacion
 from tests.contrato import ejemplo, errores_contra
 
 FECHAS = {"fecha_reclamo": "2026-03-31", "fecha_liquidacion": "2026-11-30"}

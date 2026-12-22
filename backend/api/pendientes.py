@@ -5,6 +5,7 @@ de cada caso llegan vacías y toda tarea es de tipo `tarea`.
 """
 
 from fastapi import APIRouter
+
 from tablas import SinDatos
 
 pendientes = APIRouter(prefix="/v1", tags=["entregas"])

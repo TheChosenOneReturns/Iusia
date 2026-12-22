@@ -4,9 +4,9 @@ import sqlite3
 from types import SimpleNamespace
 
 import pytest
+
 from persistencia import Almacen
 from persistencia.base import MIGRACIONES
-
 from tests.ayudas_sesion import (
     CONTRASENA,
     Reloj,

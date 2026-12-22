@@ -3,9 +3,9 @@
 from decimal import Decimal
 
 import pytest
+
 from motor.comparativo import proponer_escenarios
 from motor.tipos import Afiliado, Remuneracion, Servicio, SolicitudHaberInicial
-
 from tests.contrato import ejemplo, errores_contra, sin_criterios
 from tests.test_api_contrato import caso_cese_2015, caso_elliff
 

@@ -5,10 +5,10 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor import ErrorDeSolicitud
 from motor.actualizacion import promedio_dependencia
 from motor.tipos import Remuneracion
-
 from tests.contrato import ejemplo, errores_contra
 
 

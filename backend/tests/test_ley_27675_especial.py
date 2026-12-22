@@ -5,12 +5,12 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor import calcular_haber_inicial
 from motor.criterios import LEY_27675_CON_SUPLEMENTO_ESPECIAL, registrar
 from motor.ley_27675 import AVISO_SUPLEMENTO, PRESTACION
 from motor.tipos import Afiliado, DatosRegimenEspecial, Servicio, SolicitudHaberInicial
 from tablas import cargar_montos
-
 from tests.contrato import ejemplo, errores_contra
 
 CESE = date(2026, 10, 31)

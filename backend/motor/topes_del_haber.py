@@ -13,12 +13,11 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from tablas import MontosMensuales
-from tablas.montos_historicos import MontosHistoricos
-
 from motor import formato
 from motor.analisis_haber import PORCENTAJE, UMBRAL_RAPISARDA, porcentaje
 from motor.tipos import texto_decimal, texto_monto
+from tablas import MontosMensuales
+from tablas.montos_historicos import MontosHistoricos
 
 Tope = Literal[
     "anios_pc", "pc", "remuneracion_actualizada", "servicios_simultaneos", "haber_maximo"

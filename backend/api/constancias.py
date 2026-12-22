@@ -12,17 +12,10 @@ import sqlite3
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
-from documentos.pdf import documento_pdf
-from documentos.planilla import documento_xlsx
 from fastapi import APIRouter, Path, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from motor import VERSION_MOTOR
-from motor.tipos import dentro_de
-from persistencia import constancias as cadena
-from persistencia.base import instante
-from persistencia.sellos import canonico, huella
 from pydantic import BaseModel, ValidationError
 
 from api.casos import NO_ENCONTRADA, IdCaso, _buscar, citada
@@ -52,6 +45,13 @@ from api.solicitudes import (
     PensionEntrada,
     RetiroInvalidezEntrada,
 )
+from documentos.pdf import documento_pdf
+from documentos.planilla import documento_xlsx
+from motor import VERSION_MOTOR
+from motor.tipos import dentro_de
+from persistencia import constancias as cadena
+from persistencia.base import instante
+from persistencia.sellos import canonico, huella
 
 Calculo = Literal[
     "haber_inicial", "retiro_invalidez", "pension", "movilidad", "liquidacion", "moratoria"

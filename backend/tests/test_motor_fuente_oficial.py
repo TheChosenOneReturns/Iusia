@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+
 from motor import (
     Afiliado,
     DatosFaltantes,

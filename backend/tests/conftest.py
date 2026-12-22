@@ -1,9 +1,9 @@
 import pytest
+from fastapi.testclient import TestClient
+
 from api.config import Configuracion
 from api.correo import CorreoEnRegistro
 from api.main import crear_app
-from fastapi.testclient import TestClient
-
 from tests.contrato import VERSION_DATOS_DORADA
 
 CLAVE_DE_PRUEBA = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="

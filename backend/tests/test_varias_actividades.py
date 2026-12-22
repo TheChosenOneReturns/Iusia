@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor import criterios
 from motor.fechas_de_cese import AVISO_HORAS_DE_VUELO as AVISO_HORAS_CORTADAS
 from motor.haber_inicial import calcular_haber_inicial
@@ -29,7 +30,6 @@ from motor.varias_actividades import (
     agrupar,
 )
 from tablas import cargar_montos
-
 from tests.contrato import ejemplo, errores_contra
 
 EJEMPLOS = (

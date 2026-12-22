@@ -3,8 +3,8 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
-from motor.zona_austral import AVISO_ZONA_AUSTRAL, AVISO_ZONA_RETIRO
 
+from motor.zona_austral import AVISO_ZONA_AUSTRAL, AVISO_ZONA_RETIRO
 from tests.contrato import ejemplo, errores_contra
 
 

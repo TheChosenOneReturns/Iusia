@@ -3,11 +3,11 @@
 import sqlite3
 
 import pytest
+
 from persistencia import Cifrador
 from persistencia.cifrado import generar_clave
 from scripts.respaldo import respaldar
 from scripts.rotar_clave import rotar
-
 from tests.ayudas_sesion import crear_titular
 
 RESULTADO = {

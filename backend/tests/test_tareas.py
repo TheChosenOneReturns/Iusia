@@ -5,12 +5,12 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+
 from api.tareas import MAXIMO_POR_CASO, situacion
 from persistencia import Almacen, Cifrador
 from persistencia.base import MIGRACIONES
 from persistencia.cifrado import generar_clave
 from scripts.rotar_clave import rotar
-
 from tests.ayudas_sesion import CONTRASENA, Reloj, crear_titular, sumar_integrante
 from tests.contrato import ejemplo, errores_contra
 

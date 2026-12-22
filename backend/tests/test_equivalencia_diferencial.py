@@ -4,10 +4,10 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor.equivalencia_diferencial import LECTURAS, anios_equivalentes, texto_anios
 from motor.servicios import Duracion, anios_por_dias
 from motor.tipos import Servicio
-
 from tests.contrato import ejemplo, errores_contra
 
 TODOS, EXCEDENTE = LECTURAS
