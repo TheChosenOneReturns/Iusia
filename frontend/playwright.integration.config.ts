@@ -1,6 +1,13 @@
 import { defineConfig } from '@playwright/test'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import config from './playwright.config'
-import { BACKEND, python } from './tests/piloto/servidor'
+
+const BACKEND = fileURLToPath(new URL('../backend/', import.meta.url))
+const python = process.env.IUSIA_PYTHON
+  ?? ['.venv/Scripts/python.exe', '.venv/bin/python'].map((ruta) => path.join(BACKEND, ruta)).find((ruta) => existsSync(ruta))
+  ?? 'python'
 
 /**
  * La interfaz con las cuentas de demostración y los cálculos de FastAPI. Como esas cuentas no existen en el servidor,

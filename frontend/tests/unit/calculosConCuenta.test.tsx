@@ -20,8 +20,8 @@ const responder = (cuerpo: unknown, status = 200) => new Response(JSON.stringify
 /** Un servidor que pide la cuenta hasta que `abierta` sea verdadero. Guarda qué le mandaron cada vez. */
 function servidor() {
   const estado = { abierta: false, recibidos: [] as unknown[] }
-  vi.stubGlobal('fetch', vi.fn(async (pedido: Request) => {
-    estado.recibidos.push(await pedido.json())
+  vi.stubGlobal('fetch', vi.fn(async (_: string, { body }: { body: string }) => {
+    estado.recibidos.push(JSON.parse(body))
     return estado.abierta ? responder(resultado.value) : responder(vencida.value, 401)
   }))
   return estado

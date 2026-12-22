@@ -13,9 +13,12 @@ export const alPedirCuenta = (nuevo: typeof reingresar) => { reingresar = nuevo 
  * pantalla pierde el cálculo ni tiene que ocuparse. Si la persona cancela, recibe el 401 con su mensaje.
  */
 export async function fetchConCuenta(pedido: Request): Promise<Response> {
-  const copia = pedido.clone()
-  const respuesta = await fetch(pedido)
-  return respuesta.status === 401 && reingresar && await reingresar() ? fetch(copia) : respuesta
+  const { url, method, headers, credentials, signal } = pedido
+  // El cuerpo, como texto: un pedido clonado sale como un flujo, sin decir cuánto mide.
+  const body = await pedido.text() || undefined
+  const mandar = () => fetch(url, { method, headers, credentials, signal, body })
+  const respuesta = await mandar()
+  return respuesta.status === 401 && reingresar && await reingresar() ? mandar() : respuesta
 }
 
 export const apiClient = createClient<paths>({
