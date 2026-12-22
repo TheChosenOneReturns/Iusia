@@ -395,7 +395,7 @@ export function ComparativoPage() {
       <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello"
         actions={resultado && !comparacion.isPending
           ? (
-            <ExportToolbar buildReport={() => conVigencia(
+            <ExportToolbar seccion="comparativo" buildReport={() => conVigencia(
               comparisonReport(resultado, apiEnv.mode === 'mock', serieComparada),
               motivoDesactualizado ? { etapa: 'comparacion', titulo: 'Comparar escenarios', ruta: '/comparativo', motivo: motivoDesactualizado } : undefined,
             )} />

@@ -242,14 +242,15 @@ def _buscar(
     return fila
 
 
-def _completo(srv: Servicios, con: sqlite3.Connection, ctx: Contexto, fila: sqlite3.Row) -> dict:
+def borrador_de(srv: Servicios, fila: sqlite3.Row) -> dict | None:
+    if fila["borrador"] is None:
+        return None
+    return srv.cifrador.descifrar(fila["borrador"], f"{fila['id']}:borrador")
+
+
+def resultados_de(srv: Servicios, con: sqlite3.Connection, caso_id: str) -> dict[str, dict]:
+    """Los resultados guardados por etapa (esquema `ResultadoGuardado`), en el orden del hilo."""
     vigente = srv.config.version_datos
-    caso_id = fila["id"]
-    borrador = (
-        srv.cifrador.descifrar(fila["borrador"], f"{caso_id}:borrador")
-        if fila["borrador"] is not None
-        else None
-    )
     resultados = {}
     filas = con.execute(
         "SELECT r.*, u.nombre AS guardado_por_nombre FROM resultados r "
@@ -268,7 +269,15 @@ def _completo(srv: Servicios, con: sqlite3.Connection, ctx: Contexto, fila: sqli
         }
         if r["constancias"]:
             resultados[r["etapa"]]["constancias"] = citadas(srv, con, r["constancias"])
-    return {**_resumen(srv, ctx, fila), "borrador": borrador, "resultados": resultados}
+    return resultados
+
+
+def _completo(srv: Servicios, con: sqlite3.Connection, ctx: Contexto, fila: sqlite3.Row) -> dict:
+    return {
+        **_resumen(srv, ctx, fila),
+        "borrador": borrador_de(srv, fila),
+        "resultados": resultados_de(srv, con, fila["id"]),
+    }
 
 
 def _respuesta(

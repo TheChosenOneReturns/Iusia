@@ -44,7 +44,7 @@ El lugar de la barra de arriba y el alto mínimo de la pantalla también se impr
 
 ## Afuera de esta entrega
 
-- **Recuperar un informe ya emitido** (E4-03). Se puede volver a imprimir mientras el caso no se recalcule, y el código permite comprobarlo. Una versión anterior a un recálculo solo queda en sus constancias.
+- **Recuperar un informe ya emitido.** Se hizo después, en [E4-03](entregas-e4-03.md), para los que se entregan con el caso guardado. Lo que sigue vale para los demás. Se puede volver a imprimir mientras el caso no se recalcule, y el código permite comprobarlo. Una versión anterior a un recálculo solo queda en sus constancias.
 - **La comparación con ANSES** (E2-04) se imprime desde su pantalla y no entra en el expediente.
 - **Los escritos** (E3-08).
 

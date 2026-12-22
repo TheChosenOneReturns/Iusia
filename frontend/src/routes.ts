@@ -23,6 +23,7 @@ const loaders = {
   '/agenda': () => import('./features/agenda/AgendaPage'),
   '/cuenta': () => import('./features/cuenta/CuentaPage'),
   '/entrega': () => import('./features/exportacion/EntregaPage'),
+  '/entregas': () => import('./features/exportacion/EntregadaPage'),
   '/verificacion': () => import('./features/verificacion/VerificacionPage'),
   '/indices': () => import('./features/indices/IndicesPage'),
   '/comparativo': () => import('./features/comparativo/ComparativoPage'),
@@ -53,6 +54,7 @@ export const ClientePage = lazy(() => loaders['/clientes']().then((m) => ({ defa
 export const AgendaPage = lazy(() => loaders['/agenda']().then((m) => ({ default: m.AgendaPage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
 export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
+export const EntregadaPage = lazy(() => loaders['/entregas']().then((m) => ({ default: m.EntregadaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 export const VerificacionPage = lazy(() => loaders['/verificacion']().then((m) => ({ default: m.VerificacionPage })))
 export const IndicesPage = lazy(() => loaders['/indices']().then((m) => ({ default: m.IndicesPage })))
@@ -86,7 +88,7 @@ const routeAliases: Record<string, keyof typeof loaders> = {
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */
 export function preloadRoute(path: string) {
   const clean = path.split(/[?#]/)[0]
-  const conId = /^\/(casos|clientes|verificacion)(?=\/)/.exec(clean)?.[0]
+  const conId = /\/entregas(?=\/)/.exec(clean)?.[0] ?? /^\/(casos|clientes|verificacion)(?=\/)/.exec(clean)?.[0]
   const key = conId ?? routeAliases[clean] ?? clean
   const loader = loaders[key as keyof typeof loaders]
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()

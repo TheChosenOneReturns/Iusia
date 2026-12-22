@@ -106,7 +106,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
       enlace.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       showToast(`Planilla descargada: ${archivo}`)
-      entregar('resultado', 'xlsx')
+      entregar('resultado', 'xlsx', { seccion: 'haber_inicial' })
       setEstado('listo')
     } catch (error) {
       setMensajeError(error instanceof Error && error.message && error.message !== 'Sin detalle' && error.message !== 'falló'

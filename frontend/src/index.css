@@ -5369,6 +5369,54 @@ a.case-thread-link:hover {
 .entregas-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.75rem 1rem; }
 .entregas-lista li + li { border-block-start: 1px solid var(--border-subtle); }
 .entregas-meta { flex: 1 0 100%; color: var(--text-secondary); font-size: 0.875rem; }
+.entregas-acciones { display: inline-flex; align-items: center; gap: 0.375rem; margin-inline-start: auto; }
+.entregas-acciones .cuenta-corriente-accion { min-block-size: 2.75rem; }
+@media (max-width: 40rem) {
+  /* Abajo y a la izquierda: al lado del estado no entran y quedaban sueltos en otro renglón. */
+  .entregas-acciones { order: 1; flex: 1 0 100%; margin-inline-start: 0; }
+}
+
+/* T-215 · Lo entregado (DESIGN.md §16.5). */
+.enlace-copiar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.enlace-copiar:hover { background: var(--surface-recessed); border-color: var(--border-strong); }
+
+.entrega-despues {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-recessed);
+}
+.entrega-despues :is(h2, p) { margin: 0; }
+.entrega-despues h2 { font-size: 1rem; font-weight: 600; }
+.entrega-despues table { inline-size: 100%; border-collapse: collapse; }
+.entrega-despues :is(th, td) { padding: 0.5rem 0.75rem; border-block-start: 1px solid var(--border-subtle); text-align: start; vertical-align: top; }
+.entrega-despues thead th { border: 0; padding-block-start: 0; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 600; }
+.entrega-despues :is(th, td):first-child { padding-inline-start: 0; }
+.entrega-despues td > * { display: block; }
+.entrega-despues small { color: var(--text-secondary); font-size: 0.8125rem; font-weight: 400; }
+@media (max-width: 40rem) {
+  /* Cada resultado en su bloque: tres columnas de importes no entran en un teléfono. */
+  .entrega-despues thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .entrega-despues :is(table, tbody, tr, th, td) { display: block; }
+  .entrega-despues tr { padding-block: 0.5rem; border-block-start: 1px solid var(--border-subtle); }
+  .entrega-despues :is(tbody th, td) { padding: 0.25rem 0; border: 0; }
+  .entrega-despues td::before { content: "Lo entregado: "; color: var(--text-secondary); font-size: 0.8125rem; }
+  .entrega-despues td:last-child::before { content: "Hoy en el caso: "; }
+  .entrega-despues td > strong { display: inline; }
+}
 
 /* T-201 · Clientes (DESIGN.md §11.18). */
 .cliente-campos {
@@ -5916,10 +5964,18 @@ a.case-thread-link:hover {
   scroll-margin-block-start: 5rem;
 }
 
-.entrega-seccion-titulo {
-  margin: 0;
+.entrega-seccion-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding-block-start: 1rem;
   border-block-start: 2px solid var(--tone-accent-accent);
+}
+
+.entrega-seccion-titulo {
+  margin: 0;
+  scroll-margin-block-start: 6rem;
   font-family: var(--font-display);
   font-size: 1.728rem;
   font-weight: 450;

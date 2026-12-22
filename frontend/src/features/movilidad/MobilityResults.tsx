@@ -233,7 +233,7 @@ export function MobilityResults({
             {' · '}Datos de <time dateTime={base.version_datos} className="tabular-amount">{formatPeriodo(base.version_datos)}</time>
           </p>
         </div>
-        <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} etapas={['movilidad']} />
+        <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} etapas={['movilidad']} seccion="movilidad" />
       </div>
 
       <ConstanciaImpresa etapas={['movilidad']} />

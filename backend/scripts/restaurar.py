@@ -32,6 +32,7 @@ from time import perf_counter
 
 from api.clientes import lugar_de_los_datos
 from api.config import Configuracion
+from api.entregas import lugar_de_la_copia
 from api.sesion import clave_de_datos, clave_de_firma
 from api.tareas import lugar_de_la_tarea
 from persistencia import Almacen, Cifrador, ahora
@@ -110,7 +111,7 @@ def _descifrar(control: Control, cifrador: Cifrador, valor: bytes | None, lugar:
 
 
 def _casos(con: sqlite3.Connection, cifrador: Cifrador) -> Control:
-    """Cada borrador y cada resultado se abre, y cita constancias que existen."""
+    """Cada borrador, resultado y copia entregada se abre, y cita constancias que existen."""
     control = Control("Casos y resultados")
     for fila in con.execute("SELECT id, version, borrador FROM casos"):
         _descifrar(control, cifrador, fila["borrador"], f"{fila['id']}:borrador")
@@ -126,6 +127,8 @@ def _casos(con: sqlite3.Connection, cifrador: Cifrador) -> Control:
             ).fetchone()
             if existe is None:
                 control.problemas.append(f"{lugar}: cita la constancia {constancia}, que no está.")
+    for fila in con.execute("SELECT id, caso_id, copia FROM entregas"):
+        _descifrar(control, cifrador, fila["copia"], lugar_de_la_copia(fila["caso_id"], fila["id"]))
     return control
 
 

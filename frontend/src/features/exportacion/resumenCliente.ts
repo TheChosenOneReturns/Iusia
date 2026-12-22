@@ -4,7 +4,7 @@ import { percentText } from '../haber-inicial/haberLabels'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { beneficiaryLabels } from '../prestaciones/pensionDraft'
 import { sinPerdida } from '../topes/topeLabels'
-import type { CaseFile } from './expediente'
+import type { CaseFile, SectionKey } from './expediente'
 
 /**
  * El resumen de una hoja para el cliente (E3-07, DESIGN.md §16.4). Elige y nombra; no calcula: cada importe, fecha y
@@ -169,6 +169,19 @@ function alternativas({ comparativo: c }: CaseFile): ResumenCliente['alternativa
     })),
     sinCalcular: c.escenarios.length - disponibles.length,
   }
+}
+
+/** El importe que resume cada sección, para poner lo entregado al lado de lo que dice hoy el caso (E4-03). */
+export function importeDeSeccion(key: SectionKey, file: CaseFile): Cifra | undefined {
+  if (key === 'liquidacion') {
+    const { principal } = liquidacion(file)
+    return principal && { rotulo: principal.titulo, monto: principal.monto }
+  }
+  if (key === 'comparativo') {
+    const mayor = alternativas(file)?.filas.find((fila) => fila.mayor)
+    return mayor && { rotulo: `Mayor retroactivo, con «${mayor.nombre}»`, monto: mayor.total }
+  }
+  return { haber: haberInicial, retiro, pension, movilidad }[key](file)[0]
 }
 
 export function resumenCliente(file: CaseFile): ResumenCliente {

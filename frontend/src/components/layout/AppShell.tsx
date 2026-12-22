@@ -229,6 +229,8 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
   )
 }
 
+const delCaso = (label: string) => ({ group: 'Caso', label, pageTitle: label, modulo: 'casos' as const })
+
 export function AppShell({ activeCalculation }: { activeCalculation?: InitialCalculation }) {
   const { pathname } = useLocation()
   // Pantallas fuera del menú: la miga de pan dice dónde se está, no «Inicio».
@@ -238,7 +240,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   }
   const active = allNavItems.find(({ to }) => pathname === to)
     ?? extraPages[pathname]
-    ?? (pathname.startsWith('/casos/') ? { group: 'Caso', label: 'Portada del caso', pageTitle: 'Portada del caso', modulo: 'casos' as const } : undefined)
+    ?? (pathname.startsWith('/casos/') ? delCaso(pathname.includes('/entregas/') ? 'Lo entregado' : 'Portada del caso') : undefined)
   const pageTitle = active?.pageTitle ?? 'Inicio'
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result

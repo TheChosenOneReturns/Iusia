@@ -5,6 +5,7 @@ import { apiEnv } from '../../api/client'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { nombreCompleto, useSession } from '../../lib/casos/session'
+import type { DatosDeEntrega } from '../../lib/casos/types'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { useDialogExit } from '../../lib/useDialogExit'
@@ -25,7 +26,7 @@ const botones = { resultado: 'Imprimir o guardar PDF', resumen: 'Ver el resumen 
  * se imprime o se descarga como siempre; el resumen para el cliente y el expediente técnico abren la vista para
  * imprimir (`/entrega`), y en Excel el expediente une las planillas en un libro. Al descargar, el momento G confirma la entrega.
  */
-export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => WorkbookReport; onClose: () => void }) {
+export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: () => WorkbookReport; seccion?: DatosDeEntrega['seccion']; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useRestoreFocus()
   const { closing, requestClose } = useDialogExit(dialog, onClose)
@@ -59,7 +60,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
     if (formato === 'pdf') {
       // El resumen y el expediente se anotan al imprimirlos, en su pantalla.
       if (alcance === 'resultado') {
-        entregar(alcance, formato)
+        entregar(alcance, formato, { seccion })
         requestClose()
         window.setTimeout(() => window.print(), 260)
       } else {
@@ -73,7 +74,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
         ? buildReport()
         : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`, avisosDelExpediente(store)), nombreCompleto(session.casoAbierto), versionDelCalculo(store))
       await downloadWorkbook(report)
-      entregar(alcance, formato)
+      entregar(alcance, formato, { seccion })
       showToast(`Planilla descargada: ${report.filename}`)
       setDone(report.filename)
     } catch {

@@ -1,5 +1,4 @@
-/** Un texto dentro de `content: "…"` en CSS: sin comillas, barras ni saltos que lo cierren antes. */
-const comoTextoCss = (texto: string) => texto.replace(/["\\\n\r\f<>]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `)
+import { comoTextoCss } from './textoCss'
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
 

@@ -908,7 +908,7 @@ export function LiquidationResults({
         <h2 id="liquidacion-resultado" ref={title} tabIndex={-1} className="surface-heading m-0 scroll-mt-6 text-xl">
           Resultado de liquidación
         </h2>
-        <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock', serieCobros)} etapas={['liquidacion']} />
+        <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock', serieCobros)} etapas={['liquidacion']} seccion="liquidacion" />
       </div>
 
       <ConstanciaImpresa etapas={['liquidacion']} />

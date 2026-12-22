@@ -25,7 +25,7 @@ function Cifras({ cifras, className }: { cifras: Cifra[]; className: string }) {
  * hay que saber. Sale del mismo cálculo que el expediente técnico y lleva su misma versión.
  */
 export function HojaDelCliente({
-  resumen, titulo: Titulo, caso, estudio, emitido, datos, version, recomendacion, avisos, demostracion,
+  resumen, titulo: Titulo, caso, estudio, emitido, datos, version, recomendacion, avisos, demostracion, copia = false,
 }: {
   resumen: Resumen
   titulo: 'h1' | 'h2'
@@ -37,6 +37,8 @@ export function HojaDelCliente({
   recomendacion: string
   avisos: readonly ResultadoDesactualizado[]
   demostracion: boolean
+  /** Es lo que ya se entregó (E4-03). */
+  copia?: boolean
 }) {
   const { principal, porMes, otros, aplicado, alternativas, advertencias, criteriosPendientes } = resumen
   const nota = recomendacion.trim()
@@ -53,7 +55,7 @@ export function HojaDelCliente({
       </header>
 
       {demostracion && <p className="callout-banner is-warning m-0" role="note">Demostración: los importes son de un ejemplo, no de este caso.</p>}
-      <AvisoResultadosDesactualizados items={avisos} rutaActual="/entrega" />
+      <AvisoResultadosDesactualizados items={avisos} rutaActual="/entrega" sinEnlaces={copia} />
 
       {principal && (
         <section aria-labelledby="resumen-principal" className="hoja-resumen-principal">
