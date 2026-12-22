@@ -205,3 +205,18 @@ def test_pension(cliente):
         "total_pensiones": resultado["total_pensiones"],
         "partes": [b["haber"] for b in resultado["beneficiarios"]],
     } == ESPERADO["E3"]
+
+
+def test_la_planilla_del_piloto_de_estudio_es_la_del_caso_g1():
+    """E4-08: las personas cargan este archivo y la guía promete el haber del caso."""
+    filas = (PILOTO / "estudio-remuneraciones.csv").read_text(encoding="utf-8").split()
+    esperadas = [
+        f"{periodo};{tramo['monto']}"
+        for tramo in CASOS["G1"]["remuneraciones"]
+        for periodo in control.rango(tramo["desde"], tramo["hasta"])
+    ]
+    assert filas == ["periodo;monto", *esperadas]
+    entero, centavos = ESPERADO["G1"]["haber_inicial"].split(".")
+    haber = f"$ {int(entero):,}".replace(",", ".") + f",{centavos}"
+    guia = (PILOTO.parent / "piloto-estudio-e4-08.md").read_text(encoding="utf-8")
+    assert haber in guia

@@ -38,6 +38,30 @@ const esCero = (monto: string) => !/[1-9]/.test(monto)
 /** El aviso de los criterios nombra cada uno: acá va en una línea y el detalle, en el expediente técnico. */
 const AVISO_DE_CRITERIOS = /^Usa (un|\d+) criterios? de interpretación/
 
+/**
+ * Cada ajuste, en las palabras de quien recibe la hoja (DESIGN.md §16.4). La pantalla y el expediente técnico conservan
+ * el nombre del ajuste y su norma. Uno que falte acá sale con su nombre de pantalla: no se pierde.
+ */
+export const EN_PALABRAS_DEL_CLIENTE: Record<string, { titulo: string; valor?: (valor: string) => string }> = {
+  tramos_sentencia: { titulo: 'Aumentos que fija la sentencia', valor: () => 'reemplazan a los de la ley en los meses que indica el fallo' },
+  especial: { titulo: 'Régimen especial', valor: (valor) => `${valor.split(' · ')[0]}. El haber sigue la remuneración del cargo` },
+  treinta_anios_efectivos: { titulo: 'Años de aportes', valor: () => '30 o más, sin contar los de moratoria' },
+  minimo_garantizado: { titulo: 'Haber mínimo', valor: () => 'el mes que la cuenta da menos, se toma el mínimo' },
+  zona_austral: { titulo: 'Adicional por vivir en zona austral' },
+  tope_declarado_inconstitucional: { titulo: 'Haber máximo', valor: () => 'no se aplica, porque la sentencia lo dejó sin efecto' },
+  incluir_aguinaldo: { titulo: 'Aguinaldo', valor: () => 'no está incluido' },
+  'registrar.suplemento': { titulo: 'Suplemento que ya cobró', valor: () => 'se descuenta de la diferencia de cada mes' },
+  'registrar.subsidios': {
+    titulo: 'Bonos y subsidios que ya cobró',
+    valor: (valor) => (valor.startsWith('Se descuentan') ? 'se descuentan en los meses de la sentencia' : 'no se descuentan'),
+  },
+  pagos_reconocidos: { titulo: 'Pagos que ya le reconocieron', valor: (valor) => `${valor}, descontados de su mes` },
+  pagos_a_cuenta: { titulo: 'Pagos a cuenta', valor: (valor) => `${valor}, primero sobre los intereses y después sobre el capital` },
+  aporte_inssjp: { titulo: 'Aporte a PAMI', valor: () => 'descontado de las diferencias, no de los intereses' },
+  tasa: { titulo: 'Tasa de interés' },
+  adicional: { titulo: 'Intereses que agrega la sentencia' },
+}
+
 const topeDelHaber = { maximo: 'recortado al haber máximo', minimo: 'llevado al haber mínimo', ninguno: undefined } as const
 
 function haberInicial({ haber }: CaseFile): Cifra[] {
@@ -168,7 +192,10 @@ export function resumenCliente(file: CaseFile): ResumenCliente {
     otros: resto.filter((cifra): cifra is Cifra => cifra !== undefined),
     aplicado: [
       ...(haber?.criterion === 'judicial_isbic' ? [{ titulo: 'Actualización de las remuneraciones', valor: criteria.judicial_isbic }] : []),
-      ...ajustes.filter(({ clave }, i) => ajustes.findIndex((otro) => otro.clave === clave) === i).map(({ titulo, valor }) => ({ titulo, valor })),
+      ...ajustes.filter(({ clave }, i) => ajustes.findIndex((otro) => otro.clave === clave) === i).map(({ clave, titulo, valor }) => {
+        const suyo = EN_PALABRAS_DEL_CLIENTE[clave]
+        return { titulo: suyo?.titulo ?? titulo, valor: suyo?.valor?.(valor) ?? valor }
+      }),
     ],
     alternativas: alternativas(file),
     advertencias: [...new Set(advertencias)],

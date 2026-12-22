@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatIsoDate, formatPeriodo, formatPesos } from '../../src/lib/format'
+import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../src/lib/format'
 import { getApiEnvironment } from '../../src/lib/env'
 
 describe('formatPesos (presentación pura sin cálculo flotante)', () => {
@@ -15,6 +15,12 @@ describe('formatPesos (presentación pura sin cálculo flotante)', () => {
 
   it('devuelve Indeterminado ante entradas inválidas', () => {
     expect(formatPesos('sin-recibo')).toBe('Indeterminado')
+  })
+})
+
+describe('contar', () => {
+  it('la cantidad concuerda con la palabra', () => {
+    expect([0, 1, 2].map((n) => contar(n, 'mes', 'meses'))).toEqual(['0 meses', '1 mes', '2 meses'])
   })
 })
 

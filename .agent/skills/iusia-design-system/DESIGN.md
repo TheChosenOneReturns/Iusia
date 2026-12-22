@@ -1479,7 +1479,7 @@ Una hoja A4 para quien no sabe de cálculo previsional (`HojaDelCliente`, `resum
 - **Todas las advertencias, enteras.** Los criterios sin validar van contados en una línea: sus nombres y normas están en el expediente.
 - **La versión del cálculo** (`KQYS-QAS1`) sale de las solicitudes y los resultados (`versionDelCalculo`). Es la misma en los dos documentos y en la planilla, y no cambia al reabrir el caso. No es la constancia: identifica, no prueba.
 - **Siempre una hoja.** Según cuánto haya para decir baja la letra (`data-densidad="compacta"`), nunca de 8 puntos, y si ni así entra, las advertencias van corridas (`"corrida"`). No se saca ninguna.
-- **Palabras del cliente:** «lo que cobró», «en mano», «PAMI». Sin siglas de componentes.
+- **Palabras del cliente:** «lo que cobró», «en mano», «PAMI». Sin siglas de componentes. Cada ajuste tiene su frase en `EN_PALABRAS_DEL_CLIENTE` (T-212): «Años de aportes: 30 o más», y no «Suplemento 82 % SMVM». Un ajuste nuevo suma la suya, y una prueba lo exige.
 
 ---
 
@@ -2125,6 +2125,12 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **No se comparan personas** ni se muestran metas ni tendencias.
 - **Todo lo que imprime o descarga un resultado usa `useEntregar`**, que marca la etapa y anota la entrega si el resultado está guardado. El documento no espera al servidor.
 - **`TareaDialogo` con `revision`** cambia los textos y propone a la otra persona. Es la misma tarea: no hay otra pantalla para revisar.
+
+### 21.1bd Lo que mostró el ensayo del piloto (E4-08, T-212)
+
+- **Ninguna pantalla termina en un error.** Un caso que no está, o al que no hay acceso, dice los dos motivos posibles, a quién pedírselo y «Volver a los casos». El texto es el mismo en los dos: decir cuál es revelaría que el caso existe.
+- **La cantidad concuerda con la palabra.** `contar(n, 'advertencia', 'advertencias')`, en `lib/format.ts`. Nunca «1 advertencias».
+- **Que un recorrido pase no dice que se entienda.** Al cerrar una etapa, mirar una captura de cada paso como si fuera la primera vez.
 
 ### 21.2 Pendiente
 

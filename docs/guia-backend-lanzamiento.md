@@ -128,7 +128,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
   - Las migraciones siguen el esquema actual: una lista que solo crece en `persistencia/base.py`, con su número de versión. Cada migración nueva lleva un test que parte de la versión anterior con datos ficticios.
   - **Copias:** `python -m scripts.respaldo` corre cada hora a un almacenamiento de objetos con versiones (o replicación continua con Litestream). Se guardan 30 días. La copia sigue cifrada.
   - **La clave de datos se guarda aparte de la base**, en el gestor de secretos del proveedor y en un sobre fuera de línea del humano. Sin la clave, la copia no sirve.
-  - **Simulacro de restauración** una vez por mes: se restaura en el entorno de prueba y se abre un caso.
+  - **Simulacro de restauración** una vez por mes, con `python -m scripts.restaurar` y los pasos de [`restauracion-e4-07.md`](plan-maestro/restauracion-e4-07.md) (T-211). `python -m scripts.respaldo --controlar` avisa si la última copia es vieja.
 - **Terminado cuando:** hay un simulacro documentado y la alerta de «copia vieja» funciona.
 
 ### B-04 · Acceso y límites en los cálculos

@@ -331,6 +331,17 @@ describe('Cuenta y casos guardados', () => {
     expect(await within(seccion).findByText(/En la demostración los cálculos no se sellan/)).toBeInTheDocument()
   })
 
+  it('un caso que no está o al que no hay acceso dice qué hacer y deja volver', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/casos/no-existe', repo)
+    expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos ese caso.')
+    expect(screen.getByText(/Puede que se haya borrado o que no tengas acceso/)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Volver a los casos' }))
+    expect(await screen.findByRole('table', { name: 'Casos del estudio' })).toBeInTheDocument()
+  })
+
   it('el modo privado desenfoca los nombres de los otros casos', async () => {
     const user = userEvent.setup()
     const repo = fast()

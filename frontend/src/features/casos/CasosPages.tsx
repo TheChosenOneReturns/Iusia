@@ -457,7 +457,7 @@ export function CasoPortadaPage() {
   const openCase = useOpenCase()
   const navigate = useNavigate()
   const [caso, setCaso] = useState<Caso>()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ texto: string; codigo?: string }>()
   const [asignando, setAsignando] = useState(false)
   /** Sube cuando cambia quién ve el caso: sus tareas pueden haber quedado sin responsable. */
   const [accesos, setAccesos] = useState(0)
@@ -468,12 +468,24 @@ export function CasoPortadaPage() {
   useEffect(() => {
     if (!gate.ready) return
     conSesion((repo) => repo.casos.obtener(id)).then(setCaso).catch((problem: unknown) => {
-      setError(problem instanceof Error ? problem.message : 'No pudimos abrir el caso.')
+      setError({
+        texto: problem instanceof Error ? problem.message : 'No pudimos abrir el caso.',
+        codigo: problem instanceof CasosError ? problem.codigo : undefined,
+      })
     })
   }, [gate.ready, conSesion, id])
 
   if (gate.redirect) return gate.redirect
-  if (error) return <p role="alert" className="callout-banner is-danger m-0">{error}</p>
+  if (error) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <p role="alert" className="callout-banner is-danger m-0">{error.texto}</p>
+        {/* La misma explicación para los dos motivos: decir cuál es revelaría que el caso existe (E4-02). */}
+        {error.codigo === 'NO_ENCONTRADO' && <p className="m-0 max-w-prose text-slate-700">Puede que se haya borrado o que no tengas acceso. Si lo necesitás, pedíselo a quien lo lleva o al titular del estudio.</p>}
+        <Link to="/casos" className="text-sm font-semibold text-link underline">Volver a los casos</Link>
+      </div>
+    )
+  }
   if (!caso) return <CalculatingState label="Abriendo el caso" />
 
   /** Lo que cambió en la portada vale también para el caso que está abierto. */

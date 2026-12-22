@@ -6,7 +6,7 @@ import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
 import { useLlegaPorCorregir } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
-import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
@@ -308,7 +308,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
         </ul>
       )}
       <details>
-        <summary className="min-h-9 cursor-pointer font-medium">Revisar {request.servicios.length} períodos de servicios</summary>
+        <summary className="min-h-9 cursor-pointer font-medium">Revisar {contar(request.servicios.length, 'período', 'períodos')} de servicios</summary>
         <ul className="m-0 grid gap-2 ps-5 text-sm">
           {request.servicios.map((service, index) => (
             <li key={index}>
@@ -326,7 +326,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
       </details>
       {request.remuneraciones && (
         <details>
-          <summary className="min-h-9 cursor-pointer font-medium">Revisar {request.remuneraciones.length} remuneraciones</summary>
+          <summary className="min-h-9 cursor-pointer font-medium">Revisar {contar(request.remuneraciones.length, 'remuneración', 'remuneraciones')}</summary>
           <ul className="m-0 grid gap-2 ps-5 text-sm">
             {request.remuneraciones.map((pay, index) => (
               <li key={index}>
@@ -1234,7 +1234,7 @@ export function CaseWizard({
                           )}
                         </div>
                         <div className="wizard-collection-chips">
-                          <span className="wizard-chip is-positive">{payRows.length} meses cargados</span>
+                          <span className="wizard-chip is-positive">{contar(payRows.length, 'mes cargado', 'meses cargados')}</span>
                           {paysOverview.conSac > 0 && (
                             <span className="wizard-chip">{paysOverview.conSac} con S.A.C.</span>
                           )}

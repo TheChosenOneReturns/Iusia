@@ -17,7 +17,7 @@ Crear un cliente ficticio con dos asuntos, vincular un caso existente sin recons
 | E4-05 | P2 · M | Interfaz y motor/API · actividad del estudio. Tras E4-04. | Cada cifra abre la lista que la explica. Borradores detenidos, pendientes de revisión y entregas se filtran según permisos. Una prueba compara contadores con casos visibles. |
 | E4-06 | P2 · L | Titular, profesional, contrato y motor/API, luego interfaz · honorarios y cobros. Tras E4-01 y E4-02. | Separar honorarios del cliente, pagos registrados y costo de usar Iusia. Acuerdos, pagos parciales, anulación e historial visibles solo para roles autorizados. Saldos calculados por el servidor. |
 | E4-07 | P0 · L | Operación a cargo del titular y motor/API, con validación de interfaz · continuidad. Tras E1-09 y antes del piloto compartido. | Ensayo de restauración en entorno aislado, responsables y tiempos registrados. Verificar casos, permisos, versiones y constancias. Distinguir restauración de un caso archivado de recuperación ante pérdida de datos. |
-| E4-08 | P1 · M | Titular y profesionales · piloto de estudio. Tras E4-01, E4-02, E4-04 y E4-07. | Dos personas habilitadas completan el recorrido de punta a punta. Una tercera sin autorización no accede a datos. Registrar errores, tiempo, retrabajo y pedidos de ayuda. Probar E4-03 si se ofrece compartir informes. |
+| E4-08 | P1 · M | Titular y profesionales · [piloto de estudio](piloto-estudio-e4-08.md). Tras E4-01, E4-02, E4-04 y E4-07. | Dos personas habilitadas completan el recorrido de punta a punta. Una tercera sin autorización no accede a datos. Registrar errores, tiempo, retrabajo y pedidos de ayuda. Probar E4-03 si se ofrece compartir informes. |
 
 ## Cómo evaluar la primera versión para estudios
 
