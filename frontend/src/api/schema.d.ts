@@ -905,8 +905,8 @@ export interface paths {
          * @description Para quien ya tiene cuenta: ingresa y acepta con el token del enlace. La cuenta pasa al estudio que invita
          *     como `integrante` y la respuesta es la `Sesion` con el estudio nuevo; la cookie no cambia.
          *
-         *     Solo si el correo de la cuenta es el invitado y su estudio actual no tiene otros integrantes ni casos
-         *     (tampoco archivados): así no se mueve ni se pierde nada. Ese estudio, que queda vacío, se borra. Si no se
+         *     Solo si el correo de la cuenta es el invitado y su estudio actual no tiene otros integrantes, casos (tampoco
+         *     archivados) ni clientes: así no se mueve ni se pierde nada. Ese estudio, que queda vacío, se borra. Si no se
          *     cumple, 409 `CONFLICTO` con el motivo. Si la invitación venció, se usó o se canceló, 410 `ENLACE_VENCIDO`.
          */
         post: operations["aceptarInvitacion"];
@@ -1164,8 +1164,8 @@ export interface paths {
          *       minutos; si no, 403 `REINGRESO_REQUERIDO`.
          *
          *     - Un `integrante` deja sus casos al titular, como cuando el titular lo quita.
-         *     - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus casos (también los
-         *       archivados) y sus invitaciones. Si hay otros integrantes, 409 `CONFLICTO`: primero los quita.
+         *     - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus clientes, sus casos (también
+         *       los archivados) y sus invitaciones. Si hay otros integrantes, 409 `CONFLICTO`: primero los quita.
          *
          *     Se puede con la suscripción vencida.
          */
@@ -1286,6 +1286,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clientes del estudio
+         * @description Todos los integrantes ven todos los clientes, como los casos. Orden alfabético por nombre. Dos personas pueden
+         *     llamarse igual: el CUIL, si está cargado, las distingue. Los casos de un cliente se piden con
+         *     `GET /v1/casos?cliente={id}`. Paginado por cursor, como `listarCasos`.
+         */
+        get: operations["listarClientes"];
+        put?: never;
+        /**
+         * Crea un cliente
+         * @description Solo el nombre es obligatorio. Un CUIL no se repite en el estudio: si ya lo tiene otro cliente, 409 `CONFLICTO`
+         *     y no se crea nada. Un nombre repetido se acepta. Con la suscripción vencida, 402.
+         */
+        post: operations["crearCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clientes/{cliente_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un cliente, con sus datos de contacto */
+        get: operations["obtenerCliente"];
+        put?: never;
+        post?: never;
+        /**
+         * Borra un cliente sin borrar sus casos
+         * @description Solo el titular (si no, 403). Borra sus datos y no se puede deshacer. Sus casos, también los archivados, quedan
+         *     sin cliente, con el borrador, los resultados y las constancias como estaban y la misma `version`.
+         */
+        delete: operations["borrarCliente"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambia los datos de un cliente
+         * @description Cambia solo los campos que llegan; `null` vacía el CUIL, el teléfono, el correo o la nota. Exige `If-Match` con
+         *     la `version` leída, como `modificarCaso`. Un CUIL que ya tiene otro cliente del estudio responde 409. No cambia
+         *     la `version` de sus casos. Con la suscripción vencida, 402.
+         */
+        patch: operations["modificarCliente"];
+        trace?: never;
+    };
     "/v1/casos": {
         parameters: {
             query?: never;
@@ -1303,7 +1358,8 @@ export interface paths {
         put?: never;
         /**
          * Crea un caso
-         * @description El responsable es quien lo crea, salvo que llegue `responsable_id`. Con la suscripción vencida, 402.
+         * @description El responsable es quien lo crea, salvo que llegue `responsable_id`. Con `cliente_id`, queda vinculado a ese
+         *     cliente. Con la suscripción vencida, 402.
          */
         post: operations["crearCaso"];
         delete?: never;
@@ -1331,8 +1387,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Cambia el nombre, el responsable o el borrador
-         * @description Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
+         * Cambia el nombre, el cliente, el responsable o el borrador
+         * @description `cliente_id` vincula el caso a un cliente del estudio (422 si no es de este estudio) y `cliente_id: null` lo
+         *     desvincula. Ninguno de los dos cambia el borrador, los resultados ni las constancias.
+         *     Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
          *     cambió después, 409 `CONFLICTO` y el caso no se toca; sin `If-Match`, 428 `PRECONDICION_REQUERIDA`.
          *     `borrador: null` lo vacía. Con la suscripción vencida, 402.
          */
@@ -5182,11 +5240,67 @@ export interface components {
             id: components["schemas"]["Identificador"];
             nombre: string;
         };
+        /** @description CUIL o CUIT, 11 dígitos sin guiones. La API comprueba el dígito verificador; si no coincide, 422. */
+        Cuil: string;
+        ClienteCitado: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+        };
+        /** @description El cliente del caso, o `null` si no tiene. */
+        ClienteDelCaso: components["schemas"]["ClienteCitado"] | null;
+        ClienteResumen: {
+            id: components["schemas"]["Identificador"];
+            /** @description Se guarda en claro para buscarlo. Dos clientes pueden llamarse igual. */
+            nombre: string;
+            /** @description Falta si no se cargó. */
+            cuil?: components["schemas"]["Cuil"];
+            /** @description Cuántos casos tiene, sin contar los archivados. */
+            casos: number;
+            /** @description Sube con cada cambio de sus datos. Es la que va en `If-Match`. */
+            version: number;
+            creado: components["schemas"]["Instante"];
+            modificado: components["schemas"]["Instante"];
+        };
+        /** @description Los datos opcionales faltan si no se cargaron. */
+        Cliente: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+            cuil?: components["schemas"]["Cuil"];
+            telefono?: string;
+            correo?: components["schemas"]["Correo"];
+            nota?: string;
+            /** @description Cuántos casos tiene, sin contar los archivados. */
+            casos: number;
+            version: number;
+            creado: components["schemas"]["Instante"];
+            modificado: components["schemas"]["Instante"];
+        };
+        ListaClientes: {
+            clientes: components["schemas"]["ClienteResumen"][];
+            /** @description Cursor de la página siguiente, o `null` si no hay más. */
+            siguiente: string | null;
+        };
+        ClienteCreacion: {
+            nombre: string;
+            cuil?: components["schemas"]["Cuil"];
+            /** @description Texto libre, tal como lo escribe el estudio. */
+            telefono?: string;
+            correo?: components["schemas"]["Correo"];
+            nota?: string;
+        };
+        ClienteModificacion: {
+            nombre?: string;
+            cuil?: components["schemas"]["Cuil"] | null;
+            telefono?: string | null;
+            correo?: components["schemas"]["Correo"] | null;
+            nota?: string | null;
+        };
         CasoResumen: {
             id: components["schemas"]["Identificador"];
-            /** @description Nombre para reconocer el caso, por ejemplo el del cliente. Es lo único que se guarda sin cifrar. */
+            /** @description Nombre para reconocer el caso, por ejemplo el asunto. Se guarda en claro para buscarlo, como el del cliente. */
             nombre: string;
             tramite: components["schemas"]["Tramite"];
+            cliente: components["schemas"]["ClienteDelCaso"];
             responsable: components["schemas"]["ResponsableCaso"];
             estado: components["schemas"]["EstadoCaso"];
             archivado: boolean;
@@ -5227,6 +5341,7 @@ export interface components {
             id: components["schemas"]["Identificador"];
             nombre: string;
             tramite: components["schemas"]["Tramite"];
+            cliente: components["schemas"]["ClienteDelCaso"];
             responsable: components["schemas"]["ResponsableCaso"];
             estado: components["schemas"]["EstadoCaso"];
             archivado: boolean;
@@ -5251,11 +5366,15 @@ export interface components {
             tramite: components["schemas"]["Tramite"];
             /** @description Un integrante del estudio. Si falta, quien crea el caso. */
             responsable_id?: components["schemas"]["Identificador"];
+            /** @description Un cliente del estudio. Si falta, el caso queda sin cliente. */
+            cliente_id?: components["schemas"]["Identificador"];
             borrador?: components["schemas"]["ObjetoLibre"];
         };
         CasoModificacion: {
             nombre?: string;
             responsable_id?: components["schemas"]["Identificador"];
+            /** @description Un cliente del estudio, o `null` para desvincular el caso. */
+            cliente_id?: components["schemas"]["Identificador"] | null;
             borrador?: components["schemas"]["ObjetoLibre"] | null;
         };
         /** @description Hasta 2 MiB entre solicitud y resultado. */
@@ -6018,7 +6137,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description `CONFLICTO`: el caso cambió desde la versión que se leyó, o la operación no corresponde a su estado. */
+        /** @description `CONFLICTO`: el caso o el cliente cambió desde la versión que se leyó, la operación no corresponde a su estado, o ya hay un cliente con ese CUIL. */
         Conflicto: {
             headers: {
                 [name: string]: unknown;
@@ -6081,12 +6200,13 @@ export interface components {
     parameters: {
         /** @description Período mensual `AAAA-MM`. */
         PeriodoEnRuta: components["schemas"]["Periodo"];
+        ClienteEnRuta: components["schemas"]["Identificador"];
         CasoEnRuta: components["schemas"]["Identificador"];
         EtapaEnRuta: components["schemas"]["Etapa"];
         ConstanciaEnRuta: components["schemas"]["Identificador"];
         /** @description La constancia con que se compara (B), del mismo caso y del mismo cálculo. */
         ComparadaEnRuta: components["schemas"]["Identificador"];
-        /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. */
+        /** @description El `ETag` de la última respuesta del caso o del cliente, por ejemplo `"4"`. */
         IfMatch: string;
         /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
         IfMatchOpcional: string;
@@ -6103,7 +6223,7 @@ export interface components {
          *     `SameSite=Lax` alcanza porque Google vuelve con una navegación GET.
          */
         CookieIngresoGoogle: string;
-        /** @description La `version` del caso entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`. */
+        /** @description La `version` del caso o del cliente entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`. */
         ETag: string;
         /** @description Segundos que hay que esperar antes de volver a intentar. */
         RetryAfter: number;
@@ -6801,7 +6921,7 @@ export interface operations {
             };
             401: components["responses"]["SinSesion"];
             403: components["responses"]["SinPermiso"];
-            /** @description `CONFLICTO`: la invitación es para otro correo, o el estudio actual tiene otros integrantes o casos. */
+            /** @description `CONFLICTO`: la invitación es para otro correo, o el estudio actual tiene otros integrantes, casos o clientes. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7249,6 +7369,153 @@ export interface operations {
             404: components["responses"]["NoEncontrado"];
         };
     };
+    listarClientes: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Texto que se busca en el nombre, sin distinguir mayúsculas ni acentos. No busca por CUIL: está cifrado, y en
+                 *     la dirección quedaría a la vista de los registros intermedios. Cada cliente de la lista trae el suyo.
+                 */
+                q?: string;
+                cursor?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de clientes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaClientes"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    crearCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteCreacion"];
+            };
+        };
+        responses: {
+            /** @description Cliente creado. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    /** @description Ruta del cliente creado, por ejemplo `/v1/clientes/cli_5b8d2f6a91`. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cliente"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    obtenerCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: components["parameters"]["ClienteEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cliente. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cliente"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    borrarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cliente_id: components["parameters"]["ClienteEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cliente borrado. Sus casos siguen en el estudio. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    modificarCliente: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description El `ETag` de la última respuesta del caso o del cliente, por ejemplo `"4"`. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                cliente_id: components["parameters"]["ClienteEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteModificacion"];
+            };
+        };
+        responses: {
+            /** @description Cliente modificado, con la versión nueva. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cliente"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["SolicitudInvalida"];
+            428: components["responses"]["PrecondicionRequerida"];
+        };
+    };
     listarCasos: {
         parameters: {
             query?: {
@@ -7257,7 +7524,11 @@ export interface operations {
                 tramite?: components["schemas"]["Tramite"];
                 /** @description Id del integrante responsable. */
                 responsable?: components["schemas"]["Identificador"];
-                /** @description Texto que se busca en el nombre del caso, sin distinguir mayúsculas ni acentos. */
+                /** @description Id de un cliente, para ver solo sus casos. Si no es del estudio, la lista viene vacía. */
+                cliente?: components["schemas"]["Identificador"];
+                /** @description Con `true`, solo los casos sin cliente. Junto con `cliente`, 422. */
+                sin_cliente?: boolean;
+                /** @description Texto que se busca en el nombre del caso y en el de su cliente, sin distinguir mayúsculas ni acentos. */
                 q?: string;
                 cursor?: string;
                 limite?: number;
@@ -7365,7 +7636,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. */
+                /** @description El `ETag` de la última respuesta del caso o del cliente, por ejemplo `"4"`. */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path: {

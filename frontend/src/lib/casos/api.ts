@@ -52,6 +52,7 @@ function resumen(caso: CasoResumenApi): CasoResumen {
     id: caso.id,
     nombre: caso.nombre,
     tramite: caso.tramite,
+    cliente: caso.cliente,
     responsable: caso.responsable,
     estado: caso.estado,
     versiones: [],
@@ -281,6 +282,25 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         await pedir('DELETE', `/v1/estudio/invitaciones/${encodeURIComponent(id)}`)
       },
     },
+    clientes: {
+      async listar() {
+        const clientes: S['ClienteResumen'][] = []
+        let cursor: string | null | undefined
+        do {
+          const consulta = new URLSearchParams({ limite: '100', ...(cursor ? { cursor } : {}) })
+          const pagina = await pedir<S['ListaClientes']>('GET', `/v1/clientes?${consulta}`)
+          clientes.push(...pagina.clientes)
+          cursor = pagina.siguiente
+        } while (cursor)
+        return clientes
+      },
+      obtener: (id) => pedir<S['Cliente']>('GET', `/v1/clientes/${encodeURIComponent(id)}`),
+      crear: (datos) => pedir<S['Cliente']>('POST', '/v1/clientes', { cuerpo: datos }),
+      modificar: (id, { cambios, version }) => pedir<S['Cliente']>('PATCH', `/v1/clientes/${encodeURIComponent(id)}`, { cuerpo: cambios, ifMatch: version }),
+      async borrar(id) {
+        await pedir('DELETE', `/v1/clientes/${encodeURIComponent(id)}`)
+      },
+    },
     casos: {
       /** Todos los casos sin archivar, página por página (el filtro y la búsqueda siguen en la pantalla). */
       async listar() {
@@ -323,9 +343,15 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       async obtener(id) {
         return completo(await pedir<CasoApi>('GET', `/v1/casos/${encodeURIComponent(id)}`))
       },
-      async crear({ nombre, tramite, snapshot }) {
+      async crear({ nombre, tramite, snapshot, clienteId }) {
         const { borrador, resultados } = separar(snapshot)
-        const creado = await pedir<CasoApi>('POST', '/v1/casos', { cuerpo: { nombre: nombre.trim(), tramite, borrador } })
+        const cuerpo = { nombre: nombre.trim(), tramite, borrador }
+        const creado = await pedir<CasoApi>('POST', '/v1/casos', { cuerpo: { ...cuerpo, ...(clienteId ? { cliente_id: clienteId } : {}) } })
+          .catch((error: unknown) => {
+            // El cliente se pudo borrar mientras tanto: lo cargado se guarda igual, sin cliente.
+            if (!clienteId || !(error instanceof CasosError) || error.codigo !== 'SOLICITUD_INVALIDA') throw error
+            return pedir<CasoApi>('POST', '/v1/casos', { cuerpo })
+          })
         guardados.set(creado.id, new Map())
         return sincronizar(creado, resultados)
       },
@@ -339,6 +365,9 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const borrador = borradorParaAutoguardar(snapshot, new Set(guardados.get(id)?.keys()))
         const cuerpo = { borrador, ...(nombre?.trim() ? { nombre: nombre.trim() } : {}) }
         return completo(await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo, ifMatch: version }))
+      },
+      async modificarFicha(id, { version, ...cambios }) {
+        return completo(await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo: cambios, ifMatch: version }))
       },
       async archivar(id, archivado) {
         await pedir(archivado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/archivo`)

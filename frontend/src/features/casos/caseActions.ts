@@ -2,10 +2,10 @@ import { useCallback } from 'react'
 import { useNavigate } from 'react-router'
 import { caseStages, useCaseStore } from '../../lib/caso/caseStore'
 import { stageInfo } from '../../lib/caso/caseThreadRoutes'
-import { enOrden, guardarYa, loPendiente, seguirCaso, versionVigente } from '../../lib/casos/autoguardado'
+import { aAbierto, enOrden, guardarYa, loPendiente, seguirCaso, versionVigente } from '../../lib/casos/autoguardado'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
-import type { Caso, Tramite } from '../../lib/casos/types'
+import type { Caso, ClienteCitado, Tramite } from '../../lib/casos/types'
 import { navigateWithTransition } from '../../lib/viewTransition'
 
 export const tramiteLabels: Record<Tramite, string> = {
@@ -62,7 +62,7 @@ export function useOpenCase() {
     if (reemplazar) {
       store?.restore({ fields: { ...caso.snapshot.fields, ...fields }, stages: caso.snapshot.stages })
       seguirCaso(caso)
-      session.setCasoAbierto({ id: caso.id, nombre: caso.nombre, version: caso.version, sellos: caso.sellos })
+      session.setCasoAbierto(aAbierto(caso))
     } else if (fields) {
       store?.load(fields)
     }
@@ -73,16 +73,16 @@ export function useOpenCase() {
 
 /**
  * Vacía la carga para empezar otro caso, después de guardar lo pendiente. Con `descartar`, la persona ya dijo que no
- * quiere guardarlo. Devuelve `false` si prefirió quedarse.
+ * quiere guardarlo. Con `cliente`, el caso que se guarde queda a su nombre. Devuelve `false` si prefirió quedarse.
  */
 export function useEmpezarCaso() {
   const store = useCaseStore()
   const session = useSession()
-  return useCallback(async ({ descartar = false } = {}) => {
+  return useCallback(async ({ descartar = false, cliente }: { descartar?: boolean; cliente?: ClienteCitado } = {}) => {
     if (!descartar && !(await antesDeDejarElCaso())) return false
     // Después de cualquier guardado en curso, así no vuelve a abrir el anterior.
     await enOrden(async () => {
-      store?.restore({ fields: {}, stages: {} }, { enPantalla: true })
+      store?.restore({ fields: cliente ? { 'carga.cliente': cliente } : {}, stages: {} }, { enPantalla: true })
       session.setCasoAbierto(null)
     })
     return true

@@ -7,6 +7,8 @@ otro caso o a otra etapa no se descifra.
 
 import base64
 import binascii
+import hashlib
+import hmac
 import json
 import os
 
@@ -34,6 +36,16 @@ class Cifrador:
         if len(clave) != 32:
             raise ClaveInvalida("IUSIA_CLAVE_DATOS tiene que tener 32 bytes (AES-256).")
         self._aes = AESGCM(clave)
+        # Una clave aparte para los índices, derivada de la de datos: ninguna sirve para la otra.
+        self._clave_indices = hmac.digest(clave, b"iusia:indices", hashlib.sha256)
+
+    def indice(self, valor: str, lugar: str) -> str:
+        """Para saber si un valor cifrado se repite sin descifrar los demás.
+
+        El mismo valor en el mismo lugar da siempre lo mismo. No alcanza con un hash común: un CUIL
+        se adivina en minutos probándolos todos. Este no se puede calcular sin la clave."""
+        mensaje = json.dumps([lugar, valor]).encode()
+        return hmac.new(self._clave_indices, mensaje, hashlib.sha256).hexdigest()
 
     def cifrar(self, valor: object, lugar: str) -> bytes:
         nonce = os.urandom(12)

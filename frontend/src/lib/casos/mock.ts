@@ -2,7 +2,7 @@ import { exampleRequest } from '../../features/inicio/quickCase'
 import haberEjemplo from './haberEjemplo.json'
 import {
   CasosError, puedeGuardar, snapshotVersions,
-  type Caso, type Integrante, type Invitacion, type Repositorio, type Rol, type Sesion, type Usuario,
+  type Caso, type Cliente, type Integrante, type Invitacion, type Repositorio, type Rol, type Sesion, type Usuario,
 } from './types'
 import { estaVencidoEnPapelera, fechaReferenciaPapelera } from './papelera'
 import { borradorParaAutoguardar, separar, unir, type Etapa } from './resultados'
@@ -80,12 +80,12 @@ function seed(responsable: Usuario): Caso[] {
   const anterior = { ...haberEjemplo, version_datos: '2026-10' }
   const casos: Omit<Caso, 'versiones'>[] = [
     {
-      ...base, id: 'caso-borrador', nombre: 'Gómez Ficticia, Ana', tramite: 'jubilacion_ordinaria',
+      ...base, id: 'caso-borrador', nombre: 'Gómez Ficticia, Ana', cliente: null, tramite: 'jubilacion_ordinaria',
       creado: '2026-11-30T09:12:00-03:00', modificado: '2026-12-01T16:20:00-03:00',
       snapshot: { fields: wizardFields(false), stages: {} },
     },
     {
-      ...base, id: 'caso-calculado', nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria',
+      ...base, id: 'caso-calculado', nombre: 'Pérez Ficticio, Juan', cliente: null, tramite: 'jubilacion_ordinaria',
       creado: '2026-11-28T10:15:00-03:00', modificado: '2026-12-02T11:40:00-03:00',
       snapshot: {
         fields: { ...wizardFields(true), 'haber.calculo': { result: calculado, request: exampleRequest } },
@@ -96,7 +96,7 @@ function seed(responsable: Usuario): Caso[] {
       },
     },
     {
-      ...base, id: 'caso-desactualizado', nombre: 'Rodríguez Ficticio, Marta', tramite: 'jubilacion_ordinaria',
+      ...base, id: 'caso-desactualizado', nombre: 'Rodríguez Ficticio, Marta', cliente: null, tramite: 'jubilacion_ordinaria',
       creado: '2026-10-20T08:30:00-03:00', modificado: '2026-10-21T12:05:00-03:00',
       snapshot: {
         fields: { ...wizardFields(true), 'haber.calculo': { result: anterior, request: exampleRequest } },
@@ -119,6 +119,11 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
   let estudio = { id: 'est-01', nombre: 'Estudio Ficticio' }
   let invitaciones: Invitacion[] = []
   let casos = seed(titular)
+  // El CUIL es de DNI 0, que no existe.
+  let clientes: Omit<Cliente, 'casos'>[] = [{
+    id: 'cliente-01', nombre: 'López Ficticia, Carmen', cuil: '27000000006', telefono: '11 5555-0100', correo: 'carmen@ejemplo.test',
+    version: 1, creado: '2026-12-01T09:00:00-03:00', modificado: '2026-12-01T09:00:00-03:00',
+  }]
   let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
   let siguiente = 1
@@ -181,6 +186,22 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
 
   function purgarVencidos(ahora = Date.now()) {
     casos = casos.filter((item) => !(item.archivado && estaVencidoEnPapelera(item, ahora)))
+  }
+
+  const conCasos = (cliente: Omit<Cliente, 'casos'>): Cliente => ({
+    ...cliente, casos: casos.filter((caso) => caso.cliente?.id === cliente.id && !caso.archivado).length,
+  })
+
+  function clienteDe(id: string) {
+    const cliente = clientes.find((item) => item.id === id)
+    if (!cliente) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese cliente.')
+    return cliente
+  }
+
+  function cuilLibre(cuil?: string | null, propio?: string) {
+    if (cuil && clientes.some((item) => item.cuil === cuil && item.id !== propio)) {
+      throw new CasosError('CONFLICTO', 'Ya hay un cliente con ese CUIL en el estudio.')
+    }
   }
 
   return {
@@ -313,6 +334,44 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         invitaciones = invitaciones.filter((item) => item.id !== id)
       },
     },
+    clientes: {
+      async listar() {
+        await requerirSesion()
+        return clientes.map((cliente) => {
+          const { id, nombre, cuil, casos, version, creado, modificado } = conCasos(cliente)
+          return { id, nombre, ...(cuil ? { cuil } : {}), casos, version, creado, modificado }
+        }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      },
+      async obtener(id) {
+        await requerirSesion()
+        return conCasos(clienteDe(id))
+      },
+      async crear(datos) {
+        await requerirGuardar()
+        cuilLibre(datos.cuil)
+        const ahora = new Date().toISOString()
+        const cliente = { ...datos, id: `cliente-nuevo-${siguiente++}`, version: 1, creado: ahora, modificado: ahora }
+        clientes = [...clientes, cliente]
+        return conCasos(cliente)
+      },
+      async modificar(id, { cambios, version }) {
+        await requerirGuardar()
+        const cliente = clienteDe(id)
+        if (cliente.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este cliente. Abrilo de nuevo antes de guardar.')
+        cuilLibre(cambios.cuil, id)
+        const unido = Object.fromEntries(Object.entries({ ...cliente, ...cambios }).filter(([, valor]) => valor !== null)) as typeof cliente
+        const actualizado = { ...unido, version: version + 1, modificado: new Date().toISOString() }
+        clientes = clientes.map((item) => item.id === id ? actualizado : item)
+        casos = casos.map((caso) => caso.cliente?.id === id ? { ...caso, cliente: { id, nombre: actualizado.nombre } } : caso)
+        return conCasos(actualizado)
+      },
+      async borrar(id) {
+        await requerirTitular()
+        clienteDe(id)
+        clientes = clientes.filter((item) => item.id !== id)
+        casos = casos.map((caso) => caso.cliente?.id === id ? { ...caso, cliente: null } : caso)
+      },
+    },
     casos: {
       async listar() {
         await requerirSesion()
@@ -332,11 +391,12 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
         return copia(caso)
       },
-      async crear({ nombre, tramite, snapshot }) {
+      async crear({ nombre, tramite, snapshot, clienteId }) {
         const usuario = await requerirGuardar()
         const ahora = new Date().toISOString()
+        const cliente = clientes.find((item) => item.id === clienteId)
         const caso: Caso = {
-          id: `caso-nuevo-${siguiente++}`, nombre, tramite, responsable: { id: usuario.id, nombre: usuario.nombre },
+          id: `caso-nuevo-${siguiente++}`, nombre, tramite, cliente: cliente ? { id: cliente.id, nombre: cliente.nombre } : null, responsable: { id: usuario.id, nombre: usuario.nombre },
           versiones: snapshotVersions(snapshot), archivado: false, version: 1, creado: ahora, modificado: ahora, snapshot: copia(snapshot),
         }
         casos = [...casos, caso]
@@ -368,6 +428,20 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         const borrador = borradorParaAutoguardar(snapshot, new Set(Object.keys(resultados) as Etapa[]))
         const actualizado: Caso = {
           ...caso, nombre: nombre?.trim() || caso.nombre, snapshot: unir(borrador, resultados), version: caso.version + 1, modificado: new Date().toISOString(),
+        }
+        casos = casos.map((item) => item.id === id ? actualizado : item)
+        return copia(actualizado)
+      },
+      async modificarFicha(id, { version, cliente_id, responsable_id }) {
+        await requerirGuardar()
+        const caso = casos.find((item) => item.id === id)
+        if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
+        const cliente = cliente_id === undefined ? caso.cliente : cliente_id === null ? null : clienteDe(cliente_id)
+        const responsable = cuentas.find((cuenta) => cuenta.id === (responsable_id ?? caso.responsable.id)) ?? caso.responsable
+        const actualizado: Caso = {
+          ...caso, cliente: cliente && { id: cliente.id, nombre: cliente.nombre }, responsable: { id: responsable.id, nombre: responsable.nombre },
+          version: version + 1, modificado: new Date().toISOString(),
         }
         casos = casos.map((item) => item.id === id ? actualizado : item)
         return copia(actualizado)

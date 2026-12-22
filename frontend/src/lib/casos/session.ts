@@ -1,13 +1,20 @@
 import { createContext, useContext } from 'react'
 import type { SellosDelCaso } from './resultados'
-import type { Repositorio, Sesion } from './types'
+import type { ClienteCitado, Repositorio, Sesion } from './types'
 
 export interface CasoAbierto {
   id: string
   nombre: string
   version: number
+  cliente?: ClienteCitado | null
   /** Las constancias de cada etapa guardada, para imprimir sus códigos en el expediente (T-58). */
   sellos?: SellosDelCaso
+}
+
+/** Para imprimir: de quién es el caso y cuál es. Si se llaman igual, una sola vez. */
+export function nombreCompleto(caso: CasoAbierto | null | undefined) {
+  const cliente = caso?.cliente?.nombre
+  return cliente && cliente !== caso.nombre ? `${cliente} · ${caso.nombre}` : caso?.nombre
 }
 
 export interface SessionValue {

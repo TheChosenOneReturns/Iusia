@@ -175,6 +175,25 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
         emitido TEXT NOT NULL
     )
     """,
+    # 6 · Clientes con varios casos (T-200, #525). Los casos de antes quedan sin cliente: agruparlos
+    # por nombre uniría a dos personas que se llaman igual. `indice_cuil` es un HMAC, no el CUIL.
+    """
+    CREATE TABLE clientes (
+        id TEXT PRIMARY KEY,
+        estudio_id TEXT NOT NULL REFERENCES estudios(id),
+        nombre TEXT NOT NULL,
+        nombre_busqueda TEXT NOT NULL,
+        indice_cuil TEXT,
+        datos BLOB,
+        version INTEGER NOT NULL,
+        creado TEXT NOT NULL,
+        modificado TEXT NOT NULL,
+        UNIQUE (estudio_id, indice_cuil)
+    );
+    CREATE INDEX clientes_lista ON clientes(estudio_id, nombre_busqueda, id);
+    ALTER TABLE casos ADD COLUMN cliente_id TEXT REFERENCES clientes(id) ON DELETE SET NULL;
+    CREATE INDEX casos_cliente ON casos(cliente_id)
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 

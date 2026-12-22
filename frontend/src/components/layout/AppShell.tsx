@@ -19,7 +19,6 @@ import type { InitialCalculation } from '../../features/haber-inicial/initialCal
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
 import { Marca } from '../brand/Marca'
 import { NombreIusia } from '../brand/NombreIusia'
-import { CommandPalette } from './CommandPalette'
 import { AccountMenu } from './AccountMenu'
 import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
@@ -30,12 +29,12 @@ import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
-import { useSession } from '../../lib/casos/session'
+import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { useAutoguardado, useConflictoEnRevision } from '../../lib/casos/autoguardado'
 import { usePreguntaDeSalida } from '../../lib/casos/salida'
-import { DialogosDelCaso, SaveCase } from '../../routes'
+import { CommandPalette, DialogosDelCaso, SaveCase } from '../../routes'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -464,7 +463,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           <Suspense fallback={<span className="case-save is-placeholder" aria-hidden="true">Guardar caso</span>}><SaveCase /></Suspense>
         )} />}
 
-        <EncabezadoDeHoja caso={session.casoAbierto?.nombre} titulo={pageTitle} />
+        <EncabezadoDeHoja caso={nombreCompleto(session.casoAbierto)} titulo={pageTitle} />
         <main ref={contentRef} className="app-frame app-content">
           {datosVencidos && (
             <p role="status" className="callout-banner is-warning aviso-datos-vencidos no-print">
@@ -509,7 +508,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
       </nav>
 
       {drawerOpen && <NavDrawer onClose={() => setDrawerOpen(false)} />}
-      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+      {paletteOpen && <Suspense fallback={null}><CommandPalette onClose={() => setPaletteOpen(false)} /></Suspense>}
       {conDialogo && <Suspense fallback={null}><DialogosDelCaso /></Suspense>}
     </div>
   )

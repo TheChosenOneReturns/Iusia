@@ -5296,16 +5296,60 @@ a.case-thread-link:hover {
 }
 
 .casos-controles {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-@media (width < 40rem) {
-  .casos-controles {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.casos-controles > label { flex: 1 1 10rem; min-inline-size: 0; }
+.casos-controles > label:first-child { flex: 2 1 16rem; }
+
+/* T-201 · Clientes (DESIGN.md §11.18). */
+.cliente-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
 }
+
+.cliente-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.cliente-datos dt { color: var(--text-muted); font-size: 0.875rem; }
+.cliente-datos dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.cliente-datos .es-ancho { grid-column: 1 / -1; max-inline-size: 70ch; }
+.cliente-datos .es-ancho dd { font-weight: 400; }
+
+/* La lista se desplaza adentro: los botones del diálogo quedan siempre a la vista. */
+.cliente-opciones {
+  display: grid;
+  max-block-size: min(20rem, 40dvh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+}
+
+.cliente-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  cursor: pointer;
+}
+
+.cliente-opcion + .cliente-opcion { border-block-start: 1px solid var(--border-subtle); }
+.cliente-opcion:hover { background: var(--table-row-hover); }
+.cliente-opcion:has(:checked) { background: var(--tone-accent-bg); }
+.cliente-opcion:has(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.cliente-opcion input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--action-primary); }
+.cliente-opcion > span { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+.cliente-opcion strong { font-weight: 600; }
+.cliente-opcion small { color: var(--text-muted); font-size: 0.8125rem; }
 
 .casos-accion {
   display: inline-flex;
@@ -5408,7 +5452,7 @@ a.case-thread-link:hover {
 }
 
 /* Registros en móvil (DESIGN.md §8.6): cada caso es una tarjeta. */
-@media (width < 40rem) {
+@media (width < 48rem) {
   .casos-tabla thead {
     display: none;
   }
@@ -7587,12 +7631,14 @@ html {
 /* Casos en móvil: cada caso es una tarjeta limpia, sin rayas ni sombras de la tabla. */
 @media (width < 48rem) {
   .casos-tabla tbody tr {
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* El nombre se queda con todo el ancho que deja el estado, aunque los botones de abajo ocupen más. */
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "nombre estado"
-      "etapa etapa"
-      "responsable responsable"
-      "modificado acciones";
+      "nombre nombre estado"
+      "cliente cliente cliente"
+      "etapa etapa etapa"
+      "responsable responsable responsable"
+      "modificado acciones acciones";
     align-items: center;
     gap: 0.25rem 0.75rem;
     padding: 0.875rem 0.25rem;
@@ -7609,12 +7655,24 @@ html {
     display: none !important;
   }
 
+  /* Cada celda dice cuál es: sumar o sacar una columna no corre a las demás. */
   .casos-tabla tbody th { grid-area: nombre; }
-  .casos-tabla tbody td:nth-of-type(1) { grid-area: etapa; color: var(--text-secondary); font-size: 0.875rem; }
-  .casos-tabla tbody td:nth-of-type(2) { grid-area: estado; justify-self: end; }
-  .casos-tabla tbody td:nth-last-of-type(2) { grid-area: modificado; color: var(--text-muted); }
-  .casos-tabla tbody td:last-of-type { grid-area: acciones; }
-  .casos-tabla tbody td:nth-of-type(3):not(:nth-last-of-type(2)) { grid-area: responsable; color: var(--text-secondary); font-size: 0.875rem; }
+  .casos-tabla tbody .table-empty { grid-column: 1 / -1; }
+  .casos-tabla [data-celda="cliente"] { grid-area: cliente; }
+  .casos-tabla [data-celda="etapa"] { grid-area: etapa; }
+  .casos-tabla [data-celda="responsable"] { grid-area: responsable; }
+  .casos-tabla :is([data-celda="cliente"], [data-celda="etapa"], [data-celda="responsable"]) { color: var(--text-secondary); font-size: 0.875rem; }
+  .casos-tabla [data-celda="estado"] { grid-area: estado; justify-self: end; }
+  .casos-tabla [data-celda="modificado"] { grid-area: modificado; color: var(--text-muted); }
+  .casos-tabla [data-celda="acciones"] { grid-area: acciones; }
+}
+
+/* Entre el teléfono y el escritorio no entran todas las columnas: el cliente y la etapa van debajo del nombre. */
+.casos-abajo { display: none; }
+
+@media (48rem <= width < 78rem) {
+  .casos-tabla [data-junta] { display: none; }
+  .casos-abajo { display: block; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 500; }
 }
 
 /* Historia Laboral destacada: el texto, centrado de verdad. */

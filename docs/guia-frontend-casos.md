@@ -76,6 +76,16 @@ Si la persona vuelve a ingresar en otra pestaña, la cookie cambia y el `csrf` q
 - `estado` lo informa el backend en cada lectura: `borrador` sin resultados, `desactualizado` si algún resultado tiene una `version_datos` menor que la de `/v1/salud` y, si no, `calculado`. Cada resultado trae además su propio `desactualizado`. El frontend ya no compara versiones: `caseState` y `snapshotVersions` quedan solo para el mock.
 - Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta.
 
+### Clientes (T-200)
+
+Un cliente tiene varios casos, y cada caso es uno de sus asuntos.
+
+- `GET /v1/clientes` los trae por nombre, de a 100 como máximo, con su CUIL y cuántos casos activos tienen. El teléfono, el correo y la nota vienen solo en `GET /v1/clientes/{id}`.
+- El CUIL viaja con 11 números, sin guiones. La API comprueba el dígito verificador: si no coincide, 422 con `campo: "cuil"`. Si ya lo tiene otro cliente del estudio, 409 `CONFLICTO`; el mensaje no dice cuál, y la interfaz lo encuentra en su lista.
+- `PATCH` cambia solo lo que llega y exige `If-Match`, como un caso. `null` vacía un dato.
+- Para vincular un caso, `PATCH /v1/casos/{id}` con `cliente_id`; con `null`, lo desvincula. Sube la `version` del caso y no cambia nada más.
+- Borrar un cliente es del titular. Sus casos quedan sin cliente y con la misma `version`.
+
 ### Concurrencia
 
 Cada respuesta de un caso trae `version` y el encabezado `ETag` (`"4"`). `PATCH` exige `If-Match: "4"`:

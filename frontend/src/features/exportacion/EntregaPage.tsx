@@ -5,7 +5,7 @@ import { apiEnv } from '../../api/client'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
-import { useSession } from '../../lib/casos/session'
+import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { selloVigente, separar, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { StateIllustration } from '../../components/ui/StateIllustration'
@@ -66,7 +66,7 @@ export function EntregaPage() {
     if (item.etapa === 'liquidacion') return sections.includes('liquidacion') || Boolean(store?.get('liquidacion.solicitud'))
     return false
   })
-  const nombre = session.casoAbierto?.nombre ?? 'Caso sin guardar'
+  const nombre = nombreCompleto(session.casoAbierto) ?? 'Caso sin guardar'
   const version = dataVersionOf(file)
   const codigo = versionDelCalculo(store)
   const hoy = fecha.format(emision)

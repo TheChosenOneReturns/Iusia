@@ -1,0 +1,34 @@
+{
+  "summary": "Dos personas con el mismo nombre: el CUIL las distingue",
+  "value": {
+    "clientes": [
+      {
+        "id": "cli_8e1c4a7d30",
+        "nombre": "Gómez Ficticia, Ana",
+        "cuil": "27000000006",
+        "casos": 0,
+        "version": 1,
+        "creado": "2026-12-21T16:40:00-03:00",
+        "modificado": "2026-12-21T16:40:00-03:00"
+      },
+      {
+        "id": "cli_5b8d2f6a91",
+        "nombre": "Pérez Ficticio, Juan",
+        "cuil": "20000000001",
+        "casos": 2,
+        "version": 2,
+        "creado": "2026-12-22T09:30:00-03:00",
+        "modificado": "2026-12-22T10:05:00-03:00"
+      },
+      {
+        "id": "cli_c3f9e05b72",
+        "nombre": "Pérez Ficticio, Juan",
+        "casos": 1,
+        "version": 1,
+        "creado": "2026-12-22T11:20:00-03:00",
+        "modificado": "2026-12-22T11:20:00-03:00"
+      }
+    ],
+    "siguiente": null
+  }
+}

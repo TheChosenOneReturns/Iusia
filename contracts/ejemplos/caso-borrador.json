@@ -4,6 +4,7 @@
     "id": "caso_1d8e5b6c22",
     "nombre": "Gómez Ficticia, Ana",
     "tramite": "jubilacion_ordinaria",
+    "cliente": null,
     "responsable": {
       "id": "usr_4f8k2m9q",
       "nombre": "Laura Ficticia"

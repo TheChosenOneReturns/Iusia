@@ -59,12 +59,14 @@ class CasoCreacionEntrada(_Estricto):
     nombre: NombreCaso
     tramite: Tramite
     responsable_id: IdEntrada | None = None
+    cliente_id: IdEntrada | None = None
     borrador: dict[str, Any] | None = None
 
 
 class CasoModificacionEntrada(_Estricto):
     nombre: NombreCaso | None = None
     responsable_id: IdEntrada | None = None
+    cliente_id: IdEntrada | None = None
     borrador: dict[str, Any] | None = None
 
 
@@ -87,6 +89,12 @@ def normalizar(texto: str) -> str:
     """Para buscar sin distinguir mayúsculas ni acentos."""
     descompuesto = unicodedata.normalize("NFKD", texto)
     return "".join(c for c in descompuesto if not unicodedata.combining(c)).casefold()
+
+
+def patron_de_busqueda(texto: str) -> str:
+    """Para `LIKE ? ESCAPE '\\'` sobre una columna normalizada: el texto en cualquier parte."""
+    patron = normalizar(texto).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{patron}%"
 
 
 def _iso(valor: str) -> str:
@@ -147,10 +155,11 @@ def citadas(srv: Servicios, con: sqlite3.Connection, guardadas: str | None) -> l
 # --- Lectura ----------------------------------------------------------------------------------
 
 SELECT_CASO = """
-    SELECT c.*, u.nombre AS responsable_nombre,
+    SELECT c.*, u.nombre AS responsable_nombre, cl.nombre AS cliente_nombre,
         (SELECT group_concat(r.etapa) FROM resultados r WHERE r.caso_id = c.id) AS etapas_guardadas,
         (SELECT min(r.version_datos) FROM resultados r WHERE r.caso_id = c.id) AS version_minima
     FROM casos c JOIN usuarios u ON u.id = c.responsable_id
+        LEFT JOIN clientes cl ON cl.id = c.cliente_id
 """
 
 
@@ -166,6 +175,9 @@ def _resumen(fila: sqlite3.Row, vigente: str) -> dict:
         "id": fila["id"],
         "nombre": fila["nombre"],
         "tramite": fila["tramite"],
+        "cliente": {"id": fila["cliente_id"], "nombre": fila["cliente_nombre"]}
+        if fila["cliente_id"]
+        else None,
         "responsable": {"id": fila["responsable_id"], "nombre": fila["responsable_nombre"]},
         "estado": estado,
         "archivado": bool(fila["archivado"]),
@@ -227,12 +239,12 @@ def _respuesta(
 # --- Escritura --------------------------------------------------------------------------------
 
 
-def _version_pedida(if_match: str | None) -> int | None:
+def version_pedida(if_match: str | None) -> int | None:
     if if_match is None:
         return None
     valor = if_match.strip().removeprefix("W/").strip('"')
     if not valor.isdigit():
-        raise _invalida('If-Match tiene que ser la versión del caso entre comillas, como "4".')
+        raise _invalida('If-Match tiene que ser la versión entre comillas, como "4".')
     return int(valor)
 
 
@@ -256,6 +268,14 @@ def _verificar_responsable(con: sqlite3.Connection, ctx: Contexto, usuario_id: s
         raise _invalida("El responsable tiene que ser integrante del estudio.")
 
 
+def _verificar_cliente(con: sqlite3.Connection, ctx: Contexto, cliente_id: str) -> None:
+    cliente = con.execute(
+        "SELECT 1 FROM clientes WHERE id = ? AND estudio_id = ?", (cliente_id, ctx.estudio["id"])
+    ).fetchone()
+    if cliente is None:
+        raise _invalida("El cliente tiene que ser del estudio.")
+
+
 def _verificar_borrador(borrador: dict | None) -> None:
     if borrador is not None and _tamano(borrador) > MAX_BORRADOR:
         raise _invalida("El borrador supera los 512 KiB.")
@@ -270,10 +290,14 @@ def listar_casos(
     estado: EstadoFiltro | None = None,
     tramite: Tramite | None = None,
     responsable: Annotated[str | None, Query(pattern=PATRON_ID)] = None,
+    cliente: Annotated[str | None, Query(pattern=PATRON_ID)] = None,
+    sin_cliente: bool = False,
     q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limite: Annotated[int, Query(ge=1, le=100)] = 50,
 ):
+    if cliente and sin_cliente:
+        raise _invalida("Pedí los casos de un cliente o los que no tienen, no las dos cosas.")
     srv = servicios(request)
     vigente = srv.config.version_datos
     with srv.almacen.transaccion() as con:
@@ -296,10 +320,16 @@ def listar_casos(
         if responsable:
             condiciones.append("c.responsable_id = ?")
             valores.append(responsable)
+        if cliente:
+            condiciones.append("c.cliente_id = ?")
+            valores.append(cliente)
+        if sin_cliente:
+            condiciones.append("c.cliente_id IS NULL")
         if q:
-            patron = normalizar(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            condiciones.append("c.nombre_busqueda LIKE ? ESCAPE '\\'")
-            valores.append(f"%{patron}%")
+            condiciones.append(
+                "(c.nombre_busqueda LIKE ? ESCAPE '\\' OR cl.nombre_busqueda LIKE ? ESCAPE '\\')"
+            )
+            valores += [patron_de_busqueda(q)] * 2
         if cursor:
             modificado, ultimo_id = _leer_cursor(cursor)
             condiciones.append("(c.modificado < ? OR (c.modificado = ? AND c.id < ?))")
@@ -336,6 +366,8 @@ def _leer_cursor(cursor: str) -> tuple[str, str]:
 def crear_caso(request: Request, datos: CasoCreacionEntrada):
     if "borrador" in datos.model_fields_set and datos.borrador is None:
         raise _invalida("borrador tiene que ser un objeto; para no enviarlo, omitilo.")
+    if "cliente_id" in datos.model_fields_set and datos.cliente_id is None:
+        raise _invalida("cliente_id no puede ser null; para un caso sin cliente, omitilo.")
     _verificar_borrador(datos.borrador)
     srv = servicios(request)
     with srv.almacen.transaccion() as con:
@@ -343,6 +375,8 @@ def crear_caso(request: Request, datos: CasoCreacionEntrada):
         exigir_suscripcion(request, ctx)
         responsable = datos.responsable_id or ctx.usuario["id"]
         _verificar_responsable(con, ctx, responsable)
+        if datos.cliente_id:
+            _verificar_cliente(con, ctx, datos.cliente_id)
         caso_id = nuevo_id("caso")
         ahora = srv.ahora().isoformat()
         borrador = (
@@ -352,7 +386,8 @@ def crear_caso(request: Request, datos: CasoCreacionEntrada):
         )
         con.execute(
             "INSERT INTO casos (id, estudio_id, nombre, nombre_busqueda, tramite, responsable_id, "
-            "version, creado, modificado, borrador) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            "cliente_id, version, creado, modificado, borrador) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
             (
                 caso_id,
                 ctx.estudio["id"],
@@ -360,6 +395,7 @@ def crear_caso(request: Request, datos: CasoCreacionEntrada):
                 normalizar(datos.nombre),
                 datos.tramite,
                 responsable,
+                datos.cliente_id,
                 ahora,
                 ahora,
                 borrador,
@@ -401,7 +437,7 @@ def modificar_caso(
                 "PRECONDICION_REQUERIDA",
                 "Falta el encabezado If-Match con la versión del caso.",
             )
-        _tocar(srv, con, fila, _version_pedida(if_match))
+        _tocar(srv, con, fila, version_pedida(if_match))
         if "nombre" in campos:
             con.execute(
                 "UPDATE casos SET nombre = ?, nombre_busqueda = ? WHERE id = ?",
@@ -412,6 +448,10 @@ def modificar_caso(
             con.execute(
                 "UPDATE casos SET responsable_id = ? WHERE id = ?", (datos.responsable_id, caso_id)
             )
+        if "cliente_id" in campos:
+            if datos.cliente_id is not None:
+                _verificar_cliente(con, ctx, datos.cliente_id)
+            con.execute("UPDATE casos SET cliente_id = ? WHERE id = ?", (datos.cliente_id, caso_id))
         if "borrador" in campos:
             borrador = (
                 srv.cifrador.cifrar(datos.borrador, f"{caso_id}:borrador")
@@ -466,7 +506,7 @@ def guardar_resultado(
                     f"La respuesta de la constancia {srv.sellador.codigo(constancia_id)} no está "
                     "en el resultado: guardá lo que devolvió el servidor al sellar el cálculo."
                 )
-        _tocar(srv, con, fila, _version_pedida(if_match))
+        _tocar(srv, con, fila, version_pedida(if_match))
         con.execute(
             "INSERT INTO resultados (caso_id, etapa, contenido, version_datos, calculado, "
             "guardado_por, constancias) VALUES (?, ?, ?, ?, ?, ?, ?) "
@@ -502,9 +542,9 @@ def borrar_resultado(
             "SELECT 1 FROM resultados WHERE caso_id = ? AND etapa = ?", (caso_id, etapa)
         ).fetchone()
         if existe:
-            _tocar(srv, con, fila, _version_pedida(if_match))
+            _tocar(srv, con, fila, version_pedida(if_match))
             con.execute("DELETE FROM resultados WHERE caso_id = ? AND etapa = ?", (caso_id, etapa))
-        elif _version_pedida(if_match) not in (None, fila["version"]):
+        elif version_pedida(if_match) not in (None, fila["version"]):
             raise ErrorApi(409, "CONFLICTO", CONFLICTO)
         return _respuesta(srv, con, ctx, caso_id)
 

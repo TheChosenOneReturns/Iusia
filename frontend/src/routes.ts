@@ -19,6 +19,7 @@ const loaders = {
   '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
   '/ingresar': () => import('./features/acceso/AccesoPages'),
   '/casos': () => import('./features/casos/CasosPages'),
+  '/clientes': () => import('./features/clientes/ClientesPages'),
   '/cuenta': () => import('./features/cuenta/CuentaPage'),
   '/entrega': () => import('./features/exportacion/EntregaPage'),
   '/verificacion': () => import('./features/verificacion/VerificacionPage'),
@@ -46,6 +47,8 @@ export const InvitacionPage = lazy(() => loaders['/ingresar']().then((m) => ({ d
 export const IngresoGooglePage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresoGooglePage })))
 export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
+export const ClientesPage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientesPage })))
+export const ClientePage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientePage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
 export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
@@ -62,6 +65,10 @@ export const DialogosDelCaso = lazy(() => dialogosDelCaso().then((m) => ({ defau
 const guardarCasoAlPie = () => import('./features/casos/SaveCase')
 export const SaveCase = lazy(() => guardarCasoAlPie().then((m) => ({ default: m.SaveCase })))
 
+/** Ctrl+K: se precarga con el resto, así abre sin espera. */
+const paleta = () => import('./components/layout/CommandPalette')
+export const CommandPalette = lazy(() => paleta().then((m) => ({ default: m.CommandPalette })))
+
 const routeAliases: Record<string, keyof typeof loaders> = {
   '/crear-cuenta': '/ingresar',
   '/recuperar': '/ingresar',
@@ -73,11 +80,8 @@ const routeAliases: Record<string, keyof typeof loaders> = {
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */
 export function preloadRoute(path: string) {
   const clean = path.split(/[?#]/)[0]
-  const key = clean.startsWith('/casos/')
-    ? '/casos'
-    : clean.startsWith('/verificacion/')
-      ? '/verificacion'
-      : (routeAliases[clean] ?? (clean as keyof typeof loaders))
+  const conId = /^\/(casos|clientes|verificacion)(?=\/)/.exec(clean)?.[0]
+  const key = conId ?? routeAliases[clean] ?? clean
   const loader = loaders[key as keyof typeof loaders]
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
 }
@@ -91,4 +95,5 @@ export function preloadAllRoutes() {
   })
   void dialogosDelCaso().catch(() => undefined)
   void guardarCasoAlPie().catch(() => undefined)
+  void paleta().catch(() => undefined)
 }

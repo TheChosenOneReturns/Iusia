@@ -35,6 +35,8 @@ Tres reglas valen en todas las pantallas:
 | `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
 | `/verificacion` | Verificar una constancia | Comprobar un expediente de Iusia sin cuenta | — |
 | `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Pizarra violácea |
+| `/clientes` | Clientes | Reunir los casos de cada persona, con sus datos de contacto | Azul acero |
+| `/clientes/:id` | Ficha del cliente | Ver y cambiar sus datos, y abrir, sumar o quitar casos | Azul acero |
 | `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
@@ -163,13 +165,31 @@ Si ya tenés el promedio de remuneraciones actualizado, usá la **carga del caso
 
 ---
 
+## Clientes (`/clientes`)
+
+**Para qué:** tener juntos todos los casos de una misma persona. Por ejemplo, su jubilación, el reajuste y la liquidación de la sentencia.
+
+- **Nuevo cliente** pide solo el nombre. El CUIL, el teléfono, el correo y la nota son opcionales y se guardan cifrados.
+- **Buscar** por nombre, sin importar los acentos, o por CUIL.
+- **Dos personas pueden llamarse igual.** Iusia avisa y te deja seguir. Con el CUIL se distinguen: no puede repetirse en el estudio.
+
+En la ficha (`/clientes/:id`):
+
+- **Nuevo caso** empieza uno a nombre de ese cliente.
+- **Vincular un caso** suma los que ya tenías guardados, sin volver a cargarlos.
+- **Quitar de este cliente**, en el menú de cada caso, lo deja sin cliente. Ofrece **Deshacer**.
+- **Borrar cliente** lo hace solo el titular del estudio. Sus casos, resultados y constancias quedan como estaban.
+
+Los casos que guardaste antes de esta versión aparecen **sin cliente**: Iusia no los agrupa por su cuenta.
+
 ## Casos guardados (`/casos`)
 
 **Para qué:** encontrar y retomar los casos del estudio.
 
-- **Buscar por nombre** y filtrar por **estado**: Calculado, Borrador, Desactualizado.
-- La tabla muestra el caso, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
+- **Buscar por caso o cliente** y filtrar por **estado** (Calculado, Borrador, Desactualizado), por **cliente** y por **responsable**. Los casos que todavía no tienen cliente se encuentran con **Sin cliente**.
+- La tabla muestra el caso, su cliente, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
 - **Abrir** carga el caso en memoria y lo deja como caso abierto (lo nombra el chip de la barra superior).
+- **Cliente y responsable**, en el menú de cada caso, cambia de quién es y quién lo lleva, sin tocar lo cargado.
 - **Archivar** lo saca de la lista; el aviso ofrece **Deshacer**.
 - **Nuevo caso** empieza uno en blanco.
 
@@ -179,7 +199,7 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 
 **Para qué:** ver de un vistazo en qué etapa está un caso.
 
-- Encabezado: nombre del caso, trámite, responsable, última modificación y estado.
+- Encabezado: nombre del caso, trámite, cliente, responsable, última modificación y estado. **Asignar cliente** lo vincula; si no lo cargaste todavía, propone crearlo con el nombre del caso.
 - **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.

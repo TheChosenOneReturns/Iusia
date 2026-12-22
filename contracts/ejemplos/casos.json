@@ -6,6 +6,7 @@
         "id": "caso_1d8e5b6c22",
         "nombre": "Gómez Ficticia, Ana",
         "tramite": "jubilacion_ordinaria",
+        "cliente": null,
         "responsable": {
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
@@ -21,6 +22,10 @@
         "id": "caso_7f3a9c2e41",
         "nombre": "Pérez Ficticio, Juan",
         "tramite": "jubilacion_ordinaria",
+        "cliente": {
+          "id": "cli_5b8d2f6a91",
+          "nombre": "Pérez Ficticio, Juan"
+        },
         "responsable": {
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
@@ -38,6 +43,7 @@
         "id": "caso_3a9f0d7b13",
         "nombre": "Rodríguez Ficticia, Marta",
         "tramite": "jubilacion_ordinaria",
+        "cliente": null,
         "responsable": {
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"

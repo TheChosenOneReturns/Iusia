@@ -20,6 +20,7 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
+import type { ClienteCitado } from '../../lib/casos/types'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { aniosCumplidos } from '../haber-inicial/caseSummaryData'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -52,7 +53,10 @@ export function CasoPage({ onCalculated }: {
   const [solicitud] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const session = useSession()
+  const [clienteElegido] = useCaseField<ClienteCitado | undefined>('carga.cliente', undefined)
   const nombreCaso = nombre ?? session.casoAbierto?.nombre
+  // El del caso guardado o, si todavía no se guardó, el que se eligió en su ficha (T-201).
+  const cliente = session.casoAbierto ? session.casoAbierto.cliente : clienteElegido
   const nacimiento = datos?.afiliado?.fecha_nacimiento
   const cese = datos?.fecha_cese
   const sexo = datos?.afiliado?.sexo === 'mujer' ? 'Mujer' : datos?.afiliado?.sexo === 'varon' ? 'Varón' : undefined
@@ -181,6 +185,7 @@ export function CasoPage({ onCalculated }: {
                   <div className="grid min-w-0 gap-0.5">
                     <h2 id="draft-summary-heading" className="surface-heading m-0">Ficha en carga</h2>
                     {nombreCaso && <span className="ficha-identidad-caso">{nombreCaso}</span>}
+                    {cliente && cliente.nombre !== nombreCaso && <span className="text-sm text-slate-700">Cliente: {cliente.nombre}</span>}
                   </div>
                 </div>
                 <StatusPill tone={snapshot.criterio === 'judicial_isbic' ? 'judicial' : 'official'}>
