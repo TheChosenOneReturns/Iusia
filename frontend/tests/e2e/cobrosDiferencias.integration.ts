@@ -106,7 +106,7 @@ test('verifica serie mixta, SAC, suplemento, subsidios, pagos, piso $ 0, INSSJP 
   await result.getByRole('button', { name: 'Entregar el expediente' }).click()
   const panel = page.getByRole('dialog', { name: 'Entregar' })
   await expect(panel).toBeVisible()
-  await panel.getByRole('radio', { name: 'Expediente completo' }).check()
+  await panel.getByRole('radio', { name: 'Expediente técnico' }).check()
   await panel.getByRole('button', { name: 'Ver el expediente para imprimir' }).click()
   await expect(page).toHaveURL(/\/entrega$/)
   const seccionLiquidacion = page.locator('#entrega-liquidacion')
