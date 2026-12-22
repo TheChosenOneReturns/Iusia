@@ -9,16 +9,16 @@ from documentos import contenido
 from documentos.pdf import documento_pdf
 from documentos.planilla import NOTA_SIN_FORMULA, documento_xlsx, excel_redondear, libro
 from persistencia.sellos import canonico, huella
-from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra
+from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra, sin_insumos
 from tests.test_reproduccion import _emitir, caso, reloj, titular  # noqa: F401 (fixtures)
 
 CINCO_MB = 5 * 1024 * 1024
 
 
 def _crudo(nombre: str) -> dict:
-    """El ejemplo tal cual, con todos sus campos (sin el filtro de `ejemplo`)."""
+    """El ejemplo con todos sus campos, salvo los valores oficiales de cada paso (T-229)."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return json.load(archivo)["value"]
+        return sin_insumos(json.load(archivo)["value"])
 
 
 def _detalle(calculo: str, resultado: str) -> dict:

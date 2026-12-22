@@ -329,7 +329,100 @@
         "unidad": "pesos",
         "formula": "$ 800.000,00 × movilidad de 2025-07 a 2026-08 (+37,76 %)",
         "norma": "DNU 274/2024",
-        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+        "insumos": [
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "valores": [
+              {
+                "desde": "2025-07",
+                "valor": "1.50",
+                "norma": "Res. ANSES 251/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-251-2025/"
+              },
+              {
+                "desde": "2025-08",
+                "valor": "1.62",
+                "norma": "Res. ANSES 278/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-278-2025/"
+              },
+              {
+                "desde": "2025-09",
+                "valor": "1.90",
+                "norma": "Res. ANSES 298/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-298-2025/"
+              },
+              {
+                "desde": "2025-10",
+                "valor": "1.88",
+                "norma": "Res. ANSES 317/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-317-2025/"
+              },
+              {
+                "desde": "2025-11",
+                "valor": "2.08",
+                "norma": "Res. ANSES 338/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-338-2025/"
+              },
+              {
+                "desde": "2025-12",
+                "valor": "2.34",
+                "norma": "Res. ANSES 359/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-359-2025/"
+              },
+              {
+                "desde": "2026-01",
+                "valor": "2.47",
+                "norma": "Res. ANSES 381/2025",
+                "fuente_url": "https://ligadelconsorcista.org/anses-resolucion-381-2025-haberes-previsionales-para-enero-2026"
+              },
+              {
+                "desde": "2026-02",
+                "valor": "2.85",
+                "norma": "Res. ANSES 21/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337725/20260126"
+              },
+              {
+                "desde": "2026-03",
+                "valor": "2.88",
+                "norma": "Res. ANSES 38/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338571/20260220"
+              },
+              {
+                "desde": "2026-04",
+                "valor": "2.90",
+                "norma": "Res. ANSES 74/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-74-2026/"
+              },
+              {
+                "desde": "2026-05",
+                "valor": "3.38",
+                "norma": "Res. ANSES 110/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-110-2026/"
+              },
+              {
+                "desde": "2026-06",
+                "valor": "2.58",
+                "norma": "Res. ANSES 139/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+              },
+              {
+                "desde": "2026-07",
+                "valor": "2.15",
+                "norma": "Res. ANSES 186/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+              },
+              {
+                "desde": "2026-08",
+                "valor": "1.89",
+                "norma": "Res. ANSES 232/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Suplemento del régimen en agosto 2026",
@@ -345,7 +438,22 @@
         "formula": "15 % × máx(0; $ 1.590.800,00 − $ 2.824.694,49)",
         "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm",
+        "insumos": [
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 232/2026 arts. 1 y 2",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+            "valores": [
+              {
+                "desde": "2026-08",
+                "valor": "2824694.49"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Primer período no prescripto",
@@ -375,7 +483,82 @@
         "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/09/2026 (27345,1710) / índice al último día de cada mes",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "dato": "tasa_pasiva_bcra",
+            "concepto": "Índice de la tasa pasiva",
+            "unidad": "indice",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "valores": [
+              {
+                "desde": "2025-06-30",
+                "valor": "20325.1472"
+              },
+              {
+                "desde": "2025-07-31",
+                "valor": "20763.4087"
+              },
+              {
+                "desde": "2025-08-31",
+                "valor": "21389.2991"
+              },
+              {
+                "desde": "2025-09-30",
+                "valor": "22072.5310"
+              },
+              {
+                "desde": "2025-10-31",
+                "valor": "22769.7791"
+              },
+              {
+                "desde": "2025-11-30",
+                "valor": "23269.2929"
+              },
+              {
+                "desde": "2025-12-31",
+                "valor": "23670.4586"
+              },
+              {
+                "desde": "2026-01-31",
+                "valor": "24157.1468"
+              },
+              {
+                "desde": "2026-02-28",
+                "valor": "24598.1093"
+              },
+              {
+                "desde": "2026-03-31",
+                "valor": "25051.7925"
+              },
+              {
+                "desde": "2026-04-30",
+                "valor": "25438.9023"
+              },
+              {
+                "desde": "2026-05-31",
+                "valor": "25820.0657"
+              },
+              {
+                "desde": "2026-06-30",
+                "valor": "26176.7225"
+              },
+              {
+                "desde": "2026-07-31",
+                "valor": "26546.3254"
+              },
+              {
+                "desde": "2026-08-31",
+                "valor": "26949.5600"
+              },
+              {
+                "desde": "2026-09-30",
+                "valor": "27345.1710"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total a cobrar",

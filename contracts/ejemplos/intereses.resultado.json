@@ -41,7 +41,22 @@
         "formula": "100 + porcentaje acumulado desde el 01/04/1991 al 30/11/2026",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "dato": "tasa_pasiva_bcra",
+            "concepto": "Índice de la tasa pasiva",
+            "unidad": "indice",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "valores": [
+              {
+                "desde": "2026-11-30",
+                "valor": "28194.8218"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Capital",
@@ -58,7 +73,34 @@
         "formula": "Por importe: monto × (índice a la liquidación / índice a su fecha − 1), con el coeficiente a seis decimales y el interés al centavo",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "dato": "tasa_pasiva_bcra",
+            "concepto": "Índice de la tasa pasiva",
+            "unidad": "indice",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "valores": [
+              {
+                "desde": "2024-03-31",
+                "valor": "14305.4791"
+              },
+              {
+                "desde": "2025-06-30",
+                "valor": "20325.1472"
+              },
+              {
+                "desde": "2026-01-15",
+                "valor": "23883.0067"
+              },
+              {
+                "desde": "2026-11-30",
+                "valor": "28194.8218"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total",

@@ -4111,6 +4111,93 @@ components:
           type: string
           format: uri
           description: Enlace a la fuente oficial, si existe.
+        insumos:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/InsumoOficial'
+          description: |
+            Los valores de las tablas oficiales con que se hizo el paso, para rehacer la cuenta sin buscarlos (B-12).
+            Falta si no usó ninguno. No incluye los datos de la solicitud ni lo que fija una sentencia.
+
+    InsumoOficial:
+      type: object
+      required: [dato, concepto, unidad, valores]
+      description: |
+        Un dato oficial que usó un paso, con todos los valores que tomó de su tabla. Solo van los que entraron en la
+        cuenta: de la base imponible máxima, por ejemplo, la de los meses que limitó y, si algún tope se aplicó a lo ya
+        actualizado, la del mes en que se adquiere el derecho.
+
+        Cada valor tiene una norma o una fuente: la propia o, si es la misma para todos, la del insumo.
+      properties:
+        dato:
+          type: string
+          enum:
+            - haber_minimo
+            - haber_maximo
+            - pbu
+            - base_imponible_minima
+            - base_imponible_maxima
+            - indice_remuneraciones
+            - isbic
+            - ipc
+            - ripte
+            - indice_salarios
+            - movilidad
+            - tasa_pasiva_bcra
+            - tasa_arca
+            - zona_austral
+        concepto:
+          type: string
+          description: El nombre del dato, para mostrar tal cual.
+          examples: ['Haber mínimo']
+        unidad:
+          type: string
+          enum: [pesos, porcentaje, indice, coeficiente]
+          description: |
+            Cómo interpretar cada `valor`. `indice` es el valor de una serie, en su propia base: sirve para dividir uno
+            por otro.
+        norma:
+          type: string
+          description: La norma que fija todos los valores, si es una sola.
+        fuente:
+          type: string
+          description: El organismo o la publicación de la que salen.
+        fuente_url:
+          type: string
+          format: uri
+          description: Enlace a la fuente de todos los valores, si es uno solo.
+        valores:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ValorOficial'
+          description: Del más antiguo al más reciente.
+
+    ValorOficial:
+      type: object
+      required: [desde, valor]
+      properties:
+        desde:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$'
+          description: El mes (AAAA-MM) o, en las tasas de interés, el día (AAAA-MM-DD) del valor.
+          examples: ['2026-11', '2026-11-30']
+        hasta:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$'
+          description: |
+            El último mes o día con el mismo valor, si son varios seguidos. En la tasa de ARCA, el último día en que se
+            aplicó. Falta si es el mismo que `desde`.
+        valor:
+          $ref: '#/components/schemas/Decimal'
+          description: El valor tal como está en la tabla oficial.
+        norma:
+          type: string
+          description: La norma que lo fija, si no es la misma para todos.
+        fuente_url:
+          type: string
+          format: uri
 
     Salud:
       type: object
@@ -7936,6 +8023,15 @@ components:
           type: string
         fuente:
           type: string
+        insumos:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/InsumoOficial'
+          description: |
+            Los índices con que se recalculó el ajuste del mes: el IPC y el RIPTE de una fórmula fuera de su vigencia, o
+            el índice de salarios de Badaro. Con la movilidad oficial no viene: el porcentaje está en `movilidad` y la
+            resolución que lo fija, en `norma`.
         regimen_especial:
           $ref: '#/components/schemas/MesRegimenEspecial'
           description: Solo si la solicitud trae `regimen_especial`.
@@ -8642,7 +8738,8 @@ components:
           type: array
           description: |
             Los pasos del promedio y del haber inicial del escenario y, si invalida el tope, "Haber inicial sin el
-            tope del haber máximo". Después, la trazabilidad de su liquidación.
+            tope del haber máximo". Después, la trazabilidad de su liquidación. Vienen sin `insumos`, para que el
+            resultado se pueda guardar con el caso: los informan `/v1/haber-inicial` y `/v1/liquidacion`.
           items:
             $ref: '#/components/schemas/Paso'
         advertencias:

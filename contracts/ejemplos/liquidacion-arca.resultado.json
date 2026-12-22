@@ -129,7 +129,58 @@
         "unidad": "pesos",
         "formula": "$ 400.000,00 × movilidad de 2025-02 a 2025-08 (+18,20 %), antes del tope",
         "norma": "DNU 274/2024",
-        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+        "insumos": [
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "valores": [
+              {
+                "desde": "2025-02",
+                "valor": "2.70",
+                "norma": "Res. ANSES 66/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-66-2025/"
+              },
+              {
+                "desde": "2025-03",
+                "valor": "2.21",
+                "norma": "Res. ANSES 145/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-145-2025/"
+              },
+              {
+                "desde": "2025-04",
+                "valor": "2.40",
+                "norma": "Res. ANSES 179/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-179-2025/"
+              },
+              {
+                "desde": "2025-05",
+                "valor": "3.73",
+                "norma": "Res. ANSES 211/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-211-2025/"
+              },
+              {
+                "desde": "2025-06",
+                "valor": "2.78",
+                "norma": "Res. ANSES 237/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-237-2025/"
+              },
+              {
+                "desde": "2025-07",
+                "valor": "1.50",
+                "norma": "Res. ANSES 251/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-251-2025/"
+              },
+              {
+                "desde": "2025-08",
+                "valor": "1.62",
+                "norma": "Res. ANSES 278/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-278-2025/"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Mayor quita del tope del haber máximo",
@@ -138,7 +189,22 @@
         "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
         "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
         "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto",
+        "insumos": [
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 278/2025 arts. 1 y 2",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-278-2025/",
+            "valores": [
+              {
+                "desde": "2025-08",
+                "valor": "2114977.60"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Primer período no prescripto",
@@ -168,7 +234,38 @@
         "formula": "Interés simple. Por mes y por período de tasa: (meses + días / 30) × tasa mensual × diferencia / 100, al centavo, desde el último día del mes hasta el 30/11/2026. Coeficiente = 1 + Σ (meses + días / 30) × tasa / 100",
         "norma": "Ley 11.683 art. 37 (intereses resarcitorios); Res. MH 598/2019 arts. 7 y 8 y Res. ME 3/2024 art. 7 · Períodos: Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA); Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 199/2025; Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
         "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
-        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx",
+        "insumos": [
+          {
+            "dato": "tasa_arca",
+            "concepto": "Tasa mensual de ARCA",
+            "unidad": "porcentaje",
+            "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
+            "valores": [
+              {
+                "desde": "2025-02-01",
+                "hasta": "2025-02-28",
+                "valor": "7.26",
+                "norma": "Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA)",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2025-03-01",
+                "hasta": "2025-06-30",
+                "valor": "4.00",
+                "norma": "Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 199/2025",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2025-07-01",
+                "hasta": "2026-11-30",
+                "valor": "2.75",
+                "norma": "Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total a cobrar",
