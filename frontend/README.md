@@ -30,6 +30,10 @@ Con `IUSIA_CASOS=api`, crear la cuenta manda el enlace de verificación por corr
 
 En **Carga del caso**, la interfaz pide el último período disponible a `/v1/salud` y muestra los montos y su fuente desde `/v1/montos/{periodo}`. Con Prism se ve el ejemplo del contrato, correspondiente a noviembre de 2026.
 
+## Cómo se publica
+
+`IUSIA_API_URL=/` e `IUSIA_CASOS=api` arman la versión que va al servidor, en el mismo dominio que la API. La construye y la sirve `despliegue/` ([guía](../docs/guia-despliegue.md)) con una política de seguridad que solo deja usar lo del propio dominio. `npm run test:publicado` la recorre ya publicada.
+
 ## Importar una Historia Laboral de ANSES
 
 En **Carga del caso**, arrastrá el PDF de Mi ANSES a la zona «Importar la Historia Laboral» o elegilo; también sirven fotos JPG, PNG o WebP de sus páginas (numeradas, si son varias). Todo se lee en el navegador: el archivo no sale del equipo. Un PDF con texto se lee con PDF.js, respetando las páginas rotadas; una página escaneada, o con una capa de texto ilegible, se lee con OCR en español.

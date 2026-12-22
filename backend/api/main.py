@@ -137,6 +137,8 @@ def crear_app(
         almacen=Almacen(config.ruta_base_datos),
         correo=correo or correo_desde_entorno(config.entorno),
     )
+    if config.entorno == "produccion":
+        app.state.servicios.almacen.preparar()
     app.include_router(rutas)
     app.include_router(rutas_criterios)
     app.include_router(cuentas)

@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from persistencia.secretos import SCRYPT_N
 from tablas import cargar_montos
@@ -21,9 +22,12 @@ Entorno = Literal["desarrollo", "produccion"]
 
 
 def _origenes_cors() -> tuple[str, ...]:
+    """En producción, sin la variable, ninguno: el frontend sale del mismo origen que la API."""
     valor = os.environ.get("IUSIA_CORS_ORIGINS", "")
     origenes = tuple(o.strip() for o in valor.split(",") if o.strip())
-    return origenes or ORIGENES_CORS_POR_DEFECTO
+    if origenes or _entorno() == "produccion":
+        return origenes
+    return ORIGENES_CORS_POR_DEFECTO
 
 
 def _version_datos() -> str:
@@ -43,7 +47,8 @@ def _ruta_base_datos() -> Path:
 
 
 def _url_frontend() -> str:
-    return (os.environ.get("IUSIA_URL_FRONTEND") or _origenes_cors()[0]).rstrip("/")
+    valor = os.environ.get("IUSIA_URL_FRONTEND") or next(iter(_origenes_cors()), "")
+    return valor.rstrip("/")
 
 
 GOOGLE_URL_AUTORIZACION = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -97,6 +102,15 @@ class Configuracion:
     horas_sesion: int = 12
     minutos_reingreso: int = 10
     """Una cuenta sin contraseña crea una o se da de baja solo con una sesión así de reciente."""
+
+    @property
+    def origenes_que_escriben(self) -> frozenset[str]:
+        """Desde dónde se puede cambiar algo con la sesión: el propio frontend y los de CORS.
+
+        El navegador manda `Origin` también cuando la página y la API comparten dominio.
+        """
+        partes = urlsplit(self.url_frontend)
+        return frozenset((*self.origenes_cors, f"{partes.scheme}://{partes.netloc.lower()}"))
 
     @property
     def google_configurado(self) -> bool:

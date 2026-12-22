@@ -1,0 +1,7 @@
+# Solo para probar: los correos van al registro en lugar de enviarse, y se puede seguir su enlace.
+#   docker compose -f despliegue/compose.yaml -f despliegue/pruebas/compose.yaml up -d --wait
+services:
+  api:
+    environment:
+      IUSIA_ENTORNO: desarrollo
+      IUSIA_SMTP_HOST: ""

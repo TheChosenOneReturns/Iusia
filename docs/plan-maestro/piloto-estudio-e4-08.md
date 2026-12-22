@@ -16,7 +16,7 @@ Hacen falta unos 45 minutos y tres personas:
 
 Si A y B son abogadas o abogados que no participaron del desarrollo, el resultado dice más.
 
-**Dónde.** Alcanza con una computadora y tres navegadores o perfiles separados, uno por cuenta, con el [servidor local](../guia-frontend-casos.md). Para usar una computadora por persona hace falta un servidor publicado con https, que todavía no existe. El enlace para compartir la demostración no sirve: no guarda casos.
+**Dónde.** Alcanza con una computadora y tres navegadores o perfiles separados, uno por cuenta, con el [servidor local](../guia-frontend-casos.md). Para usar una computadora por persona hace falta publicar Iusia en un servidor: los pasos están en la [guía de despliegue](../guia-despliegue.md). El enlace para compartir la demostración no sirve: no guarda casos.
 
 **Con qué datos.** Solo los de esta página, que son inventados. Cuentas nuevas, con correos de prueba. Ningún cliente real.
 

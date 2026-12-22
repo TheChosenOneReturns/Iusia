@@ -8,7 +8,7 @@ La matriz compara Iusia con lo que publica BlueCorp, en 65 observaciones. Esta p
 
 | Observación | Dónde |
 | --- | --- |
-| B03 y B49 · Respaldo y restauración | [E4-07](restauracion-e4-07.md). Falta hacerlo en un servidor publicado |
+| B03 y B49 · Respaldo y restauración | [E4-07](restauracion-e4-07.md). Falta hacerlo en un servidor publicado, que se arma con la [guía de despliegue](../guia-despliegue.md) |
 | B06, B13, B18, B19 y B33 · Topes y quitas, con su mes | [E3-04](topes-e3-04.md) |
 | B07, B21, B24, B35, B36, B40, T03 y T12 · Ya estaban cubiertas | |
 | B12 · Ayuda de campo | [E1-07](acciones-y-fundamento-e1-07.md) |

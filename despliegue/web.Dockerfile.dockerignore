@@ -1,0 +1,13 @@
+# Solo entra lo que usa web.Dockerfile. Nada de claves, dependencias locales ni archivos de casos.
+*
+!frontend
+!contracts/ejemplos
+!despliegue/Caddyfile
+!despliegue/csp.mjs
+**/node_modules
+**/.env
+**/.env.*
+frontend/dist
+frontend/tests
+frontend/test-results
+frontend/playwright-report

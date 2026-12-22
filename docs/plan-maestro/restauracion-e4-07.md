@@ -49,6 +49,8 @@ Si algo no cierra, sale con código 1 y dice qué. El informe trae identificador
 
 ## Recuperación
 
+Con Iusia publicada como dice la [guía de despliegue](../guia-despliegue.md#si-se-pierde-la-base), los comandos de los pasos 1 a 4 están ahí.
+
 1. **Detener el servicio.** Si sigue andando, puede escribir sobre lo que se está recuperando.
 2. **Mover la base dañada a otra carpeta, sin borrarla,** con sus archivos `-wal` y `-shm`. Puede servir para rescatar lo posterior a la copia. Un `-wal` viejo junto a la base nueva la dañaría: por eso el comando se detiene si encuentra alguno.
 3. **Restaurar la última copia buena:**
@@ -98,8 +100,8 @@ Los tiempos son del comando. No cuentan darse cuenta de la pérdida, encontrar l
 
 ## Qué falta decidir
 
-1. **Cada cuánto se copia.** Es lo máximo que se puede perder. La [guía de lanzamiento](../guia-backend-lanzamiento.md) propone una por hora y guardarlas 30 días.
-2. **Dónde se guardan,** que depende de dónde se publique Iusia.
+1. **Cada cuánto se copia.** Es lo máximo que se puede perder. Si se publica con la [guía de despliegue](../guia-despliegue.md), se hace una por hora y se guardan 30 días, salvo que se decida otra cosa.
+2. **Dónde se guardan fuera del servidor,** y quién las lleva. Las que quedan en el mismo servidor no sirven si se pierde.
 3. **Los responsables** de la tabla.
 
 `python -m scripts.respaldo --controlar <carpeta> --horas 24` sale con código 1 si la última copia es más vieja. Sirve para un cron o un monitor, con el plazo que se decida.

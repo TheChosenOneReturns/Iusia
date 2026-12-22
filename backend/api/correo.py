@@ -7,6 +7,7 @@ leen los enlaces. Con `IUSIA_SMTP_HOST` se envían por SMTP con STARTTLS.
 import logging
 import os
 import smtplib
+import ssl
 from dataclasses import dataclass, field
 from email.message import EmailMessage
 from typing import Protocol
@@ -49,7 +50,9 @@ class CorreoSmtp:
         correo["Subject"] = mensaje.asunto
         correo.set_content(mensaje.texto)
         with smtplib.SMTP(self.host, self.puerto, timeout=15) as smtp:
-            smtp.starttls()
+            # Sin este contexto, smtplib cifra pero no mira el certificado: alguien en el medio
+            # podría hacerse pasar por el servidor y leer la clave y los enlaces.
+            smtp.starttls(context=ssl.create_default_context())
             if self.usuario:
                 smtp.login(self.usuario, self.contrasena or "")
             smtp.send_message(correo)

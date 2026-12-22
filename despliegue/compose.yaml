@@ -1,0 +1,88 @@
+# Iusia en un servidor: la API, el proxy con el frontend y las copias de la base.
+# Se publica con `sh despliegue/publicar.sh`. La guía está en docs/guia-despliegue.md.
+
+name: iusia
+
+x-api: &api
+  image: iusia-api
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes: ["datos:/datos"]
+  logging: &registro
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  api:
+    <<: *api
+    build:
+      context: ../backend
+      args: { IUSIA_COMMIT: "${IUSIA_COMMIT:-}" }
+      labels: { ar.iusia: api }
+    environment:
+      IUSIA_ENTORNO: produccion
+      IUSIA_CLAVE_DATOS: ${IUSIA_CLAVE_DATOS:?falta en despliegue/.env}
+      IUSIA_CLAVE_FIRMA: ${IUSIA_CLAVE_FIRMA:?falta en despliegue/.env}
+      IUSIA_URL_FRONTEND: https://${IUSIA_DOMINIO:?falta en despliegue/.env}
+      IUSIA_SMTP_HOST: ${IUSIA_SMTP_HOST:?falta en despliegue/.env}
+      IUSIA_SMTP_PUERTO: ${IUSIA_SMTP_PUERTO:-587}
+      IUSIA_SMTP_USUARIO: ${IUSIA_SMTP_USUARIO:-}
+      IUSIA_SMTP_CONTRASENA: ${IUSIA_SMTP_CONTRASENA:-}
+      IUSIA_SMTP_REMITENTE: ${IUSIA_SMTP_REMITENTE:?falta en despliegue/.env}
+      IUSIA_GOOGLE_CLIENT_ID: ${IUSIA_GOOGLE_CLIENT_ID:-}
+      IUSIA_GOOGLE_CLIENT_SECRET: ${IUSIA_GOOGLE_CLIENT_SECRET:-}
+      IUSIA_GOOGLE_URL_RETORNO: ${IUSIA_GOOGLE_CLIENT_ID:+https://${IUSIA_DOMINIO}/v1/cuentas/google/retorno}
+      # Solo se le cree al proxy de dónde viene cada solicitud: de eso dependen la cookie y los
+      # límites de intentos por persona. La API no publica ningún puerto.
+      FORWARDED_ALLOW_IPS: 172.30.53.200
+    healthcheck: { start_period: 40s, start_interval: 2s }
+
+  web:
+    image: iusia-web
+    build:
+      context: ..
+      dockerfile: despliegue/web.Dockerfile
+      labels: { ar.iusia: web }
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      IUSIA_DOMINIO: ${IUSIA_DOMINIO}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - certificados:/data
+      - archivos:/srv/assets
+    networks:
+      default: { ipv4_address: 172.30.53.200 }
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      start_period: 20s
+      start_interval: 2s
+    logging: *registro
+
+  copias:
+    <<: *api
+    depends_on:
+      api: { condition: service_healthy }
+    command: [python, -m, scripts.respaldo, --cada, "${IUSIA_COPIA_CADA_MINUTOS:-60}", --conservar, "${IUSIA_COPIA_CONSERVAR_DIAS:-30}"]
+    healthcheck:
+      test: [CMD, python, -m, scripts.respaldo, --controlar, --horas, "${IUSIA_COPIA_ALERTA_HORAS:-3}"]
+      interval: 5m
+      start_period: 40s
+      start_interval: 2s
+
+networks:
+  default:
+    ipam:
+      # La del proxy queda fuera de lo que Docker reparte: si no, la API la puede tomar antes.
+      config: [{ subnet: 172.30.53.0/24, ip_range: 172.30.53.0/25 }]
+
+volumes:
+  datos:
+  certificados:
+  archivos:
