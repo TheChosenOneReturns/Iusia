@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t225-calculos-con-cuenta · un cálculo con la sesión vencida reingresa y termina (T-227, #563, B-04)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/` y `despliegue/`. Lleva T-225 (#565) y T-226 (#566): es la que se mergea, con «Create a merge commit».
+- **Decisión:** `fetchConCuenta` (`src/api/client.ts`) se ocupa de todos los cálculos. Ante un 401 pide la contraseña y repite el pedido una sola vez. Las pantallas no cambian, y una nueva no tiene que hacer nada.
+- **Decisión:** si vencen varios pedidos a la vez, hay un solo diálogo y siguen todos juntos. También los de guardar.
+- **Decisión:** en la demostración no se pide reingresar: sus cuentas no existen en el servidor.
+- **Decisión:** el pedido guarda su cuerpo como texto. Con `clone()`, Chrome lo manda como un flujo, sin su tamaño.
+- **Cambio en las pruebas:** `npm run test:e2e:integration` levanta su propio FastAPI con los cálculos abiertos. Si ya hay uno en el 8000, tiene que haber arrancado con `IUSIA_CALCULOS_SIN_CUENTA=1`.
+- **Verificación:** 1.091 unitarias, 107 recorridos con Prism, 86 con FastAPI, 10 con cuentas reales y 20 del piloto. En el CI, publicado con https, sin cuenta no se calcula y lo público sigue abierto. Se probaron 16 errores a propósito, y las pruebas los detectan.
+- **Aviso:** el paquete principal queda en 499,3 kB, a 0,7 kB del aviso de Vite. Lo próximo que entre en el marco tiene que sacar algo.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-22 · claude/t226-backend-calculos-con-cuenta · el servidor exige la cuenta en los cálculos (T-226, #563, B-04)
 
 - **Decisión:** los cálculos van en un enrutador propio (`calculos`, en `api/rutas.py`) con la dependencia `exigir_cuenta`. Uno nuevo que se agregue ahí queda cerrado sin hacer nada, y una prueba recorre los del contrato.
