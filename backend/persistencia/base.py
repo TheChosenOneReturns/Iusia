@@ -259,7 +259,11 @@ Un texto se parte en sentencias por «;»; una tupla ya trae las sentencias sepa
 
 
 class Almacen:
-    """Abre la base la primera vez que se usa, así importar la app no crea archivos."""
+    """Abre la base la primera vez que se usa, así importar la app no crea archivos.
+
+    En producción, `crear_app` llama a `preparar`: si la base no se puede abrir o una migración
+    falla, el servicio no arranca, en lugar de fallarle a la primera persona que entra.
+    """
 
     def __init__(self, ruta: Path | str):
         self.ruta = Path(ruta)
@@ -272,7 +276,8 @@ class Almacen:
         conexion.execute("PRAGMA foreign_keys = ON")
         return conexion
 
-    def _preparar(self) -> None:
+    def preparar(self) -> None:
+        """Crea la base si no existe y la lleva al último esquema."""
         with self._candado:
             if self._lista:
                 return
@@ -298,7 +303,7 @@ class Almacen:
     @contextmanager
     def transaccion(self) -> Iterator[sqlite3.Connection]:
         """Transacción de escritura (`BEGIN IMMEDIATE`): confirma al salir o deshace si falla."""
-        self._preparar()
+        self.preparar()
         conexion = self._conectar()
         try:
             conexion.execute("BEGIN IMMEDIATE")

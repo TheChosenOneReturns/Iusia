@@ -21,9 +21,12 @@ Entorno = Literal["desarrollo", "produccion"]
 
 
 def _origenes_cors() -> tuple[str, ...]:
+    """En producción, sin la variable, ninguno: el frontend sale del mismo origen que la API."""
     valor = os.environ.get("IUSIA_CORS_ORIGINS", "")
     origenes = tuple(o.strip() for o in valor.split(",") if o.strip())
-    return origenes or ORIGENES_CORS_POR_DEFECTO
+    if origenes or _entorno() == "produccion":
+        return origenes
+    return ORIGENES_CORS_POR_DEFECTO
 
 
 def _version_datos() -> str:
@@ -43,7 +46,8 @@ def _ruta_base_datos() -> Path:
 
 
 def _url_frontend() -> str:
-    return (os.environ.get("IUSIA_URL_FRONTEND") or _origenes_cors()[0]).rstrip("/")
+    valor = os.environ.get("IUSIA_URL_FRONTEND") or next(iter(_origenes_cors()), "")
+    return valor.rstrip("/")
 
 
 GOOGLE_URL_AUTORIZACION = "https://accounts.google.com/o/oauth2/v2/auth"

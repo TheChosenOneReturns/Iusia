@@ -5,6 +5,7 @@ import os
 import sqlite3
 from contextlib import closing
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -14,8 +15,16 @@ from persistencia import Almacen, Cifrador
 from persistencia.base import MIGRACIONES
 from persistencia.cifrado import generar_clave
 from persistencia.sellos import Sellador, generar_clave_firma
-from scripts import restaurar
-from scripts.respaldo import controlar, leer_ficha, respaldar, ruta_de_la_ficha
+from scripts import respaldo, restaurar
+from scripts.respaldo import (
+    controlar,
+    copia_nueva,
+    leer_ficha,
+    repetir,
+    respaldar,
+    ruta_de_la_ficha,
+    sobrantes,
+)
 from tests.ayudas_sesion import CONTRASENA, crear_titular, nuevo_cliente, sumar_integrante
 from tests.contrato import ejemplo
 
@@ -347,6 +356,90 @@ def test_avisa_si_la_ultima_copia_es_vieja(copia, tmp_path):
     vacia = tmp_path / "vacia"
     vacia.mkdir()
     assert controlar(vacia, 24) == (False, f"No hay ninguna copia en {vacia}.")
+
+
+CUANDO = datetime(2026, 12, 20, 12, 30, tzinfo=UTC)
+
+
+def _copias(carpeta, *creadas, nombre="iusia-%Y%m%d-%H%M%S.sqlite3"):
+    """Copias ficticias con su ficha: para la retención solo importa cuándo se hicieron."""
+    carpeta.mkdir(exist_ok=True)
+    hechas = []
+    for creada in creadas:
+        copia = carpeta / creada.strftime(nombre)
+        copia.write_bytes(b"ficticia")
+        ruta_de_la_ficha(copia).write_text(json.dumps({"creada": creada.isoformat()}))
+        hechas.append(copia)
+    return hechas
+
+
+def test_conserva_todas_las_recientes_y_una_por_dia(tmp_path):
+    cada_hora = [CUANDO - timedelta(hours=h) for h in range(24 * 40)]
+    _copias(tmp_path / "copias", *cada_hora)
+
+    viejas = sobrantes(tmp_path / "copias", 30, CUANDO)
+
+    quedan = sorted(c for c in (tmp_path / "copias").glob("*.sqlite3") if c not in viejas)
+    fechas = [datetime.strptime(c.stem, "iusia-%Y%m%d-%H%M%S").replace(tzinfo=UTC) for c in quedan]
+    recientes = [f for f in fechas if CUANDO - f <= timedelta(days=2)]
+    diarias = [f for f in fechas if CUANDO - f > timedelta(days=2)]
+    assert len(recientes) == 49
+    assert min(fechas) >= CUANDO - timedelta(days=30)
+    # De cada día anterior, la última (23:30). El 18/12 se parte en dos: quedan las recientes.
+    assert [f.date().isoformat() for f in diarias] == [
+        (CUANDO.date() - timedelta(days=d)).isoformat() for d in range(30, 2, -1)
+    ]
+    assert {(f.hour, f.minute) for f in diarias} == {(23, 30)}
+
+
+def test_no_borra_la_ultima_ni_las_que_no_hizo(tmp_path):
+    carpeta = tmp_path / "copias"
+    vieja, ultima = _copias(carpeta, CUANDO - timedelta(days=90), CUANDO - timedelta(days=60))
+    (a_mano,) = _copias(carpeta, CUANDO - timedelta(days=80), nombre="antes-de-mudar.sqlite3")
+    sin_ficha = carpeta / "iusia-20260101-000000.sqlite3"
+    sin_ficha.write_bytes(b"sin ficha")
+
+    assert sobrantes(carpeta, 30, CUANDO) == [vieja]
+    assert ultima.exists() and a_mano.exists() and sin_ficha.exists()
+
+
+def test_repite_borra_las_viejas_y_sigue_si_una_falla(config, copia, tmp_path, capsys):
+    carpeta = tmp_path / "periodicas"
+    (vieja,) = _copias(carpeta, CUANDO - timedelta(days=400))
+    esperas = []
+
+    repetir(lambda: copia_nueva(config.ruta_base_datos, carpeta, 30), 60, esperas.append, veces=1)
+    assert not vieja.exists() and not ruta_de_la_ficha(vieja).exists()
+    assert controlar(carpeta, 1)[0] is True
+    repetir(lambda: copia_nueva(tmp_path / "no-esta.db", carpeta), 60, esperas.append, veces=2)
+
+    salida = capsys.readouterr().out
+    assert "Se borraron 1 de las viejas." in salida
+    assert salida.count("La copia falló: No existe la base") == 2
+    assert esperas == [3600, 3600, 3600]
+
+
+def test_una_copia_que_falla_no_deja_nada(config, copia, tmp_path, monkeypatch):
+    def a_medias(origen, destino):
+        destino.write_bytes(b"a medias")
+        raise OSError("No queda espacio en el disco.")
+
+    monkeypatch.setattr("scripts.respaldo.copiar", a_medias)
+    carpeta = tmp_path / "llena"
+    with pytest.raises(OSError):
+        respaldar(config.ruta_base_datos, carpeta / "copia.sqlite3")
+    assert list(carpeta.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "opciones",
+    [["--cada", "0"], ["--conservar", "0"], ["otra.sqlite3", "--cada", "60"]],
+)
+def test_las_opciones_de_repetir_no_se_mezclan(opciones, monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["respaldo", *opciones])
+    with pytest.raises(SystemExit) as salida:
+        respaldo.main()
+    assert salida.value.code == 2 and "--cada y --conservar" in capsys.readouterr().err
 
 
 def test_la_ficha_dice_que_trae_la_copia(copia):

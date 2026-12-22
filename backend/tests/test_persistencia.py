@@ -1,6 +1,11 @@
 """Cifrado, contraseñas, límite de intentos, correo y configuración de la persistencia (T-34)."""
 
+import sqlite3
+import ssl
+from dataclasses import replace
+
 import pytest
+from fastapi.testclient import TestClient
 
 from api.config import Configuracion
 from api.correo import CorreoSmtp, Mensaje, correo_desde_entorno
@@ -103,6 +108,53 @@ def test_produccion_exige_un_frontend_https(config, correo):
     assert app.state.servicios.config.entorno == "produccion"
 
 
+def test_en_produccion_la_base_queda_lista_al_arrancar(config, correo, tmp_path):
+    base = config.__dict__ | {
+        "entorno": "produccion",
+        "url_frontend": "https://app.iusia.test",
+        "clave_firma": generar_clave_firma(),
+    }
+    crear_app(config, correo=correo)
+    assert not config.ruta_base_datos.exists(), "en desarrollo, importar la app no crea archivos"
+
+    crear_app(Configuracion(**base), correo=correo)
+    with sqlite3.connect(config.ruta_base_datos) as con:
+        assert con.execute("PRAGMA user_version").fetchone()[0] == len(MIGRACIONES)
+
+    ocupada = tmp_path / "es-un-archivo"
+    ocupada.write_text("no es una carpeta")
+    with pytest.raises(OSError):
+        crear_app(Configuracion(**base | {"ruta_base_datos": ocupada / "x.db"}), correo=correo)
+
+
+def test_en_produccion_solo_se_acepta_el_mismo_origen(config, correo, monkeypatch):
+    """Sin la variable, una página de localhost no puede pedir nada con la sesión de la persona."""
+    monkeypatch.delenv("IUSIA_CORS_ORIGINS", raising=False)
+    monkeypatch.setenv("IUSIA_ENTORNO", "desarrollo")
+    monkeypatch.delenv("IUSIA_URL_FRONTEND", raising=False)
+    assert Configuracion().origenes_cors == ("http://localhost:5173",)
+    assert Configuracion().url_frontend == "http://localhost:5173"
+
+    monkeypatch.setenv("IUSIA_ENTORNO", "produccion")
+    assert (Configuracion().origenes_cors, Configuracion().url_frontend) == ((), "")
+    monkeypatch.setenv("IUSIA_URL_FRONTEND", "https://app.iusia.test/")
+    assert Configuracion().url_frontend == "https://app.iusia.test"
+
+    produccion = replace(
+        Configuracion(),
+        ruta_base_datos=config.ruta_base_datos,
+        clave_datos=config.clave_datos,
+        clave_firma=generar_clave_firma(),
+    )
+    cliente = TestClient(crear_app(produccion, correo=correo), base_url="https://app.iusia.test")
+    respuesta = cliente.get("/v1/salud", headers={"Origin": "http://localhost:5173"})
+    assert respuesta.status_code == 200
+    assert "access-control-allow-origin" not in respuesta.headers
+
+    monkeypatch.setenv("IUSIA_CORS_ORIGINS", "https://otra.iusia.test")
+    assert Configuracion().origenes_cors == ("https://otra.iusia.test",)
+
+
 def test_correo_por_smtp(monkeypatch):
     enviados = []
 
@@ -116,8 +168,9 @@ def test_correo_por_smtp(monkeypatch):
         def __exit__(self, *_):
             return False
 
-        def starttls(self):
-            enviados.append(("starttls",))
+        def starttls(self, context):
+            # Sin comprobar el certificado, STARTTLS no protege de quien esté en el medio.
+            enviados.append(("starttls", context.verify_mode, context.check_hostname))
 
         def login(self, usuario, contrasena):
             enviados.append(("login", usuario))
@@ -135,7 +188,7 @@ def test_correo_por_smtp(monkeypatch):
 
     assert enviados == [
         ("conexion", "smtp.ejemplo.test", 587),
-        ("starttls",),
+        ("starttls", ssl.CERT_REQUIRED, True),
         ("login", "iusia"),
         ("mensaje", "laura@ejemplo.test", "Asunto ficticio"),
     ]
