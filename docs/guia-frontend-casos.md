@@ -68,13 +68,13 @@ Si la persona vuelve a ingresar en otra pestaña, la cookie cambia y el `csrf` q
 | Guardar el borrador | `PATCH /v1/casos/{id}` con `{ borrador }` e `If-Match` | Ver «Concurrencia» |
 | Guardar un cálculo | `PUT /v1/casos/{id}/resultados/{etapa}` con `{ solicitud, resultado, version_datos }` | `version_datos` es la de la respuesta del cálculo. Reemplaza el resultado anterior de esa etapa |
 | Quitar un cálculo | `DELETE /v1/casos/{id}/resultados/{etapa}` | Por ejemplo, si cambiaron los datos de carga |
-| Archivar o restaurar | `POST` o `DELETE /v1/casos/{id}/archivo` | Cualquier integrante; se puede con la suscripción vencida |
+| Archivar o restaurar | `POST` o `DELETE /v1/casos/{id}/archivo` | Con `permisos.archivar`; se puede con la suscripción vencida |
 | Borrar | `DELETE /v1/casos/{id}` | Solo el titular y solo archivados: 403 o 409 si no. No se puede deshacer |
 
 - `etapa`: `haber_inicial`, `comparacion`, `retiro_invalidez`, `pension`, `movilidad` o `liquidacion`. `comparacion` guarda los dos criterios en una sola respuesta, con la forma que elija el frontend, por ejemplo `{ oficial, judicial }` como `resultado`, y la `version_datos` del cálculo.
 - `borrador` es un objeto JSON libre de hasta 512 KiB, para lo cargado. Las respuestas de los cálculos no van ahí: van a `PUT …/resultados/{etapa}`, con su solicitud. Del `CaseSnapshot` actual, el adaptador saca de `fields` `haber.calculo`, `movilidad.resultado`, `liquidacion.resultado`, `retiro.resultado` y `pension.resultado`; si no, se guardan dos veces y una movilidad desde 1995 con una liquidación larga se acerca al tope. Un resultado guardado (solicitud y respuesta) puede llegar a 2 MiB.
 - `estado` lo informa el backend en cada lectura: `borrador` sin resultados, `desactualizado` si algún resultado tiene una `version_datos` menor que la de `/v1/salud` y, si no, `calculado`. Cada resultado trae además su propio `desactualizado`. El frontend ya no compara versiones: `caseState` y `snapshotVersions` quedan solo para el mock.
-- Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta.
+- Cada caso trae `reservado` y los `permisos` de la persona de la sesión: ver «Permisos por caso».
 
 ### Clientes (T-200)
 
@@ -85,6 +85,18 @@ Un cliente tiene varios casos, y cada caso es uno de sus asuntos.
 - `PATCH` cambia solo lo que llega y exige `If-Match`, como un caso. `null` vacía un dato.
 - Para vincular un caso, `PATCH /v1/casos/{id}` con `cliente_id`; con `null`, lo desvincula. Sube la `version` del caso y no cambia nada más.
 - Borrar un cliente es del titular. Sus casos quedan sin cliente y con la misma `version`.
+
+### Permisos por caso (T-203, E4-02)
+
+Un caso lo ve todo el estudio, salvo que sea reservado. Lo cambian quien lo lleva, el titular y las personas con acceso de edición. La matriz completa está en `listarCasos`, en el contrato.
+
+- **`permisos`** (`editar`, `emitir`, `archivar`, `gestionar`, `borrar`) dice qué mostrar. No deducirlo del responsable ni del rol: la regla vive en el servidor (`backend/api/permisos.py`).
+- **404 o 403:** un caso que la persona no puede ver responde 404, igual que uno que no existe. Si lo ve pero no puede hacer algo, 403 `SIN_PERMISO`, con un mensaje para mostrar tal cual.
+- **Los permisos cambian mientras el caso está abierto.** Un guardado puede volver con 403 (perdió la edición) o con 404 (se reservó, o se borró). Lo cargado no se pierde: ofrecer guardarlo como un caso nuevo.
+- `GET /v1/casos/{id}/accesos` dice quién lo lleva y qué accesos se dieron. El titular no figura: puede todo.
+- `PUT` y `DELETE /v1/casos/{id}/accesos/{usuario_id}`, y `POST` y `DELETE /v1/casos/{id}/reserva`, con `permisos.gestionar`. Responden los accesos que quedaron. No cambian la `version` del caso y se pueden con la suscripción vencida.
+- **La copia de un caso reservado** se crea con `reservado: true`; si no, la vería todo el estudio.
+- Al cambiar el responsable de un caso reservado, quien lo llevaba deja de verlo si no tiene un acceso. La respuesta de ese `PATCH` igual trae el caso, con los `permisos` que le quedaron.
 
 ### Concurrencia
 

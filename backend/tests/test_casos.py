@@ -217,7 +217,7 @@ def test_lista_filtros_y_busqueda(app, correo, titular, reloj):
     assert ids(q="PEREZ") == [perez["id"]]
     assert ids(q="gomez fic") == [gomez["id"]]
     assert ids(q="%") == []
-    # Todos los integrantes ven todos los casos del estudio (decisión del humano).
+    # Todos los integrantes ven los casos abiertos; los reservados, en test_permisos.py (E4-02).
     assert [c["id"] for c in integrante.get("/v1/casos").json()["casos"]] == ids()
 
 
@@ -276,7 +276,8 @@ def test_archivar_restaurar_y_borrar(app, correo, titular):
     assert prohibido.status_code == 403
     assert prohibido.json() == ejemplo("error-sin-permiso.json")
 
-    restaurado = integrante.delete(f"{ruta}/archivo")
+    assert integrante.delete(f"{ruta}/archivo").status_code == 403, "lo lleva otra persona (E4-02)"
+    restaurado = titular.delete(f"{ruta}/archivo")
     assert restaurado.json()["archivado"] is False
     titular.post(f"{ruta}/archivo")
     assert titular.delete(ruta).status_code == 204

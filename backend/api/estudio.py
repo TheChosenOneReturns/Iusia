@@ -125,6 +125,12 @@ def quitar_integrante(request: Request, usuario_id: Identificador):
             "UPDATE casos SET responsable_id = ? WHERE estudio_id = ? AND responsable_id = ?",
             (ctx.usuario["id"], ctx.estudio["id"], quitado["id"]),
         )
+        # Si vuelve al estudio, empieza sin los accesos que tenía.
+        con.execute(
+            "DELETE FROM accesos_caso WHERE usuario_id = ? "
+            "AND caso_id IN (SELECT id FROM casos WHERE estudio_id = ?)",
+            (quitado["id"], ctx.estudio["id"]),
+        )
         con.execute("DELETE FROM sesiones WHERE usuario_id = ?", (quitado["id"],))
     return Response(status_code=204)
 

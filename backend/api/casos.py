@@ -21,12 +21,12 @@ from pydantic import Field, StringConstraints
 from api.cuentas import _Estricto
 from api.errores import ErrorApi
 from api.estudio import PATRON_ID
+from api.permisos import NIVEL_PROPIO, Accion, exigir, permisos_de, visibles
 from api.sesion import (
     Contexto,
     Servicios,
     autenticar,
     exigir_suscripcion,
-    exigir_titular,
     servicios,
 )
 from persistencia.base import instante
@@ -60,6 +60,7 @@ class CasoCreacionEntrada(_Estricto):
     tramite: Tramite
     responsable_id: IdEntrada | None = None
     cliente_id: IdEntrada | None = None
+    reservado: bool = False
     borrador: dict[str, Any] | None = None
 
 
@@ -154,13 +155,14 @@ def citadas(srv: Servicios, con: sqlite3.Connection, guardadas: str | None) -> l
 
 # --- Lectura ----------------------------------------------------------------------------------
 
-SELECT_CASO = """
-    SELECT c.*, u.nombre AS responsable_nombre, cl.nombre AS cliente_nombre,
+SELECT_CASO = f"""
+    SELECT c.*, {NIVEL_PROPIO}, u.nombre AS responsable_nombre, cl.nombre AS cliente_nombre,
         (SELECT group_concat(r.etapa) FROM resultados r WHERE r.caso_id = c.id) AS etapas_guardadas,
         (SELECT min(r.version_datos) FROM resultados r WHERE r.caso_id = c.id) AS version_minima
     FROM casos c JOIN usuarios u ON u.id = c.responsable_id
         LEFT JOIN clientes cl ON cl.id = c.cliente_id
 """
+"""El primer valor es el id de la persona, por `NIVEL_PROPIO`."""
 
 
 def _resumen(ctx: Contexto, fila: sqlite3.Row, vigente: str) -> dict:
@@ -179,12 +181,8 @@ def _resumen(ctx: Contexto, fila: sqlite3.Row, vigente: str) -> dict:
         if fila["cliente_id"]
         else None,
         "responsable": {"id": fila["responsable_id"], "nombre": fila["responsable_nombre"]},
-        # T-203 (#529): todavía no hay reserva ni accesos. Es lo que hoy puede cualquiera.
-        "reservado": False,
-        "permisos": {
-            **dict.fromkeys(("editar", "emitir", "archivar", "gestionar"), True),
-            "borrar": ctx.es_titular,
-        },
+        "reservado": bool(fila["reservado"]),
+        "permisos": permisos_de(ctx, fila),
         "estado": estado,
         "archivado": bool(fila["archivado"]),
         "etapas": [e for e in ETAPAS if e in guardadas],
@@ -194,12 +192,25 @@ def _resumen(ctx: Contexto, fila: sqlite3.Row, vigente: str) -> dict:
     }
 
 
-def _buscar(con: sqlite3.Connection, ctx: Contexto, caso_id: str) -> sqlite3.Row:
+def _leer(
+    con: sqlite3.Connection, ctx: Contexto, caso_id: str, condicion: str, valores: list[object]
+) -> sqlite3.Row:
     fila = con.execute(
-        SELECT_CASO + " WHERE c.id = ? AND c.estudio_id = ?", (caso_id, ctx.estudio["id"])
+        f"{SELECT_CASO} WHERE c.id = ? AND c.estudio_id = ? AND {condicion}",
+        (ctx.usuario["id"], caso_id, ctx.estudio["id"], *valores),
     ).fetchone()
     if fila is None:
         raise ErrorApi(404, "NO_ENCONTRADO", NO_ENCONTRADO)
+    return fila
+
+
+def _buscar(
+    con: sqlite3.Connection, ctx: Contexto, caso_id: str, accion: Accion | None = None
+) -> sqlite3.Row:
+    """El caso, si la persona puede verlo (404) y hacer `accion` (403). Toda ruta pasa por acá."""
+    fila = _leer(con, ctx, caso_id, *visibles(ctx))
+    if accion:
+        exigir(ctx, fila, accion)
     return fila
 
 
@@ -235,7 +246,12 @@ def _completo(srv: Servicios, con: sqlite3.Connection, ctx: Contexto, fila: sqli
 def _respuesta(
     srv: Servicios, con: sqlite3.Connection, ctx: Contexto, caso_id: str, estado: int = 200
 ) -> JSONResponse:
-    caso = _completo(srv, con, ctx, _buscar(con, ctx, caso_id))
+    """El caso después de leerlo o cambiarlo: ya se comprobó el permiso.
+
+    No vuelve a filtrar por `visibles`: quien pasa un caso reservado a otra persona deja de verlo, y
+    el cambio igual tiene que confirmarse.
+    """
+    caso = _completo(srv, con, ctx, _leer(con, ctx, caso_id, "1", []))
     encabezados = {"ETag": f'"{caso["version"]}"'}
     if estado == 201:
         encabezados["Location"] = f"/v1/casos/{caso_id}"
@@ -308,8 +324,9 @@ def listar_casos(
     vigente = srv.config.version_datos
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        condiciones = ["c.estudio_id = ?", "c.archivado = ?"]
-        valores: list[object] = [ctx.estudio["id"], int(estado == "archivado")]
+        ve, valores_ve = visibles(ctx)
+        condiciones = ["c.estudio_id = ?", "c.archivado = ?", ve]
+        valores: list[object] = [ctx.estudio["id"], int(estado == "archivado"), *valores_ve]
         hay = "EXISTS (SELECT 1 FROM resultados r WHERE r.caso_id = c.id)"
         vieja = "EXISTS (SELECT 1 FROM resultados r WHERE r.caso_id = c.id AND r.version_datos < ?)"
         if estado == "borrador":
@@ -345,7 +362,7 @@ def listar_casos(
             + " WHERE "
             + " AND ".join(condiciones)
             + " ORDER BY c.modificado DESC, c.id DESC LIMIT ?",
-            (*valores, limite + 1),
+            (ctx.usuario["id"], *valores, limite + 1),
         ).fetchall()
     pagina = filas[:limite]
     siguiente = _cursor(pagina[-1]) if len(filas) > limite else None
@@ -392,8 +409,8 @@ def crear_caso(request: Request, datos: CasoCreacionEntrada):
         )
         con.execute(
             "INSERT INTO casos (id, estudio_id, nombre, nombre_busqueda, tramite, responsable_id, "
-            "cliente_id, version, creado, modificado, borrador) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            "cliente_id, reservado, version, creado, modificado, borrador) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
             (
                 caso_id,
                 ctx.estudio["id"],
@@ -402,6 +419,7 @@ def crear_caso(request: Request, datos: CasoCreacionEntrada):
                 datos.tramite,
                 responsable,
                 datos.cliente_id,
+                int(datos.reservado),
                 ahora,
                 ahora,
                 borrador,
@@ -415,6 +433,7 @@ def obtener_caso(request: Request, caso_id: IdCaso):
     srv = servicios(request)
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
+        _buscar(con, ctx, caso_id)
         return _respuesta(srv, con, ctx, caso_id)
 
 
@@ -436,7 +455,9 @@ def modificar_caso(
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         exigir_suscripcion(request, ctx)
-        fila = _buscar(con, ctx, caso_id)
+        fila = _buscar(con, ctx, caso_id, "editar")
+        if "responsable_id" in campos:
+            exigir(ctx, fila, "gestionar")
         if if_match is None:
             raise ErrorApi(
                 428,
@@ -453,6 +474,11 @@ def modificar_caso(
             _verificar_responsable(con, ctx, datos.responsable_id)
             con.execute(
                 "UPDATE casos SET responsable_id = ? WHERE id = ?", (datos.responsable_id, caso_id)
+            )
+            # Quien lleva el caso ya puede todo: un acceso más chico quedaría para cuando lo deje.
+            con.execute(
+                "DELETE FROM accesos_caso WHERE caso_id = ? AND usuario_id = ?",
+                (caso_id, datos.responsable_id),
             )
         if "cliente_id" in campos:
             if datos.cliente_id is not None:
@@ -472,8 +498,7 @@ def modificar_caso(
 def borrar_caso(request: Request, caso_id: IdCaso):
     with servicios(request).almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        fila = _buscar(con, ctx, caso_id)
-        exigir_titular(ctx)
+        fila = _buscar(con, ctx, caso_id, "borrar")
         if not fila["archivado"]:
             raise ErrorApi(409, "CONFLICTO", "Archivá el caso antes de borrarlo.")
         con.execute("DELETE FROM casos WHERE id = ?", (caso_id,))
@@ -503,7 +528,7 @@ def guardar_resultado(
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         exigir_suscripcion(request, ctx)
-        fila = _buscar(con, ctx, caso_id)
+        fila = _buscar(con, ctx, caso_id, "editar")
         for constancia_id, respuesta in respuesta_sellada(
             srv, con, caso_id, datos.constancias
         ).items():
@@ -543,7 +568,7 @@ def borrar_resultado(
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         exigir_suscripcion(request, ctx)
-        fila = _buscar(con, ctx, caso_id)
+        fila = _buscar(con, ctx, caso_id, "editar")
         existe = con.execute(
             "SELECT 1 FROM resultados WHERE caso_id = ? AND etapa = ?", (caso_id, etapa)
         ).fetchone()
@@ -560,7 +585,7 @@ def _archivar(request: Request, caso_id: str, archivado: bool) -> JSONResponse:
     srv = servicios(request)
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        fila = _buscar(con, ctx, caso_id)
+        fila = _buscar(con, ctx, caso_id, "archivar")
         if bool(fila["archivado"]) != archivado:
             _tocar(srv, con, fila, None)
             con.execute("UPDATE casos SET archivado = ? WHERE id = ?", (int(archivado), caso_id))

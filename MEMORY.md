@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t203-backend-permisos · el servidor aplica los permisos por caso (T-203, #529)
+
+- **Decisión:** la regla está una sola vez, en `api/permisos.py`: `visibles` para las consultas y `ACCIONES` para lo que puede hacer cada persona. Toda ruta de un caso pasa por `_buscar(con, ctx, caso_id, accion)`, que responde 404 o 403.
+- **Decisión:** la migración 7 suma `casos.reservado` y la tabla `accesos_caso`. Los casos de antes quedan abiertos.
+- **Cambio para quien ya usa Iusia:** un integrante que editaba casos ajenos ahora los lee y recibe 403 al guardar, hasta que le den acceso.
+- **Decisión:** quien deja el estudio pierde sus accesos y no los recupera si vuelve.
+- **Decisión:** `VERSION_MOTOR` no cambia: ningún cálculo cambia.
+- **Verificación:** la suite completa y ruff. `tests/test_permisos.py` recorre la matriz entera: seis personas, caso abierto y reservado, y las 17 operaciones, con constancias, documentos, reproducción y comparación. Falla si se agrega una ruta de un caso sin sumarla. De 12 errores puestos a propósito en una copia, los detecta todos. La lista tarda menos de 1 ms con 9.000 casos.
+- **Pendiente para la otra parte:** `docs/guia-frontend-casos.md`, «Permisos por caso».
 ### 2026-12-22 · claude/t202-contrato-permisos · permisos por caso (T-202, #529, E4-02)
 
 - **Decisión (humano):** cambia la del 2026-12-03, cuando el responsable era una etiqueta.
