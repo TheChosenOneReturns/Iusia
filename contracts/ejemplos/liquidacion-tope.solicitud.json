@@ -1,0 +1,42 @@
+{
+  "summary": "Haber de la sentencia por encima del haber máximo, con la Ley 27.426 desde 2020-01. Datos ficticios, sin subsidios.",
+  "value": {
+    "periodo_alta": "2019-12",
+    "fecha_reclamo": "2024-03-01",
+    "fecha_liquidacion": "2026-11-30",
+    "haber_inicial_judicial": "116000.00",
+    "tramos_sentencia": [
+      {
+        "desde": "2020-01",
+        "hasta": "2024-06",
+        "formula": "ley_27426"
+      }
+    ],
+    "cobrado": [
+      {
+        "periodo": "2024-02",
+        "monto": "600000.00"
+      },
+      {
+        "periodo": "2024-03",
+        "monto": "650000.00"
+      },
+      {
+        "periodo": "2024-04",
+        "monto": "800000.00"
+      },
+      {
+        "periodo": "2024-05",
+        "monto": "900000.00"
+      },
+      {
+        "periodo": "2024-06",
+        "monto": "1000000.00"
+      },
+      {
+        "periodo": "2024-07",
+        "monto": "1100000.00"
+      }
+    ]
+  }
+}
