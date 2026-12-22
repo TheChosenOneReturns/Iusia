@@ -16,6 +16,11 @@ PATRON_PORCENTAJE = r"^-?\d+(\.\d+)?$"
 PATRON_COEFICIENTE = r"^\d+(\.\d+)?$"
 PATRON_PORCENTAJE_MENSUAL = r"^\d{1,2}(\.\d{1,4})?$"
 
+MAXIMO_CIFRAS = 26
+"""Cifras de un importe antes de los centavos: con ellos son las 28 de precisión del motor."""
+ENORME = "importe_enorme"
+DEMASIADO_GRANDE = f"El importe es demasiado grande: admite hasta {MAXIMO_CIFRAS} cifras."
+
 INCOHERENTE = "dato_incoherente"
 """`type` de los errores propios: un dato bien escrito que no va con otro del mismo grupo."""
 GENERICO = "El valor no es válido."
@@ -91,7 +96,15 @@ PROBLEMAS: dict[str, str | Callable[[dict], str]] = {
     "model_type": GRUPO,
     "model_attributes_type": GRUPO,
     "json_invalid": "El cuerpo no es JSON válido en UTF-8.",
+    ENORME: DEMASIADO_GRANDE,
 }
+
+
+def que_entre(monto: str) -> str:
+    """Un importe que el motor puede redondear al centavo. Uno más largo cortaría la cuenta."""
+    if len(monto.lstrip("-0").split(".")[0]) > MAXIMO_CIFRAS:
+        raise PydanticCustomError(ENORME, "{problema}", {"problema": DEMASIADO_GRANDE})
+    return monto
 
 
 def incoherente(campo: str, problema: str) -> PydanticCustomError:

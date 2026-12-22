@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from api.problemas import (
     PATRON_COEFICIENTE,
@@ -18,6 +18,7 @@ from api.problemas import (
     PATRON_PORCENTAJE,
     PATRON_PORCENTAJE_MENSUAL,
     incoherente,
+    que_entre,
 )
 from motor import (
     Afiliado,
@@ -75,8 +76,8 @@ from motor.tipos import (
 )
 from motor.varias_actividades import agrupar
 
-Monto = Annotated[str, Field(pattern=PATRON_MONTO)]
-MontoNoNegativo = Annotated[str, Field(pattern=PATRON_MONTO_NO_NEGATIVO)]
+Monto = Annotated[str, Field(pattern=PATRON_MONTO), AfterValidator(que_entre)]
+MontoNoNegativo = Annotated[str, Field(pattern=PATRON_MONTO_NO_NEGATIVO), AfterValidator(que_entre)]
 """Esquema MontoNoNegativo del contrato: cero o más."""
 Periodo = Annotated[str, Field(pattern=PATRON_PERIODO)]
 Coeficiente = Annotated[str, Field(pattern=PATRON_COEFICIENTE, max_length=40)]

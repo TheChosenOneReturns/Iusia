@@ -15,9 +15,7 @@ test('verifica serie mixta, SAC, suplemento, subsidios, pagos, piso $ 0, INSSJP 
     buffer: Buffer.from(JSON.stringify(haberSolicitud.value)),
   })
   await expect(page.getByText('Solicitud abierta: haber-inicial.json')).toBeVisible()
-  if (!page.url().endsWith('/haber-inicial')) {
-    await page.getByRole('link', { name: 'Ver resultado' }).click()
-  }
+  // Inicio pasa solo al resultado: hacer clic en «Ver resultado» compite con esa transición.
   await page.waitForURL('**/haber-inicial')
   await page.locator('html:not([data-nav-direction])').waitFor()
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
