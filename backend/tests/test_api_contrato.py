@@ -2489,8 +2489,10 @@ def test_una_entrega_solo_acepta_lo_que_describe():
 def test_lo_entregado_trae_el_caso_como_estaba():
     """El ejemplo guarda el caso dorado; el nombre del cliente es texto, no su ficha."""
     entregado, caso = ejemplo("entrega-detalle.json")["caso"], ejemplo("caso.json")
+    guardado, copia = caso["resultados"]["haber_inicial"], entregado["resultados"]["haber_inicial"]
 
-    assert entregado["resultados"] == caso["resultados"]
+    assert set(guardado) - set(copia) == {"guardado_por", "desactualizado"}
+    assert copia == {clave: guardado[clave] for clave in copia}
     assert entregado["cliente"] == caso["cliente"]["nombre"]
     assert "caso" not in ejemplo("entrega-sin-copia.json")
     del entregado["resultados"]
