@@ -2191,9 +2191,16 @@ paths:
         - name: responsable
           in: query
           required: false
-          description: Id de un integrante, o `ninguno` para las que no tienen responsable.
+          description: Id de un integrante, para ver solo sus tareas.
           schema:
             $ref: '#/components/schemas/Identificador'
+        - name: sin_responsable
+          in: query
+          required: false
+          description: '`true` lista solo las que no tienen responsable. Con `responsable`, 422.'
+          schema:
+            type: boolean
+            default: false
         - name: cursor
           in: query
           required: false
