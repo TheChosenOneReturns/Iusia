@@ -46,7 +46,7 @@ def errores_contra(esquema: str, instancia: object) -> list[str]:
 
 
 def sin_insumos(dato: object) -> object:
-    """Sin los valores oficiales de cada paso (B-12)."""
+    """Sin los valores oficiales de cada paso (B-12). El comparativo los omite en sus escenarios."""
     if isinstance(dato, dict):
         return {k: sin_insumos(v) for k, v in dato.items() if k != "insumos"}
     return [sin_insumos(v) for v in dato] if isinstance(dato, list) else dato
@@ -66,10 +66,9 @@ def sin_criterios(resultado: dict) -> dict:
 
 
 def ejemplo(nombre: str) -> object:
-    """Valor (`value`) de un ejemplo de contracts/ejemplos/, sin los valores oficiales de cada paso
-    hasta que el backend los mande (T-229)."""
+    """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return sin_insumos(json.load(archivo)["value"])
+        return json.load(archivo)["value"]
 
 
 def esquema_de_solicitud(ruta: str) -> dict:

@@ -6,7 +6,7 @@ import pytest
 
 from motor.comparativo import proponer_escenarios
 from motor.tipos import Afiliado, Remuneracion, Servicio, SolicitudHaberInicial
-from tests.contrato import ejemplo, errores_contra, sin_criterios
+from tests.contrato import ejemplo, errores_contra, sin_criterios, sin_insumos
 from tests.test_api_contrato import caso_cese_2015, caso_elliff
 
 FECHAS = {"fecha_reclamo": "2026-03-31", "fecha_liquidacion": "2026-11-30"}
@@ -70,9 +70,8 @@ def test_cada_escenario_es_la_liquidacion_de_su_haber_contra_el_calculo_legal(cl
     assert escenario["totales"] == liquidacion["totales"]
     assert escenario["haber_final"] == liquidacion["meses"][-1]["haber_reajustado"]
     assert escenario["advertencias"] == sin_criterios(liquidacion)["advertencias"]
-    assert (
-        escenario["trazabilidad"][-len(liquidacion["trazabilidad"]) :]
-        == liquidacion["trazabilidad"]
+    assert escenario["trazabilidad"][-len(liquidacion["trazabilidad"]) :] == sin_insumos(
+        liquidacion["trazabilidad"]
     )
     # El cálculo legal es lo que se estimó como cobrado: no da diferencias.
     assert escenarios["Cálculo legal"]["totales"]["total"] == "0.00"

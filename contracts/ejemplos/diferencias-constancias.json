@@ -7,29 +7,29 @@
       "codigo_verificacion": "Q7M2X9K4P1RD-75YENHSC",
       "secuencia": 2,
       "creada": "2026-12-06T12:05:00-03:00",
-      "version_motor": "1.17.0",
+      "version_motor": "1.18.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
       "huella_solicitud": "sha256:410faa046efdd4f13ba76ecfc5992190c4fb6cf56a79c942108cedfa442d8e8d",
-      "huella_respuesta": "sha256:dc7710b160a555769cf4d8bf7d2baae540859109b33c0d6b82d0779b01d9c48c"
+      "huella_respuesta": "sha256:a81cb34fd52d6131fe83fee2ec1ea5829b22202c1ba88fd2ca4c0ce14adb59a8"
     },
     "b": {
       "id": "cst_w8n3c5j6t2hv",
       "codigo_verificacion": "W8N3C5J6T2HV-FFZ3CRWJ",
       "secuencia": 3,
       "creada": "2026-12-06T12:18:00-03:00",
-      "version_motor": "1.17.0",
+      "version_motor": "1.18.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
       "huella_solicitud": "sha256:8c6286484e1a2ffd52bb55a70b194829a1ca749adfa9faf79a79e55bba26fb95",
-      "huella_respuesta": "sha256:04489ddf302d7b8489bee74e9be015251ee136ba358246e6878042ba46b7cb6c"
+      "huella_respuesta": "sha256:78a5ed3eb149124c495f7a6fea42aa37802b22c82a0af8c5cbb4dc63bad9a5ab"
     },
     "motor": {
       "igual": true,
-      "antes": "1.17.0",
-      "despues": "1.17.0"
+      "antes": "1.18.0",
+      "despues": "1.18.0"
     },
     "datos": {
       "igual": true,
@@ -106,7 +106,184 @@
             "unidad": "pesos",
             "formula": "$ 24.000,00 × movilidad de 2020-01 a 2024-07 (+1272,79 %), antes del piso legal y del tope",
             "norma": "Ley 27.541 art. 55, Ley 27.426 (por sentencia), DNU 274/2024",
-            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2020-03",
+                    "valor": "2.30",
+                    "norma": "Decreto 163/2020, más $ 1.500,00",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-334583/texto"
+                  },
+                  {
+                    "desde": "2020-06",
+                    "valor": "6.12",
+                    "norma": "Decreto 495/2020",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-495-2020-337985/texto"
+                  },
+                  {
+                    "desde": "2020-09",
+                    "valor": "7.50",
+                    "norma": "Decreto 692/2020",
+                    "fuente_url": "https://biblioteca.afip.gob.ar/dcp/DEC_C_000692_2020_08_24"
+                  },
+                  {
+                    "desde": "2020-12",
+                    "valor": "5.00",
+                    "norma": "Decreto 899/2020",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/237636/20201125"
+                  },
+                  {
+                    "desde": "2024-07",
+                    "valor": "4.18",
+                    "norma": "Res. ANSES 320/2024",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-320-2024-401106/texto"
+                  }
+                ]
+              },
+              {
+                "dato": "ipc",
+                "concepto": "IPC, nivel general nacional",
+                "unidad": "indice",
+                "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+                "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+                "valores": [
+                  {
+                    "desde": "2020-06",
+                    "valor": "321.9738"
+                  },
+                  {
+                    "desde": "2020-09",
+                    "valor": "346.6207"
+                  },
+                  {
+                    "desde": "2020-12",
+                    "valor": "385.8826"
+                  },
+                  {
+                    "desde": "2021-03",
+                    "valor": "435.8657"
+                  },
+                  {
+                    "desde": "2021-06",
+                    "valor": "483.6049"
+                  },
+                  {
+                    "desde": "2021-09",
+                    "valor": "528.4968"
+                  },
+                  {
+                    "desde": "2021-12",
+                    "valor": "582.4575"
+                  },
+                  {
+                    "desde": "2022-03",
+                    "valor": "676.0566"
+                  },
+                  {
+                    "desde": "2022-06",
+                    "valor": "793.0278"
+                  },
+                  {
+                    "desde": "2022-09",
+                    "valor": "967.3076"
+                  },
+                  {
+                    "desde": "2022-12",
+                    "valor": "1134.5875"
+                  },
+                  {
+                    "desde": "2023-03",
+                    "valor": "1381.1601"
+                  },
+                  {
+                    "desde": "2023-06",
+                    "valor": "1709.6115"
+                  },
+                  {
+                    "desde": "2023-09",
+                    "valor": "2304.9242"
+                  },
+                  {
+                    "desde": "2023-12",
+                    "valor": "3533.1922"
+                  }
+                ]
+              },
+              {
+                "dato": "ripte",
+                "concepto": "RIPTE",
+                "unidad": "pesos",
+                "fuente": "Secretaría de Seguridad Social, vía Series de Tiempo de datos.gob.ar",
+                "fuente_url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/ripte",
+                "valores": [
+                  {
+                    "desde": "2020-06",
+                    "valor": "58361.93"
+                  },
+                  {
+                    "desde": "2020-09",
+                    "valor": "61909.95"
+                  },
+                  {
+                    "desde": "2020-12",
+                    "valor": "66869.88"
+                  },
+                  {
+                    "desde": "2021-03",
+                    "valor": "75809.13"
+                  },
+                  {
+                    "desde": "2021-06",
+                    "valor": "84513.57"
+                  },
+                  {
+                    "desde": "2021-09",
+                    "valor": "94157.71"
+                  },
+                  {
+                    "desde": "2021-12",
+                    "valor": "102589.87"
+                  },
+                  {
+                    "desde": "2022-03",
+                    "valor": "121220.45"
+                  },
+                  {
+                    "desde": "2022-06",
+                    "valor": "141289.4"
+                  },
+                  {
+                    "desde": "2022-09",
+                    "valor": "165421.01"
+                  },
+                  {
+                    "desde": "2022-12",
+                    "valor": "194175.11"
+                  },
+                  {
+                    "desde": "2023-03",
+                    "valor": "239882.73"
+                  },
+                  {
+                    "desde": "2023-06",
+                    "valor": "302562.69"
+                  },
+                  {
+                    "desde": "2023-09",
+                    "valor": "376594.32"
+                  },
+                  {
+                    "desde": "2023-12",
+                    "valor": "484298.4"
+                  }
+                ]
+              }
+            ]
           },
           "despues": {
             "paso": "Haber reajustado a julio 2024",
@@ -114,12 +291,198 @@
             "unidad": "pesos",
             "formula": "$ 24.000,00 × movilidad de 2020-01 a 2024-07 (+1298,48 %), antes del piso legal y del tope",
             "norma": "Ley 27.541 art. 55, Ley 27.426 (por sentencia), Ley 27.609, DNU 274/2024",
-            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2020-03",
+                    "valor": "2.30",
+                    "norma": "Decreto 163/2020, más $ 1.500,00",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-334583/texto"
+                  },
+                  {
+                    "desde": "2020-06",
+                    "valor": "6.12",
+                    "norma": "Decreto 495/2020",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-495-2020-337985/texto"
+                  },
+                  {
+                    "desde": "2020-09",
+                    "valor": "7.50",
+                    "norma": "Decreto 692/2020",
+                    "fuente_url": "https://biblioteca.afip.gob.ar/dcp/DEC_C_000692_2020_08_24"
+                  },
+                  {
+                    "desde": "2020-12",
+                    "valor": "5.00",
+                    "norma": "Decreto 899/2020",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/237636/20201125"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "valor": "27.18",
+                    "norma": "Res. ANSES 38/2024",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/302876/20240221"
+                  },
+                  {
+                    "desde": "2024-04",
+                    "valor": "27.40",
+                    "norma": "DNU 274/2024 art. 4 (12,5 % extraordinario + adelanto; total según Res. ANSES 188/2024)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/305396/20240405"
+                  },
+                  {
+                    "desde": "2024-05",
+                    "valor": "11.01",
+                    "norma": "DNU 274/2024 art. 4 · Res. ANSES 97/2024",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-398124/texto"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "valor": "8.83",
+                    "norma": "DNU 274/2024 art. 4 · Res. ANSES 186/2024 y 188/2024",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-399552/texto"
+                  },
+                  {
+                    "desde": "2024-07",
+                    "valor": "4.18",
+                    "norma": "Res. ANSES 320/2024",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-320-2024-401106/texto"
+                  }
+                ]
+              },
+              {
+                "dato": "ipc",
+                "concepto": "IPC, nivel general nacional",
+                "unidad": "indice",
+                "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+                "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+                "valores": [
+                  {
+                    "desde": "2020-06",
+                    "valor": "321.9738"
+                  },
+                  {
+                    "desde": "2020-09",
+                    "valor": "346.6207"
+                  },
+                  {
+                    "desde": "2020-12",
+                    "valor": "385.8826"
+                  },
+                  {
+                    "desde": "2021-03",
+                    "valor": "435.8657"
+                  },
+                  {
+                    "desde": "2021-06",
+                    "valor": "483.6049"
+                  },
+                  {
+                    "desde": "2021-09",
+                    "valor": "528.4968"
+                  },
+                  {
+                    "desde": "2021-12",
+                    "valor": "582.4575"
+                  },
+                  {
+                    "desde": "2022-03",
+                    "valor": "676.0566"
+                  },
+                  {
+                    "desde": "2022-06",
+                    "valor": "793.0278"
+                  },
+                  {
+                    "desde": "2022-09",
+                    "valor": "967.3076"
+                  },
+                  {
+                    "desde": "2022-12",
+                    "valor": "1134.5875"
+                  },
+                  {
+                    "desde": "2023-03",
+                    "valor": "1381.1601"
+                  },
+                  {
+                    "desde": "2023-06",
+                    "valor": "1709.6115"
+                  }
+                ]
+              },
+              {
+                "dato": "ripte",
+                "concepto": "RIPTE",
+                "unidad": "pesos",
+                "fuente": "Secretaría de Seguridad Social, vía Series de Tiempo de datos.gob.ar",
+                "fuente_url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/ripte",
+                "valores": [
+                  {
+                    "desde": "2020-06",
+                    "valor": "58361.93"
+                  },
+                  {
+                    "desde": "2020-09",
+                    "valor": "61909.95"
+                  },
+                  {
+                    "desde": "2020-12",
+                    "valor": "66869.88"
+                  },
+                  {
+                    "desde": "2021-03",
+                    "valor": "75809.13"
+                  },
+                  {
+                    "desde": "2021-06",
+                    "valor": "84513.57"
+                  },
+                  {
+                    "desde": "2021-09",
+                    "valor": "94157.71"
+                  },
+                  {
+                    "desde": "2021-12",
+                    "valor": "102589.87"
+                  },
+                  {
+                    "desde": "2022-03",
+                    "valor": "121220.45"
+                  },
+                  {
+                    "desde": "2022-06",
+                    "valor": "141289.4"
+                  },
+                  {
+                    "desde": "2022-09",
+                    "valor": "165421.01"
+                  },
+                  {
+                    "desde": "2022-12",
+                    "valor": "194175.11"
+                  },
+                  {
+                    "desde": "2023-03",
+                    "valor": "239882.73"
+                  },
+                  {
+                    "desde": "2023-06",
+                    "valor": "302562.69"
+                  }
+                ]
+              }
+            ]
           },
           "campos": [
             "valor",
             "formula",
-            "norma"
+            "norma",
+            "insumos"
           ],
           "diferencia": "6165.08"
         },
@@ -132,7 +495,112 @@
             "unidad": "texto",
             "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 13 ajustes de Ley 27.609 (2021-03 a 2024-03); 3 ajustes de DNU 274/2024 (2024-04 a 2024-06)",
             "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
-            "fuente": "Boletín Oficial"
+            "fuente": "Boletín Oficial",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2021-03",
+                    "valor": "8.07",
+                    "norma": "Res. ANSES 48/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241292/20210228"
+                  },
+                  {
+                    "desde": "2021-06",
+                    "valor": "12.12",
+                    "norma": "Res. ANSES 105/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/244569/20210519"
+                  },
+                  {
+                    "desde": "2021-09",
+                    "valor": "12.39",
+                    "norma": "Res. ANSES 171/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/248387/20210820"
+                  },
+                  {
+                    "desde": "2021-12",
+                    "valor": "12.11",
+                    "norma": "Res. ANSES 243/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/253212/20211123"
+                  },
+                  {
+                    "desde": "2022-03",
+                    "valor": "12.28",
+                    "norma": "Res. ANSES 26/2022",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/257787/20220221"
+                  },
+                  {
+                    "desde": "2022-06",
+                    "valor": "15.00",
+                    "norma": "Res. ANSES 128/2022 (citada en Res. ANSES 133/2022)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/263139/20220524"
+                  },
+                  {
+                    "desde": "2022-09",
+                    "valor": "15.53",
+                    "norma": "Res. ANSES 180/2022",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/268846/20220818"
+                  },
+                  {
+                    "desde": "2022-12",
+                    "valor": "15.62",
+                    "norma": "Res. ANSES 256/2022 (citada en Res. ANSES 260/2022)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/276217/20221122"
+                  },
+                  {
+                    "desde": "2023-03",
+                    "valor": "17.04",
+                    "norma": "Res. ANSES 27/2023 (citada en Res. ANSES 36/2023)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/281860/20230301"
+                  },
+                  {
+                    "desde": "2023-06",
+                    "valor": "20.92",
+                    "norma": "Res. ANSES 109/2023",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/286982/20230522"
+                  },
+                  {
+                    "desde": "2023-09",
+                    "valor": "23.29",
+                    "norma": "Res. ANSES 186/2023",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-388520/texto"
+                  },
+                  {
+                    "desde": "2023-12",
+                    "valor": "20.87",
+                    "norma": "Res. ANSES 216/2023 (citada en Res. ANSES 220/2023)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/298786/20231122"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "valor": "27.18",
+                    "norma": "Res. ANSES 38/2024",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/302876/20240221"
+                  },
+                  {
+                    "desde": "2024-04",
+                    "valor": "27.40",
+                    "norma": "DNU 274/2024 art. 4 (12,5 % extraordinario + adelanto; total según Res. ANSES 188/2024)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/305396/20240405"
+                  },
+                  {
+                    "desde": "2024-05",
+                    "valor": "11.01",
+                    "norma": "DNU 274/2024 art. 4 · Res. ANSES 97/2024",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-398124/texto"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "valor": "8.83",
+                    "norma": "DNU 274/2024 art. 4 · Res. ANSES 186/2024 y 188/2024",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-399552/texto"
+                  }
+                ]
+              }
+            ]
           },
           "despues": {
             "paso": "Aumentos generales que reemplaza la sentencia",
@@ -140,11 +608,93 @@
             "unidad": "texto",
             "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 12 ajustes de Ley 27.609 (2021-03 a 2023-12)",
             "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
-            "fuente": "Boletín Oficial"
+            "fuente": "Boletín Oficial",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2021-03",
+                    "valor": "8.07",
+                    "norma": "Res. ANSES 48/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241292/20210228"
+                  },
+                  {
+                    "desde": "2021-06",
+                    "valor": "12.12",
+                    "norma": "Res. ANSES 105/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/244569/20210519"
+                  },
+                  {
+                    "desde": "2021-09",
+                    "valor": "12.39",
+                    "norma": "Res. ANSES 171/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/248387/20210820"
+                  },
+                  {
+                    "desde": "2021-12",
+                    "valor": "12.11",
+                    "norma": "Res. ANSES 243/2021",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/253212/20211123"
+                  },
+                  {
+                    "desde": "2022-03",
+                    "valor": "12.28",
+                    "norma": "Res. ANSES 26/2022",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/257787/20220221"
+                  },
+                  {
+                    "desde": "2022-06",
+                    "valor": "15.00",
+                    "norma": "Res. ANSES 128/2022 (citada en Res. ANSES 133/2022)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/263139/20220524"
+                  },
+                  {
+                    "desde": "2022-09",
+                    "valor": "15.53",
+                    "norma": "Res. ANSES 180/2022",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/268846/20220818"
+                  },
+                  {
+                    "desde": "2022-12",
+                    "valor": "15.62",
+                    "norma": "Res. ANSES 256/2022 (citada en Res. ANSES 260/2022)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/276217/20221122"
+                  },
+                  {
+                    "desde": "2023-03",
+                    "valor": "17.04",
+                    "norma": "Res. ANSES 27/2023 (citada en Res. ANSES 36/2023)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/281860/20230301"
+                  },
+                  {
+                    "desde": "2023-06",
+                    "valor": "20.92",
+                    "norma": "Res. ANSES 109/2023",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/286982/20230522"
+                  },
+                  {
+                    "desde": "2023-09",
+                    "valor": "23.29",
+                    "norma": "Res. ANSES 186/2023",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-388520/texto"
+                  },
+                  {
+                    "desde": "2023-12",
+                    "valor": "20.87",
+                    "norma": "Res. ANSES 216/2023 (citada en Res. ANSES 220/2023)",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/298786/20231122"
+                  }
+                ]
+              }
+            ]
           },
           "campos": [
             "valor",
-            "formula"
+            "formula",
+            "insumos"
           ]
         },
         {
@@ -204,7 +754,46 @@
             "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
             "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "insumos": [
+              {
+                "dato": "tasa_pasiva_bcra",
+                "concepto": "Índice de la tasa pasiva",
+                "unidad": "indice",
+                "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+                "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+                "valores": [
+                  {
+                    "desde": "2024-02-29",
+                    "valor": "13524.5219"
+                  },
+                  {
+                    "desde": "2024-03-31",
+                    "valor": "14305.4791"
+                  },
+                  {
+                    "desde": "2024-04-30",
+                    "valor": "14926.7797"
+                  },
+                  {
+                    "desde": "2024-05-31",
+                    "valor": "15296.2481"
+                  },
+                  {
+                    "desde": "2024-06-30",
+                    "valor": "15613.9339"
+                  },
+                  {
+                    "desde": "2024-07-31",
+                    "valor": "15977.8992"
+                  },
+                  {
+                    "desde": "2026-11-30",
+                    "valor": "28194.8218"
+                  }
+                ]
+              }
+            ]
           },
           "despues": {
             "paso": "Intereses a tasa pasiva",
@@ -213,7 +802,46 @@
             "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
             "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "insumos": [
+              {
+                "dato": "tasa_pasiva_bcra",
+                "concepto": "Índice de la tasa pasiva",
+                "unidad": "indice",
+                "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+                "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+                "valores": [
+                  {
+                    "desde": "2024-02-29",
+                    "valor": "13524.5219"
+                  },
+                  {
+                    "desde": "2024-03-31",
+                    "valor": "14305.4791"
+                  },
+                  {
+                    "desde": "2024-04-30",
+                    "valor": "14926.7797"
+                  },
+                  {
+                    "desde": "2024-05-31",
+                    "valor": "15296.2481"
+                  },
+                  {
+                    "desde": "2024-06-30",
+                    "valor": "15613.9339"
+                  },
+                  {
+                    "desde": "2024-07-31",
+                    "valor": "15977.8992"
+                  },
+                  {
+                    "desde": "2026-11-30",
+                    "valor": "28194.8218"
+                  }
+                ]
+              }
+            ]
           },
           "campos": [
             "valor"

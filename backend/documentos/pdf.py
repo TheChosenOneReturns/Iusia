@@ -261,18 +261,27 @@ def _trazabilidad(pdf: _Documento, respuesta: dict) -> None:
         if paso.get("fuente"):
             norma += f" · {paso['fuente']}"
         pdf.multi_cell(0, 4.3, norma, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        for insumo in paso.get("insumos") or []:
-            pdf.set_x(pdf.l_margin + 5)
-            pdf.set_text_color(*TINTA)
-            pdf.multi_cell(
-                0,
-                4.1,
-                f"{insumo['concepto']}: {contenido.valor_del_insumo(insumo)} "
-                f"({contenido.origen_del_insumo(insumo)})",
-                new_x=XPos.LMARGIN,
-                new_y=YPos.NEXT,
-            )
+        _valores_oficiales(pdf, paso)
         pdf.ln(1.8)
+
+
+def _valores_oficiales(
+    pdf: _Documento, paso: dict, titulo: str = "Valores oficiales que usó"
+) -> None:
+    """Los valores de tablas oficiales que usó el paso o el mes (B-12), en letra más chica."""
+    insumos = paso.get("insumos") or []
+    if not insumos:
+        return
+    pdf.set_text_color(*TINTA)
+    pdf.set_x(pdf.l_margin + 5)
+    pdf.set_font(FAMILIA, "B", 7.5)
+    pdf.multi_cell(0, 4, titulo, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font(FAMILIA, "", 7.5)
+    for insumo in insumos:
+        pdf.set_x(pdf.l_margin + 5)
+        pdf.multi_cell(
+            0, 3.7, contenido.texto_del_insumo(insumo), new_x=XPos.LMARGIN, new_y=YPos.NEXT
+        )
 
 
 def _criterios(pdf: _Documento, respuesta: dict) -> None:
@@ -363,6 +372,11 @@ def _detalle_mensual(pdf: _Documento, detalle: dict) -> None:
             for m in meses
         ]
         _tabla(pdf, ["Período", "Fórmula", "Movilidad", "Haber"], filas, [30, 52, 40, 52])
+        for mes in meses:
+            if mes.get("insumos"):
+                pdf.ln(1.2)
+                titulo = f"Índices del ajuste de {contenido.dia_o_mes(mes['periodo'])}"
+                _valores_oficiales(pdf, mes, titulo)
 
 
 def documento_pdf(detalle: dict) -> bytes:

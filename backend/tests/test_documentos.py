@@ -9,16 +9,16 @@ from documentos import contenido
 from documentos.pdf import documento_pdf
 from documentos.planilla import NOTA_SIN_FORMULA, documento_xlsx, excel_redondear, libro
 from persistencia.sellos import canonico, huella
-from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra, sin_insumos
+from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra
 from tests.test_reproduccion import _emitir, caso, reloj, titular  # noqa: F401 (fixtures)
 
 CINCO_MB = 5 * 1024 * 1024
 
 
 def _crudo(nombre: str) -> dict:
-    """El ejemplo con todos sus campos, salvo los valores oficiales de cada paso (T-229)."""
+    """El ejemplo tal cual, con todos sus campos (sin el filtro de `ejemplo`)."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return sin_insumos(json.load(archivo)["value"])
+        return json.load(archivo)["value"]
 
 
 def _detalle(calculo: str, resultado: str) -> dict:
@@ -229,7 +229,7 @@ def test_las_hojas_comunes_y_las_tablas_usadas():
 
     nombres = [h.nombre for h in libro(detalle)]
 
-    assert nombres[:3] == ["Constancia", "Haber", "Trazabilidad"]
+    assert nombres[:4] == ["Constancia", "Haber", "Trazabilidad", "Valores oficiales"]
     assert "Criterios" in nombres and "Advertencias" in nombres
 
 

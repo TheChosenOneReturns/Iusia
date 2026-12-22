@@ -21,6 +21,7 @@ from datetime import date
 from decimal import Decimal
 
 from motor import criterios, formato, nombres
+from motor.insumos import cita_haberes, del_mes
 from motor.regimenes_especiales import (
     AVISO_CARGOS,
     AVISO_DESIGNACION,
@@ -56,7 +57,7 @@ from motor.tipos import (
     TopeAplicado,
     dentro_de,
 )
-from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
+from motor.topes import FUENTE_BO, NORMA_TOPES
 from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
 
@@ -478,7 +479,8 @@ def retiro_especial(
     nombre_general = "Haber del retiro por invalidez"
     if otorgado != haber_general or "sin_tope_maximo" in alcance:
         nombre_general = "Haber del régimen general otorgado"
-        pasos.append(paso_otorgado(otorgado, formula, montos))
+        sin_maximo = "sin_tope_maximo" in alcance
+        pasos.append(paso_otorgado(otorgado, formula, montos, sin_maximo=sin_maximo))
     if tope != "ninguno":
         criterios.aplicar(criterios.TOPES_EN_RETIRO_Y_PENSION)
 
@@ -503,7 +505,7 @@ def retiro_especial(
             normas.suplemento,
         )
     )
-    descuento = deducir(total, suplemento, periodo_alta, montos.haber_maximo, definicion, alcance)
+    descuento = deducir(total, suplemento, periodo_alta, montos, definicion, alcance)
     if descuento is not None:
         pasos.extend(descuento.pasos)
         avisos.extend(descuento.advertencias)
@@ -605,6 +607,7 @@ def pension_en_actividad(
             f"{cuenta} = {formato.pesos(sin_topes)}; {formula}",
             montos,
             "Pensión general del grupo",
+            "sin_tope_maximo" in alcance,
         )
     )
 
@@ -619,9 +622,7 @@ def pension_en_actividad(
     pasos.append(_paso_suplemento(suplemento, pension, general, normas.suplemento))
     con_suplemento = general + suplemento
 
-    descuento = deducir(
-        con_suplemento, suplemento, periodo_alta, montos.haber_maximo, definicion, alcance
-    )
+    descuento = deducir(con_suplemento, suplemento, periodo_alta, montos, definicion, alcance)
     deduccion = _aplicar_deduccion(descuento, pasos, avisos)
     total = con_suplemento - (deduccion or CERO)
     if suplemento == 0:
@@ -693,9 +694,7 @@ def pension_de_jubilado(
     if regimen not in CON_LIMITE:
         avisos.append(AVISO_HABER_DEL_CAUSANTE)
 
-    descuento = deducir(
-        pension, suplemento or CERO, periodo_alta, montos.haber_maximo, definicion, alcance
-    )
+    descuento = deducir(pension, suplemento or CERO, periodo_alta, montos, definicion, alcance)
     deduccion = _aplicar_deduccion(descuento, pasos, avisos)
     if deduccion is None:
         criterios.aplicar(criterios.PENSION_ESPECIAL_SIN_MAXIMO)
@@ -716,6 +715,7 @@ def pension_de_jubilado(
             f"Ley 24.241 arts. 98 y 125 · {normas.derivada} · {cita_haberes(montos)}",
             FUENTE_BO,
             montos.fuente_url,
+            del_mes(montos, "haber_minimo"),
         )
     )
     return PensionEspecial(

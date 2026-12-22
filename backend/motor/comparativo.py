@@ -665,7 +665,11 @@ def _comparar(
             if resultado.topes is not None
             else None
         ),
-        trazabilidad=tuple(_pasos_del_haber(resultado, e)) + liquidacion.trazabilidad,
+        # Sin los valores oficiales: con ocho escenarios, el resultado no entraría en el caso.
+        trazabilidad=tuple(
+            replace(p, insumos=())
+            for p in (*_pasos_del_haber(resultado, e), *liquidacion.trazabilidad)
+        ),
         advertencias=liquidacion.advertencias,
         criterios_aplicados=aplicados[e.criterio_actualizacion] | usados,
         reclamados=tuple(

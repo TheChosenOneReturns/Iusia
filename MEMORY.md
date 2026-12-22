@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t229-backend-valores-oficiales · el motor informa los valores de cada paso (T-229, #567, B-12)
+
+- **Decisión:** `motor/insumos.py` los arma. Un paso nuevo que lea una tabla suma `insumos=…` con `del_mes` (un monto), `de_los_meses` (varios) o `insumo` (una serie).
+- **Decisión:** los valores seguidos iguales van en un renglón. Con la misma norma, aunque un mes del medio no se haya usado; en una serie, solo si son consecutivos.
+- **Decisión:** el PDF y el Excel sellados también los llevan, sin nombres de archivos ni de columnas.
+- **Decisión:** al comparar constancias, los índices de un mes no cuentan como otro cambio: si cambian, cambia la movilidad.
+- **Versión del motor 1.18.0.** Los importes no cambian. Cambia la respuesta, y con ella la huella: los ejemplos de constancias se volvieron a sellar.
+- **Verificación:** `tests/test_valores_oficiales.py` rehace la cuenta de cada paso solo con lo que informa y los datos del caso. Encontró que la moratoria no los mandaba.
+- **Pendiente para la otra parte:** nada. La pantalla va en T-230.
+
 ### 2026-12-22 · claude/t228-contrato-valores-oficiales · los valores oficiales que usó cada paso (T-228, #567, B-12)
 
 - **Contexto:** la segunda mitad de B-12, pedida por el humano. Cada paso decía su fórmula y su norma, pero no los valores que sacó de las tablas: para comprobar la cuenta había que buscarlos.
