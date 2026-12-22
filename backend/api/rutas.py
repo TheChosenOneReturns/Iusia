@@ -3,10 +3,11 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 
 from api.criterios import con_criterios
 from api.montos import montos_a_contrato
+from api.sesion import exigir_cuenta
 from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
@@ -63,6 +64,9 @@ NOMBRE_SERIE = {
 """Cómo se nombra cada serie en un mensaje."""
 
 rutas = APIRouter(prefix="/v1")
+
+calculos = APIRouter(prefix="/v1", tags=["calculos"], dependencies=[Depends(exigir_cuenta)])
+"""Un cálculo nuevo va acá: así pide la cuenta sin que haya que acordarse."""
 
 
 def _tabla(request: Request) -> TablaMontos:
@@ -151,7 +155,7 @@ def obtener_manifiesto(request: Request):
     }
 
 
-@rutas.post("/haber-inicial", tags=["calculos"], operation_id="calcularHaberInicial")
+@calculos.post("/haber-inicial", operation_id="calcularHaberInicial")
 def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     solicitud.verificar_regimen()
     solicitud.verificar_diferencial()
@@ -173,7 +177,7 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/haber-inicial/fechas-de-cese", tags=["calculos"], operation_id="compararFechasDeCese")
+@calculos.post("/haber-inicial/fechas-de-cese", operation_id="compararFechasDeCese")
 def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
     """Fecha óptima de cese (T-97): el mismo caso con el cese el último día de cada mes."""
     estado = request.app.state
@@ -226,7 +230,7 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/conciliacion", tags=["calculos"], operation_id="conciliarConAnses")
+@calculos.post("/conciliacion", operation_id="conciliarConAnses")
 def conciliar_con_anses(request: Request, solicitud: ConciliacionEntrada):
     """El detalle del beneficio de ANSES contra el haber del caso, por concepto y mes (E2-04)."""
     estado = request.app.state
@@ -250,7 +254,7 @@ def conciliar_con_anses(request: Request, solicitud: ConciliacionEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/derecho", tags=["calculos"], operation_id="evaluarDerecho")
+@calculos.post("/derecho", operation_id="evaluarDerecho")
 def evaluar_el_derecho(request: Request, solicitud: DerechoEntrada):
     """Evalúa edad, servicios acreditados y vías posibles antes de calcular el primer haber."""
     solicitud.verificar_diferencial()
@@ -259,7 +263,7 @@ def evaluar_el_derecho(request: Request, solicitud: DerechoEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/encuadre", tags=["calculos"], operation_id="encuadrarCaso")
+@calculos.post("/encuadre", operation_id="encuadrarCaso")
 def encuadrar_caso(request: Request, solicitud: EncuadreEntrada):
     """Todas las vías posibles para los servicios cargados, con sus requisitos y su haber."""
     estado = request.app.state
@@ -289,7 +293,7 @@ def encuadrar_caso(request: Request, solicitud: EncuadreEntrada):
     return con_criterios(request, respuesta, usados)
 
 
-@rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")
+@calculos.post("/retiro-invalidez", operation_id="calcularRetiroInvalidez")
 def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
     tabla = _tabla(request)
     with registrar() as usados:
@@ -309,7 +313,7 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/moratoria", tags=["calculos"], operation_id="planificarMoratoria")
+@calculos.post("/moratoria", operation_id="planificarMoratoria")
 def planificar(request: Request, solicitud: MoratoriaEntrada):
     tabla = _tabla(request)
 
@@ -326,7 +330,7 @@ def planificar(request: Request, solicitud: MoratoriaEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/pension", tags=["calculos"], operation_id="calcularPension")
+@calculos.post("/pension", operation_id="calcularPension")
 def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntrada):
     tabla = _tabla(request)
     with registrar() as usados:
@@ -364,7 +368,7 @@ def _haber_minimo(request: Request):
     return haber_minimo
 
 
-@rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")
+@calculos.post("/movilidad", operation_id="calcularMovilidad")
 def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
     with registrar() as usados:
         resultado = calcular_movilidad(
@@ -391,7 +395,7 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
     return con_criterios(request, resultado.a_contrato(), usados, con_advertencias=False)
 
 
-@rutas.post("/liquidacion", tags=["calculos"], operation_id="liquidarSentencia")
+@calculos.post("/liquidacion", operation_id="liquidarSentencia")
 def liquidar(request: Request, solicitud: LiquidacionEntrada):
     tabla = _tabla(request)
     haber_minimo = _haber_minimo(request)
@@ -411,7 +415,7 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/comparativo", tags=["calculos"], operation_id="compararEscenarios")
+@calculos.post("/comparativo", operation_id="compararEscenarios")
 def comparar(request: Request, solicitud: ComparativoEntrada):
     estado = request.app.state
     tabla = _tabla(request)
@@ -481,7 +485,7 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/intereses", tags=["calculos"], operation_id="calcularIntereses")
+@calculos.post("/intereses", operation_id="calcularIntereses")
 def intereses(request: Request, solicitud: InteresesEntrada):
     """Calculadora de intereses (B-25): la tasa elegida, de cada importe a la liquidación."""
     with registrar() as usados:
@@ -494,7 +498,7 @@ def intereses(request: Request, solicitud: InteresesEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/actualizacion", tags=["calculos"], operation_id="actualizarImportes")
+@calculos.post("/actualizacion", operation_id="actualizarImportes")
 def actualizacion(request: Request, solicitud: ActualizacionEntrada):
     """Actualizador de importes (B-25): IPC, RIPTE, ISBIC o remuneraciones hasta el destino."""
     serie = request.app.state.series[solicitud.serie]
@@ -503,7 +507,7 @@ def actualizacion(request: Request, solicitud: ActualizacionEntrada):
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
-@rutas.post("/recibo", tags=["calculos"], operation_id="leerRecibo")
+@calculos.post("/recibo", operation_id="leerRecibo")
 def recibo(request: Request, solicitud: ReciboEntrada):
     """Lo cobrado en un mes, desde los renglones del recibo de ANSES (E2-02)."""
     with registrar() as usados:

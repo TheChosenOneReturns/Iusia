@@ -6,7 +6,7 @@
 
 - Todas las llamadas a `/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…` y `/v1/casos…` van con `credentials: 'include'`. La cookie `iusia_sesion` es `HttpOnly`: el cliente no la ve ni la guarda.
 - La `Sesion` trae `csrf`. Guardalo en memoria (el estado del proveedor de sesión, nunca `localStorage`) y mandalo en `X-CSRF-Token` en cada POST, PUT, PATCH y DELETE con sesión. Al recargar, `GET /v1/sesion` lo devuelve otra vez.
-- Los cálculos (`/v1/haber-inicial`, `/v1/movilidad`…) siguen públicos: no necesitan cookie ni token.
+- Los cálculos (`/v1/haber-inicial`, `/v1/movilidad`…) necesitan la cookie, no el token (T-226): sin sesión, 401. Contra un backend con las cuentas de demostración, hay que levantarlo con `IUSIA_CALCULOS_SIN_CUENTA=1`.
 - En desarrollo, el backend acepta `http://localhost:5173` con credenciales. Chrome y Firefox mandan la cookie `Secure` a `http://localhost:8000` porque `localhost` cuenta como contexto seguro.
 
 ## 2. Sesión y cuentas

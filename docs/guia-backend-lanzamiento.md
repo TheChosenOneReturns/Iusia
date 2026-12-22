@@ -38,7 +38,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | Limitación | Dónde | Tarea |
 | --- | --- | --- |
 | Logs mínimos, sin identificador de solicitud ni métricas | `api/` | B-05 |
-| Endpoints de cálculo abiertos y sin límite de uso | `api/rutas.py` | B-04 |
+| Cálculos sin límite de uso por cuenta (desde T-226 piden la sesión) | `api/rutas.py` | B-04 |
 | Limitador en memoria: una sola instancia | `api/limites.py` | B-03, B-29 |
 | Tablas actualizadas a mano | `scripts/actualizar_series.py` | B-06 |
 | El servidor guarda el resultado que manda el navegador, sin recalcular, uno por etapa y pisándolo | `api/casos.py` | B-10 |
@@ -138,7 +138,9 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
   - **Límite por IP** en `/v1/haber-inicial`, `/v1/retiro-invalidez`, `/v1/pension`, `/v1/moratoria`, `/v1/movilidad` y `/v1/liquidacion`. Responde 429 con `Retry-After` y reusa `Limitador`, con ventanas configurables por variable de entorno.
   - **Con sesión y suscripción activa, un límite más alto, por estudio.**
   - **Contrato:** sumar la respuesta `429` a esos endpoints (cambio aditivo). El frontend ya maneja `Retry-After` en la cuenta.
-- **Decisión del humano:** qué se puede calcular sin cuenta (por ejemplo, el cálculo rápido sin guardar).
+- **Decisión del humano (2026-12-22):** solo con cuenta. Nada se calcula sin ingresar.
+- **Hecho (T-225 a T-227):** los cálculos piden la sesión y responden 401 sin ella. `IUSIA_CALCULOS_SIN_CUENTA` los abre para la demostración y las pruebas; en producción el servicio no arranca con esa variable. Con la suscripción vencida se sigue calculando, pero no guardando.
+- **Queda:** un límite por cuenta, si el uso real lo pide. El límite por IP ya no hace falta para esto: crear cuentas ya lo tiene.
 - **Terminado cuando:** un test de contrato cubre el 429 y una prueba de carga con 50 solicitudes por segundo desde una IP no degrada a otra IP.
 
 ### B-05 · Observabilidad

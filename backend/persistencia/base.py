@@ -315,6 +315,17 @@ class Almacen:
         finally:
             conexion.close()
 
+    @contextmanager
+    def lectura(self) -> Iterator[sqlite3.Connection]:
+        """Solo para leer: no espera a quien esté guardando ni lo hace esperar."""
+        self.preparar()
+        conexion = self._conectar()
+        try:
+            conexion.execute("PRAGMA query_only = ON")
+            yield conexion
+        finally:
+            conexion.close()
+
 
 def _sentencias(script: str) -> list[str]:
     return [s.strip() for s in script.split(";") if s.strip()]

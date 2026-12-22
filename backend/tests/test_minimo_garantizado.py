@@ -6,17 +6,6 @@ informa el mínimo y el haber garantizado, el mayor de los dos.
 
 from decimal import Decimal
 
-import pytest
-from fastapi.testclient import TestClient
-
-from api.main import app
-
-
-@pytest.fixture(scope="module")
-def cliente():
-    with TestClient(app) as c:
-        yield c
-
 
 def movilidad(cliente, **campos):
     solicitud = {"haber": "300.00", "periodo_base": "2004-01", "periodo_hasta": "2008-12"} | campos

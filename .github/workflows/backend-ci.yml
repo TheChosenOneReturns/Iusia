@@ -58,7 +58,7 @@ jobs:
       - name: Arrancar el contenedor
         run: |
           docker run -d --name iusia -p 8000:8000 \
-            -e IUSIA_ENTORNO=desarrollo iusia-backend:ci
+            -e IUSIA_ENTORNO=desarrollo -e IUSIA_CALCULOS_SIN_CUENTA=1 iusia-backend:ci
           for intento in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/v1/salud && exit 0
             sleep 1

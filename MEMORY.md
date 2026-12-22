@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t226-backend-calculos-con-cuenta · el servidor exige la cuenta en los cálculos (T-226, #563, B-04)
+
+- **Decisión:** los cálculos van en un enrutador propio (`calculos`, en `api/rutas.py`) con la dependencia `exigir_cuenta`. Uno nuevo que se agregue ahí queda cerrado sin hacer nada, y una prueba recorre los del contrato.
+- **Decisión:** la sesión se controla antes que la solicitud: a quien no ingresó no se le dice qué está mal en lo que mandó.
+- **Decisión:** `IUSIA_CALCULOS_SIN_CUENTA=1` los abre para la demostración y las pruebas. En producción, el servicio no arranca con esa variable.
+- **Decisión:** con la suscripción vencida se sigue calculando, como hasta ahora. Lo que no se puede es guardar.
+- **Decisión:** `Almacen.lectura()` lee sin tomar el turno de escritura: calcular no espera a quien está guardando.
+- **Verificación:** 3.602 pruebas y ruff.
+- **Queda:** un límite de uso por cuenta, si el uso real lo pide.
+- **Pendiente para la otra parte:** para usar la interfaz con las cuentas de demostración (`IUSIA_CASOS=mock`) contra FastAPI, el backend tiene que arrancar con `IUSIA_CALCULOS_SIN_CUENTA=1`.
+
 ### 2026-12-22 · claude/t225-contrato-calculos-con-cuenta · los cálculos piden la sesión (T-225, #563, B-04)
 
 - **Decisión del humano (2026-12-22):** los cálculos son solo para quien tiene cuenta, como ya pide la pantalla.
