@@ -1,4 +1,4 @@
-"""Vuelve a cifrar el contenido de los casos con una clave nueva.
+"""Vuelve a cifrar el contenido de los casos y los datos de los clientes con una clave nueva.
 
 Uso (desde backend/, con el servicio detenido y un respaldo hecho):
     python -m scripts.rotar_clave                 # genera la clave nueva y la muestra
@@ -13,6 +13,7 @@ escribe en var/clave-datos.dev.
 import argparse
 from pathlib import Path
 
+from api.clientes import indice_del_cuil, lugar_de_los_datos
 from api.config import Configuracion
 from api.sesion import clave_de_datos, ruta_clave_de_desarrollo
 from persistencia import Almacen, Cifrador
@@ -20,8 +21,8 @@ from persistencia.cifrado import generar_clave
 from persistencia.constancias import lugar_del_contenido
 
 
-def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int]:
-    """Devuelve cuántos borradores y resultados se volvieron a cifrar.
+def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int, int]:
+    """Devuelve cuántos borradores, resultados y clientes se volvieron a cifrar.
 
     Los resultados incluyen el contenido de las constancias. Sus huellas y su firma no cambian: se
     calculan sobre la solicitud y la respuesta, no sobre el texto cifrado.
@@ -55,7 +56,21 @@ def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int
                 "UPDATE constancias_contenido SET contenido = ? WHERE constancia_id = ?",
                 (nuevo.cifrar(valor, lugar), fila["constancia_id"]),
             )
-    return len(borradores), len(resultados) + len(contenidos)
+        clientes = con.execute(
+            "SELECT id, estudio_id, datos FROM clientes WHERE datos IS NOT NULL"
+        ).fetchall()
+        for fila in clientes:
+            lugar = lugar_de_los_datos(fila["id"])
+            valor = actual.descifrar(fila["datos"], lugar)
+            con.execute(
+                "UPDATE clientes SET datos = ?, indice_cuil = ? WHERE id = ?",
+                (
+                    nuevo.cifrar(valor, lugar),
+                    indice_del_cuil(nuevo, fila["estudio_id"], valor.get("cuil")),
+                    fila["id"],
+                ),
+            )
+    return len(borradores), len(resultados) + len(contenidos), len(clientes)
 
 
 def main() -> None:
@@ -66,10 +81,13 @@ def main() -> None:
     config = Configuracion()
     clave_nueva = args.nueva or generar_clave()
     nuevo = Cifrador(clave_nueva)
-    borradores, resultados = rotar(
+    borradores, resultados, clientes = rotar(
         Almacen(config.ruta_base_datos), Cifrador(clave_de_datos(config)), nuevo
     )
-    print(f"Se volvieron a cifrar {borradores} borradores y {resultados} resultados.")
+    print(
+        f"Se volvieron a cifrar {borradores} borradores, {resultados} resultados y "
+        f"{clientes} clientes."
+    )
     if config.clave_datos:
         if not args.nueva:
             print(f"Clave nueva: {clave_nueva}")

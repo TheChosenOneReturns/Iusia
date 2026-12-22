@@ -15,6 +15,7 @@ PATRON_MONTO_NO_NEGATIVO = r"^\d+\.\d{2}$"
 PATRON_PORCENTAJE = r"^-?\d+(\.\d+)?$"
 PATRON_COEFICIENTE = r"^\d+(\.\d+)?$"
 PATRON_PORCENTAJE_MENSUAL = r"^\d{1,2}(\.\d{1,4})?$"
+PATRON_CUIL = r"^[0-9]{11}$"
 
 MAXIMO_CIFRAS = 26
 """Cifras de un importe antes de los centavos: con ellos son las 28 de precisión del motor."""
@@ -31,6 +32,7 @@ FORMATOS = {
         "Debe ser un importe de cero o más, con dos decimales, por ejemplo 1253182.22."
     ),
     PATRON_PERIODO: "Debe tener el formato AAAA-MM.",
+    PATRON_CUIL: "Debe tener 11 números, sin guiones.",
     PATRON_PORCENTAJE: "Debe ser un porcentaje, con punto para los decimales, por ejemplo 3.45.",
     PATRON_COEFICIENTE: (
         "Debe ser un coeficiente, con punto para los decimales, por ejemplo 1.0193."

@@ -540,7 +540,7 @@ def test_rotar_la_clave_de_datos_conserva_las_constancias(app, titular, caso):
     srv = app.state.servicios
     nuevo = Cifrador(generar_clave())
 
-    assert rotar(srv.almacen, srv.cifrador, nuevo) == (0, 1)
+    assert rotar(srv.almacen, srv.cifrador, nuevo) == (0, 1, 0)
     with srv.almacen.transaccion() as con:
         assert verificar_cadena(con, srv.sellador, nuevo) == (1, [])
 

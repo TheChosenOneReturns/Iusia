@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.casos import casos
+from api.clientes import clientes
 from api.config import Configuracion
 from api.constancias import constancias
 from api.correo import Correo, correo_desde_entorno
@@ -19,7 +20,6 @@ from api.esquemas import Salud
 from api.estudio import estudio
 from api.google import google
 from api.observabilidad import Observabilidad
-from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
@@ -139,7 +139,7 @@ def crear_app(
     app.include_router(cuentas)
     app.include_router(google)
     app.include_router(estudio)
-    app.include_router(pendientes)
+    app.include_router(clientes)
     app.include_router(casos)
     app.include_router(cuenta)
     app.include_router(constancias)

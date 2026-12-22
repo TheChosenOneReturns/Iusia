@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t200-backend-clientes · backend de los clientes (T-200, #525)
+
+- **Decisión:** `api/clientes.py` y la migración 6, con la tabla `clientes` y `casos.cliente_id`. Los casos de antes quedan sin cliente: agruparlos por nombre uniría a dos personas que se llaman igual.
+- **Decisión:** el CUIL, el teléfono, el correo y la nota van cifrados juntos (`clientes.datos`), atados a su cliente. Para que un CUIL no se repita sin tenerlo en claro se guarda `indice_cuil`, un HMAC con una clave derivada de `IUSIA_CLAVE_DATOS`. Lleva el estudio adentro: el mismo CUIL en dos estudios no se puede relacionar.
+- **Decisión:** el CUIL no se busca con `q`. En la dirección quedaría en los registros de un proxy, y la lista ya lo trae.
+- **Decisión:** `rotar_clave` vuelve a cifrar los clientes y rehace sus índices. Ahora devuelve también cuántos.
+- **Arreglo que hacía falta:** aceptar una invitación borra el estudio anterior si está vacío. Con clientes ya no se lo considera vacío: responde 409 y no se pierden.
+- **Decisión:** borrar un cliente, o cambiarle el nombre, no sube la `version` de sus casos, como ya pasa con el responsable.
+- **Decisión:** `VERSION_MOTOR` no cambia: ningún cálculo cambia.
+- **Verificación:** la suite completa y ruff, con 35 pruebas en `tests/test_clientes.py`: aislamiento entre estudios, suscripción vencida, migración de una base con casos del mismo nombre, y un caso vinculado que conserva borrador, resultados y constancias. Una página de 100 tarda 3 ms con 3.000 clientes.
+- **Pendiente para la otra parte:** la guía `docs/guia-frontend-casos.md` suma los clientes.
 ### 2026-12-22 · claude/t199-contrato-clientes · clientes con varios casos (T-199, #525)
 
 - **Contexto:** E4-01 del Plan maestro, la primera de la etapa 4, pedida por el humano. Hoy dos asuntos de la misma persona son dos casos sueltos.
