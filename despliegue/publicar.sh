@@ -30,7 +30,7 @@ if [ ! -f .env ]; then
 fi
 
 valor() {
-  sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r'
+  sed -n "s/^$1=//p" .env | tail -n 1 | tr -d "\r'\""
 }
 for variable in IUSIA_DOMINIO IUSIA_SMTP_HOST IUSIA_SMTP_REMITENTE IUSIA_CLAVE_DATOS IUSIA_CLAVE_FIRMA; do
   [ -n "$(valor "$variable")" ] || falla "Falta $variable en despliegue/.env."
