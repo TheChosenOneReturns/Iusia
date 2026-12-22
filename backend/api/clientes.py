@@ -13,9 +13,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from persistencia.base import instante
-from persistencia.cifrado import Cifrador
-from persistencia.secretos import nuevo_id
 from pydantic import Field, StringConstraints, model_validator
 
 from api.casos import normalizar, patron_de_busqueda, version_pedida
@@ -33,6 +30,9 @@ from api.sesion import (
     exigir_titular,
     servicios,
 )
+from persistencia.base import instante
+from persistencia.cifrado import Cifrador
+from persistencia.secretos import nuevo_id
 
 NO_ENCONTRADO = "No encontramos ese cliente."
 CONFLICTO = "Otra persona del estudio cambió este cliente. Abrilo de nuevo antes de guardar."

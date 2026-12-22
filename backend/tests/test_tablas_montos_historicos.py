@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+
 from motor.movilidad import calcular_movilidad
 from tablas import MontosMensuales, SinDatos, cargar_montos
 from tablas.montos_historicos import (

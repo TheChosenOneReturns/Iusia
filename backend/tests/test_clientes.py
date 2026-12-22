@@ -3,12 +3,12 @@
 import sqlite3
 
 import pytest
+
 from api.clientes import cuil_valido
 from persistencia import Almacen, Cifrador
 from persistencia.base import MIGRACIONES
 from persistencia.cifrado import generar_clave
 from scripts.rotar_clave import rotar
-
 from tests.ayudas_sesion import (
     CONTRASENA,
     Reloj,

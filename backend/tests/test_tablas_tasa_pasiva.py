@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+
 from tablas import SinDatos
 from tablas.tasa_pasiva import cargar_tasa_pasiva, ultimo_dia
 

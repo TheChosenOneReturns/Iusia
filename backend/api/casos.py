@@ -16,10 +16,6 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from persistencia.base import instante
-from persistencia.constancias import lugar_del_contenido
-from persistencia.secretos import nuevo_id
-from persistencia.sellos import contiene
 from pydantic import Field, StringConstraints
 
 from api.cuentas import _Estricto
@@ -33,6 +29,10 @@ from api.sesion import (
     exigir_suscripcion,
     servicios,
 )
+from persistencia.base import instante
+from persistencia.constancias import lugar_del_contenido
+from persistencia.secretos import nuevo_id
+from persistencia.sellos import contiene
 
 Tramite = Literal["jubilacion_ordinaria", "retiro_invalidez", "pension", "movilidad", "liquidacion"]
 Etapa = Literal[

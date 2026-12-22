@@ -2,10 +2,10 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+
 from tablas import ErrorDeTabla, SinDatos, cargar_montos, verificar_cadena
 from tablas.montos import COLUMNAS, RUTA_POR_DEFECTO
 from tablas.periodos import sumar_meses
-
 from tests.contrato import ejemplo
 
 

@@ -4,9 +4,9 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
+
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-
 from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
 
 METODOS = {"get", "post", "put", "patch", "delete"}

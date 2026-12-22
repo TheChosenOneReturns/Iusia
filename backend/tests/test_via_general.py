@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor import calcular_haber_inicial
 from motor.criterios import registrar
 from motor.tipos import (
@@ -16,7 +17,6 @@ from motor.tipos import (
     SolicitudHaberInicial,
 )
 from tablas import cargar_montos
-
 from tests.contrato import ejemplo, errores_contra
 
 DORADO = "haber-inicial-docente-general"

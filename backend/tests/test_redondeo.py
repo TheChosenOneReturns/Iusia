@@ -10,6 +10,7 @@ from decimal import ROUND_DOWN, Decimal, localcontext
 from pathlib import Path
 
 import pytest
+
 from motor.tipos import texto_decimal, texto_monto
 
 RAIZ = Path(__file__).resolve().parents[1]

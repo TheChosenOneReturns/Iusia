@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.montos import ErrorDeTabla

@@ -4,9 +4,9 @@ norma de cada monto, y los 404 fuera de la cobertura."""
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
+
 from api.montos import sitio_de
 from tablas.periodos import sumar_meses
-
 from tests.contrato import ejemplo, errores_contra
 
 CONCEPTOS = (

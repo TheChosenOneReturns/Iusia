@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor import (
     Afiliado,
     ErrorDeSolicitud,
@@ -26,7 +27,6 @@ from motor.ley_27675 import (
 )
 from motor.tipos import Hijos
 from tablas import cargar_montos
-
 from tests.contrato import ejemplo, errores_contra
 
 CESE = date(2026, 10, 31)

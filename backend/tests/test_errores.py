@@ -3,12 +3,12 @@
 from typing import get_args
 
 import pytest
-from api import solicitudes
-from api.problemas import FORMATOS, GENERICO, INCOHERENTE, PROBLEMAS, problema_de
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 from pydantic_core import core_schema
 
+from api import solicitudes
+from api.problemas import FORMATOS, GENERICO, INCOHERENTE, PROBLEMAS, problema_de
 from tests.contrato import ejemplo, errores_contra
 from tests.test_rechazos import QUITAR, con
 

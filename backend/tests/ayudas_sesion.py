@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
+
 from persistencia.base import ZONA_ARGENTINA
 
 CONTRASENA = "contrasena-ficticia-2026"

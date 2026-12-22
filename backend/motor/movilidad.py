@@ -42,16 +42,6 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from tablas import SinDatos, TablaMontos
-from tablas.badaro import FUENTE as FUENTE_BADARO
-from tablas.badaro import FUENTE_INDEC, IndiceBadaro, TablaBadaro, VariacionBadaro, cargar_badaro
-from tablas.badaro import INDICES as INDICES_BADARO
-from tablas.badaro import INICIO as INICIO_BADARO
-from tablas.garantias import TablaBonos, TablaSmvm, cargar_bonos, cargar_smvm
-from tablas.indices import Serie, cargar_series
-from tablas.movilidad import TablaMovilidadHistorica, cargar_movilidad_historica
-from tablas.periodos import sumar_meses
-
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
@@ -63,6 +53,15 @@ from motor.movilidad_especial import (
 )
 from motor.tipos import ErrorDeSolicitud, dentro_de, texto_decimal, texto_monto
 from motor.zona_austral import bonificacion_zona_austral
+from tablas import SinDatos, TablaMontos
+from tablas.badaro import FUENTE as FUENTE_BADARO
+from tablas.badaro import FUENTE_INDEC, IndiceBadaro, TablaBadaro, VariacionBadaro, cargar_badaro
+from tablas.badaro import INDICES as INDICES_BADARO
+from tablas.badaro import INICIO as INICIO_BADARO
+from tablas.garantias import TablaBonos, TablaSmvm, cargar_bonos, cargar_smvm
+from tablas.indices import Serie, cargar_series
+from tablas.movilidad import TablaMovilidadHistorica, cargar_movilidad_historica
+from tablas.periodos import sumar_meses
 
 FUENTE_SERIES = "IPC (INDEC) y RIPTE (SSS), vía datos.gob.ar"
 SIN_AJUSTE = "Sin ajuste"

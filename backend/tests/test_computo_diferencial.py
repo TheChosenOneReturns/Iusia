@@ -7,6 +7,7 @@ Las cuentas se comparan con las normas: Decreto 4257/68 art. 3, el ejemplo de la
 from fractions import Fraction
 
 import pytest
+
 from motor.computo_diferencial import (
     CATEGORIAS_VUELO,
     Tramo,

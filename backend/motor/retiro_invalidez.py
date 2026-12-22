@@ -22,11 +22,6 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from tablas import MontosMensuales
-from tablas.garantias import BonoMes, SmvmMes
-from tablas.montos_historicos import MontosHistoricos
-from tablas.periodos import sumar_meses
-
 from motor import criterios, formato
 from motor.actualizacion import (
     INICIO_TOPE_REMUNERACIONES,
@@ -79,6 +74,10 @@ from motor.zona_austral import (
     AVISO_ZONA_RETIRO,
     bonificacion_zona_austral,
 )
+from tablas import MontosMensuales
+from tablas.garantias import BonoMes, SmvmMes
+from tablas.montos_historicos import MontosHistoricos
+from tablas.periodos import sumar_meses
 
 MESES_INGRESO_BASE = 60
 INCAPACIDAD_MINIMA = Decimal(66)

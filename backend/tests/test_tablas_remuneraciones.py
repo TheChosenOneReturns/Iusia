@@ -3,6 +3,7 @@ from decimal import Decimal
 from itertools import pairwise
 
 import pytest
+
 from tablas import ErrorDeTabla, SinDatos
 from tablas.indices import cargar_serie
 from tablas.movilidad import cargar_movilidad_historica

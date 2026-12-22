@@ -7,12 +7,12 @@ from dataclasses import replace
 from decimal import Decimal
 
 import pytest
-from api import constancias as api_constancias
 from fastapi.encoders import jsonable_encoder
+
+from api import constancias as api_constancias
 from persistencia.sellos import Sellador, canonico, huella
 from tablas import SinDatos
 from tablas.manifiesto import Manifiesto
-
 from tests.ayudas_sesion import Reloj, crear_titular
 from tests.contrato import ejemplo, errores_contra
 

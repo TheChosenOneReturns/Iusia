@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+
 from motor import calcular_haber_inicial
 from motor.criterios import PRORRATA_TEMPORE_MAGISTRADOS, registrar
 from motor.prorrata_tempore import AVISO
@@ -23,7 +24,6 @@ from tablas.montos_historicos import (
     cargar_montos_historicos,
     montos_del_mes,
 )
-
 from tests.contrato import ejemplo, errores_contra
 
 CESE = date(2026, 10, 31)

@@ -2,10 +2,9 @@
 
 import shutil
 
+from scripts import actualizar_series as script
 from tablas.indices import CARPETA_DATOS, SERIES
 from tablas.tasa_pasiva import ARCHIVO
-
-from scripts import actualizar_series as script
 
 RESPUESTA_BCRA = {
     "results": [{"detalle": [{"fecha": "2026-12-04", "valor": 30.5}]}],
