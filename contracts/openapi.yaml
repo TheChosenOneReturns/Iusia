@@ -43,6 +43,10 @@ tags:
       asuntos. El nombre se guarda en claro para poder buscarlo; el CUIL, el teléfono, el correo y la nota, cifrados.
   - name: casos
     description: Casos guardados del estudio, con su borrador y los resultados de cada etapa tal como los devolvió la API.
+  - name: tareas
+    description: |
+      Lo pendiente de cada caso, con su responsable y su vencimiento (T-205). Siguen los permisos del caso (T-202). El
+      título, la nota y el detalle de la fecha se guardan cifrados.
   - name: constancias
     description: |
       Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
@@ -2047,7 +2051,7 @@ paths:
       summary: Quita a un integrante del estudio
       description: |
         Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular, se
-        borran sus accesos a los demás y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+        borran sus accesos a los demás, sus tareas pendientes quedan sin responsable y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
         `vencida`.
       security:
         - sesion: []
@@ -2152,6 +2156,205 @@ paths:
       responses:
         '204':
           description: Invitación cancelada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/tareas:
+    get:
+      operationId: listarTareas
+      tags: [tareas]
+      summary: Agenda del estudio
+      description: |
+        Las tareas de los casos que la persona puede ver, sin las de los casos archivados. Una tarea de un caso
+        reservado no le llega a quien no puede ver el caso.
+
+        Las pendientes van por fecha de vencimiento, la más antigua primero, y al final las que no tienen fecha. Las
+        hechas, la última completada primero. `situacion` la calcula el servidor contra `hoy`, la fecha en Argentina.
+        Paginado por cursor, como `listarCasos`.
+
+        Un vencimiento es una tarea con fecha. La fecha la pone una persona y dice de dónde sale: la API no calcula ni
+        sugiere plazos legales.
+      security:
+        - sesion: []
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pendiente, hecha]
+            default: pendiente
+        - name: responsable
+          in: query
+          required: false
+          description: Id de un integrante, o `ninguno` para las que no tienen responsable.
+          schema:
+            $ref: '#/components/schemas/Identificador'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Una página de tareas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaTareas'
+              examples:
+                pendientes:
+                  $ref: './ejemplos/tareas.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/tareas/{tarea_id}:
+    patch:
+      operationId: modificarTarea
+      tags: [tareas]
+      summary: Cambia o reasigna una tarea
+      description: |
+        Cambia solo los campos que llegan; `null` vacía la nota, el responsable o el vencimiento. Exige `If-Match` con la
+        `version` de la tarea. Hace falta poder editar el caso: si no, 403. No cambia la `version` del caso, así que no
+        choca con quien lo tiene abierto. Con la suscripción vencida, 402.
+
+        Un `vencimiento` distinto del que tenía queda a nombre de quien lo cambia. A quien no puede ver el caso no se le
+        puede asignar: 422.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TareaModificacion'
+            examples:
+              reasignar:
+                $ref: './ejemplos/tarea.modificacion.json'
+      responses:
+        '200':
+          description: Tarea modificada, con la versión nueva.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                reasignada:
+                  $ref: './ejemplos/tarea.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '428':
+          $ref: '#/components/responses/PrecondicionRequerida'
+    delete:
+      operationId: borrarTarea
+      tags: [tareas]
+      summary: Borra una tarea
+      description: |
+        Hace falta poder editar el caso: si no, 403. No se puede deshacer; para dejar constancia de que se hizo, se
+        completa. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+      responses:
+        '204':
+          description: Tarea borrada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/tareas/{tarea_id}/completada:
+    post:
+      operationId: completarTarea
+      tags: [tareas]
+      summary: Marca una tarea como hecha
+      description: |
+        Queda en el caso con quién la completó y cuándo. Lo puede hacer quien edita el caso y también la persona
+        responsable de la tarea, aunque el caso solo lo lea. Completar una que ya estaba hecha no cambia nada. Se puede
+        con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+      responses:
+        '200':
+          description: Tarea hecha.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                hecha:
+                  $ref: './ejemplos/tarea-hecha.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    delete:
+      operationId: reabrirTarea
+      tags: [tareas]
+      summary: Vuelve a dejar pendiente una tarea
+      description: Las mismas personas que pueden completarla. Reabrir una pendiente no cambia nada.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+      responses:
+        '200':
+          description: Tarea pendiente.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                pendiente:
+                  $ref: './ejemplos/tarea.json'
         '401':
           $ref: '#/components/responses/SinSesion'
         '403':
@@ -2742,6 +2945,78 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/casos/{caso_id}/tareas:
+    get:
+      operationId: listarTareasDelCaso
+      tags: [tareas]
+      summary: Tareas de un caso, pendientes y hechas
+      description: |
+        Todas, sin paginar: primero las pendientes por fecha y después las hechas, la última completada primero. Las ve
+        cualquiera que pueda ver el caso, también si está archivado.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Tareas del caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TareasDelCaso'
+              examples:
+                con_una_hecha:
+                  $ref: './ejemplos/caso-tareas.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      operationId: crearTarea
+      tags: [tareas]
+      summary: Suma una tarea a un caso
+      description: |
+        Hace falta poder editar el caso: si no, 403. Sin `responsable_id` queda sin responsable, y la agenda la muestra
+        aparte. A quien no puede ver el caso no se le puede asignar: 422. Un caso admite hasta 200 tareas; pasado ese
+        número, 422. Con la suscripción vencida, 402. No cambia la `version` ni el `modificado` del caso.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TareaCreacion'
+            examples:
+              con_vencimiento:
+                $ref: './ejemplos/tarea.creacion.json'
+      responses:
+        '201':
+          description: Tarea creada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                con_vencimiento:
+                  $ref: './ejemplos/tarea.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/casos/{caso_id}/accesos:
     get:
       operationId: obtenerAccesos
@@ -2819,7 +3094,8 @@ paths:
       tags: [casos]
       summary: Quita el acceso de una persona al caso
       description: |
-        Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Quitar un acceso que no estaba no
+        Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Si ya no puede ver el caso, sus
+        tareas pendientes en él quedan sin responsable. Quitar un acceso que no estaba no
         cambia nada. Solo el titular o quien lleva el caso. Se puede con la suscripción vencida.
       security:
         - sesion: []
@@ -2851,7 +3127,8 @@ paths:
       summary: Reserva un caso
       description: |
         Desde acá lo ven solo el titular, quien lo lleva y quienes tengan un acceso. Para el resto del estudio responde
-        404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`. Los datos del cliente los siguen viendo
+        404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`, y sus tareas pendientes en el caso quedan
+        sin responsable. Los datos del cliente los siguen viendo
         todos.
 
         Solo el titular o quien lleva el caso. Se puede con la suscripción vencida. Reservar uno ya reservado no cambia
@@ -3352,6 +3629,12 @@ components:
         $ref: '#/components/schemas/Identificador'
     CasoEnRuta:
       name: caso_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    TareaEnRuta:
+      name: tarea_id
       in: path
       required: true
       schema:
@@ -9038,6 +9321,205 @@ components:
           description: Los accesos que se dieron, por nombre. No incluye al titular ni a quien lleva el caso.
           items:
             $ref: '#/components/schemas/AccesoCaso'
+
+    SituacionTarea:
+      type: string
+      enum: [vencida, hoy, proxima, mas_adelante, sin_fecha, hecha]
+      description: |
+        La calcula el servidor con la fecha de hoy en Argentina: `vencida` si la fecha ya pasó, `proxima` si cae en los
+        siete días que siguen a hoy. Una tarea hecha es `hecha`, haya vencido o no.
+
+    OrigenFecha:
+      type: string
+      enum: [estudio, notificacion, turno, expediente]
+      description: |
+        De dónde sale la fecha, según quien la puso: `notificacion` (una cédula, carta documento o aviso recibido),
+        `turno` (un turno o una audiencia), `expediente` (una resolución o providencia) o `estudio` (la eligió el
+        estudio). La API no la comprueba.
+
+    VencimientoEntrada:
+      type: object
+      additionalProperties: false
+      required: [fecha, origen]
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+        origen:
+          $ref: '#/components/schemas/OrigenFecha'
+        detalle:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Por ejemplo, qué se notificó y cuándo. Se guarda cifrado.
+
+    Vencimiento:
+      type: object
+      required: [fecha, origen, puesto_por, puesto_el]
+      description: Una fecha puesta a mano, con su autor y su origen.
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+        origen:
+          $ref: '#/components/schemas/OrigenFecha'
+        detalle:
+          type: string
+          description: Falta si no se cargó.
+        puesto_por:
+          description: Quién puso esta fecha, o `null` si esa persona ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        puesto_el:
+          $ref: '#/components/schemas/Instante'
+
+    TareaCreacion:
+      type: object
+      additionalProperties: false
+      required: [titulo]
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Se guarda cifrado, como la nota.
+        nota:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        responsable_id:
+          $ref: '#/components/schemas/Identificador'
+          description: Un integrante del estudio que pueda ver el caso.
+        vencimiento:
+          $ref: '#/components/schemas/VencimientoEntrada'
+
+    TareaModificacion:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nota:
+          oneOf:
+            - type: string
+              minLength: 1
+              maxLength: 1000
+            - type: 'null'
+        responsable_id:
+          description: '`null` la deja sin responsable.'
+          oneOf:
+            - $ref: '#/components/schemas/Identificador'
+            - type: 'null'
+        vencimiento:
+          description: '`null` le quita la fecha.'
+          oneOf:
+            - $ref: '#/components/schemas/VencimientoEntrada'
+            - type: 'null'
+
+    PermisosTarea:
+      type: object
+      required: [editar, completar]
+      description: Qué puede hacer con la tarea la persona de la sesión, calculado por el servidor.
+      properties:
+        editar:
+          type: boolean
+          description: Cambiarla, reasignarla y borrarla. Es `editar` del caso.
+        completar:
+          type: boolean
+          description: Completarla y reabrirla. También la persona responsable de la tarea.
+
+    Tarea:
+      type: object
+      required: [id, caso, titulo, responsable, vencimiento, situacion, hecha, permisos, version, creada_por, creada, modificada]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        caso:
+          type: object
+          required: [id, nombre, cliente]
+          properties:
+            id:
+              $ref: '#/components/schemas/Identificador'
+            nombre:
+              type: string
+            cliente:
+              $ref: '#/components/schemas/ClienteDelCaso'
+        titulo:
+          type: string
+        nota:
+          type: string
+          description: Falta si no se cargó.
+        responsable:
+          description: |
+            Quién la tiene que hacer, o `null`. Queda en `null` si la persona responsable deja de poder ver el caso o deja
+            el estudio: una tarea nunca queda a nombre de alguien que no la ve.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        vencimiento:
+          oneOf:
+            - $ref: '#/components/schemas/Vencimiento'
+            - type: 'null'
+        situacion:
+          $ref: '#/components/schemas/SituacionTarea'
+        hecha:
+          description: Quién la completó y cuándo, o `null` si está pendiente.
+          oneOf:
+            - type: object
+              required: [por, cuando]
+              properties:
+                por:
+                  description: '`null` si esa persona ya no tiene cuenta.'
+                  oneOf:
+                    - $ref: '#/components/schemas/ResponsableCaso'
+                    - type: 'null'
+                cuando:
+                  $ref: '#/components/schemas/Instante'
+            - type: 'null'
+        permisos:
+          $ref: '#/components/schemas/PermisosTarea'
+        version:
+          type: integer
+          minimum: 1
+          description: Sube con cada cambio de la tarea. Es la que va en `If-Match`.
+        creada_por:
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        creada:
+          $ref: '#/components/schemas/Instante'
+        modificada:
+          $ref: '#/components/schemas/Instante'
+
+    ListaTareas:
+      type: object
+      required: [hoy, tareas, siguiente]
+      properties:
+        hoy:
+          $ref: '#/components/schemas/Fecha'
+          description: La fecha en Argentina con que se calculó `situacion`.
+        tareas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tarea'
+        siguiente:
+          description: Cursor de la página siguiente, o `null` si no hay más.
+          oneOf:
+            - type: string
+            - type: 'null'
+
+    TareasDelCaso:
+      type: object
+      required: [hoy, tareas]
+      properties:
+        hoy:
+          $ref: '#/components/schemas/Fecha'
+        tareas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tarea'
 
     ListaCasos:
       type: object

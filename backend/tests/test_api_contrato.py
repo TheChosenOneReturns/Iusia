@@ -2428,6 +2428,34 @@ def test_ejemplos_de_permisos_cumplen_el_contrato(nombre, esquema):
     assert errores_contra(esquema, ejemplo(nombre)) == []
 
 
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("tareas.json", "ListaTareas"),
+        ("caso-tareas.json", "TareasDelCaso"),
+        ("tarea.json", "Tarea"),
+        ("tarea-hecha.json", "Tarea"),
+        ("tarea.creacion.json", "TareaCreacion"),
+        ("tarea.modificacion.json", "TareaModificacion"),
+    ],
+)
+def test_ejemplos_de_tareas_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_una_fecha_siempre_dice_su_origen_y_su_autor():
+    creacion = ejemplo("tarea.creacion.json")
+    del creacion["vencimiento"]["origen"]
+    assert errores_contra("TareaCreacion", creacion) != []
+    for falta in ("origen", "puesto_por", "puesto_el"):
+        tarea = ejemplo("tarea.json")
+        del tarea["vencimiento"][falta]
+        assert errores_contra("Tarea", tarea) != []
+    assert errores_contra("TareaModificacion", {}) != []
+    vacia = {"nota": None, "responsable_id": None, "vencimiento": None}
+    assert errores_contra("TareaModificacion", vacia) == []
+
+
 def test_un_caso_llega_siempre_con_sus_permisos():
     for falta in ("reservado", "permisos"):
         caso = ejemplo("casos.json")["casos"][0]
