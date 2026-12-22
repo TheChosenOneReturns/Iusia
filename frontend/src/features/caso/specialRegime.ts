@@ -1,6 +1,7 @@
 import { z, type ZodIssue } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate, contractMoney } from '../../lib/contractFields'
+import { formatDecimal } from '../../lib/format'
 
 type Regime = components['schemas']['Regimen']
 type SpecialRequest = components['schemas']['RegimenEspecialSolicitud']
@@ -102,7 +103,7 @@ export const lastCessationLabels: Partial<Record<Regime, string>> = {
 
 /** La regla con que la API toma la base de los cargos (descripción de `cargos` en el contrato). */
 export const cargoRules: Record<SpecialRegime, string> = {
-  docente: 'Se suman los cargos y las horas que terminan en el mes del cese (Res. SSS 33/2005 art. 7).',
+  docente: 'Se suman los cargos y las horas que terminan en el mes del cese (Res. SSS 33/2005 art. 7). Si alguno tiene menos de 12 meses, cargá también el anterior: el resultado avisa qué base tomaría ANSES (circular PREV-11-51).',
   docente_universitario: 'Se suman los cargos al cese con 60 meses; si ninguno llega, se promedian los últimos 60 meses con cargo (Res. SSS 33/2009).',
   investigador: 'Cuenta el cargo al cese con 24 meses consecutivos o, si no llega, el anterior más reciente que los tenga (Ley 22.929 art. 5).',
   magistrado: 'Se promedian los últimos 120 meses con cargo, cada uno al salario vigente al cese (Ley 27.546 art. 17 inc. b).',
@@ -274,6 +275,8 @@ export const baseLabel = (regimen: Regime, enContingencia = false) =>
  */
 export function regimeDetails(result: SpecialResult, enRetiro = false): RegimeDetail[] {
   const simultaneity = result.metodo === 'simultaneidad' ? result.simultaneidad : undefined
+  // Magistrado sin los años en el cargo: el suplemento va en proporción (Ley 24.018 art. 10 bis, T-181).
+  const prorrata = result.metodo === 'prorrata_tempore' ? result.prorrata_tempore : undefined
   return [
     ...(simultaneity ? [
       ['Años de servicios simultáneos', simultaneity.anios, 'number'],
@@ -288,7 +291,14 @@ export function regimeDetails(result: SpecialResult, enRetiro = false): RegimeDe
     ...(simultaneity ? [['Adicional por simultaneidad', simultaneity.adicional, 'money'] as const] : [
       ['Haber del régimen especial', result.haber_regimen, 'money'],
       ...(result.limite ? [['Límite del cargo (remuneración al cese menos el 18 % de aporte)', result.limite, 'money'] as const] : []),
-      ['Suplemento del régimen especial', result.suplemento, 'money'],
+      ...(prorrata ? [
+        ['Años en cargos del régimen', formatDecimal(prorrata.anios_regimen), 'text'],
+        ['Años en el régimen general', formatDecimal(prorrata.anios_general), 'text'],
+        ['Parte del tiempo en cargos del régimen', prorrata.porcentaje, 'percent'],
+        ['Edad exigida, promedio de los dos regímenes', `${formatDecimal(prorrata.edad_exigida)} años`, 'text'],
+        ['Suplemento sin la prorrata', prorrata.suplemento_pleno, 'money'],
+        ['Suplemento a prorrata tempore (Ley 24.018 art. 10 bis)', result.suplemento, 'money'],
+      ] as const : [['Suplemento del régimen especial', result.suplemento, 'money'] as const]),
     ] as const),
     ...(result.deduccion !== undefined ? [['Deducción del art. 9 ap. 2 (Ley 24.463)', result.deduccion, 'money'] as const] : []),
     ...(result.escala_deduccion ? [['Escala de la deducción', deductionScales[result.escala_deduccion], 'text'] as const] : []),

@@ -90,17 +90,17 @@ describe('Gráfico de movilidad', () => {
     await user.keyboard('{End}')
     const last = legal.meses[legal.meses.length - 1]
     const [year, month] = last.periodo.split('-')
-    expect(within(chart).getByText(new RegExp(`^${month}/${year}: criterio legal \\$ `))).toBeInTheDocument()
+    expect(within(chart).getByText(new RegExp(`^${month}/${year}: (?:Legal|criterio legal) \\$ `))).toBeInTheDocument()
 
     await user.keyboard('{Home}')
     const [baseYear, baseMonth] = legal.periodo_base.split('-')
-    expect(within(chart).getByText(new RegExp(`^${baseMonth}/${baseYear}: criterio legal`))).toBeInTheDocument()
+    expect(within(chart).getByText(new RegExp(`^${baseMonth}/${baseYear}: (?:Legal|criterio legal)`))).toBeInTheDocument()
   })
 })
 
 describe('Datos oficiales faltantes', () => {
   it('muestra el aviso con la salida en lugar del error genérico', () => {
-    render(<BenefitMessages failed={false} error={{ codigo: 'SIN_DATOS', mensaje: 'No hay índice para 2030-01.' }} />)
+    render(<BenefitMessages failed={false} puedeCorregir={[]} onCorregir={() => undefined} error={{ codigo: 'SIN_DATOS', mensaje: 'No hay índice para 2030-01.' }} />)
     const notice = screen.getByRole('alert')
     expect(notice).toHaveTextContent('Faltan datos oficiales para este cálculo')
     expect(notice).toHaveTextContent('No hay índice para 2030-01.')

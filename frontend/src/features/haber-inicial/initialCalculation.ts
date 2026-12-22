@@ -26,32 +26,49 @@ function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_a
   return years >= 10 && years < (teaching >= 10 ? 25 : 30)
 }
 
+/** Todos los servicios son docentes: no hay con qué prorratear y la edad puede compensar (T-184). Solo elige el ejemplo. */
+function onlyTeaching(body: Request) {
+  const days = body.servicios.reduce((total, { desde, hasta }) => total + (Date.parse(hasta) - Date.parse(desde)) / 86_400_000 + 1, 0)
+  return days / 365.25 < (body.regimen_especial?.anios_servicios_regimen ?? 0) + 1
+}
+
 /**
  * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
  * Regímenes especiales (T-50): simultaneidad, magistrado con cargos y límite, título de ejecución, docente con cargos y
- * deducción, con la bonificación de 4 por 3, prorrateado con servicios comunes (T-130) o con la remuneración del cargo.
+ * deducción, con la bonificación de 4 por 3, prorrateado con servicios comunes (T-130), sin los años del régimen (T-163)
+ * o con la remuneración del cargo.
  * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural, petroleros, camioneros autónomos y la
  * declaración de insalubridad (T-121). Un petrolero sin servicios comunes pide el de los años equivalentes (T-127), que
  * trae las dos lecturas. Aeronavegantes, la Antártida y un caso con más de una actividad tienen el suyo (T-139). Para las
  * demás tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el régimen general. La jubilación de la
- * Ley 27.675 (T-133) tiene dos: con y sin años por hijos.
+ * Ley 27.675 (T-133) tiene dos: con y sin años por hijos; con un régimen especial, el del docente (T-178).
  */
 export function initialExample(body: Request) {
   const regimes = new Set(body.servicios.flatMap((service) => service.regimen_diferencial ?? []))
   const [differential] = regimes
   const special = body.regimen_especial
   if (body.prestacion === 'jubilacion_ley_27675') {
+    if (special) return 'jubilacion_ley_27675_docente'
     return body.afiliado.hijos ? 'jubilacion_ley_27675_con_hijos' : 'jubilacion_ley_27675'
   }
   if (special) {
     if (special.simultaneidad) return 'universitaria_simultanea'
+    if (body.regimen === 'magistrado' && (special.anios_servicios_regimen ?? 15) < 15 && (special.anios_continuos_regimen ?? 0) < 10) {
+      return 'magistrado_prorrata_tempore'
+    }
     if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'
     if (special.titulo_ejecucion) return 'docente_con_titulo'
+    if (body.regimen === 'docente' && !special.anios_escuelas_desfavorables && proratesTeaching(special) && onlyTeaching(body)) return 'docente_con_compensacion'
     if (special.cargos) return 'docente_con_deduccion'
+    if (body.regimen === 'docente' && proratesTeaching(special) && regimes.size > 0) return 'docente_con_diferenciales'
     if (special.anios_escuelas_desfavorables) return 'docente_con_bonificacion'
     if (body.regimen === 'docente' && proratesTeaching(special)) return 'docente_con_prorrateo'
+    if (body.regimen === 'docente' && (special.anios_servicios_regimen ?? 0) < 10) return 'docente_por_el_regimen_general'
     return 'regimen_docente'
   }
+  const cajas = new Set(body.servicios.map(({ caja }) => caja))
+  if (cajas.has('profesional')) return 'caja_profesional'
+  if (cajas.has('provincial')) return 'caja_provincial'
   if (regimes.size > 1 || body.servicios.some((service) => service.actividad_diferencial)) return 'dos_actividades_diferenciales'
   if (body.actividad_diferencial === 'decreto_4257_art3') return 'aeronavegante'
   if (body.actividad_diferencial === 'decreto_4257_art4') return 'antartida'
@@ -63,9 +80,14 @@ export function initialExample(body: Request) {
   }
   if (body.actividad_diferencial === 'ley_20740_autonomo') return 'tareas_penosas_camionero_autonomo'
   if (differential) return 'tareas_penosas_regimen_general'
+  if (body.promedio_autonomo !== undefined) return 'dos_promedios'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
   if (body.zona_austral) return 'zona_austral'
-  if (body.detalle_promedio) return 'detalle_promedio'
+  if (body.detalle_promedio) {
+    // Con trabajo en dependencia y como autónomo, el ejemplo del anexo III (T-154).
+    const tipos = new Set(body.servicios.map(({ tipo }) => tipo))
+    return tipos.size > 1 ? 'servicios_simultaneos' : 'detalle_promedio'
+  }
 }
 
 function requestInitial(body: Request) {

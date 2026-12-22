@@ -13,14 +13,14 @@ import { reiniciarAutoguardado } from '../../src/lib/casos/autoguardado'
 import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { SessionContext, type CasoAbierto, type SessionValue } from '../../src/lib/casos/session'
 import type { Repositorio } from '../../src/lib/casos/types'
-import { historiaFicticia } from './historiaFicticia'
+import { lecturaFicticia } from './historiaFicticia'
 
 const lectura = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../../src/features/caso/readHistoryDocument', () => {
+vi.mock('../../src/lib/documentos/leerDocumento', () => {
   class ReadingError extends Error {
     override name = 'ReadingError'
   }
-  return { ReadingError, readHistoryDocument: (...args: unknown[]) => lectura.fn(...args) }
+  return { ReadingError, leerDocumento: (...args: unknown[]) => lectura.fn(...args) }
 })
 vi.mock('../../src/api/client', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../src/api/client')>(),
@@ -33,7 +33,7 @@ const aviso = 'No hay remuneraciones en relación de dependencia entre 2016-12 y
 beforeEach(() => {
   reiniciarAutoguardado()
   lectura.fn.mockReset()
-  lectura.fn.mockResolvedValue({ lines: historiaFicticia(), problems: [] })
+  lectura.fn.mockResolvedValue(lecturaFicticia())
 })
 
 function renderWizard(fields: Record<string, unknown> = {}) {
@@ -49,21 +49,60 @@ function renderWizard(fields: Record<string, unknown> = {}) {
   return store
 }
 
+describe('Recuperación de filas antiguas en el control de servicios (E2-05)', () => {
+  it('permite completar el tipo del servicio conservando las fechas y los aportes', async () => {
+    const user = userEvent.setup()
+    const fila = { id: 4, desde: '2021-01-01', hasta: '2021-12-31', con_aportes: true }
+    const store = renderWizard({ 'carga.paso': 1, 'carga.servicios': [fila] })
+    const tipo = screen.getByRole('combobox', { name: /Tipo de servicio/ })
+    expect(tipo).toHaveValue('')
+    expect(store.get('carga.servicios')).toEqual([fila])
+    await user.selectOptions(tipo, 'dependencia')
+    expect(store.get('carga.servicios')).toEqual([{ ...fila, tipo: 'dependencia' }])
+  })
+
+  it('deja corregir el tipo y el importe del mes sin perder el período', async () => {
+    const user = userEvent.setup()
+    const fila = { id: 9, periodo: '2021-01', tipo: '' }
+    const store = renderWizard({
+      'carga.paso': 2,
+      'carga.servicios': [{ id: 0, desde: '2021-01-01', hasta: '2021-01-31', tipo: 'autonomo', con_aportes: true }],
+      'carga.remuneraciones': [fila],
+    })
+    const tipo = document.getElementById('remuneracion-tipo-9')!
+    expect(tipo).toHaveValue('')
+    await user.selectOptions(tipo, 'autonomo')
+    await user.type(document.getElementById('remuneracion-monto-9')!, '12000')
+    expect(store.get('carga.remuneraciones')).toEqual([{ ...fila, monto: '12000', tipo: 'autonomo' }])
+  })
+})
+
 describe('Carga del caso con la Historia Laboral (T-65)', () => {
   it('agrega servicios, remuneraciones, el cese y el nombre, y después queda como una línea', async () => {
     const user = userEvent.setup()
     const store = renderWizard()
 
     await user.upload(screen.getByLabelText('Elegir el archivo'), new File(['%PDF'], 'historia.pdf', { type: 'application/pdf' }))
-    await user.click(await screen.findByRole('button', { name: 'Agregar al caso' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Nombrar el caso/ }))
+    await user.click(screen.getByRole('button', { name: 'Agregar al caso' }))
 
     expect(store.get('carga.servicios')).toHaveLength(4)
     expect(store.get('carga.remuneraciones')).toHaveLength(10)
     expect(store.get('carga.nombre')).toBe('Persona Ficticia')
-    expect(store.get<{ fecha_cese: string; afiliado: { sexo: string } }>('carga.datos')).toMatchObject({ fecha_cese: '2026-10-31', afiliado: { sexo: 'mujer' } })
+    expect(store.get<{ fecha_cese: string; afiliado: { sexo: string } }>('carga.datos')).toMatchObject({ fecha_cese: '2026-10-31', afiliado: { sexo: '' } })
     expect(screen.getByLabelText(/^Fecha de cese/)).toHaveValue('2026-10-31')
     expect(screen.getByRole('button', { name: 'Importar otra' })).toHaveFocus()
     expect(screen.queryByLabelText('Elegir el archivo')).not.toBeInTheDocument()
+  })
+
+  it('conserva el sexo ya elegido y no asigna el nombre si queda desmarcado', async () => {
+    const user = userEvent.setup()
+    const store = renderWizard()
+    await user.selectOptions(screen.getByLabelText(/^Sexo a efectos/), 'varon')
+    await user.upload(screen.getByLabelText('Elegir el archivo'), new File(['%PDF'], 'historia.pdf', { type: 'application/pdf' }))
+    await user.click(await screen.findByRole('button', { name: 'Agregar al caso' }))
+    expect(store.get('carga.nombre')).toBeUndefined()
+    expect(store.get('carga.datos')).toMatchObject({ afiliado: { sexo: 'varon' } })
   })
 
   it('en la revisión no aparece la importación', () => {
@@ -86,10 +125,11 @@ describe('Carga del caso con la Historia Laboral (T-65)', () => {
     // El detalle repite el mensaje: no se lista dos veces.
     expect(screen.getAllByText(new RegExp(aviso.slice(0, 40)))).toHaveLength(1)
 
-    await user.click(screen.getByRole('button', { name: 'Corregir la fecha de cese' }))
+    await user.click(screen.getByRole('button', { name: 'Corregir «Fecha de cese»' }))
     expect(screen.getByRole('heading', { name: 'Datos del caso' })).toBeInTheDocument()
     const resumen = await screen.findByRole('group', { name: /Revisá estos campos/ })
-    await waitFor(() => expect(resumen).toHaveFocus())
+    // El foco termina en el campo, con el motivo al lado; el resumen queda a la vista.
+    await waitFor(() => expect(screen.getByLabelText(/^Fecha de cese/)).toHaveFocus())
     expect(within(resumen).getByRole('link', { name: /Fecha de cese/ })).toBeVisible()
   })
 })

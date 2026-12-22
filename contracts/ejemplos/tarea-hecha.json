@@ -1,0 +1,48 @@
+{
+  "summary": "La misma persona la hizo antes de que venciera",
+  "value": {
+    "id": "tar_1z4b7n2m5k",
+    "tipo": "tarea",
+    "caso": {
+      "id": "caso_7f3a9c2e41",
+      "nombre": "Pérez Ficticio, Juan",
+      "cliente": {
+        "id": "cli_5b8d2f6a91",
+        "nombre": "Pérez Ficticio, Juan"
+      }
+    },
+    "titulo": "Pedir la Historia Laboral",
+    "responsable": {
+      "id": "usr_9c3t7w1p",
+      "nombre": "Tomás Ficticio"
+    },
+    "vencimiento": {
+      "fecha": "2026-12-02",
+      "origen": "estudio",
+      "puesto_por": {
+        "id": "usr_4f8k2m9q",
+        "nombre": "Laura Ficticia"
+      },
+      "puesto_el": "2026-11-28T10:30:00-03:00"
+    },
+    "situacion": "hecha",
+    "hecha": {
+      "por": {
+        "id": "usr_9c3t7w1p",
+        "nombre": "Tomás Ficticio"
+      },
+      "cuando": "2026-12-01T18:40:00-03:00"
+    },
+    "permisos": {
+      "editar": true,
+      "completar": true
+    },
+    "version": 2,
+    "creada_por": {
+      "id": "usr_4f8k2m9q",
+      "nombre": "Laura Ficticia"
+    },
+    "creada": "2026-11-28T10:30:00-03:00",
+    "modificada": "2026-12-01T18:40:00-03:00"
+  }
+}

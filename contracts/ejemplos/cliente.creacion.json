@@ -1,0 +1,9 @@
+{
+  "summary": "Nombre, CUIL y contacto",
+  "value": {
+    "nombre": "Pérez Ficticio, Juan",
+    "cuil": "20000000001",
+    "telefono": "11 5555-0100",
+    "correo": "juan@ejemplo.test"
+  }
+}

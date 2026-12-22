@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ProcedenciaServicio } from './certificados'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
@@ -9,8 +10,15 @@ import {
 } from './differentialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
+
+export { solicitudRevisable } from '../../lib/caso/solicitudRevisable'
+
 /** En la carga, la actividad del servicio también puede ser «Otra actividad» o estar sin elegir. */
-export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_diferencial'> & { actividad_diferencial?: ActivityChoice }
+export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_diferencial'> & {
+  actividad_diferencial?: ActivityChoice
+  /** Solo para revisar el borrador. serviceSchema lo excluye de las solicitudes. */
+  procedencia?: ProcedenciaServicio
+}
 export type FlightHoursInput = NonNullable<ServiceInput['horas_vuelo']>
 export type PayInput = z.input<typeof paySchema>
 export type CaseDetails = z.input<typeof detailsSchema>
@@ -42,7 +50,7 @@ export const detailsSchema = z.object({
       con_auh: childCount,
     }).optional(),
   }),
-  /** Concurrencia de haberes (contrato T-44): va en la raíz y solo entra en el H del bono. Vacío no viaja. */
+  /** Concurrencia de haberes (contrato T-44): se usa en el bono y en la evaluación de la PUAM. Vacío no viaja. */
   otras_prestaciones: optionalNonNegativeMoney,
   /** Zona de residencia para la bonificación de la Ley 19.485 (contrato T-67). Vacío no viaja. */
   zona_austral: z.string().optional().transform((value) => value || undefined)
@@ -106,6 +114,13 @@ export const serviceSchema = z.object({
   /** Solo en un caso con más de una actividad diferencial: si hay una sola, va en la solicitud (contrato T-139). */
   actividad_diferencial: differentialActivitySchema.optional(),
   horas_vuelo: flightHoursSchema.optional(),
+  /** El régimen especial en el que se prestó: de acá salen sus años al comparar regímenes (contrato T-169). */
+  regimen_especial: z.enum(['docente', 'docente_universitario', 'investigador', 'magistrado', 'servicio_exterior']).optional(),
+  frente_a_alumnos: z.literal(true).optional(),
+  escuela_desfavorable: z.literal(true).optional(),
+  /** Dónde se hicieron los aportes: solo viaja si no es ANSES (contrato T-172). */
+  caja: z.enum(['provincial', 'profesional']).optional(),
+  caja_nombre: z.string().trim().min(1, 'Escribí el nombre de la caja o dejalo vacío.').max(80, 'El nombre de la caja puede tener hasta 80 letras.').optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
@@ -113,6 +128,18 @@ export const serviceSchema = z.object({
   // Los meses regularizados no acreditan tareas del régimen: la API responde 422 (contrato T-48).
   ({ moratoria, regimen_diferencial }) => !(moratoria && regimen_diferencial),
   { path: ['regimen_diferencial'], message: 'Un período por moratoria no acredita tareas del régimen diferencial.' },
+).refine(
+  ({ moratoria, regimen_especial }) => !(moratoria && regimen_especial),
+  { path: ['regimen_especial'], message: 'Un período por moratoria no acredita servicios en un régimen especial.' },
+).refine(
+  ({ tipo, regimen_especial }) => !regimen_especial || tipo === 'dependencia',
+  { path: ['regimen_especial'], message: 'Los servicios de un régimen especial son en relación de dependencia.' },
+).refine(
+  ({ caja, moratoria }) => !(caja && moratoria),
+  { path: ['caja'], message: 'Un período por moratoria de ANSES no es un servicio en otra caja.' },
+).refine(
+  ({ caja, tipo, regimen_diferencial }) => caja !== 'profesional' || (tipo === 'autonomo' && !regimen_diferencial),
+  { path: ['caja'], message: 'Los servicios en una caja profesional son autónomos y sin régimen diferencial.' },
 )
 
 /** Repara borradores que guardaron el régimen después de desmarcar el período. */
@@ -191,6 +218,8 @@ export const payDetailsSchema = z.discriminatedUnion('modo', [
   z.object({
     modo: z.literal('simulacion'),
     promedio_actualizado: money,
+    /** El de las rentas, con servicios en dependencia y como autónomo (contrato T-218). Vacío no viaja. */
+    promedio_autonomo: optionalNonNegativeMoney,
   }),
 ])
 
@@ -206,7 +235,7 @@ export function prepareCase(
   const differential = services.servicios.some((row) => row.regimen_diferencial)
   return {
     ...caseDetails,
-    afiliado: !differential && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
+    afiliado: (!differential || caseDetails.prestacion === 'jubilacion_ley_27675') && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
       ? { ...affiliate, hijos }
       : affiliate,
     servicios: services.servicios.map(normalizeServiceMoratoria),
@@ -219,7 +248,10 @@ export function prepareCase(
       detalle_promedio: true,
       ...(pay.modo_promedio === 'ultimos_10_anios_calendario' ? { modo_promedio: pay.modo_promedio } : {}),
     } : {}),
-    ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
+    ...(pay.modo === 'simulacion' ? {
+      promedio_actualizado: pay.promedio_actualizado,
+      ...(pay.promedio_autonomo !== undefined ? { promedio_autonomo: pay.promedio_autonomo } : {}),
+    } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
     ...(otherBenefits !== undefined ? { otras_prestaciones: otherBenefits } : {}),
     ...(zona ? { zona_austral: zona } : {}),

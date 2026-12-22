@@ -80,7 +80,7 @@ def test_el_servidor_calcula_igual_que_el_endpoint_publico(titular, caso):
     assert constancia["endpoint"] == "/v1/haber-inicial"
     assert constancia["calculado_por"]["nombre"] == "Laura Ficticia"
     assert constancia["creada"] == "2026-12-03T10:00:00-03:00"
-    assert constancia["version_motor"] == "1.4.0"
+    assert constancia["version_motor"] == "1.17.0"
     assert constancia["commit"] is None
     assert constancia["version_datos"] == constancia["resultado"]["version_datos"]
 
@@ -160,6 +160,18 @@ def test_una_solicitud_invalida_responde_como_el_endpoint(titular, caso):
     cuerpo = respuesta.json()
     assert cuerpo["codigo"] == "SOLICITUD_INVALIDA"
     assert [d["campo"] for d in cuerpo["detalles"]] == ["solicitud.periodo_alta"]
+    assert titular.get(f"/v1/casos/{caso['id']}/constancias").json()["constancias"] == []
+
+
+def test_un_rechazo_del_motor_senala_el_dato_dentro_de_la_solicitud(titular, caso):
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["servicios"][1]["hasta"] = "1999-01-01"
+
+    respuesta = _emitir(titular, caso["id"], "haber_inicial", solicitud)
+
+    assert respuesta.status_code == 422
+    detalles = respuesta.json()["detalles"]
+    assert [d["campo"] for d in detalles] == ["solicitud.servicios.1.hasta"]
     assert titular.get(f"/v1/casos/{caso['id']}/constancias").json()["constancias"] == []
 
 
@@ -528,7 +540,7 @@ def test_rotar_la_clave_de_datos_conserva_las_constancias(app, titular, caso):
     srv = app.state.servicios
     nuevo = Cifrador(generar_clave())
 
-    assert rotar(srv.almacen, srv.cifrador, nuevo) == (0, 1)
+    assert rotar(srv.almacen, srv.cifrador, nuevo) == (0, 1, 0, 0)
     with srv.almacen.transaccion() as con:
         assert verificar_cadena(con, srv.sellador, nuevo) == (1, [])
 
@@ -571,14 +583,16 @@ def test_manifiesto_publico(app, cliente):
 
     assert errores_contra("ManifiestoDatos", cuerpo) == []
     assert cuerpo["huella_datos"] == f"sha256:{app.state.manifiesto.huella}"
-    assert cuerpo["version_motor"] == "1.4.0"
+    assert cuerpo["version_motor"] == "1.17.0"
     assert {t["archivo"] for t in cuerpo["tablas"]} >= {"montos_mensuales.csv", "isbic.csv"}
 
 
-def test_cada_calculo_informa_motor_y_datos(app, cliente):
-    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json"))
+@pytest.mark.parametrize("ruta", ["haber-inicial", "encuadre"])
+def test_cada_calculo_informa_motor_y_datos(app, cliente, ruta):
+    respuesta = cliente.post(f"/v1/{ruta}", json=ejemplo(f"{ruta}.solicitud.json"))
 
-    assert respuesta.headers["x-iusia-motor"] == "1.4.0"
+    assert respuesta.status_code == 200
+    assert respuesta.headers["x-iusia-motor"] == "1.17.0"
     assert respuesta.headers["x-iusia-datos"] == f"sha256:{app.state.manifiesto.huella}"
     assert "x-iusia-motor" not in cliente.get("/v1/montos/2026-11").headers
 

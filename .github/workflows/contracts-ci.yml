@@ -57,6 +57,9 @@ jobs:
           jq -c .value contracts/ejemplos/haber-inicial-insalubre.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=insalubre_con_declaracion_posterior' --data @- | jq -e 'any(.criterios[]; .id == "INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION")'
           # T-127: los años diferenciales equivalentes en la PC y la PAP, en las dos lecturas.
           jq -c .value contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=equivalencia_diferencial' --data @- | jq -e '.haber_inicial == "653182.22" and ([.criterios_judiciales[] | [.criterio, .respaldo, .haber]] == [["equivalencia_diferencial", "camara_federal", "743182.22"], ["equivalencia_diferencial_excedente", "voto_en_disidencia", "668182.22"]])'
+          # T-145: en Derecho, la PUAM queda por confirmar y la respuesta lista las condiciones.
+          post /v1/derecho derecho.solicitud.json | jq -e '.estado_derecho == "cumple" and (has("a_confirmar") | not)'
+          jq -c .value contracts/ejemplos/derecho-puam.solicitud.json | curl -sf -X POST "$base/v1/derecho" -H 'Content-Type: application/json' -H 'Prefer: example=puam_a_confirmar' --data @- | jq -e '.via_recomendada == "puam" and (.a_confirmar | length) == 5 and ([.alternativas[] | select(.prestacion == "puam") | .a_confirmar] == [.a_confirmar])'
           # T-139: aeronavegantes, Antártida y dos actividades diferenciales en un mismo caso.
           jq -c .value contracts/ejemplos/haber-inicial-aeronavegante.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=aeronavegante' --data @- | jq -e '.haber_inicial == "698182.22" and .regimen_diferencial.edad_exigida == "50.00" and ([.regimen_diferencial.actividades[] | [.meses, .meses_bonificados, .meses_computados]] == [[264, 120, 384]])'
           jq -c .value contracts/ejemplos/haber-inicial-antartida.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=antartida' --data @- | jq -e '.haber_inicial == "743182.22" and .regimen_diferencial.anios_equivalentes == "30.00" and .regimen_diferencial.edad_exigida == "61.00"'
@@ -69,6 +72,12 @@ jobs:
           # T-130: el prorrateo docente con servicios comunes y la bonificación de 4 por 3.
           jq -c .value contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_prorrateo' --data @- | jq -e '.haber_inicial == "1312000.00" and all(.requisitos[]; .cumple) and ([.trazabilidad[] | select(.paso | contains("prorrateo docente")) | .valor] == ["32.00", "58.17"])'
           jq -c .value contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_bonificacion' --data @- | jq -e 'all(.requisitos[]; .cumple) and any(.criterios[]; .id == "BONIFICACION_DOCENTE_4_POR_3")'
+          # T-163: sin los requisitos del régimen docente, la jubilación ordinaria del régimen general.
+          jq -c .value contracts/ejemplos/haber-inicial-docente-general.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_por_el_regimen_general' --data @- | jq -e '(all(.requisitos[]; .cumple) | not) and (.alternativas[0] | .prestacion == "jubilacion_ordinaria" and .regimen == "general" and .disponible and .haber == "905182.22")'
+          # T-166: docente con servicios diferenciales y comunes, cada clase con los límites de su régimen.
+          jq -c .value contracts/ejemplos/haber-inicial-docente-diferencial.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_diferenciales' --data @- | jq -e '.haber_inicial == "1312000.00" and all(.requisitos[]; .cumple) and ([.trazabilidad[] | select(.paso | contains("prorrateo docente")) | .valor] == ["34.33", "54.50"])'
+          # T-169: en qué régimen encuadra el caso, con la solicitud de cada vía.
+          jq -c .value contracts/ejemplos/encuadre.solicitud.json | curl -sf -X POST "$base/v1/encuadre" -H 'Content-Type: application/json' --data @- | jq -e '.mayor_haber == "docente" and ([.vias[] | [.codigo, .disponible]] == [["docente", true], ["general", true], ["edad_avanzada", false], ["puam", false]]) and .vias[0].solicitud.regimen == "docente"'
           # T-133: la jubilación especial de la Ley 27.675, con y sin años por hijos.
           jq -c .value contracts/ejemplos/haber-inicial-ley-27675.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=jubilacion_ley_27675' --data @- | jq -e '.haber_inicial == "599182.22" and ([.requisitos[] | [.requisito, .cumple]] == [["Edad", true], ["Servicios con aportes", true], ["Antigüedad del diagnóstico", true]]) and .criterios == []'
           jq -c .value contracts/ejemplos/haber-inicial-ley-27675-hijos.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=jubilacion_ley_27675_con_hijos' --data @- | jq -e 'all(.requisitos[]; .cumple) and any(.criterios[]; .id == "HIJOS_EN_LA_LEY_27675")'
@@ -76,8 +85,21 @@ jobs:
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '.tasa_sustitucion == "62.66" and .neto_estimado.aporte_inssjp == "61866.18" and .neto_estimado.neto == "1191316.04"'
           jq -c .value contracts/ejemplos/haber-inicial-vias.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=otras_vias' --data @- | jq -e '[.alternativas[] | [.prestacion, .disponible, .haber]] == [["edad_avanzada", true, "484227.55"], ["puam", true, "355326.77"]]'
           jq -c .value contracts/ejemplos/haber-inicial-topes.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=topes_y_reclamos' --data @- | jq -e '.criterios_judiciales[0].criterio == "sin_tope_maximo" and .criterios_judiciales[0].quita == "24.13" and .criterios_judiciales[0].alcanza_umbral'
+          # T-172: servicios en otra caja.
+          jq -c .value contracts/ejemplos/haber-inicial-caja-provincial.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=caja_provincial' --data @- | jq -e '.reciprocidad.otorga == "anses" and .haber_inicial == "827182.22" and any(.requisitos[]; .requisito == "Caja otorgante" and .cumple)'
+          jq -c .value contracts/ejemplos/haber-inicial-caja-profesional.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=caja_profesional' --data @- | jq -e '.reciprocidad.prorrata.porcentaje == "62.50" and .haber_inicial == "516988.89" and (has("bono_previsional") | not)'
+          jq -c .value contracts/ejemplos/retiro-invalidez-caja-profesional.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=caja_profesional' --data @- | jq -e '.reciprocidad.prorrata.porcentaje == "62.50" and .haber_inicial == "991088.66"'
+          jq -c .value contracts/ejemplos/pension-jubilado-en-proporcion.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=jubilado_en_proporcion' --data @- | jq -e '.parte_de_anses == "62.50" and .total_pensiones == "420000.00"'
+          jq -c .value contracts/ejemplos/haber-inicial-ley-27675-docente.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=jubilacion_ley_27675_docente' --data @- | jq -e '.haber_inicial == "1312000.00" and any(.criterios[]; .id == "LEY_27675_CON_SUPLEMENTO_ESPECIAL")'
+          jq -c .value contracts/ejemplos/haber-inicial-magistrado-prorrata.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=magistrado_prorrata_tempore' --data @- | jq -e '.regimen_especial.metodo == "prorrata_tempore" and .regimen_especial.prorrata_tempore.porcentaje == "16.67" and .haber_inicial == "3022651.85"'
+          jq -c .value contracts/ejemplos/haber-inicial-docente-compensacion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_compensacion' --data @- | jq -e '.haber_inicial == "1558000.00" and any(.criterios[]; .id == "COMPENSACION_DOCENTE_POR_EDAD") and any(.advertencias[]; contains("PREV-11-51 de ANSES toma"))'
+          jq -c .value contracts/ejemplos/encuadre-dos-regimenes.solicitud.json | curl -sf -X POST "$base/v1/encuadre" -H 'Content-Type: application/json' -H 'Prefer: example=investigador_y_universitario' --data @- | jq -e '.integracion.haber == "3452214.87" and (.integracion.en_contra | length > 0) and .mayor_haber == "investigador"'
           # T-85: el promedio mes por mes.
           jq -c .value contracts/ejemplos/haber-inicial-detalle.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=detalle_promedio' --data @- | jq -e '(.detalle_promedio.meses | length) == 36 and .detalle_promedio.meses_computados == 36 and .detalle_promedio.meses_con_tope == 1 and .detalle_promedio.promedio == .promedio_actualizado'
+          # T-154: dependencia y autónomo a la vez, con el excedente descontado y el reclamo de «Lohle».
+          jq -c .value contracts/ejemplos/haber-inicial-simultaneos.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=servicios_simultaneos' --data @- | jq -e '.haber_inicial == "2171269.74" and .anios_computados.pap == 32 and .detalle_promedio.meses_con_excedente == 24 and .criterios_judiciales[0].criterio == "sin_tope_servicios_simultaneos" and .criterios_judiciales[0].haber == "2385171.76"'
+          # T-218: la simulación con un promedio de cada clase da el haber de la carga mes por mes.
+          jq -c .value contracts/ejemplos/haber-inicial-dos-promedios.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=dos_promedios' --data @- | jq -e '.haber_inicial == "2171269.74" and ([.trazabilidad[:2][].valor] == ["3567017.00", "1411159.49"])'
           post /v1/movilidad movilidad.solicitud.json | jq -e '.haber_final == "1019300.00"'
           jq -c .value contracts/ejemplos/movilidad-badaro.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=badaro' --data @- | jq -e '.haber_final == "2423.45"'
           jq -c .value contracts/ejemplos/movilidad-haber-minimo.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=haber_minimo_con_bono' --data @- | jq -e '.meses[0].bono_previsional == "70000.00"'
@@ -93,9 +115,11 @@ jobs:
           jq -c .value contracts/ejemplos/liquidacion-ley-27426.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=ley_27426_curva_judicial' --data @- | jq -e '.meses[] | select(.periodo == "2024-03") | .haber_reajustado == .haber_judicial'
           jq -c .value contracts/ejemplos/liquidacion-pagos.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=pagos_y_aporte_inssjp' --data @- | jq -e '.totales.neto == "788734.46" and .imputacion_pagos.pagos[0].a_intereses == "44091.70"'
           jq -c .value contracts/ejemplos/liquidacion-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.totales.bonificacion_zona_austral == "567493.37" and .meses[5].bonificacion_zona_austral == "104403.80"'
-          jq -c .value contracts/ejemplos/retiro-invalidez-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.bonificacion_zona_austral.monto == "639509.61" and .total_mensual == "2238283.63"'
+          jq -c .value contracts/ejemplos/retiro-invalidez-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.bonificacion_zona_austral.monto == "634296.74" and .total_mensual == "2220038.60"'
           jq -c .value contracts/ejemplos/pension-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.beneficiarios[0].bonificacion_zona_austral.monto == "272727.27" and (.beneficiarios[2] | has("bonificacion_zona_austral") | not)'
-          post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'
+          # T-160: los reclamos posibles en la pensión, con el caso de «Lohle».
+          jq -c .value contracts/ejemplos/pension-simultaneos.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=dos_trabajos_simultaneos' --data @- | jq -e '.total_pensiones == "2331190.62" and ([.criterios_judiciales[] | [.criterio, .haber]] == [["sin_tope_remuneracion_actualizada", "2404525.73"], ["sin_tope_servicios_simultaneos", "2964499.90"]])'
+          post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1585741.86"'
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1500000.00"'
           jq -c .value contracts/ejemplos/retiro-invalidez-bono.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=con_otra_prestacion' --data @- | jq -e '.bono_previsional.haber_considerado == "761414.50"'
           jq -c .value contracts/ejemplos/pension-bono.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=con_bono' --data @- | jq -e '.bono_previsional.monto == "24158.46"'
@@ -113,12 +137,23 @@ jobs:
           post /v1/moratoria moratoria.solicitud.json | jq -e '.meses_faltantes == 177'
           post /v1/comparativo comparativo.solicitud.json | jq -e '.mayor_total == "ISBIC y Ley 27.426 en 2020" and .escenarios[0].totales.total == "0.00"'
           jq -c .value contracts/ejemplos/comparativo-docente.solicitud.json | curl -sf -X POST "$base/v1/comparativo" -H 'Content-Type: application/json' -H 'Prefer: example=docente' --data @- | jq -e '.escenarios[1].movilidad_regimen_especial and .escenarios[1].totales.total == "532740.36"'
+          # T-195: la quita de cada mes y los topes del haber inicial en cada alternativa.
+          jq -c .value contracts/ejemplos/liquidacion-tope.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=con_tope' --data @- | jq -e '.tope.maxima.periodo == "2024-03" and .tope.maxima.porcentaje == .tope.quita_maxima and .tope.meses_sobre_umbral == 4 and .tope.ultima.porcentaje == "16.66"'
+          jq -c .value contracts/ejemplos/comparativo-tope.solicitud.json | curl -sf -X POST "$base/v1/comparativo" -H 'Content-Type: application/json' -H 'Prefer: example=con_tope' --data @- | jq -e '([.escenarios[0].topes_del_haber[] | .situacion][3:]) == ["sin_efecto", "aplicado"] and ([.escenarios[-1].topes_del_haber[] | .situacion][3:]) == ["aplicado", "invalidado"]'
+          # T-221: el bono con lo que pagó ANSES y con el haber de cada escenario.
+          jq -c .value contracts/ejemplos/comparativo-bono.solicitud.json | curl -sf -X POST "$base/v1/comparativo" -H 'Content-Type: application/json' -H 'Prefer: example=con_bono' --data @- | jq -e '(.bono.meses | length) == 6 and .escenarios[1].bono.diferencia_total_mensual == "0.00" and .escenarios[1].diferencia_mensual == "27953.52"'
           post /v1/haber-inicial/fechas-de-cese fechas-de-cese.solicitud.json | jq -e '.mejor == "2026-08-31" and (.fechas | length) == 8 and ([.fechas[] | select(.cargada)][0].diferencia == "0.00")'
           post /v1/intereses intereses.solicitud.json | jq -e '.totales.total == "295964.03" and .importes[0].coeficiente == "1.970911"'
           # T-100: tasas de ARCA en la calculadora y la liquidación.
           jq -c .value contracts/ejemplos/intereses-arca.solicitud.json | curl -sf -X POST "$base/v1/intereses" -H 'Content-Type: application/json' -H 'Prefer: example=arca_resarcitorio' --data @- | jq -e '.tasa == "arca_resarcitorio" and .totales.intereses == "178175.42" and .importes[2].interes == "7218.75"'
           # T-109: el adicional que ordena la sentencia sobre la tasa pasiva.
           jq -c .value contracts/ejemplos/intereses-adicional-titulo.solicitud.json | curl -sf -X POST "$base/v1/intereses" -H 'Content-Type: application/json' -H 'Prefer: example=adicional_titulo' --data @- | jq -e '.totales.total == "330055.63" and .importes[2].coeficiente == "1.285539" and (.trazabilidad[1].paso == "Adicional que ordena la sentencia")'
+          # T-190: el detalle del beneficio de ANSES contra el haber del caso, por causa y por mes.
+          post /v1/conciliacion conciliacion.solicitud.json | jq -e '[.explicacion.causas[].causa] == ["falta_en_el_documento", "sac", "anios_pap", "redondeo"] and .explicacion.sin_explicar == "0.00" and .primera_diferencia == "2024-05" and .resumen_meses.coinciden == 34'
+          jq -c .value contracts/ejemplos/conciliacion-simulado.solicitud.json | curl -sf -X POST "$base/v1/conciliacion" -H 'Content-Type: application/json' -H 'Prefer: example=promedio_simulado' --data @- | jq -e '.origen_promedio == "simulado" and .explicacion.diferencia == "26250.00" and (has("meses") | not)'
+          # E2-02: el recibo de ANSES, con un mes listo y uno con conceptos sin clasificar.
+          post /v1/recibo recibo.solicitud.json | jq -e '.cobrado == {periodo: "2026-11", monto: "608182.22"} and .control_neto.coincide and .a_confirmar == []'
+          jq -c .value contracts/ejemplos/recibo-para-revisar.solicitud.json | curl -sf -X POST "$base/v1/recibo" -H 'Content-Type: application/json' -H 'Prefer: example=para_revisar' --data @- | jq -e '(has("cobrado") | not) and (.a_confirmar | length) == 3 and .control_neto.diferencia == "7000.00"'
           jq -c .value contracts/ejemplos/liquidacion-arca.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=arca_resarcitorio' --data @- | jq -e '.meses[0].coeficiente_interes == "1.697927" and .totales.intereses == "659623.93"'
           jq -c .value contracts/ejemplos/liquidacion-docente.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=docente' --data @- | jq -e '.totales.total == "532740.36" and .meses[-1].regimen_especial.haber_regimen == .meses[-1].haber_reajustado'
           post /v1/actualizacion actualizacion.solicitud.json | jq -e '.importes[0].actualizado == "441152.97" and .totales.actualizado == "983973.72"'
@@ -137,11 +172,42 @@ jobs:
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'
           sesion POST /v1/casos caso.creacion.json | jq -e '.estado == "borrador" and .version == 1'
           sesion PATCH /v1/casos/caso_7f3a9c2e41 caso.modificacion.json -H 'If-Match: "4"' | jq -e '.estado == "calculado"'
+          # T-199: los clientes y sus casos.
+          curl -sf "$base/v1/clientes" -H "$C" | jq -e '[.clientes[].nombre] == ["Gómez Ficticia, Ana", "Pérez Ficticio, Juan", "Pérez Ficticio, Juan"] and (.clientes[2] | has("cuil") | not)'
+          sesion POST /v1/clientes cliente.creacion.json | jq -e '.casos == 0 and .version == 1 and .cuil == "20000000001"'
+          curl -sf "$base/v1/clientes/cli_5b8d2f6a91" -H "$C" | jq -e '.casos == 2 and .correo == "juan@ejemplo.test"'
+          sesion PATCH /v1/clientes/cli_5b8d2f6a91 cliente.modificacion.json -H 'If-Match: "1"' | jq -e '.version == 2 and (.nota | length) > 0'
+          curl -sf -X DELETE "$base/v1/clientes/cli_5b8d2f6a91" -H "$C" -H "$X" -o /dev/null -w '%{http_code}' | grep -qx 204
+          curl -sf "$base/v1/casos?cliente=cli_5b8d2f6a91" -H "$C" | jq -e '[.casos[].cliente.nombre] == [null, "Pérez Ficticio, Juan", null]'
+          sesion PATCH /v1/casos/caso_7f3a9c2e41 caso.modificacion-cliente.json -H 'If-Match: "4"' | jq -e '.cliente.id == "cli_5b8d2f6a91"'
+          # T-202: permisos por caso.
+          curl -sf "$base/v1/casos" -H "$C" | jq -e 'all(.casos[]; .reservado == false and .permisos.editar and .permisos.borrar)'
+          curl -sf "$base/v1/casos" -H "$C" -H 'Prefer: example=integrante' | jq -e '[.casos[] | [.reservado, .permisos.editar, .permisos.gestionar]] == [[true, true, true], [false, false, false], [true, true, false]]'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/accesos" -H "$C" | jq -e '.reservado and .accesos[0].nivel == "edicion"'
+          sesion PUT /v1/casos/caso_7f3a9c2e41/accesos/usr_6r2y8u4a caso-acceso.solicitud.json | jq -e '.accesos[0].usuario.id == "usr_6r2y8u4a"'
+          curl -sf -X DELETE "$base/v1/casos/caso_7f3a9c2e41/reserva" -H "$C" -H "$X" | jq -e '.reservado == false'
+          # T-205: tareas y vencimientos.
+          curl -sf "$base/v1/tareas" -H "$C" | jq -e '[.tareas[].situacion] == ["vencida", "hoy", "proxima", "sin_fecha"] and .tareas[3].responsable == null'
+          curl -sf "$base/v1/tareas?sin_responsable=true&estado=pendiente" -H "$C" -o /dev/null
+          sesion POST /v1/casos/caso_7f3a9c2e41/tareas tarea.creacion.json | jq -e '.vencimiento.origen == "estudio" and .vencimiento.puesto_por.nombre == "Laura Ficticia"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/tareas" -H "$C" | jq -e '[.tareas[] | .hecha != null] == [false, false, true]'
+          curl -sf -X POST "$base/v1/tareas/tar_1z4b7n2m5k/completada" -H "$C" -H "$X" | jq -e '.hecha.por.id == "usr_9c3t7w1p"'
+          # T-208: las señales de cada caso, el pedido de revisión y las entregas.
+          curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].senales] == [["borrador_detenido"], ["en_revision", "sin_entregar"], ["entregado"]]'
+          sesion POST /v1/casos/caso_7f3a9c2e41/tareas tarea.creacion-revision.json | jq -e '.tipo == "tarea"'
+          sesion POST /v1/casos/caso_7f3a9c2e41/entregas entrega.creacion.json | jq -e '.vigente and .version_calculo == "7KQ2-M9XD"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas" -H "$C" | jq -e '[.entregas[] | [.vigente, .recuperable]] == [[true, true], [false, true], [false, false]]'
+          # T-213: la planilla de un solo resultado y abrir lo entregado, con copia y sin ella.
+          sesion POST /v1/casos/caso_7f3a9c2e41/entregas entrega-resultado.creacion.json -o /dev/null
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas/ent_3w9x5y2z7a" -H "$C" | jq -e '.vigente == false and .caso.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/entregas/ent_8n4d1h6j0s" -H "$C" -H 'Prefer: example=sin_copia' | jq -e '.recuperable == false and (has("caso") | not)'
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.4.0" and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 60 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          # La versión sale del motor: si sube y no se rehacen los ejemplos, este control falla.
+          version=$(sed -n 's/^VERSION_MOTOR = "\(.*\)"/\1/p' backend/motor/__init__.py)
+          curl -sf "$base/v1/salud" | jq -e --arg v "$version" '$v != "" and .version_motor == $v and (.huella_datos | startswith("sha256:"))'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 71 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

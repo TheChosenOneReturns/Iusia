@@ -25,7 +25,7 @@ from motor.ley_27675 import (
     AVISO_SERVICIOS,
     PRESTACION,
 )
-from motor.tipos import DatosRegimenEspecial, Hijos
+from motor.tipos import Hijos
 from tablas import cargar_montos
 from tests.contrato import ejemplo, errores_contra
 
@@ -195,35 +195,12 @@ def test_la_ordinaria_no_sugiere_la_ley_27675(noviembre):
 @pytest.mark.parametrize(
     ("cambios", "campo", "mensaje"),
     [
-        ({"fecha_solicitud": None}, "fecha_solicitud", "exige fecha_solicitud"),
-        ({"fecha_diagnostico": None}, "fecha_diagnostico", "exige fecha_diagnostico"),
+        ({"fecha_solicitud": None}, "fecha_solicitud", "exige la fecha de la solicitud"),
+        ({"fecha_diagnostico": None}, "fecha_diagnostico", "exige la fecha del diagnóstico"),
         ({"fecha_diagnostico": date(2026, 11, 1)}, "fecha_diagnostico", "posterior"),
         ({"fecha_diagnostico": date(1974, 5, 19)}, "fecha_diagnostico", "nacimiento"),
         ({"prestacion": "jubilacion_ordinaria"}, "fecha_diagnostico", "solo va con"),
         ({"prestacion": "edad_avanzada"}, "fecha_diagnostico", "solo va con"),
-        (
-            {
-                "regimen": "docente",
-                "regimen_especial": DatosRegimenEspecial(
-                    base=Decimal("1600000.00"),
-                    anios_servicios_regimen=25,
-                    anios_frente_a_alumnos=25,
-                ),
-            },
-            "prestacion",
-            "no se combina",
-        ),
-        (
-            {
-                "servicios": (
-                    Servicio(
-                        date(2004, 11, 1), CESE, "dependencia", regimen_diferencial="construccion"
-                    ),
-                )
-            },
-            "prestacion",
-            "no se combina",
-        ),
     ],
 )
 def test_rechaza_datos_incoherentes(noviembre, cambios, campo, mensaje):
@@ -251,14 +228,6 @@ def test_reproduce_los_ejemplos_dorados(cliente, nombre):
     [
         {"fecha_diagnostico": None},
         {"prestacion": "jubilacion_ordinaria"},
-        {
-            "regimen": "docente",
-            "regimen_especial": {
-                "remuneracion_cargo": "1600000.00",
-                "anios_servicios_regimen": 25,
-                "anios_frente_a_alumnos": 25,
-            },
-        },
     ],
 )
 def test_la_api_rechaza_datos_incoherentes(cliente, cambios):

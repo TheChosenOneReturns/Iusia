@@ -1,0 +1,106 @@
+name: despliegue-ci
+
+# Iusia como se publica (docs/guia-despliegue.md): la publica con el mismo comando que un servidor, la
+# controla desde afuera y recorre la aplicación en Chrome por https.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'despliegue/**'
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/despliegue-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # El certificado del ensayo es del propio Caddy: curl no lo conoce.
+      CURL_HOME: ${{ github.workspace }}/despliegue/pruebas
+      # La toma publicar.sh, que trabaja desde despliegue/.
+      COMPOSE_FILE: compose.yaml:pruebas/puertos.yaml
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Primera vez, que prepara la configuración
+        run: |
+          sh despliegue/publicar.sh
+          test "$(stat -c %a despliegue/.env)" = 600
+          test -z "$(git status --porcelain)"
+          if sh despliegue/publicar.sh; then echo 'Publicó sin dominio ni correo.'; exit 1; fi
+          sed -i -e 's|^IUSIA_DOMINIO=$|IUSIA_DOMINIO=localhost|' \
+            -e 's|^IUSIA_SMTP_HOST=$|IUSIA_SMTP_HOST=correo.ejemplo.test|' \
+            -e 's|^IUSIA_SMTP_REMITENTE=$|IUSIA_SMTP_REMITENTE=Iusia <no-responder@ejemplo.test>|' despliegue/.env
+
+      - name: Publicar
+        run: sh despliegue/publicar.sh
+
+      - name: Controlar desde afuera
+        run: python3 despliegue/pruebas/servidor.py https://localhost
+
+      - name: Copias y restauración
+        run: |
+          cd despliegue
+          copia="$(docker compose exec -T copias sh -c 'ls /datos/respaldos/iusia-*.sqlite3 | tail -1')"
+          docker compose exec -T api python -m scripts.restaurar "$copia"
+          test "$(docker compose exec -T api id -un)" = iusia
+
+      - name: Actualizar, con una pestaña vieja abierta
+        run: |
+          cd despliegue
+          docker compose exec -T web sh -c 'echo anterior > /srv/assets/version-anterior.js; touch -d "2020-01-01 00:00" /srv/assets/muy-vieja.js'
+          antes="$(docker compose exec -T api sh -c 'ls /datos/respaldos/*.sqlite3 | wc -l')"
+          git -c user.name=prueba -c user.email=prueba@ejemplo.test commit -q --allow-empty -m 'otra versión'
+          sh publicar.sh
+          test "$(docker compose exec -T api sh -c 'ls /datos/respaldos/*.sqlite3 | wc -l')" -gt "$antes"
+          test "$(curl -s https://localhost/assets/version-anterior.js)" = anterior
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://localhost/assets/muy-vieja.js)" = 404
+
+      - name: Pasar el correo al registro
+        run: docker compose -f despliegue/compose.yaml -f despliegue/pruebas/puertos.yaml -f despliegue/pruebas/compose.yaml up -d --wait
+
+      - name: Navegador de las pruebas (Playwright)
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+
+      - name: Recorrer la aplicación publicada
+        working-directory: frontend
+        env:
+          IUSIA_REGISTRO: docker compose -f ../despliegue/compose.yaml logs --no-log-prefix api
+        run: npm run test:publicado
+
+      - name: Perder la base y volver a la última copia
+        # Los comandos de la guía. Después entra la misma cuenta y ve su caso.
+        run: |
+          iusia() { docker compose -f despliegue/compose.yaml "$@"; }
+          contar() { iusia exec -T api python -c "import sqlite3; c = sqlite3.connect('/datos/iusia.sqlite3'); print(c.execute('select count(*) from usuarios').fetchone()[0], c.execute('select count(*) from casos').fetchone()[0])"; }
+          antes="$(contar)"
+          echo "Cuentas y casos: $antes"
+          test "$antes" != "0 0"
+          iusia exec -T copias python -m scripts.respaldo
+          copia="$(iusia exec -T copias sh -c 'ls /datos/respaldos/iusia-*.sqlite3 | tail -n 1')"
+          iusia stop web copias api
+          iusia run --rm --no-deps -T api sh -c 'd=/datos/danada-$(date +%s) && mkdir $d && mv /datos/iusia.sqlite3* $d/'
+          iusia run --rm --no-deps -T api python -m scripts.restaurar "$copia" --definitiva
+          docker compose -f despliegue/compose.yaml -f despliegue/pruebas/puertos.yaml -f despliegue/pruebas/compose.yaml up -d --wait
+          test "$(contar)" = "$antes"
+
+      - name: Límites por persona
+        run: python3 despliegue/pruebas/servidor.py https://localhost --limites
+
+      - name: Registro de los servicios
+        if: always()
+        run: |
+          sudo ss -ltnup '( sport = :80 or sport = :443 )' || true
+          docker compose -f despliegue/compose.yaml ps --all || true
+          docker compose -f despliegue/compose.yaml logs --tail 200 || true

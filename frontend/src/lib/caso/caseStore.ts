@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useState, useSyncExternalStore,
  * profesional puede estar en una computadora compartida. Con los casos guardados (§3.7) se carga desde la API.
  */
 
-export const caseStages = ['carga', 'haber', 'comparacion', 'movilidad', 'liquidacion', 'entrega'] as const
+export const caseStages = ['derecho', 'carga', 'haber', 'comparacion', 'movilidad', 'liquidacion', 'entrega'] as const
 export type CaseStage = (typeof caseStages)[number]
 
 export interface StageRecord {
@@ -27,6 +27,9 @@ export class CaseStore {
   private stages: CaseStages = {}
   private listeners = new Set<Listener>()
   private version = 0
+  /** Campos que siguen con el valor inicial de su pantalla: nadie los cargó. */
+  private iniciales = new Set<string>()
+  private generacion = 0
 
   subscribe = (listener: Listener) => {
     this.listeners.add(listener)
@@ -35,6 +38,10 @@ export class CaseStore {
 
   getVersion = () => this.version
   getStages = () => this.stages
+  /** Sube cuando el caso se reemplaza con la pantalla a la vista: hay que volver a montarla (E1-06). */
+  getGeneracion = () => this.generacion
+  /** Los campos que nadie tocó. Pasar por una pantalla los crea, pero no es un cambio del caso (E1-06). */
+  getIniciales = (): ReadonlySet<string> => this.iniciales
 
   has(key: string) {
     return this.fields.has(key)
@@ -48,12 +55,14 @@ export class CaseStore {
   ensure<T>(key: string, initial: T) {
     if (this.fields.get(key) === undefined && initial !== undefined) {
       this.fields.set(key, initial)
+      this.iniciales.add(key)
     }
     return (this.fields.has(key) ? this.fields.get(key) : initial) as T
   }
 
   set(key: string, value: unknown) {
     if (Object.is(this.fields.get(key), value)) return
+    this.iniciales.delete(key)
     if (value === undefined) this.fields.delete(key)
     else this.fields.set(key, value)
     this.emit()
@@ -61,20 +70,34 @@ export class CaseStore {
 
   /** Escribe varios campos de una vez (por ejemplo, para cargar el wizard con el caso de ejemplo). */
   load(values: Record<string, unknown>) {
-    for (const [key, value] of Object.entries(values)) this.fields.set(key, value)
+    for (const [key, value] of Object.entries(values)) {
+      this.fields.set(key, value)
+      this.iniciales.delete(key)
+    }
     this.emit()
   }
 
-  /** Lo que se guarda de un caso: los campos de cada pantalla y las etapas, como copia. */
+  /**
+   * Lo que se guarda de un caso: los campos de cada pantalla y las etapas, como copia. Una pantalla visitada sin
+   * cargar nada (todo su grupo con los valores iniciales) no se guarda.
+   */
   snapshot() {
-    return structuredClone({ fields: Object.fromEntries(this.fields), stages: this.stages })
+    const grupo = (key: string) => key.split('.', 1)[0]
+    const cargados = new Set([...this.fields.keys()].filter((key) => !this.iniciales.has(key)).map(grupo))
+    const fields = [...this.fields].filter(([key]) => cargados.has(grupo(key)))
+    return structuredClone({ fields: Object.fromEntries(fields), stages: this.stages })
   }
 
-  /** Abre un caso guardado (o vacía el caso con `{ fields: {}, stages: {} }`): reemplaza todo lo que había. */
-  restore(snapshot: { fields: Record<string, unknown>; stages: CaseStages }) {
+  /**
+   * Abre un caso guardado (o vacía el caso con `{ fields: {}, stages: {} }`): reemplaza todo lo que había. Con
+   * `enPantalla`, la pantalla a la vista se vuelve a montar con los datos nuevos.
+   */
+  restore(snapshot: { fields: Record<string, unknown>; stages: CaseStages }, { enPantalla = false } = {}) {
     const copy = structuredClone(snapshot)
     this.fields = new Map(Object.entries(copy.fields))
+    this.iniciales = new Set()
     this.stages = copy.stages
+    if (enPantalla) this.generacion += 1
     this.emit()
   }
 
@@ -139,6 +162,12 @@ export function useCaseField<T>(key: string, initial: T | (() => T)): [T, (next:
 export function useCaseStages() {
   const store = useCaseStore()
   return useSyncExternalStore(store?.subscribe ?? noStore, store?.getStages ?? noStages, store?.getStages ?? noStages)
+}
+
+/** Cambia solo cuando el caso se reemplazó con la pantalla a la vista. */
+export function useGeneracionDelCaso() {
+  const store = useCaseStore()
+  return useSyncExternalStore(store?.subscribe ?? noStore, store?.getGeneracion ?? zero, store?.getGeneracion ?? zero)
 }
 
 /** Registra que una etapa quedó hecha. Sin proveedor no hace nada. */

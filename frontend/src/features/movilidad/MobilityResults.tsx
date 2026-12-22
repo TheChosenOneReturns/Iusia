@@ -7,9 +7,10 @@ import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { VerFundamento } from '../../components/ui/VerFundamento'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formulaNames } from '../../lib/courtIntervals'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
@@ -20,7 +21,8 @@ import { esDelRegimen, nombresDeEscenarios, type MovementResult } from './moveme
 import { detalleDelRegimen } from './regimenMovil'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
-import { unirCriterios } from '../../lib/criterios'
+import { ResumenExcepciones } from './ResumenExcepciones'
+import type { ResumenDeExcepciones } from './excepcionesCalculo'
 
 type MobilityFilter = 'all' | 'adjusted'
 
@@ -70,6 +72,7 @@ function MovementTotal({
   special: boolean
 }) {
   const isJudicial = variant === 'judicial'
+  const ultimoMes = data.meses.at(-1)
   const icon = special ? (isJudicial ? BriefcaseBusiness : Scale) : isJudicial ? Gavel : Landmark
   return (
     <div className={`surface scenario-card grid min-w-0 content-start gap-2.5 p-5 ${isJudicial ? 'is-judicial' : 'is-official'}`}>
@@ -83,6 +86,20 @@ function MovementTotal({
           isJudicial ? 'text-judicial' : 'text-teal-950'
         }`}
       />
+      <VerFundamento tono="papel" titulo={`Haber · ${label}`} importe={data.haber_final}
+        paso={ultimoMes && {
+          paso: `De ${formatPeriodo(data.periodo_base)} a ${formatPeriodo(data.periodo_final)}, mes a mes`,
+          formula: `${formatPesos(data.haber_base)} con la movilidad de cada mes: ${data.variacion_acumulada.replace('.', ',')} % acumulado`,
+          norma: ultimoMes.norma,
+          fuente: ultimoMes.fuente,
+        }}
+        nota={data.meses.length > 1 ? `La norma es la de ${formatPeriodo(data.periodo_final)}. La de cada mes está en el detalle mensual.` : undefined}
+        periodo={`Haber de ${formatPeriodo(data.periodo_final)}`} versionDatos={data.version_datos} criterios={data.criterios}
+        onVerPasos={() => {
+          const detalle = document.getElementById('movilidad-detalle')
+          detalle?.scrollIntoView?.({ block: 'start' })
+          detalle?.focus({ preventScroll: true })
+        }} />
       <p className="m-0 text-sm text-slate-700">
         Haber al <time dateTime={data.periodo_final}>{formatPeriodo(data.periodo_final)}</time>
         {' · '}Variación acumulada{' '}
@@ -108,6 +125,7 @@ export function MobilityResults({
   previous,
   next,
   anchorPeriod,
+  excepciones,
 }: {
   /** Falta si el criterio legal no tiene datos para el período (antes de abril 1995) y sí los tiene la sentencia. */
   legal?: MovementResult
@@ -119,6 +137,8 @@ export function MobilityResults({
   anchorPeriod?: string
   /** Escenarios mostrados antes de estos, para marcar lo que cambió. */
   previous?: { legal?: MovementResult; judicial?: MovementResult }
+  /** Excepciones activas aplicadas en el cálculo (E3-05). */
+  excepciones?: ResumenDeExcepciones
 }) {
   // Siempre llega al menos un escenario: el de la sentencia cuando el legal no tiene datos.
   const base = (legal ?? judicial) as MovementResult
@@ -213,7 +233,7 @@ export function MobilityResults({
             {' · '}Datos de <time dateTime={base.version_datos} className="tabular-amount">{formatPeriodo(base.version_datos)}</time>
           </p>
         </div>
-        <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} etapas={['movilidad']} />
+        <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} etapas={['movilidad']} seccion="movilidad" />
       </div>
 
       <ConstanciaImpresa etapas={['movilidad']} />
@@ -410,22 +430,18 @@ export function MobilityResults({
               />
             )}
           </section>
-
-          <CriteriosDeLaMovilidad criterios={unirCriterios(legal?.criterios, judicial?.criterios)} />
         </>
       ) : (
         <p className="m-0 text-sm text-slate-700">El período base coincide con el período final.</p>
       )}
+      {[legal, judicial].some(result => result && result.criterios?.length !== 0) && (
+        <div className="surface grid min-w-0 gap-3 p-4 sm:p-6">
+          <CriteriosAplicados escenarios={[[names.legal, legal], [names.judicial, judicial]]} />
+        </div>
+      )}
+      {excepciones && excepciones.activos.length > 0 && (
+        <ResumenExcepciones titulo="Excepciones aplicadas en la movilidad" resumen={excepciones} soloLectura />
+      )}
     </section>
-  )
-}
-
-/** Los criterios de los dos escenarios juntos: la movilidad no tiene advertencias, así que el estado va solo acá. */
-function CriteriosDeLaMovilidad({ criterios }: { criterios: Parameters<typeof CriteriosAplicados>[0]['criterios'] }) {
-  if (!criterios?.length) return null
-  return (
-    <div className="surface grid gap-3 p-4 sm:p-6">
-      <CriteriosAplicados criterios={criterios} />
-    </div>
   )
 }

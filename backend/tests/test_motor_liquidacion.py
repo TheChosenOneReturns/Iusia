@@ -195,14 +195,14 @@ def test_tope_con_quita_mayor_al_15_por_ciento(liquidar, montos):
     con_tope = liquidar(**datos)
     assert con_tope.meses[0].tope_aplicado
     assert con_tope.meses[0].haber_reajustado == maximo
-    assert con_tope.quita_maxima == Decimal("16.67")
-    assert con_tope.supera_umbral and con_tope.tope_aplicado
+    assert con_tope.tope.quita_maxima == Decimal("16.67")
+    assert con_tope.tope.supera_umbral and con_tope.tope.aplicado
     assert any("Rapisarda" in a for a in con_tope.advertencias)
 
     sin_tope = liquidar(**datos, tope_declarado_inconstitucional=True)
     assert not sin_tope.meses[0].tope_aplicado
     assert sin_tope.meses[0].haber_reajustado == sentencia
-    assert sin_tope.supera_umbral and not sin_tope.tope_aplicado
+    assert sin_tope.tope.supera_umbral and not sin_tope.tope.aplicado
     assert not any("Rapisarda" in a for a in sin_tope.advertencias)
 
 
@@ -242,7 +242,7 @@ def test_tramo_de_sentencia_cambia_el_haber_reajustado(liquidar, montos, histori
             "consecutivos",
         ),
         ({"cobrado": (("2026-12", Decimal("1.00")),)}, "posterior a la fecha de liquidación"),
-        ({"fecha_reclamo": date(2026, 12, 1)}, "posterior a fecha_liquidacion"),
+        ({"fecha_reclamo": date(2026, 12, 1)}, "posterior a la de la liquidación"),
         ({"haber_inicial_judicial": Decimal("0.00")}, "mayor que cero"),
     ],
 )
@@ -389,11 +389,11 @@ def _pago(periodo, monto="1.00", concepto="Pago (ficticio)"):
 @pytest.mark.parametrize(
     ("cambios", "mensaje"),
     [
-        ({"pagos_reconocidos": (_pago("2026-09"), _pago("2026-09"))}, "repite 2026-09"),
-        ({"pagos_reconocidos": (_pago("2026-08"),)}, "fuera de los meses de cobrado"),
+        ({"pagos_reconocidos": (_pago("2026-09"), _pago("2026-09"))}, "repiten 2026-09"),
+        ({"pagos_reconocidos": (_pago("2026-08"),)}, "fuera de los meses cobrados"),
         ({"pagos_reconocidos": (_pago("2026-09", "0.00"),)}, "mayor que cero"),
         ({"pagos_reconocidos": (_pago("2026-09", concepto=" "),)}, "necesita su concepto"),
-        ({"subsidios": (("2026-08", Decimal(1)),)}, "fuera de los meses de cobrado"),
+        ({"subsidios": (("2026-08", Decimal(1)),)}, "fuera de los meses cobrados"),
         ({"subsidios": (("2026-09", Decimal(-1)),)}, "no pueden ser negativos"),
     ],
 )
@@ -554,7 +554,7 @@ def test_el_suplemento_mayor_que_la_diferencia_no_pasa_al_aguinaldo(liquidar):
 @pytest.mark.parametrize(
     ("suplementos", "mensaje"),
     [
-        ((("2026-05", Decimal(1)),), "fuera de los meses de cobrado"),
+        ((("2026-05", Decimal(1)),), "fuera de los meses cobrados"),
         ((("2026-06", Decimal(-1)),), "no puede ser negativo"),
     ],
 )

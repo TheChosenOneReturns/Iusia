@@ -25,7 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from motor import criterios, formato
-from motor.servicios import edad_cumplida
+from motor.servicios import edad_cumplida, verificar_fechas
 from motor.tipos import Afiliado, Paso, Servicio, texto_monto
 
 RegimenMoratoria = Literal["ley_24476", "ley_27705_unidad_pago", "ley_27705_ucap"]
@@ -313,6 +313,7 @@ def planificar_moratoria(
     s: SolicitudMoratoria, base_minima: Callable[[str], Decimal]
 ) -> ResultadoMoratoria:
     """`base_minima(periodo)` es la base imponible mínima del mes (Ley 24.241 art. 9)."""
+    verificar_fechas(s.servicios)
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_solicitud)
     con_aportes = meses_de(s.servicios, solo_con_aportes=True)
     registrados = meses_de(s.servicios, solo_con_aportes=False)
@@ -407,8 +408,8 @@ def planificar_moratoria(
         )
     elif restantes:
         advertencias.append(
-            f"Aun con los regímenes disponibles faltan {restantes} meses. A partir de los 65 años "
-            "queda la PUAM (Ley 27.260)."
+            f"Aun con los regímenes disponibles faltan {restantes} meses. Desde los 65 años se "
+            "puede consultar la PUAM, que tiene sus propias condiciones (Ley 27.260 arts. 13 a 16)."
         )
 
     return ResultadoMoratoria(

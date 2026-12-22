@@ -62,3 +62,23 @@ def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
         return json.load(archivo)["value"]
+
+
+def esquema_de_solicitud(ruta: str) -> dict:
+    """El esquema del cuerpo que recibe un `POST` del contrato."""
+    cuerpo = contrato()["paths"][ruta]["post"]["requestBody"]["content"]["application/json"]
+    return cuerpo["schema"]
+
+
+def existe_en_el_contrato(esquema: dict, campo: str) -> bool:
+    """Si la ruta de un dato (`cobrado.3.monto`) existe en el esquema de una solicitud."""
+    for parte in campo.split("."):
+        while "$ref" in esquema:
+            esquema = contrato()["components"]["schemas"][esquema["$ref"].rsplit("/", 1)[1]]
+        if parte.isdigit():
+            esquema = esquema.get("items")
+        else:
+            esquema = esquema.get("properties", {}).get(parte)
+        if esquema is None:
+            return False
+    return True

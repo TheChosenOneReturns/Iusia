@@ -59,7 +59,12 @@ const activityPath = (row: DifferentialRow, perService: boolean) =>
   perService && row.regime === 'tareas_penosas' ? ['servicios', row.index, 'actividad_diferencial'] : ['actividad_diferencial', row.regime]
 
 /** Lo que la API rechaza con 422 al elegir las actividades, dicho antes de mandar la solicitud. */
-export function choiceIssues(rows: readonly DifferentialRow[], { perService, sex }: { perService: boolean; sex: string }): ZodIssue[] {
+export function choiceIssues(rows: readonly DifferentialRow[], { perService, sex, proratesAll = true }: {
+  perService: boolean
+  sex: string
+  /** En la jubilación ordinaria del régimen general. En las demás, discapacidad y ceguera cuentan como comunes (T-166). */
+  proratesAll?: boolean
+}): ZodIssue[] {
   const mixed = mixesActivities(rows)
   const declared = [...new Set(rows.filter(({ choice }) => choice === manualActivity).map(({ regime }) => regime))]
   return rows.flatMap((row) => {
@@ -72,7 +77,7 @@ export function choiceIssues(rows: readonly DifferentialRow[], { perService, sex
       return issue(`La norma de esta actividad es ${sexLimit(detail)?.toLowerCase()}. Elegí otra o revisá el dato del caso.`)
     }
     // Discapacidad y ceguera miran todos los servicios, y ninguna norma las prorratea con otro régimen diferencial.
-    if (mixed && requiresDeclaredThresholds(regime) && detail?.metodo === 'requisitos_propios') {
+    if (proratesAll && mixed && requiresDeclaredThresholds(regime) && detail?.metodo === 'requisitos_propios') {
       return issue(`${differentialLabels[regime]} tiene requisitos propios sobre todos los servicios y no se combina con otra actividad diferencial. Dejá los demás como servicios comunes.`)
     }
     if (choice === manualActivity && regime !== declared[0]) {
@@ -80,6 +85,14 @@ export function choiceIssues(rows: readonly DifferentialRow[], { perService, sex
     }
     return []
   })
+}
+
+/** Qué efecto tienen los servicios diferenciales en lo que se pide (contrato T-166). En la ordinaria del general, el de siempre. */
+export function differentialNote(prestacion: string, regimen: string) {
+  if (prestacion === 'jubilacion_ordinaria' && regimen === 'general') return undefined
+  return regimen === 'docente' && prestacion === 'jubilacion_ordinaria'
+    ? 'Si los años docentes no alcanzan, estos servicios se prorratean con ellos, con la edad y los años de su régimen. Discapacidad y ceguera cuentan como servicios comunes.'
+    : 'En lo que elegiste, estos servicios cuentan como cualquier otro con aportes. La actividad se usa para evaluar también la jubilación ordinaria.'
 }
 
 /** La modalidad sale del catálogo: un servicio del régimen de otro tipo da 422 (contrato T-48). */

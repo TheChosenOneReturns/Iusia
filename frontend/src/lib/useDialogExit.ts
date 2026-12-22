@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 const exitMs = 220
 
@@ -11,13 +11,24 @@ const exitMs = 220
 export function useDialogExit(dialog: RefObject<HTMLDialogElement | null>, onClose: () => void) {
   const [closing, setClosing] = useState(false)
   const done = useRef(false)
+  const mounted = useRef(true)
+  const fallbackTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      window.clearTimeout(fallbackTimer.current)
+    }
+  }, [])
 
   const requestClose = useCallback(() => {
     if (done.current) return
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const finish = () => {
-      if (done.current) return
+      if (done.current || !mounted.current) return
       done.current = true
+      window.clearTimeout(fallbackTimer.current)
       dialog.current?.close?.()
       onClose()
     }
@@ -32,7 +43,7 @@ export function useDialogExit(dialog: RefObject<HTMLDialogElement | null>, onClo
     }
     element.addEventListener('transitionend', onEnd, { once: true })
     // Por si el navegador no dispara transitionend (pestaña oculta, sin transición).
-    window.setTimeout(finish, exitMs + 80)
+    fallbackTimer.current = window.setTimeout(finish, exitMs + 80)
   }, [dialog, onClose])
 
   return { closing, requestClose }

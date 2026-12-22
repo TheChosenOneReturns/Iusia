@@ -20,11 +20,11 @@ orden del cálculo está en el contrato (esquema Regimen):
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
-from motor import criterios, formato
+from motor import criterios, formato, nombres, prorrata_tempore
 from motor.prorrateo_docente import (
     ANIOS_FRENTE_A_ALUMNOS,
     URL_RES_33_2005,
@@ -40,11 +40,13 @@ from motor.tipos import (
     Paso,
     Requisito,
     RequisitosPropios,
+    ResultadoProrrataTempore,
     ResultadoRegimenEspecial,
     ResultadoSimultaneidad,
     SolicitudHaberInicial,
     TituloEjecucion,
     TopeAplicado,
+    dentro_de,
 )
 from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
 from tablas import MontosMensuales
@@ -76,7 +78,7 @@ AVISO_CARGOS = (
 )
 AVISO_SIN_LIMITE = (
     "No se aplicó el límite del haber del régimen (la remuneración del cargo al cese, neta del "
-    "aporte personal): falta remuneracion_cargo."
+    "aporte personal): falta cargar esa remuneración."
 )
 AVISO_DESIGNACION = (
     "Servicio exterior: se supone una designación anterior al 07/04/2020. Los designados desde "
@@ -86,7 +88,8 @@ AVISO_SIMULTANEIDAD = (
     "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. "
     "SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio "
     "informados. La API no verifica que los servicios simultáneos no sean de otro régimen "
-    "especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b)."
+    "especial: en ese caso la ley no da el adicional (Ley 26.508 art. 1 inc. b), y el encuadre "
+    "muestra el reclamo por los dos haberes."
 )
 AVISO_CARGOS_SIN_60 = (
     "Hay cargos al cese con menos de 60 meses: la base suma solo los que los tienen, como indica "
@@ -124,6 +127,8 @@ HORAS_SIMULTANEIDAD = 20
 MESES_MEJOR_CARGO = 60
 MESES_CARGO_UNIVERSITARIO = 60
 MESES_CARGO_INVESTIGADOR = 24
+MESES_CARGO_DOCENTE = 12
+"""Circular PREV-11-51 de ANSES, acápite d: meses continuos en el cargo al cese."""
 MESES_PROMEDIO = 120
 SIMULTANEIDAD_POR_ANIO = Decimal("2.7333")
 """Ley 26.508 art. 1 inc. b y Res. SSS 33/2009 anexo art. 1 inc. b: «el 2.7333% del 82% del mejor
@@ -321,125 +326,207 @@ def _suma(montos: list[Decimal]) -> str:
 # --- Validación -------------------------------------------------------------------------------
 
 
+def campo_base(regimen: str) -> str:
+    """El dato con la base del régimen cuando no llega por cargos."""
+    return "promedio_remuneraciones" if regimen in CON_LIMITE else "remuneracion_cargo"
+
+
 def validar_cargos(cargos: tuple[CargoEspecial, ...], cese: date) -> None:
-    for c in cargos:
+    """Los campos de sus rechazos son de los datos del régimen (`cargos.0.hasta`)."""
+    for i, c in enumerate(cargos):
         if c.hasta < c.desde:
             raise ErrorDeSolicitud(
-                f"El cargo {c.cargo} termina ({c.hasta}) antes de empezar ({c.desde})."
+                f"El cargo {c.cargo} termina ({c.hasta}) antes de empezar ({c.desde}).",
+                f"cargos.{i}.hasta",
             )
         if c.hasta > cese:
-            raise ErrorDeSolicitud(f"El cargo {c.cargo} termina después del cese ({c.hasta}).")
+            raise ErrorDeSolicitud(
+                f"El cargo {c.cargo} termina después del cese ({c.hasta}).", f"cargos.{i}.hasta"
+            )
         if c.remuneracion <= 0:
-            raise ErrorDeSolicitud(f"La remuneración del cargo {c.cargo} debe ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                f"La remuneración del cargo {c.cargo} tiene que ser mayor que cero.",
+                f"cargos.{i}.remuneracion",
+            )
     for nombre in {c.cargo for c in cargos}:
-        filas = sorted((c for c in cargos if c.cargo == nombre), key=lambda c: c.desde)
-        for anterior, siguiente in zip(filas, filas[1:], strict=False):
+        filas = sorted(
+            ((i, c) for i, c in enumerate(cargos) if c.cargo == nombre), key=lambda f: f[1].desde
+        )
+        for (_, anterior), (i, siguiente) in zip(filas, filas[1:], strict=False):
             if _mes(siguiente.desde) <= _mes(anterior.hasta):
-                raise ErrorDeSolicitud(f"El cargo {nombre} tiene filas que comparten meses.")
+                raise ErrorDeSolicitud(
+                    f"El cargo {nombre} tiene filas que comparten meses.", f"cargos.{i}.desde"
+                )
     if not _al_cese(cargos, cese):
-        raise ErrorDeSolicitud("Ningún cargo llega al mes del cese.")
+        raise ErrorDeSolicitud("Ningún cargo llega al mes del cese.", "cargos")
 
 
-def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
-    datos = s.regimen_especial
-    if s.regimen not in DEFINICIONES:
-        raise ErrorDeSolicitud(f"Régimen desconocido: {s.regimen}.")
-    if datos is None:
-        raise ErrorDeSolicitud(f"El régimen {s.regimen} exige regimen_especial.")
-    if s.prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud("Un régimen especial exige prestacion jubilacion_ordinaria.")
-    definicion = DEFINICIONES[s.regimen]
+def verificar_vigencia(s: SolicitudHaberInicial) -> None:
+    """Las altas y los ceses que alcanza cada régimen."""
+    definicion, nombre = DEFINICIONES[s.regimen], nombres.regimen(s.regimen)
     if definicion.alta_desde is not None and s.periodo_alta < definicion.alta_desde:
         raise ErrorDeSolicitud(
-            f"El régimen {s.regimen} rige para altas desde {definicion.alta_desde} "
-            f"({definicion.norma_vigencia})."
+            f"El régimen {nombre} rige para altas desde {definicion.alta_desde} "
+            f"({definicion.norma_vigencia}).",
+            "periodo_alta",
         )
     if s.regimen in CON_LIMITE and s.fecha_cese < VIGENCIA_LEY_27546:
         raise ErrorDeSolicitud(
-            f"El régimen {s.regimen} se calcula con la Ley 27.546, vigente desde el 07/04/2020: "
-            "con un cese anterior rige el régimen previo, que no se modela."
+            f"El régimen {nombre} se calcula con la Ley 27.546, vigente desde el 07/04/2020: "
+            "con un cese anterior rige el régimen previo, que no se modela.",
+            "fecha_cese",
         )
-    formas = (datos.base is not None, bool(datos.cargos), datos.simultaneidad is not None)
-    if sum(formas) != 1:
-        raise ErrorDeSolicitud(
-            "La base del régimen especial llega de una sola forma: remuneración o promedio, "
-            "cargos o simultaneidad."
-        )
-    if datos.base is not None and datos.base <= 0:
-        raise ErrorDeSolicitud("La base del régimen especial debe ser mayor que cero.")
-    if datos.remuneracion_cargo_cese is not None and datos.remuneracion_cargo_cese <= 0:
-        raise ErrorDeSolicitud("La remuneración del cargo al cese debe ser mayor que cero.")
-    if datos.simultaneidad is not None and s.regimen != "docente_universitario":
-        raise ErrorDeSolicitud("simultaneidad solo va con el régimen docente_universitario.")
-    if datos.remuneracion_cargo_cese is not None and (
-        s.regimen not in CON_LIMITE or datos.base is None
-    ):
-        raise ErrorDeSolicitud(
-            "La remuneración del cargo al cese para el límite solo va con el promedio de "
-            "magistrado o servicio exterior."
-        )
+
+
+def verificar_datos_docentes(s: SolicitudHaberInicial) -> None:
+    """Lo que los regímenes docentes necesitan para evaluar sus requisitos: los años y el cese, que
+    se declaran o salen de los servicios marcados."""
+    datos = s.regimen_especial
     if s.regimen in DOCENTES and (
         datos.anios_servicios_regimen is None or datos.anios_frente_a_alumnos is None
     ):
         raise ErrorDeSolicitud(
-            "Los regímenes docentes exigen anios_servicios_regimen y anios_frente_a_alumnos."
+            "Los regímenes docentes exigen los años de servicios en el régimen y los años frente a "
+            "alumnos.",
+            "regimen_especial.anios_servicios_regimen"
+            if datos.anios_servicios_regimen is None
+            else "regimen_especial.anios_frente_a_alumnos",
         )
     if (
         s.regimen == "docente_universitario"
         and datos.simultaneidad is None
         and datos.ultimo_cese_en_regimen is None
     ):
-        raise ErrorDeSolicitud("El régimen docente_universitario exige ultimo_cese_en_regimen.")
+        raise ErrorDeSolicitud(
+            "El régimen docente universitario exige indicar si el último cese fue en el régimen.",
+            "regimen_especial.ultimo_cese_en_regimen",
+        )
+
+
+def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
+    datos = s.regimen_especial
+    if s.regimen not in DEFINICIONES:
+        raise ErrorDeSolicitud(f"Régimen desconocido: {s.regimen}.", "regimen")
+    nombre = nombres.regimen(s.regimen)
+    if datos is None:
+        raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
+    if s.prestacion not in ("jubilacion_ordinaria", "jubilacion_ley_27675"):
+        raise ErrorDeSolicitud(
+            "Un régimen especial va con la jubilación ordinaria o la de la Ley 27.675.",
+            "prestacion",
+        )
+    verificar_vigencia(s)
+    formas = (datos.base is not None, bool(datos.cargos), datos.simultaneidad is not None)
+    if sum(formas) != 1:
+        raise ErrorDeSolicitud(
+            "La base del régimen especial llega de una sola forma: la remuneración o el promedio, "
+            "los cargos con sus períodos o la simultaneidad.",
+            None if any(formas) else f"regimen_especial.{campo_base(s.regimen)}",
+        )
+    if datos.base is not None and datos.base <= 0:
+        raise ErrorDeSolicitud(
+            "La base del régimen especial tiene que ser mayor que cero.",
+            f"regimen_especial.{campo_base(s.regimen)}",
+        )
+    if datos.remuneracion_cargo_cese is not None and datos.remuneracion_cargo_cese <= 0:
+        raise ErrorDeSolicitud(
+            "La remuneración del cargo al cese tiene que ser mayor que cero.",
+            "regimen_especial.remuneracion_cargo",
+        )
+    if datos.simultaneidad is not None and s.regimen != "docente_universitario":
+        raise ErrorDeSolicitud(
+            "La simultaneidad solo va con el régimen docente universitario.",
+            "regimen_especial.simultaneidad",
+        )
+    if datos.remuneracion_cargo_cese is not None and (
+        s.regimen not in CON_LIMITE or datos.base is None
+    ):
+        raise ErrorDeSolicitud(
+            "La remuneración del cargo al cese para el límite solo va con el promedio de "
+            "magistrados o del Servicio Exterior.",
+            "regimen_especial.remuneracion_cargo",
+        )
+    verificar_datos_docentes(s)
     if datos.ultimo_cese_en_regimen is not None and s.regimen in ("docente", "servicio_exterior"):
-        raise ErrorDeSolicitud(f"ultimo_cese_en_regimen no va con el régimen {s.regimen}.")
+        raise ErrorDeSolicitud(
+            f"En el régimen {nombre} no se informa si el último cese fue en el régimen.",
+            "regimen_especial.ultimo_cese_en_regimen",
+        )
     if datos.anios_continuos_regimen is not None:
         if s.regimen not in CON_ANIOS_CONTINUOS:
-            raise ErrorDeSolicitud(f"anios_continuos_regimen no va con el régimen {s.regimen}.")
+            raise ErrorDeSolicitud(
+                f"En el régimen {nombre} no se informan los años continuos.",
+                "regimen_especial.anios_continuos_regimen",
+            )
         if (
             datos.anios_servicios_regimen is not None
             and datos.anios_continuos_regimen > datos.anios_servicios_regimen
         ):
             raise ErrorDeSolicitud(
-                "anios_continuos_regimen no puede superar a anios_servicios_regimen."
+                "Los años continuos no pueden superar los años de servicios en el régimen.",
+                "regimen_especial.anios_continuos_regimen",
             )
     if datos.anios_escuelas_desfavorables is not None:
         if s.regimen != "docente":
-            raise ErrorDeSolicitud("anios_escuelas_desfavorables solo va con el régimen docente.")
+            raise ErrorDeSolicitud(
+                "Los años en escuelas muy desfavorables o de educación especial solo van con el "
+                "régimen docente.",
+                "regimen_especial.anios_escuelas_desfavorables",
+            )
         if datos.anios_escuelas_desfavorables > datos.anios_servicios_regimen:
             raise ErrorDeSolicitud(
-                "anios_escuelas_desfavorables no puede superar a anios_servicios_regimen."
+                "Los años en escuelas muy desfavorables o de educación especial no pueden superar "
+                "los años de servicios en el régimen.",
+                "regimen_especial.anios_escuelas_desfavorables",
             )
     if datos.ultimos_cinco_anios_en_el_pais is not None and s.regimen != "investigador":
         raise ErrorDeSolicitud(
-            "ultimos_cinco_anios_en_el_pais solo va con el régimen investigador."
+            "Si los últimos 5 años fueron en el país se informa solo en el régimen de "
+            "investigadores.",
+            "regimen_especial.ultimos_cinco_anios_en_el_pais",
         )
     if datos.cargos:
-        validar_cargos(datos.cargos, s.fecha_cese)
+        with dentro_de("regimen_especial"):
+            validar_cargos(datos.cargos, s.fecha_cese)
     if datos.simultaneidad is not None:
         mejor = datos.simultaneidad.mejor_cargo
         if mejor.hasta < mejor.desde or mejor.hasta > s.fecha_cese or mejor.remuneracion <= 0:
             raise ErrorDeSolicitud(
                 "El mejor cargo de la simultaneidad tiene que terminar después de empezar y no "
-                "después del cese, con remuneración mayor que cero."
+                "después del cese, con remuneración mayor que cero.",
+                "regimen_especial.simultaneidad.mejor_cargo.hasta"
+                if mejor.hasta < mejor.desde or mejor.hasta > s.fecha_cese
+                else "regimen_especial.simultaneidad.mejor_cargo.remuneracion",
             )
-        if any(hasta > s.fecha_cese for _, hasta in datos.simultaneidad.periodos):
-            raise ErrorDeSolicitud("Un período simultáneo termina después del cese.")
+        for i, (_, hasta) in enumerate(datos.simultaneidad.periodos):
+            if hasta > s.fecha_cese:
+                raise ErrorDeSolicitud(
+                    "Un período simultáneo termina después del cese.",
+                    f"regimen_especial.simultaneidad.periodos.{i}.hasta",
+                )
     if datos.titulo is not None:
-        validar_titulo(datos.titulo, s.regimen, definicion)
+        with dentro_de("regimen_especial"):
+            validar_titulo(datos.titulo, s.regimen, DEFINICIONES[s.regimen])
     return datos
 
 
 def validar_titulo(titulo: TituloEjecucion, regimen: str, definicion: Definicion) -> None:
+    """Los campos de sus rechazos son de los datos del régimen."""
     if titulo.fecha_firmeza < titulo.fecha_sentencia:
-        raise ErrorDeSolicitud("La sentencia no puede quedar firme antes de dictarse.")
+        raise ErrorDeSolicitud(
+            "La sentencia no puede quedar firme antes de dictarse.",
+            "titulo_ejecucion.fecha_firmeza",
+        )
     if not titulo.alcance or len(set(titulo.alcance)) != len(titulo.alcance):
         raise ErrorDeSolicitud(
-            "El alcance del título de ejecución no puede estar vacío ni repetido."
+            "El alcance del título de ejecución no puede estar vacío ni repetido.",
+            "titulo_ejecucion.alcance",
         )
     if "sin_deduccion" in titulo.alcance and definicion.norma_deduccion is None:
         raise ErrorDeSolicitud(
-            f"El régimen {regimen} no tiene deducción del art. 9 ap. 2: el alcance sin_deduccion "
-            "no corresponde."
+            f"El régimen {nombres.regimen(regimen)} no tiene la deducción del art. 9 ap. 2: el "
+            "título no tiene qué excluir.",
+            "titulo_ejecucion.alcance",
         )
 
 
@@ -453,20 +540,20 @@ def _anios_regimen(
     anios, seguidos = datos.anios_servicios_regimen, datos.anios_continuos_regimen
     exigencia = f"se exigen {continuos} continuos o {discontinuos} discontinuos"
     if anios is None:
-        return Requisito(nombre, False, f"Falta anios_servicios_regimen; {exigencia}.")
+        return Requisito(nombre, False, f"Faltan los años de servicios en el régimen; {exigencia}.")
     acreditados = f"{anios} años" + (f", {seguidos} continuos" if seguidos is not None else "")
     if anios >= discontinuos:
         return Requisito(nombre, True, f"{acreditados}; {exigencia}.")
     if seguidos is None:
         return Requisito(
-            nombre, False, f"{acreditados} y falta anios_continuos_regimen; {exigencia}."
+            nombre, False, f"{acreditados} y falta cuántos son continuos; {exigencia}."
         )
     return Requisito(nombre, seguidos >= continuos, f"{acreditados}; {exigencia}.")
 
 
-def _dato_si_no(nombre: str, valor: bool | None, campo: str, si: str, no: str) -> Requisito:
+def _dato_si_no(nombre: str, valor: bool | None, pregunta: str, si: str, no: str) -> Requisito:
     if valor is None:
-        return Requisito(nombre, False, f"Falta {campo}; {no}")
+        return Requisito(nombre, False, f"Falta indicar si {pregunta}; {no}")
     return Requisito(nombre, valor, si if valor else f"No; {no}")
 
 
@@ -548,14 +635,14 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> tuple[list[Requis
             _dato_si_no(
                 "Últimos 5 años en el país",
                 datos.ultimos_cinco_anios_en_el_pais,
-                "ultimos_cinco_anios_en_el_pais",
+                "los últimos 5 años fueron en el país",
                 "Los 5 años previos al cese fueron en el país.",
                 "la Ley 22.929 art. 3 exige que los 5 años previos al cese sean en el país.",
             ),
             _dato_si_no(
                 "Cese en la investigación",
                 datos.ultimo_cese_en_regimen,
-                "ultimo_cese_en_regimen",
+                "cesó en la actividad de investigación",
                 "Cesó en la actividad de investigación.",
                 "la Res. SSS 41/2005 art. 2 exige el cese en esa actividad.",
             ),
@@ -563,19 +650,26 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> tuple[list[Requis
 
     if s.regimen == "magistrado":
         exigida, aclaracion = edad_magistrado(s.afiliado.sexo, s.fecha_cese)
+        en_el_cargo = _anios_regimen("Servicios en cargos del régimen", datos, 10, 15)
+        ultimo = _dato_si_no(
+            "Último cese en los cargos del régimen",
+            datos.ultimo_cese_en_regimen,
+            "el último cese fue en un cargo del régimen",
+            "El último cese fue en un cargo del Anexo I.",
+            "la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
+        )
+        prorrata = prorrata_tempore.prorrata(s, computo, en_el_cargo, exigida)
+        if prorrata is not None:
+            return prorrata_tempore.requisitos(s, prorrata, servicios, en_el_cargo, ultimo), [
+                prorrata_tempore.AVISO
+            ]
         return [
             Requisito(
                 "Edad", edad >= exigida, f"{edad} años al cese; se exigen {exigida} ({aclaracion})."
             ),
             servicios,
-            _anios_regimen("Servicios en cargos del régimen", datos, 10, 15),
-            _dato_si_no(
-                "Último cese en los cargos del régimen",
-                datos.ultimo_cese_en_regimen,
-                "ultimo_cese_en_regimen",
-                "El último cese fue en un cargo del Anexo I.",
-                "la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
-            ),
+            en_el_cargo,
+            ultimo,
         ], []
 
     requisitos = [
@@ -652,6 +746,54 @@ def base_docente(
     return Base(valor, tuple(pasos), None)
 
 
+def aviso_12_meses(cargos: tuple[CargoEspecial, ...], cese: date) -> str | None:
+    """La base que tomaría ANSES si un cargo al cese no llega a 12 meses continuos (T-185).
+
+    La circular PREV-11-51 (acápite d) toma entonces «el cargo inmediato anterior desempeñado por
+    dicho tiempo», por el decreto reglamentario de la Ley 22.955. La Ley 24.016 art. 4 y la Res. SSS
+    33/2005 art. 7 toman los cargos al cese sin ese mínimo: el haber sigue la ley y esto se avisa.
+    """
+    corridas = _corridas(cargos)
+    al_cese = sorted((c for c in corridas if c.fin == _mes(cese)), key=lambda c: c.inicio)
+    cortos = [c for c in al_cese if c.meses < MESES_CARGO_DOCENTE]
+    if not cortos:
+        return None
+    criterios.aplicar(criterios.DOCENTE_12_MESES_EN_EL_CARGO)
+    anteriores = sorted(
+        (c for c in corridas if c not in al_cese and c.meses >= MESES_CARGO_DOCENTE),
+        key=lambda c: c.fin,
+        reverse=True,
+    )
+    reemplazos = []
+    for corto in cortos:
+        previo = next((c for c in anteriores if c.inicio < corto.inicio), None)
+        if previo is not None:
+            anteriores.remove(previo)
+            reemplazos.append(previo)
+    tienen = " y ".join(
+        f"{c.cargo} ({c.meses} {'mes' if c.meses == 1 else 'meses'})" for c in cortos
+    )
+    texto = (
+        f"No llega a 12 meses continuos al cese: {tienen}. La circular PREV-11-51 de ANSES toma en "
+        "ese caso el cargo inmediato anterior que los tenga"
+    )
+    if len(reemplazos) < len(cortos):
+        texto += ", y no hay uno cargado para cada cargo corto: cargalo para ver qué base tomaría. "
+    else:
+        base = sum((c.remuneracion for c in al_cese), Decimal(0))
+        suya = sum((c.remuneracion for c in [*al_cese, *reemplazos] if c not in cortos), Decimal(0))
+        p = DEFINICIONES["docente"].porcentaje / 100
+        texto += (
+            f" ({', '.join(c.cargo for c in reemplazos)}): la base sería {formato.pesos(suya)} y "
+            f"el 82 %, {formato.pesos(formato.redondear(suya * p))}, en lugar de "
+            f"{formato.pesos(base)} y {formato.pesos(formato.redondear(base * p))}. "
+        )
+    return texto + (
+        "Iusia toma el cargo al cese, porque la Ley 24.016 art. 4 y la Res. SSS 33/2005 art. 7 no "
+        "piden ese mínimo."
+    )
+
+
 def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> Base:
     """Res. SSS 33/2009 anexo art. 1 inc. b: los cargos al cese con 60 meses o, si ninguno los
     tiene, el promedio de los últimos 60 meses (Circular GP 11/11 de ANSES)."""
@@ -723,7 +865,10 @@ def base_investigador(
     En la invalidez y la pensión (`exige_24_meses=False`), sin ninguno con 24 meses va el último: el
     art. 8 no exige antigüedad (criterio)."""
     if len({c.cargo for c in _al_cese(cargos, cese)}) != 1:
-        raise ErrorDeSolicitud("El investigador tiene un solo cargo al cese (Ley 22.929 art. 5).")
+        raise ErrorDeSolicitud(
+            "El investigador tiene un solo cargo al cese (Ley 22.929 art. 5).",
+            "regimen_especial.cargos",
+        )
     corridas = _corridas(cargos)
     actual = next(c for c in corridas if c.fin == _mes(cese))
     if actual.meses >= MESES_CARGO_INVESTIGADOR:
@@ -745,7 +890,8 @@ def base_investigador(
             )
         elif exige_24_meses:
             raise ErrorDeSolicitud(
-                "Ningún cargo acredita 24 meses consecutivos (Ley 22.929 art. 5)."
+                "Ningún cargo acredita 24 meses consecutivos (Ley 22.929 art. 5).",
+                "regimen_especial.cargos",
             )
         else:
             criterios.aplicar(criterios.INVESTIGADOR_SIN_24_MESES)
@@ -853,6 +999,8 @@ def _base(s: SolicitudHaberInicial, datos: DatosRegimenEspecial, definicion: Def
         )
     if s.regimen == "docente":
         base = base_docente(datos.cargos, s.fecha_cese, definicion.norma)
+        if (aviso := aviso_12_meses(datos.cargos, s.fecha_cese)) is not None:
+            base = replace(base, advertencias=(*base.advertencias, aviso))
     elif s.regimen == "docente_universitario":
         base = _base_universitario(datos.cargos, s.fecha_cese, definicion.norma)
     elif s.regimen == "investigador":
@@ -1019,6 +1167,7 @@ def aplicar_regimen_especial(
 
     limite = None
     simultaneidad = None
+    proporcional = None
     if datos.simultaneidad is not None:
         simultaneidad, pasos_simultaneidad, aviso_literal = _simultaneidad(datos, definicion)
         pasos.extend(pasos_simultaneidad)
@@ -1083,6 +1232,28 @@ def aplicar_regimen_especial(
                 definicion.norma_suplemento,
             )
         )
+        prorrata = _prorrata(s, computo)
+        if prorrata is not None:
+            pleno = suplemento
+            suplemento = prorrata.suplemento(pleno)
+            proporcional = ResultadoProrrataTempore(
+                anios_regimen=prorrata.anios_regimen,
+                anios_general=prorrata.anios_general,
+                porcentaje=prorrata.porcentaje,
+                suplemento_pleno=pleno,
+                edad_exigida=prorrata.edad_exigida,
+            )
+            pasos.append(
+                Paso(
+                    "Suplemento a prorrata tempore",
+                    str(suplemento),
+                    "pesos",
+                    f"{formato.pesos(pleno)} × {prorrata.formula()} "
+                    f"({formato.decimal_coma(prorrata.porcentaje)} %)",
+                    prorrata_tempore.NORMA,
+                    fuente_url=URL_RES_10_2020,
+                )
+            )
 
     total = otorgado + suplemento
     pasos.append(
@@ -1128,9 +1299,16 @@ def aplicar_regimen_especial(
             limite=limite,
             deduccion=deduccion,
             escala_deduccion=escala,
-            metodo="simultaneidad" if simultaneidad is not None else "suplemento",
+            metodo=(
+                "simultaneidad"
+                if simultaneidad is not None
+                else "prorrata_tempore"
+                if proporcional is not None
+                else "suplemento"
+            ),
             simultaneidad=simultaneidad,
             titulo_ejecucion=alcance,
+            prorrata_tempore=proporcional,
         ),
         requisitos=propios.requisitos,
         pasos=tuple(pasos),
@@ -1139,6 +1317,15 @@ def aplicar_regimen_especial(
         tope="ninguno" if suplemento > 0 else tope_general,
         advertencias=tuple(avisos),
     )
+
+
+def _prorrata(s: SolicitudHaberInicial, computo: Computo) -> prorrata_tempore.Prorrata | None:
+    """La prorrata tempore del magistrado, con los mismos años que sus requisitos."""
+    if s.regimen != "magistrado":
+        return None
+    en_el_cargo = _anios_regimen("Servicios en cargos del régimen", s.regimen_especial, 10, 15)
+    exigida, _ = edad_magistrado(s.afiliado.sexo, s.fecha_cese)
+    return prorrata_tempore.prorrata(s, computo, en_el_cargo, exigida)
 
 
 def _simultaneidad(

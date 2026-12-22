@@ -1,0 +1,43 @@
+{
+  "summary": "Una tarea con vencimiento, reasignada a Sofía",
+  "value": {
+    "id": "tar_8p2r6t9y1b",
+    "tipo": "tarea",
+    "caso": {
+      "id": "caso_7f3a9c2e41",
+      "nombre": "Pérez Ficticio, Juan",
+      "cliente": {
+        "id": "cli_5b8d2f6a91",
+        "nombre": "Pérez Ficticio, Juan"
+      }
+    },
+    "titulo": "Presentar el reclamo administrativo",
+    "nota": "Adjuntar el expediente técnico y la constancia.",
+    "responsable": {
+      "id": "usr_6r2y8u4a",
+      "nombre": "Sofía Ficticia"
+    },
+    "vencimiento": {
+      "fecha": "2026-12-28",
+      "origen": "estudio",
+      "puesto_por": {
+        "id": "usr_4f8k2m9q",
+        "nombre": "Laura Ficticia"
+      },
+      "puesto_el": "2026-12-22T09:40:00-03:00"
+    },
+    "situacion": "proxima",
+    "hecha": null,
+    "permisos": {
+      "editar": true,
+      "completar": true
+    },
+    "version": 2,
+    "creada_por": {
+      "id": "usr_4f8k2m9q",
+      "nombre": "Laura Ficticia"
+    },
+    "creada": "2026-12-22T09:40:00-03:00",
+    "modificada": "2026-12-22T09:55:00-03:00"
+  }
+}

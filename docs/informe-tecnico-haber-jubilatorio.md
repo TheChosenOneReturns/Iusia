@@ -307,7 +307,10 @@ Ejemplo: si el régimen diferencial exige 25 años y el general 30, cada año di
 
 ### Servicios en varias cajas (reciprocidad)
 
-Con aportes en cajas provinciales o municipales, otorga el beneficio la caja donde el afiliado tiene más años, y las demás contribuyen a prorrata del tiempo y de los aportes transferidos (Decreto-Ley 9316/46 y convenios de reciprocidad).
+Hay dos sistemas. La Res. MTEySS 833/2006 mantiene los dos hasta que opere el Convenio 49/05.
+
+- **Cajas provinciales y municipales** (Decreto-Ley 9316/46). Otorga una sola, la que tiene más años con aportes; con los mismos años, elige el afiliado (Ley 24.241 art. 168). Liquida con su ley, como si todos los servicios y las remuneraciones fueran suyos (art. 7). Las demás solo reconocen los servicios y transfieren aportes.
+- **Cajas profesionales** (Res. SSS 363/81). Cada caja calcula su haber teórico y paga la proporción de los años que reconoce, sin haber mínimo (arts. 5 y 7). Si los requisitos se cumplen en una caja, esa paga el haber completo por su cuenta (art. 13).
 
 ## Jurisprudencia clave y casos recientes
 

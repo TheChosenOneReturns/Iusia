@@ -107,7 +107,16 @@
     "tope": {
       "quita_maxima": "0.00",
       "supera_umbral": false,
-      "aplicado": false
+      "aplicado": false,
+      "meses_con_quita": 0,
+      "meses_sobre_umbral": 0,
+      "ultima": {
+        "periodo": "2024-07",
+        "base": "353416.15",
+        "limite": "1450654.81",
+        "perdida": "0.00",
+        "porcentaje": "0.00"
+      }
     },
     "trazabilidad": [
       {
@@ -208,7 +217,7 @@
     "advertencias": [
       "En 2024-02 los subsidios superan la diferencia: el excedente no se traslada a otros meses.",
       "En 2024-07, fuera de los tramos de la sentencia, los subsidios se informan y no se descuentan: el fallo concilia los pagos del lapso que manda recalcular.",
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
       "Usa 6 criterios de interpretación que todavía no validó un previsionalista: «Fórmula legal recalculada fuera de su vigencia», «La movilidad legal como piso de la sentencia», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
     "version_datos": "2026-12",
@@ -219,6 +228,7 @@
         "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
         "norma": "Ley 27.426 art. 1 · DNU 274/2024, aplicados por sentencia",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27426-305214/texto",
         "issue": 15
       },
       {
@@ -235,6 +245,7 @@
         "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
         "norma": "Ley 23.041 (sueldo anual complementario)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
         "issue": 15
       },
       {
@@ -243,6 +254,7 @@
         "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
         "norma": "Ley 18.037 art. 82",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
         "issue": 15
       },
       {
@@ -259,6 +271,7 @@
         "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
         "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
         "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
         "issue": 15
       }
     ]

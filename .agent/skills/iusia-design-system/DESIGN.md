@@ -612,14 +612,17 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
 | `/calculo-rapido` | Lleva a `/caso`: el cálculo rápido se retiró | — | §11.3 |
+| `/clientes`, `/clientes/:id` | Clientes y su ficha | `casos` | §11.18 |
+| `/agenda` | Agenda del estudio | `casos` | §11.19 |
 | `/casos`, `/casos/:id` | Casos guardados y portada | `casos` | §11.4 |
 | `/caso` | Carga del caso | `carga` | §11.5 |
 | `/haber-inicial` | Haber inicial | `haber` | §11.6 |
+| `/conciliacion` | Comparar con ANSES | `haber` | §21.1aw |
 | `/retiro-invalidez`, `/pension` | Retiro y pensión | `retiro`, `pension` | §11.7 |
 | `/moratoria` | Moratoria | `moratoria` | §11.8 |
 | `/movilidad` | Movilidad | `movilidad` | §11.9 |
 | `/liquidacion` | Liquidación de sentencias | `liquidacion` | §11.10 |
-| `/entrega` | Expediente para imprimir | `carga` | §11.11 y §16 |
+| `/entrega` | Resumen para el cliente y expediente técnico, para imprimir | `carga` | §11.11 y §16 |
 | `/cuenta` | Cuenta | `cuenta` | §11.12 |
 | `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
 | `/indices` | Índices oficiales | `indices` | §11.14 |
@@ -713,7 +716,7 @@ El traspaso nunca recalcula ni transforma montos: lleva los valores de la API ta
 
 ### 9.5 Casos guardados y estudios
 
-- Un caso pertenece a un **estudio** y tiene un **responsable**. Es una etiqueta, no un permiso: todos los integrantes ven todos los casos.
+- Un caso pertenece a un **estudio** y tiene un **responsable**, que es quien lo lleva. Lo ve todo el estudio, salvo que sea reservado; lo cambian quien lo lleva, el titular y las personas que ellos elijan (E4-02, §11.4).
 - Cada resultado guarda su `version_datos`. Si la versión vigente es más nueva, el caso queda **Desactualizado** y ofrece **Recalcular**: nunca se recalcula solo.
 - **Archivar antes que borrar**, con «Deshacer». El borrado definitivo vive en `/cuenta`.
 - Con la suscripción vencida, se lee y se archiva, pero no se crean casos ni se guardan cambios. Precios y planes no se inventan.
@@ -840,7 +843,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - Es el único lugar con colores que no son de la casa: sigue las pautas de marca de Google. En claro, relleno blanco, borde #747775 y texto #1F1F1F; en oscuro, relleno #131314, borde #8E918F y texto #E3E3E3. La «G» va en sus cuatro colores, sin cambiarla, y el texto es la versión en castellano de «Continue with Google». La letra es Google Sans Medium 14/20 si está instalada; si no, la de la interfaz (no se suma una fuente para un botón).
   - Al tocarlo, el navegador se va a Google y vuelve a `volver` con la sesión abierta. Si algo falla, vuelve a `/ingresar#error=…`: el aviso va arriba del formulario, en tono de peligro, y el fragmento sale de la barra.
   - En crear cuenta, debajo dice que con Google no hace falta contraseña y que continuar es aceptar los términos.
-  - En el reingreso con la sesión vencida, una cuenta sin contraseña ve solo este botón. Google se abre en una ventana aparte (`/ingreso-google` avisa y se cierra), porque ir y volver recargaría la pantalla y se perdería lo cargado.
+  - En el reingreso con la sesión vencida, una cuenta sin contraseña ve solo este botón. Google se abre en una ventana aparte (`/ingreso-google` avisa y se cierra), porque ir y volver recargaría la pantalla y se perdería lo cargado. Si se elige otra cuenta no sigue: lo dice, cierra esa sesión y espera la cuenta del caso.
 - **Transición al ingresar:** el mazo golpea (380 ms), el panel de tinta se encoge hasta volverse el riel y el sello viaja al del riel (§15).
 - Hay un lugar reservado para las passkeys.
 
@@ -863,9 +866,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.4 Casos guardados y portada del caso
 
-- **Lista:** buscar por nombre, filtrar por estado (borrador, calculado, desactualizado) y una tabla con caso y trámite, etapa, estado, responsable, modificado y acciones. **Toda la fila abre el caso**; archivar y restaurar van en el menú de la fila. En móvil, tarjetas con el nombre, el estado, la etapa, el responsable y la fecha.
+- **Lista:** buscar por caso o cliente, filtrar por estado (borrador, calculado, desactualizado), cliente y responsable, y una tabla con caso y trámite, cliente, etapa, estado, responsable, modificado y acciones. **Toda la fila abre el caso**; archivar y restaurar van en el menú de la fila. En móvil, tarjetas con el nombre, el estado, el cliente, la etapa, el responsable y la fecha.
+- **Los números de la actividad** (T-210, §21.1bc): cinco, arriba de los filtros. Cada uno es un filtro de la tabla y cuenta sus filas. Elegido, una línea dice qué cuenta y ofrece **Ver todos**. La fila repite el motivo debajo del estado.
 - **Portada:**
-  - el nombre del caso, el trámite, el responsable, la última modificación y el estado;
+  - el nombre del caso, el trámite, la última modificación y el estado; debajo, el cliente y el responsable, con «Asignar cliente» o «Cambiar»;
   - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
   - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
   - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
@@ -876,6 +880,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - **Vista de diferencias**, en este orden: un resumen con el total del cálculo (A → B y la diferencia en una píldora), la solicitud, los datos oficiales y el motor; la solicitud dato por dato; las tablas oficiales que cambiaron (archivo, filas y hasta qué período); y el resultado: los datos que cambian, las listas de textos (las advertencias, con «Ahora dice» y «Ya no dice»), el paso a paso (valor de cada lado, diferencia y las fórmulas y normas que cambian) y el mes por mes (12 meses y el resto a pedido).
     - **Las cifras y las diferencias son de la API.** El frontend nombra cada dato por su ruta («Tramos de la sentencia › 1.º › Hasta», «Haberes cobrados › 03/2024 › Monto»), da formato y escribe el signo («+ $ 246.931,57», «− $ 15.431,40»), sin restar. Ningún color dice si una diferencia «es buena»: la diferencia va en neutro; «Cambia» en ámbar, «Nuevo» en tinta y «Ya no está» en el tono de prescripto, siempre con su rótulo.
     - Los números van a la derecha y en una línea; un texto largo, a la izquierda y cortado, para que los importes no se vayan de la vista.
+  - **Entregas** (T-210): qué se imprimió o descargó, quién y cuándo, y si es «Del último cálculo» o «De un cálculo anterior». Se ven 5 y el resto plegado. Un borrador sin resultados no la muestra.
+  - **Quién puede verlo y cambiarlo** (T-204): una fila por persona, con «Lo ve» o «Lo ve y lo cambia» (y «No lo ve» si es reservado). Quien lo lleva y el titular lo eligen en un desplegable que guarda al cambiar; los demás lo leen. **Reservar** y **Abrir al estudio** preguntan antes y dicen con nombres quién lo va a ver. No aparece en un estudio de una sola persona.
+- **Solo lectura** (T-204): un caso que la persona ve pero no puede cambiar lo dice en la portada, al abrirlo y en la barra del caso, siempre con quién lo lleva. Se recorre entero. En lugar de «Guardar» va **Guardar una copia**, y no se muestran las acciones que el servidor negaría.
+- **Un caso reservado lleva un candado** junto a su nombre en toda lista, en el chip de la barra superior y en la portada, con «Reservado» para el lector de pantalla.
 - **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
@@ -883,10 +891,15 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** cargar una sola vez lo que necesita el cálculo, con la menor fricción posible.
 - **Arriba:** un encabezado compacto, con **Caso nuevo** a la derecha, y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
-- **Caso nuevo** pide confirmación. Un caso guardado queda guardado (con la casilla «Archivarlo también»); uno sin guardar se descarta. La carga vuelve a empezar vacía.
+- **Caso nuevo** pide confirmación. Un caso guardado queda guardado (con la casilla «Archivarlo también»); uno sin guardar se descarta. La carga vuelve a empezar vacía. «Nuevo caso», en Casos, también la vacía.
+- **Dejar un caso nunca pierde nada en silencio (E1-06):** abrir otro, empezar uno nuevo, archivarlo o salir de la cuenta guarda antes el borrador. Si queda algo sin guardar, pregunta: «Volver al caso», «Seguir sin guardar» o «Guardar y seguir». Cerrar o recargar la pestaña muestra el aviso del navegador.
 - **Borrador automático:** con sesión, la carga se guarda sola como borrador 1,5 s después del último cambio, sin sellar resultados (cada sello es una constancia para siempre: se sella con «Guardar»).
   - Sin caso abierto, se crea en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. Lleva el nombre elegido de la Historia Laboral o «Borrador del 6 de diciembre». Pasar de paso no crea nada, y el caso de ejemplo no se guarda.
   - Junto a «Guardar», el estado: «Guardando el borrador…», «Borrador guardado» o «Borrador sin guardar», con un punto del color del estado. Un conflicto o una sesión vencida lo pausan y se avisan una vez, sin abrir el reingreso.
+  - En pausa, el estado es un botón con la salida, también en móvil: «Revisar cambios» o «Volver a ingresar». Si el caso no está más o ya no se puede cambiar, «Guardar» pasa a ser «Guardar una copia» (E4-02). Sin conexión vuelve a intentar solo.
+  - Mirar un caso no es cambiarlo: pasar de paso o entrar a otra pantalla no crea una versión.
+- **Dos sesiones sobre el mismo caso:** si lo de la otra se perdería, no se guarda encima. El diálogo «… cambió en otra sesión» muestra por sección el dato en tu pantalla, el guardado y de qué lado cambió (con texto, no solo con color). Tres salidas: «Guardar lo mío aparte» (la primera, porque no pierde nada), «Reemplazar con lo mío» y «Usar la guardada». «Decidir después» no cambia nada.
+- **Después de recargar o reingresar**, la pantalla arranca vacía y, junto a «Guardar», ofrece **Retomar** el último caso propio de las últimas 12 horas. Lo trae del servidor: nada del caso queda en el navegador.
 - **Paso 1 · Datos del caso:**
   - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada; con datos, una línea con lo importado y **Importar otra** (en los pasos 1 a 3; nunca en la revisión). Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
     - Propone, cada uno con su casilla, el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio listo con aportes). Marcadas si el caso no los tiene; sin marcar si tiene otro.
@@ -1007,8 +1020,9 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.11 Entrega del expediente
 
-- **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
-- **`/entrega`:** el expediente para imprimir (§16).
+- **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado, el resumen para el cliente o el expediente técnico) y la vista previa de la portada. El resumen es solo PDF.
+- **`/entrega`:** lo que se imprime (§16). Arriba se elige «Resumen para el cliente», «Expediente técnico» o «Los dos», con la versión del cálculo. La elección va en la dirección (`?documento=resumen` o `ambos`).
+- **«Recomendación del estudio»** se escribe ahí, sale solo en el resumen y se guarda con el caso (`entrega.recomendacion`).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
 - Bajo el título de cada hoja, el código de su constancia, su QR y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
 - **Un resultado suelto** («Imprimir / Guardar PDF», o el panel con alcance «Este resultado»), desde el 2026-12-14: arriba, bajo el título, el mismo bloque de la constancia con su QR (`ConstanciaImpresa`, `.solo-impresion`). Va en haber inicial, retiro, pensión, movilidad y liquidación.
@@ -1049,11 +1063,13 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** decidir si conviene reclamar y con qué criterio: qué paga cada criterio y cada fallo para el mismo caso, como el cálculo comparativo de los programas del oficio.
 - **En el riel**, en «Reajuste y cobro», antes de Liquidación, con su denominación azul (`--hue-comparativo`) y la viñeta del sello. El veredicto del haber inicial ofrece «Comparar escenarios».
-- **Formulario:** usa la solicitud con que se calculó el haber (o la de la carga) y no repite datos. Pide la fecha del reclamo y la de liquidación, las dos opcionales («vacía: lo que se reclamaría hoy»), y lo que pagó ANSES: estimarlo con el cálculo legal o usar los haberes de Liquidación. Sin caso, manda a la carga.
+- **Formulario:** usa la solicitud con que se calculó el haber (o la de la carga) y no repite datos. Pide la fecha del reclamo y la de liquidación, las dos opcionales («vacía: lo que se reclamaría hoy»), y lo que pagó ANSES: estimarlo con el cálculo legal o usar los haberes de Liquidación. Mientras la persona no eligió nada, propone las fechas y los haberes que el caso ya tiene en Liquidación y dice «La misma que en Liquidación»; lo que vacía o cambia no se vuelve a completar. Si compara con lo cobrado estimado y Liquidación tiene haberes, lo avisa antes del resultado. Sin caso, manda a la carga.
+- **Barra del caso** (§3.5), con la etapa «Comparación»: acá también se guarda y se ve el estado del guardado.
 - **Resultado** (`POST /v1/comparativo`; la API propone los escenarios):
   - el veredicto: el escenario que más paga, su retroactivo con intereses y su diferencia por mes, en pesos y en %, tal como llegan;
   - la tabla: una fila por escenario con el nombre, qué cambia, el haber inicial, el del último mes, la diferencia y el retroactivo, con una barra que solo ubica el total de la API en proporción al mayor. El de mayor retroactivo lleva su pill y el borde del módulo. Un escenario sin datos ocupa su fila con el motivo;
   - «No se comparan»: los escenarios que no aplican al caso, con el motivo;
+  - el bono en las dos partes (§21.1bi);
   - el detalle de cada escenario, plegado: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
 - El frontend no resta ni compara importes: el mayor, las diferencias y los porcentajes vienen de la API.
 
@@ -1109,6 +1125,29 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   `npm run sitio:revisar` controla todo eso sobre el sitio construido. Todo el contenido se lee sin JavaScript. Falta una imagen para `og:image`.
 - **Ganchos estables:** `data-pagina` en el marco, `data-seccion` en la portada interna y en el llamado, `data-bloque` en cada bloque, `data-llamado` en los llamados y `data-modulo` donde va un color de denominación.
 
+### 11.18 Clientes
+
+`/clientes` y `/clientes/:id`, en el grupo «Caso» del riel, con el color y la viñeta de los casos.
+
+- **Lista:** búsqueda por nombre, sin acentos, o por CUIL; nombre, CUIL y cuántos casos activos tiene. Toda la fila abre la ficha. Si dos se llaman igual, la fila lo dice.
+- **Ficha:** los datos arriba, con «Editar» a la vista y «Borrar cliente» en el menú, solo para el titular. Debajo, sus casos con etapa, estado y responsable.
+- **Tres formas de sumar un caso:** «Nuevo caso», que queda a su nombre al guardarse; «Vincular un caso», que ofrece los que no tienen cliente, con los parecidos primero; o «Asignar cliente» desde la portada del caso.
+- **Quitar un caso** ofrece «Deshacer». Borrar el cliente avisa cuántos casos quedan sin cliente.
+- **En Casos guardados,** la búsqueda mira también el cliente, y los filtros de cliente y responsable aparecen si hay más de una opción para elegir.
+- **En papel y en las planillas** se nombra «Cliente · Caso»; si se llaman igual, una sola vez.
+
+### 11.19 Agenda
+
+`/agenda`, primera del grupo «Caso» del riel, con el color de los casos y la viñeta del reloj.
+
+- **Propósito:** qué venció, qué es para hoy, qué viene y qué no tiene quien lo haga, en los casos que la persona puede ver.
+- **Orden:** Vencidas, Para hoy, En los próximos 7 días, Más adelante y Sin fecha. Un grupo vacío no aparece. Arriba, una línea con las cuentas y «Ver N tareas sin responsable».
+- **Fila:** casilla, título, caso, responsable, nota y, a la derecha, cuándo vence con el día de la semana. En el teléfono, primero la fecha.
+- **La fecha siempre dice quién la puso, cuándo y su origen.** La pantalla avisa que Iusia no calcula plazos, y no propone ninguno.
+- **Completar es en el lugar:** la fila queda tachada donde estaba y se puede desmarcar. Editar, reasignar y borrar van en el menú, solo para quien puede cambiar el caso.
+- **En la portada del caso** va la misma lista, sin repetir el caso, con «Hechas» plegado.
+- **En Inicio**, junto a la fecha del día: «2 tareas vencidas y 1 para hoy», solo lo propio y lo que no tiene responsable. Sin nada de eso, no aparece.
+
 ---
 
 ## 12. Componentes
@@ -1134,6 +1173,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Resumen de errores** | Recibe el foco y lista los campos por su nombre, con enlaces. El mensaje queda junto al campo |
+| **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés Si el dato se carga en otra pantalla, «Corregir «…» en Liquidación» lleva ahí con el dato marcado (`enOtraPantalla` y `useLlegaPorCorregir`). |
+| **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
+| **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
 | **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
@@ -1149,7 +1191,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
 | **Panel de entrega** | Formato, alcance y vista previa de la portada |
-| **Diálogo** | `<dialog>` nativo, solo para acciones destructivas o para reingresar a la sesión. Nunca la primera opción |
+| **Diálogo** (`Dialogo`) | `<dialog>` nativo, para acciones destructivas, reingresar a la sesión, resolver un conflicto o ver el fundamento. Nunca la primera opción |
 | **Botón de Google** (`BotonGoogle`) | «Continuar con Google» con los colores de las pautas de Google (claro u oscuro según el tema) y la «G» sin tocar. Ancho completo en el acceso, debajo del principal; en el diálogo de reingreso, para las cuentas con Google |
 | **Hoja inferior** (`xs`) y **panel lateral** | Detalle de fila, menú «Más» y entrega |
 | **Toast** | Éxito, información y error, con acción opcional («Deshacer»). `role="status"` |
@@ -1168,7 +1210,8 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 - **Opcional plegado, obligatorio marcado** con `*` y explicado una vez. Un opcional sin dato no viaja.
 - **Marcar antes de enviar lo que el contrato rechazaría:** importes en cero o negativos, un período que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, años parciales por encima de los totales, una sentencia firme antes de dictarse, una modalidad que no coincide con la actividad. Es validación de forma: nunca se calcula un monto.
 - **Validar al salir del campo y al enviar.** El resumen de errores recibe el foco.
-- **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba.
+- **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba y un botón que lleva al campo.
+- **Nada desactivado sin motivo a la vista (E1-07).** Si una acción no se puede hacer, al tocarla dice qué falta, o el motivo está escrito al lado. Un `title` no alcanza: no existe en el teléfono. Mientras calcula, sí se desactiva.
 - **Importar antes que tipear:** la Historia Laboral, lo que el caso ya tiene y lo que calcula la API son la vía rápida, y lo importado se revisa antes de entrar. Nadie arma ni descarga un archivo para cargar datos: una planilla se pega.
 
 ### 12.3 Modo privado
@@ -1259,7 +1302,8 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
 
 - Los componentes internos responden a su contenedor (`@container`, `auto-fit`), no a la ventana.
 - **Sin desplazamiento horizontal de página** en ningún tamaño: solo las tablas se desplazan, dentro de su región.
-- En móvil hay una barra de acción fija para el wizard y el veredicto, por encima de la barra inferior.
+- En móvil, las acciones del wizard van al final del formulario, no fijas (E1-08): fijas quedaban detrás del pie del caso y tapaban media pantalla. Nada fijo puede tapar el control que recibe el foco: lo cuidan `scroll-padding` y el espacio al pie.
+- **Zoom al 200 %** equivale a 640 px de ancho. Las acciones del encabezado pasan debajo del título y el grabado se atenúa, para que el texto se lea.
 - En móvil, la roseta del héroe se achica y baja su opacidad para no tapar el texto.
 - Se verifica en 390, 768, 1280 y 1440 px, y con texto al 200 % en 640 px.
 
@@ -1401,22 +1445,51 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 - **Todo abierto:** la trazabilidad, los cálculos del cobro del mes, los montos con su norma y el título de ejecución con sus datos.
 - **Tablas completas**, sin `sticky` ni virtualización, con el `<thead>` repetido en cada hoja y filas que no se parten.
 - **Lo que distingue con color distingue también sin color:** lo judicial va con patrón punteado y rótulo; lo prescripto, con pill y texto.
-- **Cada hoja dice de qué es:** un encabezado repetido con el caso, el resultado y la versión de datos (`position: fixed` en impresión).
+- **Cada hoja dice de qué es:** el caso, el resultado y la fecha de emisión, en el margen de la página (`EncabezadoDeHoja`, con `@page`). Vale para el expediente y para un resultado suelto. La versión de datos va junto al importe.
+- **El veredicto va en negro sobre blanco**, sin el fondo violeta, se impriman o no los gráficos de fondo.
+- **Lo que se toca no se imprime:** formularios, botones, selectores de gráfico y ayudas. La dirección de cada fuente va escrita.
 - **Las normas se imprimen con su cita completa** y, si hay espacio, con su URL oficial.
 
 ### 16.2 El expediente (`/entrega`)
 
 1. **Portada:** la marca, «Expediente previsional», el nombre del caso (o «Caso sin guardar»), la fecha de emisión (`es-AR`, larga), la versión de datos y la banda de guilloché.
 2. **Índice** de los resultados.
-3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta.
+3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta. También los escenarios comparados. Al final de cada una, los **parámetros del cálculo**: todo lo que se mandó, también lo que no cambió el resultado. En el haber, además, las remuneraciones del promedio mes por mes.
 4. **Foliado:** «Hoja n de m» abajo a la derecha de cada hoja (`@page` con `counter(page)` y `counter(pages)`).
 5. **QR de cada constancia** (`CodigoQr`), con la dirección de verificación: en SVG para que se imprima nítido, de 22 mm en papel (un módulo pasa del medio milímetro), corrección de errores M y dos módulos de margen. Siempre oscuro sobre blanco, también en el tema oscuro y con colores forzados, porque hay lectores que no leen el invertido.
 
+6. **Versión del cálculo** en la portada y abajo a la izquierda de cada hoja: la misma del resumen.
+7. **La fecha de un diagnóstico no se imprime** en los parámetros: dice que se informó.
+
 ### 16.3 Excel
 
+- **Cada resumen empieza con el caso, la fecha de emisión y la moneda** (`conCaso`): una planilla suelta tiene que poder atribuirse.
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
+- El libro del caso suma los escenarios comparados, una hoja «Parámetros» y la versión del cálculo en cada resumen.
 - Los montos que exceden la precisión de Excel viajan como texto.
 - El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
+
+### 16.4 El resumen para el cliente (E3-07, T-198)
+
+Una hoja A4 para quien no sabe de cálculo previsional (`HojaDelCliente`, `resumenCliente.ts`).
+
+- **Elige y nombra, no calcula:** cada importe, fecha y advertencia es el texto de la API. Una prueba comprueba, con diez casos, que todos estén en el expediente técnico.
+- **Un importe principal.** Con liquidación, lo que se cobra: el neto, el saldo o el total, en ese orden, y el título lo dice. Sin ella, el primer haber, el retiro, la pensión o la movilidad.
+- **Solo lo que cambia el resultado:** los ajustes activos y la quita del haber máximo. El resto está en los parámetros del expediente.
+- **El mayor importe no es la recomendación.** La tabla marca «(mayor importe)» y abajo dice quién decide. La recomendación es otro bloque, con el filete azul, y sale solo si el estudio la escribió.
+- **Todas las advertencias, enteras.** Los criterios sin validar van contados en una línea: sus nombres y normas están en el expediente.
+- **La versión del cálculo** (`KQYS-QAS1`) sale de las solicitudes y los resultados (`versionDelCalculo`). Es la misma en los dos documentos y en la planilla, y no cambia al reabrir el caso. No es la constancia: identifica, no prueba.
+- **Siempre una hoja.** Según cuánto haya para decir baja la letra (`data-densidad="compacta"`), nunca de 8 puntos, y si ni así entra, las advertencias van corridas (`"corrida"`). No se saca ninguna.
+- **Palabras del cliente:** «lo que cobró», «en mano», «PAMI». Sin siglas de componentes. Cada ajuste tiene su frase en `EN_PALABRAS_DEL_CLIENTE` (T-212): «Años de aportes: 30 o más», y no «Suplemento 82 % SMVM». Un ajuste nuevo suma la suya, y una prueba lo exige.
+
+### 16.5 Lo entregado (`/casos/:id/entregas/:entregaId`, E4-03, T-215)
+
+Es el documento de un día, para volver a leerlo. No es el caso.
+
+- **Primero dice qué es:** «Lo entregado el …», quién lo generó y si es del último cálculo. Recién abajo, el documento.
+- **Es el mismo papel.** `DocumentosDelCaso` arma `/entrega` y la copia: un cambio en el documento va ahí, nunca en una de las dos pantallas.
+- **La comparación pone los dos importes, sin restarlos.** Si coinciden dice «El mismo importe», para que se vea qué cambió.
+- **El margen de cada hoja dice «copia de lo entregado el …».** Un papel viejo no puede pasar por el de hoy.
 
 ---
 
@@ -1426,6 +1499,8 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
 
 - **Nada del caso en el navegador:** ni en `localStorage` ni en `sessionStorage`. Solo las preferencias del equipo (tema, densidad, riel) y, con el mock, el id de la cuenta ficticia.
 - **Los casos guardados se cifran en el servidor** (AES-256-GCM). El nombre del caso queda en claro para buscar.
+- **Un caso reservado no se nota** (E4-02): quien no puede verlo no lo encuentra en listas, búsquedas ni en la cuenta de casos del cliente, y su dirección responde como la de un caso que no existe. La regla la aplica el servidor; esconder un botón no protege nada.
+- **De un cliente se guarda lo que el estudio cargue** (T-201, decisión del humano): nombre, CUIL, teléfono, correo y nota. Solo el nombre es obligatorio y queda en claro; lo demás va cifrado. El CUIL no viaja nunca en una dirección: se busca en la pantalla, sobre la lista ya traída.
 - **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo. El DNI y el CUIL no se guardan; el nombre, solo si la persona lo elige como nombre del caso (decisión del humano, T-65).
 - **El catálogo de actividades** se guarda solo mientras dura la pestaña, y no tiene datos del caso.
 - **Computadora compartida y pantalla compartida:** modo privado, sesión de 12 horas sin extensión y cierre de sesión visible en la cuenta.
@@ -1445,6 +1520,8 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
   - regiones con `aria-label`;
   - anuncios en vivo de los resultados («Haber inicial calculado: $ 1.253.182,22») y de los filtros;
   - títulos que reciben el foco al llegar.
+- **Sin depender del color:** en los gráficos, lo judicial lleva línea cortada o trama; en papel va hueco con borde, porque el PDF pierde la trama. Verde y azul son el mismo gris en una fotocopia.
+- **Lo que está plegado no recibe el foco** (`visibility: hidden` o `inert`).
 - **Colores forzados:** bordes y estados con `Highlight` y `CanvasText`. El holograma y el elenco se ocultan, y queda el dibujo de línea.
 - **Reflow** sin desplazamiento horizontal a 320 px y con texto al 200 %.
 - **Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas.
@@ -1676,6 +1753,7 @@ Sobre el contrato T-82 (`docs/primer-haber-variantes.md`). La pantalla no calcul
 - **Otras vías** (`#vias-section`, después del veredicto).
   - Cada vía disponible es una tarjeta con el filo del módulo, su haber «por mes, sin el bono», los requisitos con ícono, las notas, lo que Iusia no puede comprobar (plegado) y el texto oficial.
   - Una vía no disponible queda en una línea, con el primer requisito que falta, y se despliega (§11.8, como la moratoria).
+  - **Régimen especial que no se cumple, y el general sí (T-165).** El veredicto lo dice en una franja con filo verde, antes del importe de referencia: «Por el régimen general sí cumple lo evaluado: $ …». El botón «Calcular por el régimen general» recalcula el caso con los mismos datos y deja la carga en ese régimen, sin borrar los años del especial. La sección de vías ya viene abierta. En papel queda el dato, sin el botón.
 - **Reclamos** (`#reclamos-section`, después del cobro del mes).
   - Los años diferenciales equivalentes van en su propio grupo (§21.1ad).
   - Una tarjeta por tope, con el filo azul de sello: haber sin el tope, diferencia por mes en azul judicial y la quita.
@@ -1819,6 +1897,7 @@ Sobre el contrato T-130. No hay componentes nuevos: los requisitos, los pasos, l
 - **Un campo más, solo en el docente:** «Años en escuelas muy desfavorables o de educación especial (opcional)». La ayuda dice que van sin bonificar: la cuenta de 4 por 3 la hace la API.
 - **El prorrateo no se pide:** la ayuda de «Años de servicios en el régimen» dice que, si no alcanzan, se prorratean con los demás servicios. La pantalla no decide ni calcula nada.
 - **Años opcionales mal escritos:** el error dice qué cargar. Antes mostraba «Invalid input», en inglés.
+- **Con servicios diferenciales (T-168):** el régimen del servicio se elige en cualquier prestación. Si no es la jubilación ordinaria del régimen general, una nota arriba de las actividades dice qué efecto tienen: el docente los prorratea y las demás los cuentan como cualquier otro servicio. El texto sale de `differentialNote`.
 
 ### 21.1af Jubilación especial de la Ley 27.675 (T-135)
 
@@ -1856,6 +1935,255 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **Lo que no se combina** (discapacidad o ceguera con otra, y «Otra actividad» en dos regímenes) se marca en su campo antes de enviar.
 - **Lo que no viaja se conserva:** las horas, la declaración y la actividad de un servicio quedan en el borrador aunque se elija otra actividad.
 - **El resultado** suma la tabla «Tiempo computado en cada actividad», con más de una o con horas o tiempo doble. «Meses bonificados» aparece solo si hay. Con varias actividades, el título dice cuántas son, porque no hay un régimen único. Los encabezados parten en dos renglones: en una tableta entran todas las columnas. El Excel lleva la tabla en su hoja.
+
+### 21.1ai El original al lado de lo leído (E2-01)
+
+- **Dónde:** en la revisión de un documento importado. «pág. N» y «Ver el original» abren `VisorDeDocumento`.
+- **Disposición:** desde 992 px, la página a la izquierda y los datos a la derecha, en un diálogo más ancho. Por debajo, la página ocupa la revisión entera y «Volver a los datos» devuelve el foco al botón que la abrió.
+- **Teléfono (menos de 768 px):** la revisión ocupa toda la pantalla, con las pestañas en una fila. Acostado (menos de 512 px de alto), se desplaza entera.
+- **Resaltado:** borde morado de 2 px y fondo al 14 % con `multiply`, así la cifra se sigue leyendo. Con colores forzados, solo el borde con `Highlight`. Nunca es la única señal: debajo va el texto leído.
+- **La hoja es blanca también en el tema oscuro:** es una imagen del documento, no parte de la interfaz.
+- **Nada del original se guarda ni viaja** (§17). Una pantalla nueva que lea documentos usa `leerDocumento` y este visor.
+
+### 21.1aj Leer un recibo de ANSES (E2-02)
+
+- **Dónde:** en Liquidación › Haberes percibidos (`ReciboInput`) y en Inicio › Herramientas, «Tengo un recibo». Usa el mismo diálogo, lector y visor que la Historia Laboral (§21.1ai).
+- **Desde 992 px el original se abre solo.** Al enfocar un campo, el visor va a su renglón sin mover el foco.
+- **Cada concepto es un grupo** «Concepto N» con cuatro campos: concepto, importe, si suma o resta, y adónde va. El último aparece después de clasificar.
+- **Pendiente:** fondo y borde de advertencia, el ícono y el motivo escrito. El color nunca va solo.
+- **El pie dice en qué está la cuenta:** el haber cobrado, si da el neto y qué falta resolver. Mientras se vuelve a controlar, el importe anterior no se muestra y no se puede sumar.
+- **La primera consulta la pide la persona.** Antes de eso, el pie dice qué se va a enviar.
+
+### 21.1ak El tope a la remuneración actualizada (T-153)
+
+- **Dónde:** en «Reclamos posibles» del haber inicial, en el resumen de las 120 remuneraciones y en su planilla.
+- **La tarjeta dice quién lo sostiene.** Con `respaldo`, la etiqueta es «Fallos de cámara» y no «Precedente». Con `en_contra`, una segunda línea con la etiqueta «Con condiciones». Ninguna depende solo del color.
+- **El umbral se escribe como lo pide cada fallo** (`thresholdText`): «Llega al 15 %» en *Rapisarda*, «Supera el 15 %» en *Torre*. Lo evalúa la API.
+- **En la planilla, la columna «¿Topeada?» distingue los dos topes:** «Sí» es el del mes; «Al cese», el de la remuneración ya actualizada; «Mes y cese», los dos. Una nota al pie lo explica solo si hay algún mes.
+- **Un resultado guardado con un motor anterior** no trae el tope y se muestra como siempre.
+
+### 21.1al Dependencia y autónomo a la vez (T-156)
+
+- **La fórmula nombra cada clase:** «388 meses en dependencia × $ … + 24 meses como autónomo × $ …». Llega así de la API y se muestra tal cual.
+- **El reclamo de *Lohle*** usa la misma tarjeta que los demás topes. Es de la Corte, así que lleva «Precedente» y no tiene umbral.
+- **En la planilla,** las columnas «Renta de autónomo» y «Excedente descontado» aparecen solo si algún mes tiene renta. Sin autónomo siguen siendo nueve columnas.
+- **En el resumen de las remuneraciones,** «Con excedente descontado» aparece solo si es mayor que cero.
+
+### 21.1am El dictamen y los criterios de cada escenario (T-159)
+
+- **Un criterio validado** lleva «Ver el dictamen», con el ícono de enlace externo. Al imprimir sale la dirección. Solo se enlaza un `https` de un criterio validado.
+- **Sin el enlace** (un resultado guardado antes) dice «Profesional no identificado en el registro». Nunca se muestra un nombre: la API no lo manda.
+- **En el comparativo,** cada criterio dice, dentro de su detalle, en qué escenarios se usó. Si el resultado no trae ese dato, van todos juntos.
+
+### 21.1an Reclamos posibles en el retiro y la pensión (T-162)
+
+- **Un solo componente:** `features/reclamos/ReclamosPosibles.tsx`, para el haber inicial, el retiro y la pensión. Va antes de las advertencias y la trazabilidad, con su ancla.
+- **`id` distinto en cada resultado:** en `/entrega` conviven varios y no pueden repetir identificadores.
+- **`sobre`:** con `pension`, las cifras dicen «Pensión del grupo sin el tope» y «Quita sobre la pensión».
+- **Sin reclamos no hay sección,** ni ancla, ni un aviso vacío.
+
+### 21.1ao Qué cubren los servicios (E2-05)
+
+- **Dónde:** en Servicios, debajo de la lista; en Remuneraciones, solo si falta algún importe. `ControlDeServicios` dibuja y `coberturaDeServicios.ts` cuenta.
+- **Línea de tiempo:** un carril por clase, en jade la dependencia y en violeta el autónomo. El hueco va rayado sobre ámbar. Es `aria-hidden`: las listas dicen lo mismo con palabras. Un tramo nunca mide menos de 2 px.
+- **El detalle se abre solo si falta un importe.** Los huecos y los trabajos a la vez quedan plegados, con su cuenta en el título.
+- **Cada lista muestra seis tramos** y cuenta el resto.
+- **Cuenta meses, no años ni importes.** Nunca dice si alcanza para jubilarse: eso lo responde la API.
+
+### 21.1ap En qué régimen encuadra (T-171)
+
+Sobre el contrato T-169. Pantalla `/encuadre`, «Comparar regímenes» en el menú, con la viñeta y el color de Derecho.
+
+- **La clase de un servicio es un solo campo:** «Régimen del servicio» reúne comunes, diferenciales y especiales en grupos (`ServiceClassField`). Un servicio docente suma «Frente a alumnos» y, si no es universitario, «Escuela muy desfavorable o de educación especial».
+- **Se llega desde la revisión de la carga,** con los mismos datos y sin elegir régimen. La pantalla pregunta solo la base de cada régimen marcado, y es opcional.
+- **Una tarjeta por vía,** en el orden de la API. «La que más paga» va como pastilla oficial: informa, no recomienda. Las que no se cumplen quedan en una línea con el primer requisito que falta, como en «Otras vías».
+- **«Falta un dato» no es «No cumple»:** si lo único pendiente es un dato sin cargar, la pastilla es de advertencia.
+- **«Ver el cálculo completo»** manda la solicitud que trae la vía y deja la carga en ese régimen, con los años que se contaron.
+- **La comparación no se guarda con el caso:** se rehace con un botón. Se guarda lo que se tipeó.
+
+### 21.1aq Servicios en otra caja (T-174)
+
+Sobre el contrato T-172.
+
+- **«Caja» va en cada servicio,** después del tipo: ANSES, provincial o municipal, o de una profesión. El nombre se pide solo si no es ANSES. Con una profesión no se pregunta el régimen ni la moratoria, que la API rechaza.
+- **El resultado suma el módulo «Servicios en más de una caja»,** abierto: la explicación de la API, una tabla con los meses de cada una y quién puede otorgar. Solo aparece si hay otra caja.
+- **Si otorga otra caja,** el veredicto es un importe de referencia y dice por qué. Es el requisito «Caja otorgante» sin cumplir: no hay un estado nuevo.
+- **Si ANSES paga una parte,** la nota va debajo de la cifra, en el mismo bloque. El importe nunca aparece sin ella: solo, se leería como el haber completo.
+
+### 21.1ar Otras cajas en el retiro y la pensión (T-177)
+
+Sobre el contrato T-175. El retiro y la pensión no reciben servicios, así que se cargan meses.
+
+- **«Aportes en otra caja (opcional)»** es un bloque plegado, en el paso del ingreso base del retiro y en la pensión de un afiliado en actividad: los meses en ANSES y, por cada caja, su tipo, su nombre y sus meses. Hasta cinco. Con un régimen especial no aparece, porque la API lo rechaza.
+- **La pensión de un jubilado** pide «Parte que pagaba ANSES (%, opcional)», con la resolución de su beneficio como fuente.
+- **El resultado** reusa `CajasSection` y la nota «Es la parte de ANSES» debajo de la cifra, como el haber inicial (§21.1aq).
+
+### 21.1as La Ley 27.675 con un régimen especial (T-180)
+
+Sobre el contrato T-178. La Res. SSS 42/2022 art. 3 permite cobrar el suplemento del régimen especial con esta jubilación.
+
+- **«Régimen de jubilación»** aparece también con la Ley 27.675, con el mismo paso «Régimen» y los mismos campos que en la ordinaria. La ayuda de la prestación dice que, con un régimen especial, suma su suplemento.
+- **Los servicios diferenciales** siguen contando como cualquier otro: con la Ley 27.675 no bajan la edad ni los años (T-166).
+- **El resultado** no cambia de forma: el bloque «Régimen especial» (`RegimeSection`), los requisitos de la ley más los del régimen sin la edad, el aviso y el criterio pendiente vienen de la API. Si no se cumplen, la primera vía de «Otras vías de acceso» es la jubilación ordinaria del mismo régimen.
+
+### 21.1at La prorrata tempore del magistrado (T-183)
+
+Sobre el contrato T-181. Un magistrado sin los 10 años continuos o 15 discontinuos en el cargo cobra el suplemento en proporción (Ley 24.018 art. 10 bis).
+
+- **La carga no cambia:** los años en el régimen y los continuos deciden. La ayuda de «Años continuos en el régimen» avisa que con menos el suplemento va en proporción.
+- **El resultado** suma al detalle del régimen, en este orden: años en cargos del régimen, años en el régimen general, la parte del tiempo, la edad exigida promediada, el suplemento sin la prorrata y el suplemento a prorrata tempore. La píldora dice «Prorrata tempore». El Excel lleva las mismas filas (`regimeDetails`).
+- **«Proyectar con movilidad»** no pasa el régimen especial: con la prorrata, el régimen general siempre tiene más años, y rige su movilidad (Res. SSS 10/2020 anexo I pt. 4 g). El comparativo tampoco pide la serie del cargo, y un aviso dice por qué.
+
+### 21.1au El docente que compensa con la edad y los 12 meses en el cargo (T-186)
+
+Sobre el contrato T-184. Cambian las ayudas; el resultado se muestra como viene de la API.
+
+- **«Años de servicios en el régimen»** dice que, si los docentes no alcanzan, se prorratean o los compensa la edad.
+- **Los cargos del docente** piden también el anterior si el del cese tiene menos de 12 meses. La remuneración única sugiere cargarlos por cargos en ese caso.
+- **La otra base va en un aviso,** no en un reclamo ni en otra cifra del veredicto: el haber sigue la ley, y la circular es de menor rango.
+
+### 21.1av El reclamo por dos regímenes especiales (T-189)
+
+Sobre el contrato T-187. Quien fue docente universitario y a la vez trabajó en otro régimen especial.
+
+- **Va en «Comparar regímenes», debajo de las vías** y no como una vía más: ninguna tarjeta cambia ni pierde «La que más paga». El título empieza con «Reclamo posible» y la primera frase dice que hay una ley en contra.
+- **«A favor» y «En contra» pesan igual,** como en los años equivalentes (§21.1ad), con el tono judicial en la píldora «Fallos de cámara».
+- **Las cifras** son los dos haberes, la deducción, el resultado y la diferencia, todas de la API. Las notas del caso y los pasos van al final.
+
+### 21.1aw Comparar con ANSES (E2-04, T-192)
+
+Sobre el contrato T-190. Pantalla `/conciliacion`, «Comparar con ANSES» en el menú, después de Haber inicial, con su color y la viñeta de la balanza. También se llega desde el veredicto del haber.
+
+- **El formulario acepta lo que haya:** nada es obligatorio salvo tener algún dato. Los campos leídos dicen de qué página salieron; si se corrigen, «corregido a mano». Los que se cargaron a mano lo dicen recién en el resultado.
+- **Leer el documento** usa el diálogo, el lector y el visor de §21.1ai. Como el formato no es público, cada columna tiene un desplegable con un ejemplo de su valor, y la tabla de abajo tacha la que no se usa. El texto dice si la cuenta comprobó las columnas o no.
+- **El veredicto es la diferencia** y su frase no acusa: «Iusia calcula más que lo que otorgó ANSES». Debajo, los dos haberes y lo que queda sin explicar.
+- **Las causas** van en el orden de la API, con el importe con signo y una barra que solo lo ubica. A favor del documento, la barra es rayada: el signo ya lo dice, el color no hace falta. «Sin explicar» va último, en tono de advertencia.
+- **«Mes por mes» empieza por los que difieren.** El motivo y la diferencia van en las primeras columnas, y los importes de las dos cuentas después: a 1280 px se entiende sin desplazar la tabla. En el teléfono, una ficha por mes sin desplazamiento interno.
+- **Desactualizada:** aviso arriba, pastilla en el veredicto, sin «Entregar» y sin poder decidir.
+- **La decisión** es del profesional. Para aceptar una diferencia pide el motivo.
+- **En papel** van todos los meses, con cualquier filtro, en A4 apaisado (`iusia-wide`). La decisión sale escrita y, si no hay, no aparece. Una fila que solo va en el papel lleva `conciliacion-solo-papel`: el atributo `hidden` no se puede deshacer al imprimir, porque Tailwind lo fuerza.
+
+### 21.1ax Topes y quitas (E3-04, T-197)
+
+Sobre el contrato T-195. Las piezas están en `features/topes/` y las usan el comparativo y Liquidación. No calculan: los importes, los porcentajes, las cuentas de meses y los motivos llegan de la API.
+
+- **«Topes y quitas»**, en el comparativo, junta por alternativa la quita del haber inicial, la del peor mes, la del último y en cuántos meses llega al 15 %. La primera columna es la que importa: una alternativa puede mostrar «Sin quita» todos los meses porque su haber ya nació recortado.
+- **Si ningún tope recorta,** la tabla se reemplaza por una línea. Los motivos quedan en el detalle de cada alternativa.
+- **En el detalle van los topes que bajan el haber** y el que la alternativa invalida, con la pastilla «Invalidado» en azul de sello. Los demás se pliegan con su motivo. En papel salen abiertos.
+- **Cada tope se mide sacándolo y dejando los demás:** la sección lo dice, para que nadie sume las pérdidas.
+- **Un tope invalidado muestra lo que evita,** con «No se aplica» o «No se descuenta». En Liquidación, la pastilla dice «Tope invalidado · 21,01 %» y nunca «Tope aplicado».
+- **El mes se abre desde donde se lo nombra:** en el resumen de Liquidación, el mes es un botón que abre su detalle; en el comparativo, «Liquidar y abrir 06/2024» lo abre después del primer cálculo, una sola vez.
+- **Con el tope aplicado no se dice «Rige el piso legal»,** aunque los dos importes coincidan: lo que rige es el haber máximo.
+- **Sin base no hay porcentaje:** se muestra la pérdida sola o el motivo de la API.
+- **Un resultado guardado antes de T-195** se ve como siempre, sin la sección: la pantalla no completa lo que no vino.
+
+### 21.1ay Resumen para el cliente y expediente técnico (E3-07, T-198)
+
+Lo que lleva cada documento está en §16.2 y §16.4. Las piezas están en `features/exportacion/`.
+
+- **Un selector en `/entrega`** y no dos pantallas: los dos salen de los mismos resultados en memoria y se cambia de uno a otro sin recalcular.
+- **La hoja se ve en pantalla como sale en papel:** el ancho de lectura de un A4, centrada. En el teléfono ocupa todo el ancho y las alternativas conservan sus tres columnas.
+- **La recomendación se escribe al lado de la hoja** y aparece en ella mientras se escribe.
+- **Comparar escenarios tiene «Entregar»,** como los demás resultados. Sin comparación, el botón no está.
+- **`embedded`** en un resultado significa que está dentro del expediente: no toma el foco ni ofrece pasar a otra pantalla.
+- **Los parámetros son una tabla por lista** (servicios, pagos, tramos) y pares de nombre y valor para el resto. Un dato vacío no se imprime.
+- **El signo y su importe van en el mismo renglón,** también dentro de un texto.
+- **Al imprimir, el marco no ocupa lugar:** ni el alto de la barra ni el mínimo de la pantalla. Vale para todas las pantallas.
+
+### 21.1az Clientes con varios casos (E4-01, T-201)
+
+Las pantallas están en §11.18. Las piezas, en `features/clientes/`.
+
+- **No hay «asuntos» aparte:** cada caso guardado es un asunto del cliente. Otra capa obligaría a cargar un dato más sin decir nada nuevo.
+- **Nada se agrupa solo.** Los casos de antes quedan «Sin cliente». El diálogo propone crear uno con el nombre del caso, y la persona decide: dos que se llaman igual pueden no ser la misma.
+- **Un homónimo avisa; un CUIL repetido no se deja guardar** y dice de quién es.
+- **`cambiarFicha`** (`lib/casos/ficha.ts`) es la única forma de cambiar el cliente o el responsable: va en orden con el autoguardado y no choca con el caso abierto.
+- **En una tabla de casos, cada celda dice cuál es** con `data-celda`. En el teléfono se ubican por ese nombre y no por su posición: sumar una columna ya no corre a las demás.
+- **Una celda con `data-junta`** se esconde entre 48 y 78 rem, donde no entran todas; su dato va debajo del nombre del caso.
+- **El aviso de un campo va fuera de su etiqueta.** Adentro, un lector de pantalla lo lee como parte del nombre.
+- **La búsqueda rápida (Ctrl+K) se carga aparte,** con la precarga de las pantallas. Con eso el paquete principal bajó a 497,7 kB.
+
+### 21.1ba Permisos por caso (E4-02, T-204)
+
+Las reglas de pantalla están en §11.4. Las piezas, en `features/casos/`.
+
+- **La pantalla no deduce permisos.** Mira `caso.permisos` y nunca el rol ni el responsable: la regla vive en `backend/api/permisos.py`.
+- **`soloLectura(caso)`** dice si se puede cambiar; **`useSoloEnCopia`** suma los casos en que se perdió el permiso con el caso abierto. Una pantalla nueva que guarde usa `useSaveCaseAction`, que ya los contempla.
+- **Los permisos cambian mientras el caso está abierto.** Lo que los cambie desde la pantalla pasa por `actualizarPermisos`.
+- **El candado es `marcaReservado`** (`piezas.ts`), en el ámbar de las advertencias.
+- **Un diálogo que confirma un cambio de estado** decide su texto al abrirse. Si lo lee del dato, mientras se cierra pasa a preguntar lo contrario.
+- **El aviso «Solo lectura» de la barra tiene fondo propio:** la barra es translúcida y se perdía sobre el veredicto.
+
+### 21.1bb Tareas y agenda (E4-04, T-207)
+
+Las reglas de pantalla están en §11.19. Las piezas, en `features/agenda/`.
+
+- **`situacion` llega de la API** y decide el grupo. La pantalla solo escribe «Venció ayer» o «Vence en 5 días», con el `hoy` de la misma respuesta y nunca con el reloj del equipo.
+- **`useTareas`** trae la lista, la pone al día al volver a la pestaña y guarda el grupo donde se vio cada tarea: al completarla no salta.
+- **`ListaDeTareas`** sirve a la agenda y a la portada, con sus diálogos. Al cerrarlos, el foco vuelve a la fila.
+- **Dentro de un diálogo modal, la fecha usa el campo del navegador.** El calendario propio (`DateInput`) se dibuja en `document.body` y quedaría detrás.
+- **Lo que cambie quién ve un caso** avisa con `onAccesos`: sus tareas pueden haber quedado sin responsable.
+- **`ReauthDialog` va en su propio archivo** y se precarga. El paquete principal queda en 496 kB.
+
+### 21.1bc Actividad del estudio (E4-05, T-210)
+
+Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `EntregasDelCaso`) y en `features/exportacion/useEntregar.ts`.
+
+- **La misma función cuenta y filtra** (`cumple`). Las señales llegan de la API con cada caso: la pantalla no decide qué es un borrador detenido.
+- **Son botones con `aria-pressed`, no tarjetas.** Una sola tira con separadores finos; en el teléfono, una lista. Un número en cero no se puede tocar, porque no abre nada. Ninguno va en rojo: son casos para mirar, no errores.
+- **Los filtros van en la dirección** (`ver`, `estado`, `cliente`, `responsable`), siempre con identificadores. El texto del buscador no, porque puede ser un nombre.
+- **No se comparan personas** ni se muestran metas ni tendencias.
+- **Todo lo que imprime o descarga un resultado usa `useEntregar`**, que marca la etapa y anota la entrega si el resultado está guardado. El documento no espera al servidor.
+- **`TareaDialogo` con `revision`** cambia los textos y propone a la otra persona. Es la misma tarea: no hay otra pantalla para revisar.
+
+### 21.1bd Lo que mostró el ensayo del piloto (E4-08, T-212)
+
+- **Ninguna pantalla termina en un error.** Un caso que no está, o al que no hay acceso, dice los dos motivos posibles, a quién pedírselo y «Volver a los casos». El texto es el mismo en los dos: decir cuál es revelaría que el caso existe.
+- **La cantidad concuerda con la palabra.** `contar(n, 'advertencia', 'advertencias')`, en `lib/format.ts`. Nunca «1 advertencias».
+- **Que un recorrido pase no dice que se entienda.** Al cerrar una etapa, mirar una captura de cada paso como si fuera la primera vez.
+
+### 21.1be Abrir lo entregado (E4-03, T-215)
+
+- **La copia vive en su propia memoria.** `EntregadaPage` arma un `CaseStore` con lo que mandó el servidor y pone la sesión sin caso abierto alrededor del documento. Así nada de adentro puede guardar, sellar ni anotar sobre el caso que la persona tenga abierto.
+- **`EsUnaCopia`** saca de los resultados lo que actúa sobre el caso. Un botón nuevo que guarde o entregue lo tiene que mirar.
+- **Un resultado no toma datos del caso abierto si se los pueden pasar.** La ficha del haber leía ahí el nombre y en la copia lo perdía. Lo encontró la prueba que compara el papel palabra por palabra.
+- **`seccion` en `ExportToolbar`:** dice qué parte del caso es. Sin ella, como en las calculadoras, no se anota ninguna entrega.
+- **`CopiarEnlace`** confirma en el botón y con un aviso, que dice quién lo puede abrir. Si el navegador no deja copiar, explica cómo.
+- **Un enlace con `#` tiene que sobrevivir al ingreso** (`RequireSession` lo lleva en `volver`).
+
+### 21.1bf El haber en la consulta de derecho (T-216, B25)
+
+- **Dos preguntas, en orden:** si puede jubilarse (el veredicto) y cuánto cobraría (`EstimacionDelHaber`, debajo). El importe va en una tarjeta clara y sin el golpe del mazo: es una estimación, no el resultado.
+- **Lo calcula la operación del paso siguiente.** `prepararEstimacion` arma la solicitud con `prepareCase`, la función de la carga. Una prueba compara los dos importes contra el motor. No sumar otra manera de armarla.
+- **No se guarda.** Se pide de nuevo si cambia un dato, así no puede quedar viejo.
+- **Nunca un importe sin derecho.** Si el cálculo no confirma los requisitos, se dice cuál y no se muestra el número.
+- **Lo que falta se pide ahí** y queda en el caso. Sin base, el campo explica qué es; con un importe, invita a probar con otro.
+- **`altaDespuesDe`** es la única regla para proponer el período de alta desde un cese: el mes del día siguiente.
+- **El tono `ink` de `StatusPill` es para fondos oscuros.** En una tarjeta clara no se lee. Y los avisos plegados llevan `avisos-plegados`, que los abre en papel.
+
+### 21.1bg La consulta de derecho en el caso (T-217, B30)
+
+- **Una etapa opcional, y primera.** `derecho` está en `caseStages`, pero `etapasDelCaso` la muestra solo si se hizo o si se está ahí. No es «Siguiente» de nadie: el recorrido obligatorio sigue siendo `mainPath`.
+- **Las pantallas de apoyo llevan la barra de su etapa:** `/encuadre` y `/conciliacion`, la del haber; `/moratoria`, la de la carga. Desde ellas, la etapa actual es un enlace a su pantalla.
+- **`derechoDesactualizado`** compara lo que decide el derecho (persona, fecha y servicios), no toda la carga. Va aparte de `resultadosDesactualizadosPorBase` porque la consulta no se entrega.
+- **La consulta conserva su prestación.** Si el caso sigue por otra vía, `derecho.prestacion` guarda la consultada: al volver se ve lo evaluado.
+- **«Caso nuevo» va en toda pantalla donde se empieza con una persona,** no solo en la carga.
+- **En el teléfono, la barra lleva dos cosas como mucho.** Con el caso vacío, «Retomar» reemplaza a «Guardar».
+
+### 21.1bh Un promedio de cada clase (T-220, B14)
+
+- **El segundo importe aparece solo si hace falta:** con servicios en dependencia y como autónomo que entren en la PC o la PAP (`tieneLasDosClases`). La carga y Derecho usan el mismo campo, `PromedioAutonomoInput`, y arman la base con `pagosDeLaBase`.
+- **Es opcional y dice qué pasa si queda vacío.** Un caso guardado con un solo promedio sigue dando lo mismo.
+- **Un dato escondido no viaja.** Si los servicios cambian, el importe queda en el borrador, pero la solicitud no lo lleva.
+- **En el resultado, el promedio grande es el de dependencia** y el detalle dice cuánto es el de autónomo. Donde se muestra un porcentaje del promedio, se aclara de cuál. Vale también para la carga mes por mes.
+
+### 21.1bi El bono en las dos partes (T-223, B48)
+
+- **Una sección propia, después de «Topes y quitas»:** el bono con lo que pagó ANSES en la primera fila y, debajo, con cada escenario. Nunca se suma a la diferencia ni al retroactivo.
+- **Cero se dice con palabras:** «Sin cambios», y al lado lo que cambia solo el haber. Un «$ 0,00» suelto parece un dato que falta.
+- **El veredicto lo dice si cambia la decisión:** «Contando el bono, lo que se cobra por mes no cambia». Aparece solo cuando el cambio es distinto del que ya está escrito.
+- **Sin bono que comparar, una frase** en lugar de una tabla de ceros. En el detalle de un escenario, lo mismo si ningún mes cambia.
+- **En la hoja del cliente,** una oración debajo de las alternativas, solo para la de mayor importe.
 
 ### 21.2 Pendiente
 

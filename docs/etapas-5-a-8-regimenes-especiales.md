@@ -269,12 +269,12 @@ No entran en ninguna etapa, pero conviene no perderlos.
 
 **De los regímenes especiales**
 
-- [ ] **Docente sin otros servicios al que le faltan años.** Con 24 años docentes y 62 de edad, la Res. SSS 98/2006 le permitiría compensar. Iusia dice que no cumple.
-- [ ] **Magistrado al que le faltan años en el cargo.** La Ley 24.018 art. 10 bis le reconoce la diferencia en proporción a los servicios. Iusia no la calcula.
+- [x] **Docente sin otros servicios al que le faltan años.** Con 24 años docentes y 62 de edad, la Res. SSS 98/2006 le permite compensar. Hecho en T-184 a T-186, como criterio pendiente (`COMPENSACION_DOCENTE_POR_EDAD`).
+- [x] **Magistrado al que le faltan años en el cargo.** La Ley 24.018 art. 10 bis le reconoce la diferencia en proporción a los servicios. Hecho en T-181 a T-183, como criterio pendiente (`PRORRATA_TEMPORE_MAGISTRADOS`).
 - [ ] **Aviso por *Justo*.** La Corte admitió en la Ley 24.018 a un cargo que la Res. SSS 10/2020 excluía. El resultado no lo dice.
 - [ ] **Discapacidad (Ley 20.475 art. 5).** Falta el 1 % por cada año que pasa de 20. Hay que averiguar cómo lo paga ANSES.
 - [ ] **Fechas de cese.** Sigue respondiendo 422 en los regímenes especiales.
-- [ ] **Los 12 meses en el cargo.** La circular PREV-11-51/16 los pide para el suplemento docente, también en la jubilación ordinaria. Iusia no los controla: en el retiro y la pensión lo avisa, en la ordinaria todavía no. Sumarlo cambia resultados que ya existen.
+- [x] **Los 12 meses en el cargo.** La circular PREV-11-51/16 (acápite d) no los pide para acceder: si el cargo al cese no los tiene, toma el inmediato anterior. La Ley 24.016 art. 4 y la Res. SSS 33/2005 art. 7 no piden ese mínimo, así que el haber no cambia y el resultado avisa la otra base (T-184 a T-186, `DOCENTE_12_MESES_EN_EL_CARGO`).
 - [ ] **La movilidad de una pensión especial**, con la parte del grupo (etapa 7).
 - [ ] **La compensación desde la edad prorrateada.** El Decreto 8525/68 art. 16 inc. d) la admite para cualquier prorrateo. Sumarla a los diferenciales cambia resultados que ya existen.
 - [ ] **Las fracciones de mes en la edad prorrateada.** El inc. e) las descarta. Con una sola actividad, Iusia las exige. También cambia resultados.

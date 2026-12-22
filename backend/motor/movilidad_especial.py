@@ -28,7 +28,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
-from motor import criterios, formato
+from motor import criterios, formato, nombres
 from motor.regimenes_especiales import (
     CON_LIMITE,
     DEFINICIONES,
@@ -124,69 +124,87 @@ def _validar_serie(
     serie: tuple[tuple[str, Decimal], ...], periodo_base: str, periodo_hasta: str
 ) -> None:
     if not serie:
-        raise ErrorDeSolicitud("remuneraciones_cargo no puede estar vacía.")
+        raise ErrorDeSolicitud("Faltan las remuneraciones del cargo.", "remuneraciones_cargo")
     if len(serie) > MAXIMO_REMUNERACIONES:
-        raise ErrorDeSolicitud(f"remuneraciones_cargo admite hasta {MAXIMO_REMUNERACIONES} meses.")
-    for (anterior, _), (siguiente, _) in zip(serie, serie[1:], strict=False):
+        raise ErrorDeSolicitud(
+            f"Se admiten hasta {MAXIMO_REMUNERACIONES} meses de remuneraciones del cargo.",
+            "remuneraciones_cargo",
+        )
+    for i, ((anterior, _), (siguiente, _)) in enumerate(zip(serie, serie[1:], strict=False), 1):
         if siguiente <= anterior:
             raise ErrorDeSolicitud(
-                "remuneraciones_cargo va en orden y sin meses repetidos: "
-                f"{siguiente} viene después de {anterior}."
+                "Las remuneraciones del cargo van en orden y sin meses repetidos: "
+                f"{siguiente} viene después de {anterior}.",
+                f"remuneraciones_cargo.{i}.periodo",
             )
-    for periodo, monto in serie:
+    for i, (periodo, monto) in enumerate(serie):
         if monto <= 0:
             raise ErrorDeSolicitud(
-                f"La remuneración del cargo de {periodo} tiene que ser mayor que cero."
+                f"La remuneración del cargo de {periodo} tiene que ser mayor que cero.",
+                f"remuneraciones_cargo.{i}.monto",
             )
     if serie[0][0] > periodo_base:
         raise ErrorDeSolicitud(
             f"La primera remuneración del cargo es de {serie[0][0]}: falta la vigente en el mes "
-            f"base ({periodo_base})."
+            f"base ({periodo_base}).",
+            "remuneraciones_cargo.0.periodo",
         )
     if serie[-1][0] > periodo_hasta:
         raise ErrorDeSolicitud(
             f"La remuneración del cargo de {serie[-1][0]} es posterior al último mes del cálculo "
-            f"({periodo_hasta})."
+            f"({periodo_hasta}).",
+            f"remuneraciones_cargo.{len(serie) - 1}.periodo",
         )
 
 
 def validar_regimen_especial(
     datos: MovilidadRegimenEspecial, periodo_base: str, periodo_hasta: str
 ) -> None:
-    """ErrorDeSolicitud (422) si los datos no sirven para la movilidad del régimen."""
+    """ErrorDeSolicitud (422) si los datos no sirven para la movilidad del régimen. Los campos son
+    de esos datos, menos `periodo_base`, que es de la movilidad."""
     if datos.regimen not in DEFINICIONES:
         raise ErrorDeSolicitud(
-            f"El régimen {datos.regimen} no tiene movilidad propia. Los que la tienen: "
-            f"{', '.join(DEFINICIONES)}."
+            f"El régimen {nombres.regimen(datos.regimen)} no tiene movilidad propia. Los que la "
+            f"tienen: {', '.join(nombres.regimen(r) for r in DEFINICIONES)}.",
+            "regimen",
         )
-    definicion = DEFINICIONES[datos.regimen]
+    definicion, nombre = DEFINICIONES[datos.regimen], nombres.regimen(datos.regimen)
     desde, norma = definicion.alta_desde, definicion.norma_vigencia
     if datos.proporcional:
         desde, norma = INICIO_LEY_27546, "Ley 27.546"
     if desde is not None and periodo_base < desde:
         raise ErrorDeSolicitud(
-            f"La movilidad del régimen {datos.regimen} se calcula desde {desde} ({norma}); el mes "
-            f"base es {periodo_base}."
+            f"La movilidad del régimen {nombre} se calcula desde {desde} ({norma}); el mes base es "
+            f"{periodo_base}.",
+            "periodo_base",
         )
     if datos.haber_general_inicial <= 0:
-        raise ErrorDeSolicitud("haber_general_inicial tiene que ser mayor que cero.")
+        raise ErrorDeSolicitud(
+            "El haber general del mes base tiene que ser mayor que cero.", "haber_general_inicial"
+        )
     if datos.proporcional:
         if datos.haber_regimen_inicial is None:
             raise ErrorDeSolicitud(
-                f"El régimen {datos.regimen} exige haber_regimen_inicial: su haber sigue la "
-                "variación de la remuneración del cargo desde el mes base."
+                f"El régimen {nombre} exige el haber del régimen en el mes base: después sigue la "
+                "variación de la remuneración del cargo.",
+                "haber_regimen_inicial",
             )
         if datos.haber_regimen_inicial <= 0:
-            raise ErrorDeSolicitud("haber_regimen_inicial tiene que ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                "El haber del régimen en el mes base tiene que ser mayor que cero.",
+                "haber_regimen_inicial",
+            )
     elif datos.haber_regimen_inicial is not None:
         raise ErrorDeSolicitud(
-            f"haber_regimen_inicial no va con el régimen {datos.regimen}: su haber es el "
-            f"{definicion.porcentaje} % de la remuneración del cargo de cada mes."
+            f"El haber del régimen en el mes base no va con el régimen {nombre}: es el "
+            f"{definicion.porcentaje} % de la remuneración del cargo de cada mes.",
+            "haber_regimen_inicial",
         )
     if not datos.deduccion and not datos.con_deduccion:
         raise ErrorDeSolicitud(
-            f"El régimen {datos.regimen} no tiene la deducción del art. 9 ap. 2 de la Ley 24.463: "
-            "deduccion en false no corresponde."
+            f"El régimen {nombre} no tiene la deducción del art. 9 ap. 2 de la Ley 24.463: no hay "
+            "nada que excluir.",
+            "deduccion",
         )
     _validar_serie(datos.remuneraciones_cargo, periodo_base, periodo_hasta)
 

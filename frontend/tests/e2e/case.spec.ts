@@ -14,7 +14,7 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await page.getByLabel(/^Sexo a efectos/).selectOption('varon')
   await page.getByLabel(/^Fecha de nacimiento/).fill('1961-05-20')
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.getByRole('heading', { name: 'Servicios' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Servicios', exact: true })).toBeFocused()
 
   await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByRole('group', { name: 'Agregá al menos un período de servicios.' })).toBeFocused()
@@ -64,7 +64,13 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   const calculate = page.getByRole('button', { name: 'Calcular haber inicial' })
   await calculate.click()
   await expect(page.getByText('Revisá la remuneración informada.')).toBeVisible()
-  await expect(page.getByText('remuneraciones.0.monto · Importe fuera de rango.')).toBeVisible()
+  // E1-07: el dato se nombra como lo ve la persona, y el botón lleva al campo sin borrar nada.
+  await expect(page.getByText('Remuneraciones › 1.º › Monto: Importe fuera de rango.')).toBeVisible()
+  await page.getByRole('button', { name: 'Corregir «Remuneraciones › 1.º › Monto»' }).click()
+  const rejected = page.locator('[aria-invalid="true"]').first()
+  await expect(rejected).toBeFocused()
+  await expect(rejected).not.toHaveValue('')
+  await page.getByRole('button', { name: 'Revisar solicitud' }).click()
   await expect(page.getByRole('heading', { name: 'Revisión', exact: true })).toBeVisible()
 
   const waitingForResult = page.waitForResponse((response) => new URL(response.url()).pathname === '/v1/haber-inicial')
@@ -76,10 +82,20 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   // Con remuneraciones mensuales, la carga pide el detalle del promedio (T-85) y Prism devuelve ese ejemplo dorado.
   expect(payload.detalle_promedio).toBe(true)
-  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.394.909,64')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.387.099,73')
+  // E1-07: el fundamento, junto al importe.
+  await page.getByRole('button', { name: 'Ver fundamento de Haber inicial' }).click()
+  const basis = page.getByRole('dialog', { name: 'Fundamento · Haber inicial' })
+  await expect(basis).toContainText('mín($ 2.988.765,82; máx($ 444.158,46; $ 1.387.099,73))')
+  await expect(basis).toContainText('Sin validar')
+  await basis.getByRole('button', { name: 'Cerrar' }).click()
+  // El desglose y las remuneraciones llegan plegados (#411).
+  await page.getByText('Ver desglose numérico de componentes y topes').click()
   const breakdown = page.getByRole('table', { name: 'Componentes y topes' })
-  await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 132.414,16')
+  await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 131.546,39')
+  await page.getByRole('button', { name: /Las 120 remuneraciones del promedio/ }).click()
   await expect(page.getByRole('heading', { name: 'Las 120 remuneraciones del promedio' })).toBeVisible()
+  await page.getByRole('button', { name: /Trazabilidad del cálculo/ }).click()
   const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   await expect(trace.getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')).toHaveCount(7)
   // T-114: al pie, los criterios que usa el ejemplo del detalle del promedio, sin validar.

@@ -196,7 +196,16 @@
     "tope": {
       "quita_maxima": "0.00",
       "supera_umbral": false,
-      "aplicado": false
+      "aplicado": false,
+      "meses_con_quita": 0,
+      "meses_sobre_umbral": 0,
+      "ultima": {
+        "periodo": "2007-03",
+        "base": "1704.64",
+        "limite": "3888.33",
+        "perdida": "0.00",
+        "porcentaje": "0.00"
+      }
     },
     "trazabilidad": [
       {
@@ -289,7 +298,7 @@
     ],
     "advertencias": [
       "Los pagos reconocidos se descuentan del capital de su mes: los intereses no se recalculan a la fecha en que se pagaron.",
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
       "Usa 6 criterios de interpretación que todavía no validó un previsionalista: «Badaro: la variación de cada año en el enero siguiente», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes», «Tasa pasiva promedio del BCRA» y «Pagos reconocidos contra el capital del mes»."
     ],
     "version_datos": "2026-12",
@@ -308,6 +317,7 @@
         "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
         "norma": "Ley 23.041 (sueldo anual complementario)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
         "issue": 15
       },
       {
@@ -316,6 +326,7 @@
         "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
         "norma": "Ley 18.037 art. 82",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
         "issue": 15
       },
       {
@@ -332,6 +343,7 @@
         "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
         "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
         "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
         "issue": 15
       },
       {

@@ -49,14 +49,66 @@ export interface CaseSnapshot {
 }
 
 export type EstadoCaso = 'borrador' | 'calculado' | 'desactualizado'
+/** Por qué un caso activo pide atención, o qué se hizo con él (contrato T-208). La regla vive en el servidor. */
+export type SenalCaso = components['schemas']['SenalCaso']
+
+/** El cliente de un caso: lo justo para nombrarlo (contrato T-199). */
+export type ClienteCitado = components['schemas']['ClienteCitado']
+/** Un cliente en la lista: con su CUIL, si está cargado, y cuántos casos activos tiene. */
+export type ClienteResumen = components['schemas']['ClienteResumen']
+/** La ficha del cliente, con sus datos de contacto. */
+export type Cliente = components['schemas']['Cliente']
+export type DatosDelCliente = components['schemas']['ClienteCreacion']
+/** Solo lo que cambia; `null` vacía un dato. */
+export type CambiosDelCliente = components['schemas']['ClienteModificacion']
+
+/** Lo que la persona de la sesión puede hacer con un caso que ve (contrato T-202). La regla vive en el servidor. */
+export type PermisosCaso = components['schemas']['PermisosCaso']
+export type NivelAcceso = components['schemas']['NivelAcceso']
+/** Quién lleva el caso, si es reservado y los accesos que se dieron. El titular no figura: puede todo. */
+export type AccesosCaso = components['schemas']['AccesosCaso']
+
+/** Una tarea de un caso; con fecha, es un vencimiento (contrato T-205). La fecha trae quién la puso y de dónde sale. */
+export type Tarea = components['schemas']['Tarea']
+export type DatosDeTarea = components['schemas']['TareaCreacion']
+/** Solo lo que cambia; `null` vacía un dato. */
+export type CambiosDeTarea = components['schemas']['TareaModificacion']
+export type VencimientoEntrada = components['schemas']['VencimientoEntrada']
+export type OrigenFecha = components['schemas']['OrigenFecha']
+/** Dónde va la tarea en la agenda. La calcula el servidor con la fecha de hoy en Argentina. */
+export type SituacionTarea = components['schemas']['SituacionTarea']
+export type ListaTareas = components['schemas']['ListaTareas']
+export type TareasDelCaso = components['schemas']['TareasDelCaso']
+
+/** Quién imprimió o descargó qué de un caso y cuándo (contrato T-208). Si es `recuperable`, se puede abrir (T-213). */
+export type Entrega = components['schemas']['Entrega']
+export type DatosDeEntrega = components['schemas']['EntregaCreacion']
+/** Una entrega con el caso como estaba al generarla. Sin `caso`, es anterior a que el servidor guardara una copia. */
+export interface EntregaAbierta extends Entrega {
+  recomendacion?: string
+  caso?: { nombre: string; cliente: string | null; estudio: string; snapshot: CaseSnapshot; sellos: SellosDelCaso }
+}
+export type EntregasDelCaso = components['schemas']['EntregasDelCaso']
+
+/** Lo que se cambia de un caso sin tocar su contenido: de quién es y quién lo lleva. */
+export interface CambiosDeFicha {
+  cliente_id?: string | null
+  responsable_id?: string
+}
 
 export interface CasoResumen {
   id: string
   nombre: string
   tramite: Tramite
+  cliente: ClienteCitado | null
   responsable: { id: string; nombre: string }
+  /** Solo lo ven quien lo lleva, el titular y las personas con acceso (E4-02). */
+  reservado: boolean
+  permisos: PermisosCaso
   /** Lo informa la API en cada lectura. El mock no lo trae y se calcula con `caseState`. */
   estado?: EstadoCaso
+  /** Las calcula la API en cada lectura; el mock las imita. Contarlas da siempre los casos que la persona ve. */
+  senales: SenalCaso[]
   /** Versión de datos de cada resultado guardado. */
   versiones: string[]
   archivado: boolean
@@ -137,6 +189,9 @@ export type CasosErrorCode =
   | 'NO_DISPONIBLE'
 
 export class CasosError extends Error {
+  /** El caso como quedó cuando un guardado se cortó a la mitad: ya tiene otra versión en el servidor (E1-06). */
+  avance?: Caso
+
   constructor(readonly codigo: CasosErrorCode | (string & {}), mensaje: string, readonly reintentarEn?: number) {
     super(mensaje)
   }
@@ -186,16 +241,57 @@ export interface Repositorio {
     invitar(correo: string): Promise<Invitacion>
     cancelarInvitacion(id: string): Promise<void>
   }
+  clientes: {
+    /** Todos los del estudio, por nombre. */
+    listar(): Promise<ClienteResumen[]>
+    obtener(id: string): Promise<Cliente>
+    crear(datos: DatosDelCliente): Promise<Cliente>
+    modificar(id: string, datos: { cambios: CambiosDelCliente; version: number }): Promise<Cliente>
+    /** Solo el titular. Sus casos quedan sin cliente. */
+    borrar(id: string): Promise<void>
+  }
   casos: {
     listar(): Promise<CasoResumen[]>
     listarPapelera(): Promise<CasoResumen[]>
     obtener(id: string): Promise<Caso>
-    crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot }): Promise<Caso>
-    guardar(id: string, datos: { snapshot: CaseSnapshot; version: number }): Promise<Caso>
+    /** Con `clienteId`, queda vinculado; si ese cliente ya no está en el estudio, se crea sin cliente. */
+    crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot; clienteId?: string; reservado?: boolean }): Promise<Caso>
+    guardar(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
     /** Solo el borrador, sin sellar resultados: lo usa el autoguardado de la carga (T-65). Con `nombre`, lo renombra. */
     guardarBorrador(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
+    /** El cliente o el responsable (T-201). No cambia el borrador, los resultados ni las constancias. */
+    modificarFicha(id: string, datos: CambiosDeFicha & { version: number }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
     eliminarDefinitivo(id: string): Promise<void>
+    /** Quién ve y quién cambia el caso. Dar, quitar y reservar no cambian su versión (T-202). */
+    accesos(id: string): Promise<AccesosCaso>
+    /** Con `null`, le quita el acceso. */
+    darAcceso(id: string, usuarioId: string, nivel: NivelAcceso | null): Promise<AccesosCaso>
+    reservar(id: string, reservado: boolean): Promise<AccesosCaso>
+  }
+  tareas: {
+    /** Todas las pendientes de los casos activos que ve la persona, por vencimiento (T-205). */
+    pendientes(): Promise<TareasDelCaso>
+    /** Las hechas, de la última a la primera, de a una página. */
+    hechas(filtro: { responsable?: string; sinResponsable?: boolean; cursor?: string }): Promise<ListaTareas>
+    /** Las de un caso: primero las pendientes y después las hechas. */
+    delCaso(casoId: string): Promise<TareasDelCaso>
+    crear(casoId: string, datos: DatosDeTarea): Promise<Tarea>
+    modificar(id: string, datos: { cambios: CambiosDeTarea; version: number }): Promise<Tarea>
+    /** La puede marcar quien cambia el caso y también su responsable. Con `false`, la reabre. */
+    completar(id: string, hecha: boolean): Promise<Tarea>
+    borrar(id: string): Promise<void>
+  }
+  entregas: {
+    /** Las 50 más recientes, la última primero. */
+    delCaso(casoId: string): Promise<EntregasDelCaso>
+    /**
+     * Solo de un caso con resultados guardados. Repetirla enseguida devuelve la misma. Con `version`, falla con
+     * `CONFLICTO` si el caso ya cambió: la copia no sería lo que se imprimió.
+     */
+    registrar(casoId: string, datos: DatosDeEntrega, version?: number): Promise<Entrega>
+    /** Lo que se entregó, tal como estaba (T-213). */
+    abrir(casoId: string, entregaId: string): Promise<EntregaAbierta>
   }
   constancias: {
     /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */

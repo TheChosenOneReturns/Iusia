@@ -47,7 +47,7 @@ def test_rotar_la_clave_vuelve_a_cifrar_todo(app, caso):
     antes = titular.get(f"/v1/casos/{caso_id}").json()
     nuevo = Cifrador(generar_clave())
 
-    assert rotar(servicios.almacen, servicios.cifrador, nuevo) == (1, 1)
+    assert rotar(servicios.almacen, servicios.cifrador, nuevo) == (1, 1, 0, 0)
 
     with pytest.raises(ValueError):
         titular.get(f"/v1/casos/{caso_id}")  # con la clave vieja ya no se descifra

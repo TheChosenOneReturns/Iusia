@@ -43,6 +43,7 @@ from typing import Literal
 
 from motor import criterios, formato
 from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
+from motor.analisis_haber import CriterioJudicial
 from motor.especial_en_contingencia import (
     PensionEspecial,
     aviso_condicion,
@@ -55,24 +56,30 @@ from motor.especial_en_contingencia import (
     validar_jubilado,
 )
 from motor.garantias import Garantias, garantias_del_alta
+from motor.reciprocidad import AVISO_SOLO_ANSES, Prorrata, Reciprocidad, de_los_meses
 from motor.retiro_invalidez import (
     AVISO_SIMULACION,
     NOMBRE_CONDICION,
     PORCENTAJE_DEL_IB,
+    IngresoBase,
     paso_ingreso_base,
+    reclamos_posibles,
 )
 from motor.servicios import edad_cumplida
 from motor.tipos import (
     CriterioActualizacion,
     DatosContingencia,
     ErrorDeSolicitud,
+    OtraCaja,
     Paso,
     Regimen,
     Remuneracion,
     ResultadoRegimenEspecialPension,
+    dentro_de,
+    texto_decimal,
     texto_monto,
 )
-from motor.topes import aplicar_topes
+from motor.topes import ConTopes, aplicar_topes
 from motor.zona_austral import (
     AVISO_ZONA_AUSTRAL,
     BonificacionZonaAustral,
@@ -123,7 +130,8 @@ AVISO_CONCURRENCIA = (
 )
 SIN_SUPLEMENTO = {
     "jubilado": (
-        "La jubilación del causante no daba derecho al suplemento (accedio_sin_moratoria: false)"
+        "La jubilación del causante no daba derecho al suplemento: no se informó que hubiera "
+        "accedido a ella sin moratoria"
     ),
     "en_actividad": (
         "Causante aportante irregular con derecho: la Res. SSS 25-E/2017 art. 2 inc. g) cubre la "
@@ -144,6 +152,11 @@ class Causante:
     """Jubilado: su beneficio tenía derecho al suplemento del art. 125 bis."""
     regimen: Regimen = "general"
     regimen_especial: DatosContingencia | None = None
+    meses_anses: int | None = None
+    """En actividad, con `otras_cajas`: los meses con aportes en ANSES (T-176)."""
+    otras_cajas: tuple[OtraCaja, ...] = ()
+    porcentaje_anses: Decimal | None = None
+    """Jubilado que cobraba en proporción (Res. SSS 363/81): la parte de ANSES, y `haber` es esa."""
 
     @property
     def con_suplemento(self) -> bool:
@@ -231,6 +244,10 @@ class ResultadoPension:
     garantias: Garantias | None = None
     """Suplemento y bono del grupo; None si ningún beneficiario tiene derecho."""
     regimen_especial: ResultadoRegimenEspecialPension | None = None
+    criterios_judiciales: tuple[CriterioJudicial, ...] = ()
+    reciprocidad: Reciprocidad | None = None
+    parte_de_anses: Decimal | None = None
+    """Con una caja profesional: el porcentaje que paga ANSES."""
 
     @property
     def zona_austral(self) -> Decimal:
@@ -269,6 +286,16 @@ class ResultadoPension:
                 else {}
             ),
             **(
+                {"reciprocidad": self.reciprocidad.a_contrato()}
+                if self.reciprocidad is not None
+                else {}
+            ),
+            **(
+                {"parte_de_anses": texto_decimal(self.parte_de_anses)}
+                if self.parte_de_anses is not None
+                else {}
+            ),
+            **(
                 self.garantias.a_contrato(self.total_pensiones)
                 if self.garantias is not None
                 else {}
@@ -284,6 +311,11 @@ class ResultadoPension:
             "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
             "advertencias": list(self.advertencias),
             "version_datos": self.version_datos,
+            **(
+                {"criterios_judiciales": [c.a_contrato() for c in self.criterios_judiciales]}
+                if self.criterios_judiciales
+                else {}
+            ),
         }
 
 
@@ -301,51 +333,74 @@ def _porcentaje_coma(valor: Decimal) -> str:
     return texto_porcentaje(valor).replace(".", ",")
 
 
+AVISO_JUBILADO_EN_PROPORCION = (
+    "El causante cobraba una jubilación en proporción: ANSES paga la pensión sobre su parte, en el "
+    "mismo porcentaje, y cada caja la suya (Res. SSS 363/81 arts. 1 y 8)."
+)
+
+
 def _validar(s: SolicitudPension) -> None:
     c = s.causante
     if c.situacion == "jubilado":
         if c.haber is None:
-            raise ErrorDeSolicitud("Con situacion jubilado, falta el haber del causante.")
+            raise ErrorDeSolicitud("Falta el haber del causante jubilado.", "causante.haber")
         sobrantes = [
-            nombre
-            for nombre, valor in (
-                ("condicion_aportante", c.condicion_aportante),
-                ("remuneraciones", c.remuneraciones),
-                ("ingreso_base", c.ingreso_base),
+            (campo, nombre)
+            for campo, nombre, valor in (
+                ("condicion_aportante", "la condición de aportante", c.condicion_aportante),
+                ("remuneraciones", "las remuneraciones", c.remuneraciones),
+                ("ingreso_base", "el ingreso base", c.ingreso_base),
             )
             if valor
         ]
         if sobrantes:
             raise ErrorDeSolicitud(
-                f"Con situacion jubilado no corresponde: {', '.join(sobrantes)}."
+                "Con un causante jubilado no corresponde informar "
+                f"{' ni '.join(nombre for _, nombre in sobrantes)}.",
+                f"causante.{sobrantes[0][0]}",
             )
         if c.haber <= 0:
-            raise ErrorDeSolicitud("El haber del causante tiene que ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                "El haber del causante tiene que ser mayor que cero.", "causante.haber"
+            )
     else:
         if c.haber is not None:
-            raise ErrorDeSolicitud("Con situacion en_actividad no corresponde: haber.")
+            raise ErrorDeSolicitud(
+                "Con un causante en actividad no corresponde informar el haber.", "causante.haber"
+            )
         if c.condicion_aportante not in PORCENTAJE_DEL_IB:
-            raise ErrorDeSolicitud("Con situacion en_actividad, falta condicion_aportante.")
+            raise ErrorDeSolicitud(
+                "Falta la condición de aportante del causante en actividad.",
+                "causante.condicion_aportante",
+            )
         if c.ingreso_base is None and not c.remuneraciones:
             raise ErrorDeSolicitud(
-                "Con situacion en_actividad, falta ingreso_base o remuneraciones."
+                "Faltan las remuneraciones o el ingreso base del causante en actividad.",
+                "causante.remuneraciones",
             )
 
     if s.otras_prestaciones is not None and s.otras_prestaciones < 0:
-        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+        raise ErrorDeSolicitud(
+            "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
+        )
     if not s.beneficiarios:
-        raise ErrorDeSolicitud("La solicitud no tiene beneficiarios.")
-    parejas = [b for b in s.beneficiarios if b.tipo in ("conyuge", "conviviente")]
+        raise ErrorDeSolicitud("La solicitud no tiene beneficiarios.", "beneficiarios")
+    parejas = [i for i, b in enumerate(s.beneficiarios) if b.tipo in ("conyuge", "conviviente")]
     if len(parejas) > 1:
         raise ErrorDeSolicitud(
-            "Hay más de un cónyuge o conviviente; el reparto entre ellos no está implementado."
+            "Hay más de un cónyuge o conviviente; el reparto entre ellos no está implementado.",
+            f"beneficiarios.{parejas[1]}.tipo",
         )
-    for indice, b in enumerate(s.beneficiarios):
+    for i, b in enumerate(s.beneficiarios):
         if b.tipo == "hijo" and b.fecha_nacimiento is None:
-            raise ErrorDeSolicitud(f"Al hijo de la posición {indice} le falta fecha_nacimiento.")
+            raise ErrorDeSolicitud(
+                f"Al beneficiario {i + 1}, un hijo, le falta la fecha de nacimiento.",
+                f"beneficiarios.{i}.fecha_nacimiento",
+            )
         if b.tipo == "conviviente" and b.anios_convivencia is None:
             raise ErrorDeSolicitud(
-                f"Al conviviente de la posición {indice} le falta anios_convivencia."
+                f"Al beneficiario {i + 1}, conviviente, le faltan los años de convivencia.",
+                f"beneficiarios.{i}.anios_convivencia",
             )
 
 
@@ -386,13 +441,14 @@ def _datos_del_regimen(s: SolicitudPension) -> DatosContingencia | None:
     """El régimen especial que se aplica; None en el general o si el causante no estaba en
     funciones."""
     c = s.causante
-    if c.situacion == "jubilado":
-        return validar_jubilado(
-            c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento
+    with dentro_de("causante", salvo=("periodo_alta", "fecha_fallecimiento")):
+        if c.situacion == "jubilado":
+            return validar_jubilado(
+                c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento
+            )
+        return validar_en_actividad(
+            c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento, en_retiro=False
         )
-    return validar_en_actividad(
-        c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento, en_retiro=False
-    )
 
 
 def _haber_base(
@@ -400,7 +456,7 @@ def _haber_base(
     fuente: FuenteDeActualizacion,
     montos: MontosMensuales | MontosHistoricos,
     datos_regimen: DatosContingencia | None,
-) -> tuple[Decimal, Decimal | None, int | None, list[Paso], list[str]]:
+) -> tuple[Decimal, Decimal | None, IngresoBase | None, list[Paso], list[str]]:
     c = s.causante
     if c.situacion == "jubilado":
         assert c.haber is not None  # lo garantiza _validar
@@ -424,14 +480,15 @@ def _haber_base(
         return haber, None, None, [paso], []
 
     assert c.condicion_aportante is not None  # lo garantiza _validar
-    ib, meses, paso_ib = paso_ingreso_base(
-        c.remuneraciones,
-        c.ingreso_base,
-        s.fecha_fallecimiento,
-        c.criterio_actualizacion,
-        fuente,
-        momento="el fallecimiento",
-    )
+    with dentro_de("causante"):
+        ib, del_ib, paso_ib = paso_ingreso_base(
+            c.remuneraciones,
+            c.ingreso_base,
+            s.fecha_fallecimiento,
+            c.criterio_actualizacion,
+            fuente,
+            momento="el fallecimiento",
+        )
     proporcion = PORCENTAJE_DEL_IB[c.condicion_aportante] / CIEN
     haber = formato.redondear(proporcion * ib)
     condicion = NOMBRE_CONDICION[c.condicion_aportante]
@@ -457,7 +514,7 @@ def _haber_base(
             advertencias.insert(0, aviso_sin_funciones(c.regimen))
     if c.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
-    return haber, ib, meses, pasos, advertencias
+    return haber, ib, del_ib, pasos, advertencias
 
 
 def _texto_hijos(n: int) -> str:
@@ -486,7 +543,7 @@ def calcular_pension(
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
-            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}.", "periodo_alta"
         )
     _validar(s)
     datos_regimen = _datos_del_regimen(s)
@@ -496,9 +553,10 @@ def calcular_pension(
         aviso_regularidad = aviso_condicion(s.causante.regimen, declarada)
         regular = condicion_en_funciones(s.causante.regimen, declarada)
         s = replace(s, causante=replace(s.causante, condicion_aportante=regular))
-    haber_base, ib, meses, pasos, advertencias = _haber_base(
+    haber_base, ib, del_ib, pasos, advertencias = _haber_base(
         s, fuente or SinCoeficientesCargados(), montos, datos_regimen
     )
+    haber_base, reciprocidad, de_anses = _parte_de_anses(s, haber_base, pasos, advertencias)
     if aviso_regularidad is not None:
         advertencias.insert(1, aviso_regularidad)
 
@@ -526,11 +584,17 @@ def calcular_pension(
     prorrata = total_legal > CIEN
     divisor = total_legal if prorrata else CIEN
     porcentaje_grupo = min(total_legal, CIEN)
-    grupo = aplicar_topes(formato.redondear(haber_base * porcentaje_grupo / CIEN), montos, "")
+    del_grupo_sin_topes = formato.redondear(haber_base * porcentaje_grupo / CIEN)
+    grupo = (
+        de_anses.topes(del_grupo_sin_topes, montos, "Pensión del grupo")
+        if de_anses is not None
+        else aplicar_topes(del_grupo_sin_topes, montos, "")
+    )
     sin_topes, a_repartir, tope = grupo.sin_topes, grupo.haber, grupo.tope
     especial = None
     if datos_regimen is not None and total_legal > 0:
-        especial = _pension_especial(s, datos_regimen, haber_base, porcentaje_grupo, montos)
+        with dentro_de("causante"):
+            especial = _pension_especial(s, datos_regimen, haber_base, porcentaje_grupo, montos)
         sin_topes, a_repartir, tope = especial.sin_topes, especial.total, especial.tope
     con_tope = total_legal > 0 and tope != "ninguno"
     if con_tope:
@@ -655,11 +719,15 @@ def calcular_pension(
         advertencias.append(AVISO_SIN_DERECHO)
     if s.otras_prestaciones is not None and con_derecho > 1:
         raise ErrorDeSolicitud(
-            f"otras_prestaciones va solo con un beneficiario con derecho y hay {con_derecho}: la "
-            "API no sabe cómo se imputan al grupo las otras prestaciones de cada copartícipe."
+            f"Las otras prestaciones van solo con un beneficiario con derecho y hay {con_derecho}: "
+            "Iusia no sabe cómo se imputan al grupo las de cada copartícipe.",
+            "otras_prestaciones",
         )
 
     garantias = None
+    if de_anses is not None:
+        # Ninguna norma leída dice cómo van el suplemento y el bono en un haber en proporción.
+        smvm = bono = None
     if con_derecho:
         garantias = garantias_del_alta(
             total,
@@ -686,7 +754,7 @@ def calcular_pension(
         situacion_causante=s.causante.situacion,
         haber_base=haber_base,
         ingreso_base=ib,
-        meses_computados=meses,
+        meses_computados=del_ib.meses if del_ib is not None else None,
         partes=tuple(partes),
         porcentaje_legal_total=total_legal,
         prorrata_aplicada=prorrata,
@@ -698,6 +766,75 @@ def calcular_pension(
         version_datos=version_datos or montos.periodo,
         garantias=garantias,
         regimen_especial=especial.resultado if especial is not None else None,
+        criterios_judiciales=_reclamos(s, del_ib, porcentaje_grupo, grupo, montos)
+        if especial is None and con_derecho and de_anses is None
+        else (),
+        reciprocidad=reciprocidad,
+        parte_de_anses=de_anses.porcentaje if de_anses is not None else None,
+    )
+
+
+def _parte_de_anses(
+    s: SolicitudPension, haber_base: Decimal, pasos: list[Paso], advertencias: list[str]
+) -> tuple[Decimal, Reciprocidad | None, Prorrata | None]:
+    """Con otra caja, el haber base que corresponde a ANSES (T-176). El de un jubilado que cobraba
+    en proporción ya es la parte de ANSES; en actividad, se reparte la prestación de referencia."""
+    c = s.causante
+    if c.porcentaje_anses is not None:
+        criterios.aplicar(criterios.PRORRATA_EN_INVALIDEZ_Y_PENSION)
+        advertencias += [AVISO_JUBILADO_EN_PROPORCION, AVISO_SOLO_ANSES]
+        return haber_base, None, Prorrata.del_porcentaje(c.porcentaje_anses)
+    if not c.otras_cajas:
+        return haber_base, None, None
+    reciprocidad = de_los_meses(c.meses_anses or 0, c.otras_cajas)
+    pasos.append(reciprocidad.paso)
+    advertencias.extend(reciprocidad.advertencias)
+    if reciprocidad.otorga == "otra_caja" and reciprocidad.prorrata is None:
+        advertencias.append(f"ANSES no otorga la pensión. {reciprocidad.explicacion}")
+    if (prorrata := reciprocidad.prorrata) is None:
+        return haber_base, reciprocidad, None
+    parte = prorrata.de(haber_base)
+    pasos += [
+        prorrata.paso(),
+        Paso(
+            paso="Haber base (parte de ANSES)",
+            valor=str(parte),
+            unidad="pesos",
+            formula=f"{formato.pesos(haber_base)} × {prorrata.cuenta}",
+            norma=reciprocidad.norma,
+            fuente_url=reciprocidad.fuente_url,
+        ),
+    ]
+    return parte, reciprocidad, prorrata
+
+
+def _reclamos(
+    s: SolicitudPension,
+    del_ib: IngresoBase | None,
+    porcentaje_grupo: Decimal,
+    grupo: ConTopes,
+    montos: MontosMensuales | MontosHistoricos,
+) -> tuple[CriterioJudicial, ...]:
+    """La pensión del grupo sin cada tope cuestionado que rigió (T-161).
+
+    Los del promedio solo rigen con el causante en actividad, que es el caso de «Lohle»; el del
+    haber máximo, también con un jubilado.
+    """
+
+    def pension_del_grupo(ingreso_base: Decimal) -> Decimal:
+        proporcion = PORCENTAJE_DEL_IB[s.causante.condicion_aportante] / CIEN
+        base = formato.redondear(proporcion * ingreso_base)
+        return aplicar_topes(formato.redondear(base * porcentaje_grupo / CIEN), montos, "").haber
+
+    return reclamos_posibles(
+        del_ib,
+        pension_del_grupo,
+        grupo.haber,
+        grupo.sin_topes,
+        grupo.tope,
+        montos.haber_maximo,
+        s.fecha_fallecimiento,
+        "el fallecimiento",
     )
 
 

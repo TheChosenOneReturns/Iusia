@@ -48,6 +48,7 @@ from api.solicitudes import (
 from documentos.pdf import documento_pdf
 from documentos.planilla import documento_xlsx
 from motor import VERSION_MOTOR
+from motor.tipos import dentro_de
 from persistencia import constancias as cadena
 from persistencia.base import instante
 from persistencia.sellos import canonico, huella
@@ -104,7 +105,8 @@ def _correr(request: Request, calculo: str, solicitud: dict) -> tuple[dict, str]
         raise RequestValidationError(
             [{**e, "loc": ("solicitud", *e["loc"])} for e in error.errors(include_url=False)]
         ) from error
-    return jsonable_encoder(funcion(request, entrada)), endpoint
+    with dentro_de("solicitud"):
+        return jsonable_encoder(funcion(request, entrada)), endpoint
 
 
 def _a_contrato(srv: Servicios, fila: sqlite3.Row) -> dict:
@@ -200,7 +202,7 @@ def emitir_constancia(request: Request, caso_id: IdCaso, datos: ConstanciaSolici
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         exigir_suscripcion(request, ctx)
-        _buscar(con, ctx, caso_id)
+        _buscar(con, ctx, caso_id, "emitir")
         respuesta, _ = _correr(request, datos.calculo, datos.solicitud)
         sello = cadena.Sello(
             calculo=datos.calculo,

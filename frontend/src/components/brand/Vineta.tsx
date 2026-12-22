@@ -3,6 +3,7 @@ export type GrabadoVineta =
   | 'abaco'
   | 'arbol'
   | 'balanza'
+  | 'escudo'
   | 'faro'
   | 'legajos'
   | 'monedas'

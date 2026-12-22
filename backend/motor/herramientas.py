@@ -75,14 +75,16 @@ def _coeficiente(valor: Decimal) -> Decimal:
     return valor.quantize(DIGITOS_COEFICIENTE, rounding=ROUND_HALF_UP)
 
 
-def _validar_importes(importes: tuple, nombre: str) -> None:
+def _validar_importes(importes: tuple) -> None:
     if not importes:
-        raise ErrorDeSolicitud(f"Falta al menos un importe en {nombre}.")
+        raise ErrorDeSolicitud("Falta al menos un importe.", "importes")
     if len(importes) > MAXIMO_IMPORTES:
-        raise ErrorDeSolicitud(f"Hasta {MAXIMO_IMPORTES} importes por solicitud.")
+        raise ErrorDeSolicitud(f"Hasta {MAXIMO_IMPORTES} importes por solicitud.", "importes")
     for i, importe in enumerate(importes):
         if importe.monto <= 0:
-            raise ErrorDeSolicitud(f"El importe {i + 1} tiene que ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                f"El importe {i + 1} tiene que ser mayor que cero.", f"importes.{i}.monto"
+            )
 
 
 # --- Intereses --------------------------------------------------------------------------------
@@ -172,16 +174,19 @@ def calcular_intereses(
     mensual, $ 1.000 del 30/09/2025 al 30/11/2025 dan 2 meses: $ 55.
     """
     if s.tasa not in TASAS:
-        raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
-    _validar_importes(s.importes, "importes")
+        raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.", "tasa")
+    _validar_importes(s.importes)
     for i, importe in enumerate(s.importes):
         if importe.fecha > s.fecha_liquidacion:
             raise ErrorDeSolicitud(
                 f"El importe {i + 1} es del {formato.fecha(importe.fecha)}, posterior a la "
-                f"liquidación ({formato.fecha(s.fecha_liquidacion)})."
+                f"liquidación ({formato.fecha(s.fecha_liquidacion)}).",
+                f"importes.{i}.fecha",
             )
     if s.adicional is not None and s.tasa != PASIVA_BCRA:
-        raise ErrorDeSolicitud("El adicional de la sentencia va solo con la tasa pasiva del BCRA.")
+        raise ErrorDeSolicitud(
+            "El adicional de la sentencia va solo con la tasa pasiva del BCRA.", "adicional_titulo"
+        )
     criterio = tasa_de_interes(s.tasa, tasa, tasas_arca, s.adicional)
     for importe in s.importes:
         criterio.verificar(importe.fecha, s.fecha_liquidacion)
@@ -394,8 +399,8 @@ def actualizar_importes(
     1,500000 y $ 1.500 actualizados.
     """
     if s.serie not in SERIES_ACTUALIZACION:
-        raise ErrorDeSolicitud(f"Serie desconocida para actualizar: {s.serie}.")
-    _validar_importes(s.importes, "importes")
+        raise ErrorDeSolicitud(f"Serie desconocida para actualizar: {s.serie}.", "serie")
+    _validar_importes(s.importes)
     destino = serie.valor(s.periodo_destino)
     calculados = []
     for importe in s.importes:

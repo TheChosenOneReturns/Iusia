@@ -3,11 +3,13 @@ import type { components } from '../../api/schema'
 import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { courtIntervalSchema, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
+import type { OrigenBase } from '../../lib/caso/baseDelCaso'
 import type { ZonaAustral } from '../caso/caseLabels'
 import { optionalZonaAustral } from '../garantias/zonaAustral'
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
 import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
 import { regimenMovilVacio, type RegimenMovilDraft } from '../movilidad/regimenMovil'
+import type { ProcedenciaCobro } from './procedenciaCobros'
 
 export const paymentSchema = z.object({
   periodo: contractMonth,
@@ -51,7 +53,7 @@ export type AporteInssjp = keyof typeof aportesInssjp
 
 export type PaymentInput = z.input<typeof paymentSchema>
 export type RecognizedPaymentInput = z.input<typeof recognizedPaymentSchema>
-export type PaymentRow = PaymentInput & { id: number }
+export type PaymentRow = PaymentInput & { id: number; procedencia?: ProcedenciaCobro }
 export type RecognizedPaymentRow = RecognizedPaymentInput & { id: number }
 export type PaymentOnAccountInput = z.input<typeof paymentOnAccountSchema>
 export type PaymentOnAccountRow = PaymentOnAccountInput & { id: number }
@@ -82,6 +84,8 @@ export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sent
   adicional?: AdicionalDraft
   /** T-126: la movilidad propia de un régimen especial. La serie del cargo es del caso, no de este borrador. */
   especial?: RegimenMovilDraft
+  /** E1-05: procedencia de la base y período cargados. Solo para trazabilidad de pantalla; no viaja a la API. */
+  origen?: OrigenBase
 }
 
 export const liquidacionVacia: LiquidationDraft = {
@@ -185,10 +189,13 @@ export const liquidationSchema = z.object({
  * (`leerRegimenMovil`), porque la serie del cargo es del caso; con un régimen no viaja el tope inconstitucional, que
  * ahí no se aplica (contrato T-124).
  */
-export function parseLiquidation({
-  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, adicional,
-  especial, ...draft
-}: LiquidationDraft) {
+export function parseLiquidation(fullDraft: LiquidationDraft) {
+  const {
+    registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, adicional,
+    especial, ...rest
+  } = fullDraft
+  const draft = { ...rest }
+  delete draft.origen
   return liquidationSchema.safeParse({
     ...draft,
     tope_declarado_inconstitucional: draft.tope_declarado_inconstitucional && !especial?.regimen,
@@ -219,6 +226,8 @@ export function liquidationExample(request: LiquidationRequest) {
   const indecBadaro = request.tramos_sentencia?.some(({ formula, indice_badaro }) => formula === 'badaro' && indice_badaro === 'indec')
   if (indecBadaro || request.pagos_reconocidos?.length) return 'badaro_indec'
   if (request.cobrado.some(({ suplemento }) => suplemento !== undefined)) return 'galleta'
+  // Un haber de seis cifras en 2019 pasa el haber máximo: el ejemplo con la quita de cada mes (T-195).
+  if (request.periodo_alta === '2019-12' && /^\d{6,}\./.test(request.haber_inicial_judicial)) return 'con_tope'
   if (request.fallo_abarca_subsidios || request.cobrado.some(({ subsidios }) => subsidios !== undefined)) return 'ley_27426_curva_judicial'
   return undefined
 }
@@ -227,10 +236,10 @@ export function liquidationExample(request: LiquidationRequest) {
  * Suma haberes percibidos al borrador desde otra pantalla (el comparativo, T-126): un mes que ya estaba toma el importe
  * nuevo y se ordenan por período, porque Liquidación los pide consecutivos. Las columnas que traen quedan encendidas.
  */
-export function sumarHaberes(draft: LiquidationDraft, payments: readonly PaymentInput[]): LiquidationDraft {
+export function sumarHaberes(draft: LiquidationDraft, payments: readonly PaymentInput[], procedencia: ProcedenciaCobro): LiquidationDraft {
   const nuevos = new Set(payments.map(({ periodo }) => periodo))
   let id = Math.max(-1, ...draft.cobrado.map((row) => row.id))
-  const cobrado = [...draft.cobrado.filter(({ periodo }) => !nuevos.has(periodo)), ...payments.map((payment) => ({ ...payment, id: ++id }))]
+  const cobrado = [...draft.cobrado.filter(({ periodo }) => !nuevos.has(periodo)), ...payments.map((payment) => ({ ...payment, id: ++id, procedencia }))]
     .sort((a, b) => a.periodo.localeCompare(b.periodo))
   const columnas = separateAmounts.filter((key) => payments.some((payment) => payment[key] !== undefined))
   return { ...draft, cobrado, registrar: { ...draft.registrar, ...Object.fromEntries(columnas.map((key) => [key, true])) } }

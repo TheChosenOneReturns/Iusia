@@ -1,0 +1,36 @@
+{
+  "summary": "Dorado (datos ficticios): juez de 66 años, 36 años con aportes y solo 6 como juez de cámara: cobra el suplemento a prorrata tempore (Ley 24.018 art. 10 bis)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1960-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "1990-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ],
+    "promedio_actualizado": "3000000.00",
+    "regimen": "magistrado",
+    "regimen_especial": {
+      "cargos": [
+        {
+          "cargo": "Juez de Cámara",
+          "desde": "2020-11-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "11000000.00"
+        }
+      ],
+      "anios_servicios_regimen": 6,
+      "anios_continuos_regimen": 6,
+      "ultimo_cese_en_regimen": true
+    }
+  }
+}

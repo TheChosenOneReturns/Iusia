@@ -1,0 +1,18 @@
+{
+  "summary": "Dorado: jubilado que cobraba $ 600.000 de ANSES, el 62,50 % de su jubilación, y su cónyuge (datos ficticios)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-10-15",
+    "causante": {
+      "situacion": "jubilado",
+      "haber": "600000.00",
+      "porcentaje_anses": "62.50"
+    },
+    "beneficiarios": [
+      {
+        "tipo": "conyuge",
+        "etiqueta": "Cónyuge"
+      }
+    ]
+  }
+}

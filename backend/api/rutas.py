@@ -10,6 +10,9 @@ from api.montos import montos_a_contrato
 from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
+    ConciliacionEntrada,
+    DerechoEntrada,
+    EncuadreEntrada,
     FechasDeCeseEntrada,
     HaberInicialEntrada,
     InteresesEntrada,
@@ -17,22 +20,29 @@ from api.solicitudes import (
     MoratoriaEntrada,
     MovilidadEntrada,
     PensionEntrada,
+    ReciboEntrada,
     RetiroInvalidezEntrada,
 )
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
+from motor.conciliacion import conciliar
 from motor.criterios import registrar
+from motor.derecho import evaluar_derecho
+from motor.encuadre import encuadrar
 from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
+from motor.garantias import garantias_del_alta
+from motor.haber_inicial import modelo_del_haber
 from motor.herramientas import actualizar_importes, calcular_intereses
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
+from motor.recibo import leer_recibo
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
-from motor.tipos import texto_decimal
+from motor.tipos import dentro_de, texto_decimal
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
@@ -41,6 +51,16 @@ PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
 SerieIndice = Literal[
     "ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra", "remuneraciones"
 ]
+
+NOMBRE_SERIE = {
+    "ipc": "del IPC",
+    "ripte": "del RIPTE",
+    "salarios_indec": "de salarios del INDEC",
+    "isbic": "del ISBIC",
+    "tasa_pasiva_bcra": "de la tasa pasiva del BCRA",
+    "remuneraciones": "del índice de remuneraciones",
+}
+"""Cómo se nombra cada serie en un mensaje."""
 
 rutas = APIRouter(prefix="/v1")
 
@@ -82,15 +102,17 @@ def obtener_indice(
 ):
     cargada = request.app.state.series.get(serie)
     if cargada is None:
-        raise DatosFaltantes(f"La serie {serie} todavía no está cargada en el backend.")
+        raise DatosFaltantes(f"La serie {NOMBRE_SERIE[serie]} todavía no está cargada.")
     if desde and hasta and hasta < desde:
-        raise ErrorDeSolicitud(f"hasta ({hasta}) es anterior a desde ({desde}).")
+        raise ErrorDeSolicitud(
+            f"El último mes ({hasta}) es anterior al primero ({desde}).", "hasta"
+        )
     periodos = [
         p for p in cargada.valores if (not desde or p >= desde) and (not hasta or p <= hasta)
     ]
     if not periodos:
         raise DatosFaltantes(
-            f"La serie {serie} no tiene datos en el rango pedido "
+            f"La serie {NOMBRE_SERIE[serie]} no tiene datos en el rango pedido "
             f"(cubre {cargada.primer_periodo} a {cargada.ultimo_periodo})."
         )
     puntos = []
@@ -168,6 +190,7 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
             version_datos=_version_datos(request),
             smvm=estado.smvm.vigente(s.periodo_alta),
             bono=estado.bonos.de(s.periodo_alta),
+            con_alternativas=False,
             con_equivalencia=False,
         )
 
@@ -201,6 +224,69 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
     with registrar() as usados:
         resultado = comparar_fechas_de_cese(solicitud.al_motor(), calculadora)
     return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/conciliacion", tags=["calculos"], operation_id="conciliarConAnses")
+def conciliar_con_anses(request: Request, solicitud: ConciliacionEntrada):
+    """El detalle del beneficio de ANSES contra el haber del caso, por concepto y mes (E2-04)."""
+    estado = request.app.state
+    pedido = solicitud.al_motor()
+    s = pedido.haber_inicial
+    montos = montos_del_mes(
+        s.periodo_alta, _tabla(request), estado.montos_historicos, estado.montos_anteriores
+    )
+    with registrar() as usados:
+        with dentro_de("haber_inicial"):
+            calculado = calcular_haber_inicial(
+                s,
+                montos,
+                fuente=estado.fuente_actualizacion,
+                version_datos=_version_datos(request),
+                con_alternativas=False,
+                con_equivalencia=False,
+            )
+            modelo = modelo_del_haber(s, montos, estado.fuente_actualizacion)
+        resultado = conciliar(pedido, calculado, modelo, estado.fuente_actualizacion)
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/derecho", tags=["calculos"], operation_id="evaluarDerecho")
+def evaluar_el_derecho(request: Request, solicitud: DerechoEntrada):
+    """Evalúa edad, servicios acreditados y vías posibles antes de calcular el primer haber."""
+    solicitud.verificar_diferencial()
+    with registrar() as usados:
+        resultado = evaluar_derecho(solicitud.al_motor())
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/encuadre", tags=["calculos"], operation_id="encuadrarCaso")
+def encuadrar_caso(request: Request, solicitud: EncuadreEntrada):
+    """Todas las vías posibles para los servicios cargados, con sus requisitos y su haber."""
+    estado = request.app.state
+    montos = montos_del_mes(
+        solicitud.periodo_alta, _tabla(request), estado.montos_historicos, estado.montos_anteriores
+    )
+
+    def calcular(s):
+        return calcular_haber_inicial(
+            s,
+            montos,
+            fuente=estado.fuente_actualizacion,
+            version_datos=_version_datos(request),
+            smvm=estado.smvm.vigente(s.periodo_alta),
+            bono=estado.bonos.de(s.periodo_alta),
+            con_alternativas=False,
+            con_equivalencia=False,
+        )
+
+    caso, datos = solicitud.al_motor()
+    with registrar() as usados:
+        resultado = encuadrar(caso, datos, montos.haber_minimo, montos.haber_maximo, calcular)
+    respuesta = resultado.a_contrato()
+    for via, contrato in zip(resultado.vias, respuesta["vias"], strict=True):
+        if (propia := solicitud.solicitud_de(via)) is not None:
+            contrato["solicitud"] = propia
+    return con_criterios(request, respuesta, usados)
 
 
 @rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")
@@ -340,6 +426,7 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
             version_datos=_version_datos(request),
             smvm=estado.smvm.vigente(s.periodo_alta),
             bono=estado.bonos.de(s.periodo_alta),
+            con_alternativas=False,
             con_equivalencia=False,
         )
 
@@ -367,10 +454,24 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
             version_datos=_version_datos(request),
         )
 
+    def garantias(haber, periodo, con_suplemento):
+        return garantias_del_alta(
+            haber,
+            periodo,
+            montos_del_mes(
+                periodo, tabla, estado.montos_historicos, estado.montos_anteriores
+            ).haber_minimo,
+            estado.smvm.vigente(periodo),
+            estado.bonos.de(periodo),
+            aplica=con_suplemento,
+        )
+
     calculadora = Calculadora(
         haber_inicial=haber,
         movilidad_legal=movilidad,
         liquidar=liquidar,
+        garantias=garantias,
+        ultimo_bono=estado.bonos.ultimo_periodo,
         ultimo_periodo=tabla.ultimo_periodo,
         ultima_fecha_tasa=estado.tasa_pasiva.ultima_fecha,
         version_datos=_version_datos(request),
@@ -399,4 +500,12 @@ def actualizacion(request: Request, solicitud: ActualizacionEntrada):
     serie = request.app.state.series[solicitud.serie]
     with registrar() as usados:
         resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/recibo", tags=["calculos"], operation_id="leerRecibo")
+def recibo(request: Request, solicitud: ReciboEntrada):
+    """Lo cobrado en un mes, desde los renglones del recibo de ANSES (E2-02)."""
+    with registrar() as usados:
+        resultado = leer_recibo(solicitud.al_motor(), _version_datos(request))
     return con_criterios(request, resultado.a_contrato(), usados)

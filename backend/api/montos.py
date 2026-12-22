@@ -11,8 +11,8 @@ Cada monto lleva la norma que lo fija, su enlace y el primer mes en que rige (`n
 
 from urllib.parse import urlparse
 
-from motor.analisis_haber import FUENTE_URL_PUAM, INICIO_PUAM, PROPORCION_PUAM
 from motor.formato import redondear
+from motor.puam import INICIO_PUAM, PROPORCION_PUAM
 from motor.tipos import texto_decimal
 from tablas import MontosMensuales
 from tablas.garantias import TablaBonos, TablaSmvm
@@ -21,6 +21,7 @@ from tablas.montos_historicos import MontosHistoricos
 NORMA_PUAM_ANTERIOR = "Ley 27.260 art. 14: 80 % del haber mínimo"
 """La PUAM antes de las resoluciones mensuales: el 80 % del haber mínimo del mes, redondeado al
 centavo, como la calcula el haber inicial en `alternativas`."""
+FUENTE_URL_PUAM_ANTERIOR = "https://biblioteca.arca.gob.ar/dcp/LEY_C_027260_2016_06_29"
 
 SITIOS = {
     "www.boletinoficial.gob.ar": "Boletín Oficial",
@@ -96,7 +97,7 @@ def _historicos(fila: MontosHistoricos) -> dict:
         desde_minimo, _ = fila.origen_de("haber_minimo")
         cuerpo["puam"] = str(redondear(PROPORCION_PUAM * fila.haber_minimo))
         normas["puam"] = _norma(
-            NORMA_PUAM_ANTERIOR, FUENTE_URL_PUAM, max(desde_minimo, INICIO_PUAM)
+            NORMA_PUAM_ANTERIOR, FUENTE_URL_PUAM_ANTERIOR, max(desde_minimo, INICIO_PUAM)
         )
     cuerpo |= {
         "base_imponible_minima": str(fila.base_imponible_minima),

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   FolderCheck,
+  LockKeyhole,
   LayoutGrid,
   Menu,
   Search,
@@ -19,20 +20,22 @@ import type { InitialCalculation } from '../../features/haber-inicial/initialCal
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
 import { Marca } from '../brand/Marca'
 import { NombreIusia } from '../brand/NombreIusia'
-import { CommandPalette } from './CommandPalette'
 import { AccountMenu } from './AccountMenu'
 import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
 import { CaseThread } from './CaseThread'
+import { EncabezadoDeHoja } from './EncabezadoDeHoja'
+import { useGeneracionDelCaso } from '../../lib/caso/caseStore'
 import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
-import { useSession } from '../../lib/casos/session'
+import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
-import { SaveCase } from '../../features/casos/SaveCase'
-import { useAutoguardado } from '../../lib/casos/autoguardado'
+import { useAutoguardado, useConflictoEnRevision } from '../../lib/casos/autoguardado'
+import { usePreguntaDeSalida } from '../../lib/casos/salida'
+import { CommandPalette, DialogosDelCaso, SaveCase } from '../../routes'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -226,6 +229,8 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
   )
 }
 
+const delCaso = (label: string) => ({ group: 'Caso', label, pageTitle: label, modulo: 'casos' as const })
+
 export function AppShell({ activeCalculation }: { activeCalculation?: InitialCalculation }) {
   const { pathname } = useLocation()
   // Pantallas fuera del menú: la miga de pan dice dónde se está, no «Inicio».
@@ -235,13 +240,15 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   }
   const active = allNavItems.find(({ to }) => pathname === to)
     ?? extraPages[pathname]
-    ?? (pathname.startsWith('/casos/') ? { group: 'Caso', label: 'Portada del caso', pageTitle: 'Portada del caso', modulo: 'casos' as const } : undefined)
+    ?? (pathname.startsWith('/casos/') ? delCaso(pathname.includes('/entregas/') ? 'Lo entregado' : 'Portada del caso') : undefined)
   const pageTitle = active?.pageTitle ?? 'Inicio'
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result
   const session = useSession()
   // La carga se guarda sola como borrador mientras haya sesión (T-65).
   useAutoguardado()
+  const generacion = useGeneracionDelCaso()
+  const conDialogo = [useConflictoEnRevision(), usePreguntaDeSalida()].some(Boolean)
   const vigente = useDataVersion()
   const datosVencidos = useDatosVencidos()
   const versiones = useVersionesDelServidor()
@@ -393,8 +400,9 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
               </ShellLink>
               {session.casoAbierto && (
                 <ShellLink to={`/casos/${session.casoAbierto.id}`} className="app-case-chip">
-                  <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
+                  {session.casoAbierto.reservado ? <LockKeyhole aria-hidden="true" size={13} strokeWidth={1.9} /> : <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />}
                   <span>{session.casoAbierto.nombre}</span>
+                  {session.casoAbierto.reservado && <span className="visually-hidden">, reservado</span>}
                 </ShellLink>
               )}
               {session.privado && <span className="status-pill tone-warning">Modo privado</span>}
@@ -455,8 +463,11 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           </div>
         </div>
 
-        {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} vigente={vigente} actions={<SaveCase />} />}
+        {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} vigente={vigente} actions={(
+          <Suspense fallback={<span className="case-save is-placeholder" aria-hidden="true">Guardar caso</span>}><SaveCase /></Suspense>
+        )} />}
 
+        <EncabezadoDeHoja caso={nombreCompleto(session.casoAbierto)} titulo={pageTitle} />
         <main ref={contentRef} className="app-frame app-content">
           {datosVencidos && (
             <p role="status" className="callout-banner is-warning aviso-datos-vencidos no-print">
@@ -468,7 +479,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
             </p>
           )}
           <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>
-            <div key={pathname} className="pantalla" data-modulo={active?.modulo ?? 'inicio'} data-entra={pantalla.entra || undefined}>
+            <div key={`${pathname}#${generacion}`} className="pantalla" data-modulo={active?.modulo ?? 'inicio'} data-entra={pantalla.entra || undefined}>
               <Outlet />
             </div>
           </Suspense>
@@ -501,7 +512,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
       </nav>
 
       {drawerOpen && <NavDrawer onClose={() => setDrawerOpen(false)} />}
-      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+      {paletteOpen && <Suspense fallback={null}><CommandPalette onClose={() => setPaletteOpen(false)} /></Suspense>}
+      {conDialogo && <Suspense fallback={null}><DialogosDelCaso /></Suspense>}
     </div>
   )
 }

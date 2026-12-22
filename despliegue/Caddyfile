@@ -1,0 +1,44 @@
+# Iusia en un solo dominio: el frontend, y /v1 para la API. Caddy pide y renueva el certificado solo.
+
+{$IUSIA_DOMINIO:localhost} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
+		-Server
+	}
+
+	handle /v1/* {
+		# El documento más grande que recibe la API es el de una verificación: 10 MB.
+		request_body {
+			max_size 12MB
+		}
+		# La sesión y las cuentas no se comprimen: su respuesta lleva el código que protege cada cambio.
+		@comprimible not path /v1/sesion* /v1/cuentas*
+		encode @comprimible zstd gzip
+		reverse_proxy api:8000
+	}
+
+	# Llevan una huella en el nombre: no cambian nunca. Si uno no está, es 404 y no la página.
+	handle /assets/* {
+		root * /srv
+		encode zstd gzip
+		# Solo si está: un 404 guardado por un año no se arregla solo.
+		@existe file
+		header @existe Cache-Control "public, max-age=31536000, immutable"
+		# Los procesos que leen los PDF y las fotos no heredan la política de la página: usan la de su archivo.
+		import csp.caddy
+		file_server
+	}
+
+	handle {
+		root * /srv/version
+		encode zstd gzip
+		header Cache-Control no-cache
+		import csp.caddy
+		try_files {path} /index.html
+		file_server
+	}
+}

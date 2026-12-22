@@ -4,13 +4,22 @@ import type { components } from '../../api/schema'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 
 export const submitBenefit =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 
-export function BenefitMessages({ error, failed }: { error?: components['schemas']['Error']; failed: boolean }) {
+export function BenefitMessages({ error, failed, nombres, puedeCorregir, onCorregir }: {
+  error?: components['schemas']['Error']
+  failed: boolean
+  nombres?: Record<string, string>
+  /** Los campos que muestra el formulario (E1-07). */
+  puedeCorregir: readonly string[]
+  onCorregir: (campo: string, problema: string) => void
+}) {
   if (!error && !failed) return null
   if (isNoData(error)) {
     return (
@@ -27,14 +36,10 @@ export function BenefitMessages({ error, failed }: { error?: components['schemas
       <div className="flex items-center gap-2">
         <AlertCircle aria-hidden="true" size={16} className="shrink-0" />
         <p className="m-0 font-semibold">
-          {error?.mensaje ?? 'No pudimos obtener el resultado. Verificá la conexión al motor y volvé a calcular.'}
+          {error ? mensajeLegible(error.mensaje) : 'No pudimos obtener el resultado. Lo que cargaste sigue acá: verificá la conexión y volvé a calcular.'}
         </p>
       </div>
-      {!!error?.detalles?.length && (
-        <ul className="m-0 grid gap-1 ps-5">
-          {error.detalles.map(({ campo, problema }, index) => <li key={index}>{campo} · {problema}</li>)}
-        </ul>
-      )}
+      <DatosRechazados error={error} nombres={nombres} puedeCorregir={puedeCorregir} onCorregir={onCorregir} />
       <CodigoSolicitud error={error} />
     </div>
   )
@@ -70,7 +75,7 @@ export function BenefitEvidence({ result }: {
       <section className="grid min-w-0 gap-3 scroll-mt-16" aria-labelledby="benefit-trace">
         <div className="flex items-center gap-2.5">
           <span className="surface-icon"><Route aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-          <h3 id="benefit-trace" className="surface-heading m-0">Trazabilidad del cálculo</h3>
+          <h3 id="benefit-trace" className="surface-heading m-0 scroll-mt-16">Trazabilidad del cálculo</h3>
         </div>
         <StepTraceList steps={result.trazabilidad} />
         <CriteriosAplicados criterios={result.criterios} />

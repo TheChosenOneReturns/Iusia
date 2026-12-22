@@ -179,7 +179,9 @@ type HaberEspecial = { regimen_especial?: components['schemas']['RegimenEspecial
  */
 export function regimenDelResultado(resultado: HaberEspecial | undefined): RegimenMovilDraft | undefined {
   const especial = resultado?.regimen_especial
-  if (!especial || especial.regimen === 'general' || especial.metodo === 'simultaneidad') return undefined
+  // Con la prorrata tempore del magistrado, el régimen general tiene más años (menos de 15 en el cargo y 30 o más en
+  // total): rige su movilidad (Res. SSS 10/2020 anexo I pt. 4 g), así que no se mueve con el cargo.
+  if (!especial || especial.regimen === 'general' || especial.metodo === 'simultaneidad' || especial.metodo === 'prorrata_tempore') return undefined
   return {
     regimen: especial.regimen,
     haber_general_inicial: especial.haber_general_otorgado ?? especial.haber_general,

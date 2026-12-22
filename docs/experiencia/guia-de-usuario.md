@@ -35,17 +35,26 @@ Tres reglas valen en todas las pantallas:
 | `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
 | `/verificacion` | Verificar una constancia | Comprobar un expediente de Iusia sin cuenta | — |
 | `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Pizarra violácea |
+| `/agenda` | Agenda | Ver qué hay que hacer, para cuándo y quién se ocupa | Azul acero |
+| `/clientes` | Clientes | Reunir los casos de cada persona, con sus datos de contacto | Azul acero |
+| `/clientes/:id` | Ficha del cliente | Ver y cambiar sus datos, y abrir, sumar o quitar casos | Azul acero |
 | `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
+| `/derecho` | Derecho a jubilarse | Saber si puede jubilarse, por qué vía y cuánto cobraría | Verde azulado |
+| `/encuadre` | Comparar regímenes | Ver todas las vías de una persona con trabajos de más de un régimen | Verde azulado |
 | `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
+| `/conciliacion` | Comparar con ANSES | Ver en qué difiere lo que otorgó ANSES de lo que calcula Iusia, y por qué | Jade |
 | `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
 | `/pension` | Pensión por fallecimiento | Calcular la pensión y su reparto entre beneficiarios | Magenta |
 | `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
 | `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
+| `/comparativo` | Comparar escenarios | Ver qué paga cada criterio y cada fallo para el mismo caso | Azul |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
+| `/calculadoras` | Calculadoras | Intereses, actualización y montos de un mes, sin armar un caso | Ocre |
 | `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
-| `/entrega` | Entrega del expediente | Imprimir el expediente completo o descargar la planilla | — |
+| `/entrega` | Entrega del expediente | Imprimir el resumen para el cliente y el expediente técnico | — |
+| `/casos/…/entregas/…` | Lo entregado | Volver a leer o imprimir un documento como salió, aunque el caso haya cambiado | — |
 | `/cuenta` | Cuenta | Perfil, estudio, suscripción, preferencias y sesión | — |
 
 El color de cada módulo es una ayuda para ubicarse: aparece en el ícono de la pantalla actual en el menú, en el encabezado de la pantalla y en los atajos de Inicio. **Nunca** indica un estado ni un criterio: para eso están los colores de la sección «Colores que significan algo».
@@ -74,9 +83,9 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 
 ### El hilo del caso
 
-Debajo de la barra, en las pantallas de cálculo, una línea con las etapas del expediente: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas.
+Abajo a la derecha, en las pantallas del caso, un botón con la etapa en la que estás. Al tocarlo se ven todas: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. **Derecho** se suma adelante si hiciste esa consulta. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas. También lo dice si después de una consulta de derecho cambiaron los servicios o los datos de la persona.
 
-A la derecha, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio, y sella cada resultado con su constancia. Mientras cargás, el borrador se guarda solo (sin sellar): al lado del botón dice **Borrador guardado**, o **Borrador sin guardar** si algo lo impidió.
+Al lado, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio, y sella cada resultado con su constancia. Mientras cargás, el borrador se guarda solo (sin sellar): al lado del botón dice **Borrador guardado**, o **Borrador sin guardar** si algo lo impidió.
 
 ### Colores que significan algo
 
@@ -141,7 +150,7 @@ El titular de un estudio invita por correo. El enlace muestra el estudio, quién
 
 **Qué muestra, de arriba hacia abajo:**
 
-1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día:
+1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día. Si tenés tareas vencidas o para hoy, lo dice ahí y lleva a la agenda:
    - Sin cálculo en la sesión: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** y **Probar con un caso de ejemplo**.
    - Con un cálculo: «Continuar donde dejaste», el período de alta, el criterio y el **haber inicial** grande, como el valor de un billete, y **Ver resultado**.
 2. **Empezar un trámite:** cinco atajos, uno por módulo y con su color: Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia. Si dejás el mouse encima, aparece para qué sirve cada uno.
@@ -162,26 +171,80 @@ Si ya tenés el promedio de remuneraciones actualizado, usá la **carga del caso
 
 ---
 
+## Agenda (`/agenda`)
+
+**Para qué:** saber qué hay que hacer en los casos del estudio, para cuándo y quién se ocupa.
+
+- Las tareas van en grupos: **Vencidas**, **Para hoy**, **En los próximos 7 días**, **Más adelante** y **Sin fecha**.
+- **Responsable** muestra las de una persona, las tuyas o las que no tienen a nadie. Si hay alguna sin responsable, un botón las junta.
+- **La casilla** la marca como hecha. Queda tachada en su lugar, por si fue un error. **Hechas** muestra las anteriores, con quién y cuándo.
+- **Nueva tarea** pide el caso y qué hay que hacer. La fecha, la nota y el responsable se pueden completar después.
+- **Editar o reasignar** y **Borrar** están en el menú de cada tarea, si podés cambiar el caso.
+
+**Las fechas las ponés vos: Iusia no calcula plazos legales.** Al poner una, elegís de dónde sale: una notificación o cédula, el expediente, un turno o una audiencia, o que la eligió el estudio. Cada fecha muestra quién la puso y cuándo.
+
+Ves las tareas de los casos que podés ver. Si alguien deja de ver un caso, lo que tenía pendiente ahí queda sin responsable.
+
+## Clientes (`/clientes`)
+
+**Para qué:** tener juntos todos los casos de una misma persona. Por ejemplo, su jubilación, el reajuste y la liquidación de la sentencia.
+
+- **Nuevo cliente** pide solo el nombre. El CUIL, el teléfono, el correo y la nota son opcionales y se guardan cifrados.
+- **Buscar** por nombre, sin importar los acentos, o por CUIL.
+- **Dos personas pueden llamarse igual.** Iusia avisa y te deja seguir. Con el CUIL se distinguen: no puede repetirse en el estudio.
+
+En la ficha (`/clientes/:id`):
+
+- **Nuevo caso** empieza uno a nombre de ese cliente.
+- **Vincular un caso** suma los que ya tenías guardados, sin volver a cargarlos.
+- **Quitar de este cliente**, en el menú de cada caso, lo deja sin cliente. Ofrece **Deshacer**.
+- **Borrar cliente** lo hace solo el titular del estudio. Sus casos, resultados y constancias quedan como estaban.
+
+Los casos que guardaste antes de esta versión aparecen **sin cliente**: Iusia no los agrupa por su cuenta.
+
 ## Casos guardados (`/casos`)
 
-**Para qué:** encontrar y retomar los casos del estudio.
+**Para qué:** encontrar y retomar los casos del estudio, y ver qué quedó parado.
 
-- **Buscar por nombre** y filtrar por **estado**: Calculado, Borrador, Desactualizado.
-- La tabla muestra el caso, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
+- **Los números de arriba** dicen cuántos casos hay en cada situación. Tocá uno para ver cuáles son, y **Ver todos** para volver:
+  - **Borradores detenidos:** sin resultados y sin cambios desde hace siete días o más.
+  - **En revisión:** alguien pidió que otra persona los revise y falta hacerlo.
+  - **Sin entregar:** tienen resultados y no se imprimió ni se descargó nada después del último cálculo. Lo que se imprimió antes de que Iusia lo anotara no cuenta.
+  - **Con datos anteriores:** se calcularon con datos anteriores a los vigentes.
+  - **Entregados en 30 días.**
+- Los números siguen a los demás filtros: si elegís un responsable, son los suyos. Cada persona cuenta solo los casos que puede ver.
+- **Buscar por caso o cliente** y filtrar por **estado** (Calculado, Borrador, Desactualizado), por **cliente** y por **responsable**. Los casos que todavía no tienen cliente se encuentran con **Sin cliente**.
+- La tabla muestra el caso, su cliente, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
+- Un **candado** junto al nombre marca los casos reservados.
 - **Abrir** carga el caso en memoria y lo deja como caso abierto (lo nombra el chip de la barra superior).
+- **Cliente y responsable**, en el menú de cada caso, cambia de quién es y quién lo lleva, sin tocar lo cargado.
+- En un caso que lleva otra persona, esas acciones aparecen solo si te dio permiso para cambiarlo.
 - **Archivar** lo saca de la lista; el aviso ofrece **Deshacer**.
 - **Nuevo caso** empieza uno en blanco.
 
 Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 
+**La papelera no es una copia de seguridad.** Sirve para recuperar un caso que alguien archivó, y lo hacés desde acá. Un caso eliminado de la papelera no se puede recuperar desde Iusia. Si se perdiera el servidor entero, quien lo administra restaura la última copia: todos vuelven a ingresar, y lo guardado después de esa copia hay que cargarlo de nuevo.
+
 ## Portada del caso (`/casos/:id`)
 
 **Para qué:** ver de un vistazo en qué etapa está un caso.
 
-- Encabezado: nombre del caso, trámite, responsable, última modificación y estado.
-- **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
+- Encabezado: nombre del caso, trámite, cliente, responsable, última modificación y estado. **Asignar cliente** lo vincula; si no lo cargaste todavía, propone crearlo con el nombre del caso.
+- **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente. La consulta de derecho aparece primera, si la hiciste.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
+- **Tareas y vencimientos:** lo que falta en este caso, con su fecha y su responsable, y lo que ya se hizo. **Nueva tarea** suma una. También están en la agenda.
+  - **Pedir una revisión** le deja a otra persona la tarea de mirar el cálculo. Al completarla queda quién lo revisó y cuándo. No bloquea el caso ni valida el cálculo.
+- **Entregas:** qué se imprimió o se descargó, quién, cuándo y con qué versión, y si es del último cálculo. Lo anota Iusia cuando usás sus botones con un resultado ya guardado. Dice que el documento se generó, no que llegó.
+  - **Abrir** muestra lo que se entregó ese día, aunque después hayas recalculado, y lo compara con lo que dice hoy el caso.
+  - El botón con la cadena **copia el enlace** a esa entrega. Lo abre quien tenga cuenta en el estudio y pueda ver el caso: no sirve para mandárselo al cliente.
+- **Quién puede verlo y cambiarlo:** aparece si en el estudio trabajan dos personas o más.
+  - Un caso lo ve todo el estudio. Lo cambian quien lo lleva, el titular y las personas que ellos elijan.
+  - Si lo llevás vos, o sos titular, elegís para cada persona **Lo ve** o **Lo ve y lo cambia**.
+  - **Reservar** hace que solo lo vean las personas con acceso y el titular. A las demás no les aparece en ningún lado. El nombre y los datos del cliente los sigue viendo el estudio, y lo que alguien ya descargó no se puede retirar.
+- **Solo lectura:** un caso que no podés cambiar se abre y se recorre igual, y podés descargar sus constancias. Lo que cambies se guarda con **Guardar una copia**, que pasa a ser un caso tuyo. Si te quitan el permiso mientras lo tenés abierto, lo que cargaste sigue en pantalla y se guarda de la misma forma.
+- **«No encontramos ese caso»:** se borró o no tenés acceso. Pedíselo a quien lo lleva o al titular; **Volver a los casos** te lleva a los tuyos.
 - **Constancias de cálculo:** la cuenta corriente del caso. Cada vez que guardás, el servidor vuelve a hacer cada cálculo y lo sella: queda qué se calculó, quién, cuándo y con qué datos, y un **código de verificación**. Las constancias no se borran ni se cambian. Una etapa sellada dice **Con constancia**.
 - **Reproducir** una constancia vuelve a hacer el cálculo sellado con el motor y las tablas oficiales de hoy, sin crear otra constancia. Si da lo mismo, la pantalla dice **Da idéntico**; si no, **Hoy da distinto** y qué cambió: la versión del motor, las tablas oficiales (cuáles) y cada número del resultado.
 - **Comparar** dos constancias del mismo cálculo explica por qué dan distinto. Elegís la constancia A y la B, y la pantalla muestra el total de cada una con la diferencia, qué dato de la solicitud cambió (por ejemplo, el fin de un tramo de la sentencia), si cambiaron las tablas o el motor, y el resultado paso por paso y mes por mes. Las diferencias las calcula el servidor: son B menos A.
@@ -205,14 +268,17 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 1. **Importar la Historia Laboral** (opcional): soltá el PDF de Mi ANSES o fotos de sus páginas. Se lee en tu navegador: el archivo no sale de tu equipo.
    - Iusia propone servicios y remuneraciones sacados de la evidencia de aportes, cada uno marcado como **listo**, **para revisar** (con su motivo) u **omitido**.
    - Revisá la lista, elegí qué incorporar y tocá **Agregar al caso**: los servicios y las remuneraciones entran directo, sin bajar ni subir ningún CSV. Nada entra solo si está para revisar.
+   - **Compará con el original sin salir:** tocá **pág. 2** al lado de un dato y vas a ver esa página con el renglón resaltado. **Ver el original** recorre el documento entero. En el teléfono, **Volver a los datos** te devuelve a la lista. El archivo no se guarda: al cerrar la revisión deja de verse.
+   - Una foto girada se endereza sola y Iusia te lo avisa. Si un archivo no se puede leer, tocá **Volver a intentar** o **Cargar los datos a mano**.
    - Iusia propone el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio con aportes). Destildá lo que no quieras usar. El DNI y el CUIL no se guardan.
    - Un plan de pagos (moratoria) aparece como un aviso, no como cientos de filas.
    - Después, la importación queda como una línea con lo que agregaste y **Importar otra**.
    - Si al calcular el motor dice que no hay remuneraciones en los 120 meses anteriores al cese, **Corregir la fecha de cese** te lleva al campo. Pasa cuando la fecha de cese es la de hoy y la persona dejó de trabajar antes.
 2. **Prestación y fechas:** prestación (jubilación ordinaria, prestación por edad avanzada o jubilación especial de la Ley 27.675), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
    - Con la **jubilación especial (Ley 27.675)** se piden también la **fecha de la solicitud** y la **fecha del diagnóstico**. Exige 50 años de edad y 10 desde el diagnóstico, contados a la solicitud, y 20 de servicios. El haber es el general.
+   - Con un **régimen especial** (docente, investigador, magistrado o Servicio Exterior), elegilo en **Régimen de jubilación**: Iusia suma su suplemento, como en la jubilación ordinaria de ese régimen. Pide los requisitos del régimen salvo la edad, que es la de la Ley 27.675. Ninguna norma dice con qué requisitos corresponde el suplemento: es un criterio que todavía no validó un previsionalista, y el resultado lo avisa. Si no se cumplen, «Otras vías de acceso» muestra primero la jubilación ordinaria del mismo régimen.
    - No hace falta decir cuál es la enfermedad. La fecha del diagnóstico queda en la solicitud del caso: la llevan el archivo que descargás y el PDF sellado, como adjunto. Tenelo en cuenta antes de mandarlos a otra persona.
-   - No se combina con un régimen especial ni con servicios diferenciales.
+   - No se combina con un régimen especial. Los servicios diferenciales cuentan como cualquier otro con aportes.
 3. **Datos del afiliado:** sexo a efectos del régimen, fecha de nacimiento y, si corresponden, hijos (para el cómputo por hijos y las tareas de cuidado).
 4. **Régimen de jubilación:** general o especial (docente, docente universitario, investigador, Magistratura y Ministerio Público, Servicio Exterior). Un régimen especial pide sus datos propios:
    - la **base del haber del régimen**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de las últimas 120 remuneraciones (magistratura y servicio exterior), con la remuneración del cargo al cese como límite opcional;
@@ -220,6 +286,9 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
    - en el docente universitario, la **simultaneidad**: el mejor cargo, su remuneración actual, las horas semanales del cargo simultáneo y los períodos simultáneos;
    - los **requisitos propios**: años de servicios en el régimen, años frente a alumnos (docentes), años continuos, último cese y si los cinco años previos al cese fueron en el país (investigador). Los opcionales que dejes vacíos no viajan;
    - en el docente, los **años en escuelas muy desfavorables o de educación especial**, opcionales y sin bonificar: cuentan 4 por cada 3. Si los años docentes no alcanzan y son 10 o más, se **prorratean con los demás servicios** que cargues en el paso siguiente: el resultado muestra los años equivalentes y la edad exigida. El 82 % no cambia;
+   - si el docente no tiene otros servicios, o el prorrateo no alcanza, **la edad compensa los años que faltan**: 1 por cada 2 sobre los 60 (varón) o 57 (mujer). No suple los 10 años frente a alumnos. Es un criterio que todavía no validó un previsionalista;
+   - si el docente tiene **menos de 12 meses en el cargo del cese**, cargá los cargos con sus períodos, también el anterior. El haber sale con el cargo al cese, como dice la ley, y un aviso muestra qué base tomaría ANSES por su circular PREV-11-51;
+   - en la magistratura, si no llega a **10 años continuos o 15 discontinuos** en el cargo, el suplemento va **a prorrata tempore** (Ley 24.018 art. 10 bis): en proporción a los años en el cargo sobre el total, y con la edad exigida promediada entre la del régimen y la del régimen general. Cargá los años continuos: con 10 o más en el cargo, sin ese dato Iusia no prorratea. El resultado muestra los años en cada régimen, la parte del tiempo y el suplemento con y sin la prorrata. Es un criterio que todavía no validó un previsionalista;
    - si **hay una sentencia firme que fija el haber** (título de ejecución), tildá la casilla y completá tribunal, autos (carátula y número de expediente), fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone (considerando o punto resolutivo). Iusia aplica solo lo que excluye la sentencia; el resto sigue la ley.
 
    Si cambiás de base o de régimen y volvés, lo cargado sigue ahí: solo viaja la modalidad elegida. Antes de calcular, Iusia marca lo que el motor rechazaría (importes en cero, cargos que se superponen o terminan después del cese, años parciales mayores que los totales).
@@ -228,6 +297,7 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 ### Paso 2 · Servicios
 
 - Cada servicio tiene desde, hasta, tipo (relación de dependencia, autónomo, casas particulares), si tiene aportes y, si corresponde, un **régimen diferencial** (tareas penosas, construcción, rural, discapacidad, ceguera) o la marca **por moratoria**.
+- **Régimen del servicio** también tiene los regímenes especiales: docente, docente universitario, investigador, Magistratura y Ministerio Público, y Servicio Exterior. Marcalo aunque todavía no sepas qué régimen conviene. En los docentes, indicá si fue **frente a alumnos**.
 - Con servicios de **tareas penosas, discapacidad o ceguera**, elegí la **actividad del régimen** del catálogo oficial. La tarjeta de la actividad muestra la edad, los años, el método, la modalidad de los servicios y cada regla con su norma y su fuente. Si la actividad no está, **Otra actividad** te deja cargar la edad y los años de su norma. Si el catálogo no responde, queda «Otra actividad» y **Volver a consultar el catálogo**.
 - Si la persona trabajó en **dos tareas penosas distintas**, por ejemplo como camionero y después en una mina, marcá **Los servicios son de actividades distintas** y elegí la de cada servicio. También podés mezclar regímenes, por ejemplo construcción y tareas penosas. La edad y los años se prorratean entre todas. Discapacidad y ceguera no se combinan con otra.
 - **Aeronavegantes:** cargá las horas de vuelo que certifica la ANAC, en la función que correspondió. Suman años para llegar a los requisitos, no para el haber.
@@ -235,14 +305,31 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 - **Construcción** y **rural** muestran las reglas de su única actividad, sin elegir.
 - En construcción y discapacidad aparece la **fecha de la solicitud** (opcional), porque la ventana de servicios puede terminar en el cese o en la solicitud.
 - Los servicios simultáneos se cargan tal cual: el motor cuenta cada día una sola vez.
+- **Servicios diferenciales en otras prestaciones.** Marcalos igual:
+  - en la **edad avanzada**, la **Ley 27.675** y los regímenes de **universitarios, investigadores, magistrados y Servicio Exterior**, cuentan como cualquier otro servicio con aportes;
+  - en el **docente**, si los años docentes no alcanzan, se prorratean con ellos: cada régimen entra con su edad y sus años. En «Años de servicios en el régimen» poné solo los docentes, sin los diferenciales.
+- **Qué cubren los servicios** muestra, antes de calcular, los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan. Un hueco puede ser un trabajo sin cargar: revisalo, o mirá en Moratoria si se puede regularizar. Cuenta meses cargados; si alcanzan para jubilarse lo dice el cálculo.
 - **Importar servicios desde CSV** suma filas desde un archivo con columnas `desde`, `hasta`, `tipo` y `con_aportes` (sí o no); `regimen_diferencial` y `moratoria` son opcionales.
+
+#### Aportes en otra caja
+
+Si una parte de los servicios fue en una caja que no es ANSES, elegí la **caja** en cada servicio.
+
+- **Provincial o municipal.** Otorga una sola caja: la que tiene más tiempo con aportes. Si es ANSES, computa todos los años, así que cargá también las remuneraciones de la otra caja. Si es la provincia, el haber de Iusia es solo una referencia. Si la provincia le transfirió su caja a la Nación, elegí ANSES.
+- **De una profesión,** como abogados o médicos. Cada caja paga su parte. Iusia calcula la de ANSES y dice qué porcentaje es. Si los años de ANSES alcanzan solos, ANSES paga el haber completo y esos servicios no se cuentan.
+
+El resultado lo explica en **Servicios en más de una caja**.
+
+En el **retiro por invalidez** y la **pensión de un afiliado en actividad**, abrí **Aportes en otra caja** y cargá los meses con aportes en ANSES y en cada caja. En la **pensión de un jubilado** que cobraba en proporción con la caja de una profesión, cargá en **Parte que pagaba ANSES** el porcentaje de su resolución.
 
 ### Paso 3 · Remuneraciones
 
 Elegí el **origen de los importes**:
 
 - **Remuneraciones mensuales:** las 120 últimas, mes a mes, con su SAC aparte si el documento lo informa. Se pueden importar por CSV. El libro muestra 12 filas y el resto a pedido.
-- **Simular con promedio ya actualizado:** un solo importe. El resultado avisa que es una simulación.
+- **Simular con promedio ya actualizado:** el importe del promedio, sin cargar los meses. El resultado avisa que es una simulación.
+  - Si la persona trabajó en dependencia y como autónomo, aparece un segundo importe, el **promedio de autónomo**. Cada promedio se usa para el tiempo de su clase, igual que con los meses cargados. Si lo dejás vacío, el primero vale para todos los años.
+  - Si en algún mes trabajó de las dos formas a la vez, los dos promedios tienen que venir sin lo que la suma pasa de la base imponible máxima. Con los meses cargados, Iusia lo descuenta solo.
 
 ### Paso 4 · Revisión
 
@@ -251,6 +338,47 @@ Muestra la solicitud completa tal como viajará al motor. Desde ahí podés **de
 **Si algo falla:** el resumen de errores te lleva al campo. Si el motor rechaza la solicitud, el formulario queda como estaba y muestra el motivo.
 
 ---
+
+## Derecho a jubilarse (`/derecho`)
+
+Para la primera consulta: responde si puede jubilarse y cuánto cobraría, antes de cargar el caso completo.
+
+1. Cargá la **fecha** en que querés evaluarlo, el sexo y la fecha de nacimiento.
+2. Sumá los servicios: con la Historia Laboral, desde una planilla o a mano.
+3. Tocá **Evaluar derecho**.
+
+El resultado dice si cumple, qué le falta y qué otras vías tiene.
+
+**Haber estimado.** Si cumple una vía, debajo aparece cuánto cobraría el primer mes y cuánto le quedaría en mano.
+
+- Si importaste la Historia Laboral o cargaste remuneraciones, sale solo.
+- Si no, escribí el **promedio actualizado** ahí mismo. Podés probar con otros: el último queda en el caso. Con trabajo en dependencia y como autónomo, podés escribir uno de cada clase.
+- **Qué tener en cuenta** junta las advertencias del cálculo.
+- Es el mismo importe que da el paso siguiente, **Calcular primer haber con estos datos**, que además trae cada cuenta con su norma.
+- Si no cumple ninguna vía, no hay importe. La PUAM tiene un valor fijo, que se muestra en su tarjeta.
+- Con un régimen especial cargado en el caso no estima: esta consulta evalúa el general.
+
+**Queda en el caso.** La consulta se guarda con él y vuelve como estaba, aunque hayas seguido por otra vía. Para otra persona, tocá **Caso nuevo**: así no pisás los datos del caso abierto.
+
+Es orientativo: ANSES verifica los servicios y resuelve.
+
+## Comparar regímenes (`/encuadre`)
+
+Sirve cuando no sabés qué régimen conviene, o cuando la persona trabajó en más de uno.
+
+1. En la carga, marcá el **régimen del servicio** en cada servicio y dejá **Régimen general** en los datos del caso.
+2. Llegá hasta la **revisión** y tocá **Compará todas las vías con estos mismos datos**. También está en el menú.
+3. Si hay servicios docentes, judiciales u otros especiales, Iusia pide la **remuneración del cargo** o el **promedio**. Es opcional: sin ese importe evalúa los requisitos, pero no el haber.
+4. Tocá **Comparar regímenes**.
+
+Si hubo servicios a la vez en la universidad y en otro régimen especial, y se cumplen los dos, debajo de las tarjetas aparece un **reclamo posible**: la suma de los dos haberes, con la deducción, lo que tiene a favor y lo que tiene en contra. No es el haber de ninguna vía. Hay fallos de cámara que lo reconocieron a investigadores, y la Ley 26.508 lo niega.
+
+Cada tarjeta es una vía: el régimen general (con los límites de los servicios diferenciales, si hay), cada régimen especial, la Ley 27.675 si cargaste un diagnóstico, la edad avanzada y la PUAM.
+
+- **La que más paga** es la de mayor haber entre las que se cumplen. Es un dato, no una recomendación: ninguna norma que leímos obliga a ANSES a otorgarla, y las notas dicen con qué es incompatible cada una.
+- **Falta un dato** no quiere decir que no cumpla: cargalo y volvé a comparar.
+- **Los años de cada régimen** salen de los servicios marcados, enteros y hacia abajo. La tarjeta dice cuántos contó.
+- **Ver el cálculo completo** abre el haber de esa vía con toda su trazabilidad y deja la carga en ese régimen.
 
 ## Haber inicial (`/haber-inicial`)
 
@@ -277,11 +405,22 @@ El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsiona
 ### Régimen especial o diferencial
 
 - **Régimen especial:** el porcentaje, la base, el haber general otorgado, el suplemento, el límite del cargo y, si corresponde, la **deducción del art. 9 ap. 2** con su escala. Con simultaneidad universitaria, los años, el porcentaje y el adicional. Si cargaste un título de ejecución, un aviso dice su alcance.
+  - **Si no cumple su régimen, pero sí el general,** el veredicto lo dice con ese haber. Tocá **Calcular por el régimen general** para rehacer el caso por esa vía: usa los mismos datos, y los del régimen especial no se borran. El importe del régimen que no se cumple es solo de referencia.
 - **Régimen diferencial:** la actividad, el método, los años equivalentes, la edad exigida, los años compensados (rural) y los meses dentro de la ventana («108 de 180»). Con más de una actividad, o con horas de vuelo o tiempo doble, una tabla muestra los meses trabajados, los bonificados y los años equivalentes de cada una. Si no se cumplen los requisitos propios y se aplican los del régimen general, un aviso lo dice y la sección se llama «Requisitos del régimen general (art. 19)».
 
 ### Requisitos y advertencias
 
 Cada requisito (edad, servicios con aportes y los propios del régimen) dice qué se exige y si **cumple** o **no cumple**. Si no se cumplen los servicios, el resultado ofrece **Ver qué meses se pueden regularizar con moratoria**. Las advertencias (simulación, criterio ANSES anterior a 2009, topes pendientes) van en un recuadro ámbar.
+
+### Reclamos posibles
+
+Aparece cuando un tope le bajó el haber y hay fallos que lo cuestionaron. Cada tarjeta muestra el haber sin ese tope, la diferencia por mes, la quita y el fallo. No es lo que paga ANSES: sirve para evaluar un reclamo.
+
+Si el fallo no es de la Corte Suprema, la tarjeta dice **Fallos de cámara**. Si otro tribunal lo admite con alguna condición, la agrega como **Con condiciones** y dice si el caso la cumple. Es lo que pasa con **Sin el tope a la remuneración actualizada**: ANSES no deja que una remuneración, ya actualizada, pase la base imponible máxima del cese.
+
+**Sin el tope a la suma de trabajos simultáneos** aparece cuando en un mismo mes hubo dos empleos, o un empleo y aportes como autónomo, y ANSES limita la suma. La Corte Suprema lo rechazó para quien aportó por cada trabajo. Antes de usarlo, juntá los aportes de cada uno.
+
+**En el retiro por invalidez y la pensión** también aparecen los reclamos posibles, si cargaste las remuneraciones mes a mes. En la pensión, el importe es el del grupo, antes de repartirlo. Cargá cada trabajo de un mismo mes en su propia fila: si los sumás, Iusia no puede separarlos.
 
 ### Trazabilidad del cálculo
 
@@ -298,6 +437,31 @@ Si cargaste remuneraciones mes a mes en relación de dependencia, podés compara
 - **Entregar el expediente:** abre el panel de entrega (ver más abajo).
 
 ---
+
+## Comparar con ANSES (`/conciliacion`)
+
+**Para qué:** saber si la cuenta de ANSES está bien y, si no, dónde se aparta. Compara el detalle del beneficio (PRPA) con el caso.
+
+1. Cargá el caso con las remuneraciones y llegá hasta la revisión. Con el promedio cargado a mano también se puede, pero no mes por mes.
+2. En el resultado del haber tocá **Comparar con lo que otorgó ANSES**. También está en el menú.
+3. Completá lo que diga el documento. Tenés tres maneras:
+   - **Leer el detalle del beneficio:** elegí el PDF o una foto. A la izquierda ves el original y a la derecha lo que se leyó. Decí qué es cada columna y tocá **Usar estos datos**.
+   - **Los meses, desde una planilla:** pegá las filas de Excel o Google Sheets.
+   - **A mano.** No hace falta cargar todo.
+4. Tocá **Comparar con ANSES**.
+
+**Cómo leer el resultado**
+
+- **La diferencia** es lo que calcula Iusia menos lo que dice el documento.
+- **De dónde sale la diferencia** reparte ese importe por causa: un mes que falta, el SAC sin restar, un tope, otro índice, un año de menos. Suman la diferencia.
+- **Sin explicar** es lo que el haber del documento no saca de sus propios datos. Si es grande, revisá la carga o buscá qué falta.
+- **Dato por dato** muestra también lo que el documento no informa: eso no se comparó.
+- **Mes por mes** empieza por los que difieren. Podés filtrar por faltantes, repetidos, SAC, topes, importes o índice.
+- **Los datos del documento, entre sí** avisa si algo no cierra. Suele ser un dígito mal leído o una página que falta.
+
+**Cómo queda esta base** la decidís vos: conciliada, diferencia pendiente o excepción justificada. Si aceptás una diferencia, escribí el motivo. Si después cambiás un dato del caso o del documento, la comparación queda **desactualizada** y hay que repetirla.
+
+El archivo no sale de tu navegador. Con el caso se guardan los valores y la página de la que salieron.
 
 ## Retiro por invalidez (`/retiro-invalidez`)
 
@@ -371,12 +535,35 @@ El resultado compara el **criterio legal** con el **escenario de la sentencia**:
 
 ---
 
+## Comparar escenarios (`/comparativo`)
+
+**Para qué:** decidir si conviene reclamar y con qué criterio. Usa el caso ya cargado y muestra, para cada escenario, el haber, la diferencia por mes con lo que paga ANSES y el retroactivo con intereses.
+
+1. **Fechas** (opcionales): la del reclamo y la de liquidación. Vacías, es lo que se reclamaría hoy.
+2. **Lo que pagó ANSES:** estimado con el cálculo legal, o los haberes que cargaste en Liquidación.
+3. **Comparar escenarios.** Iusia propone los que aplican al caso; **Duplicar o editar estos escenarios** deja armar los tuyos.
+
+**El bono en las dos partes.** El bono baja cuando el haber sube. Para quien cobra cerca del haber mínimo, una parte del aumento, o todo, puede no notarse en lo que cobra. Esta sección muestra:
+
+- el bono de los meses que se reclaman, con lo que pagó ANSES y con el haber de cada escenario;
+- lo que se cobra en el último mes en cada caso, con el haber, el suplemento y el bono, y cuánto cambia;
+- dentro del detalle de cada escenario, **El bono, mes por mes**, con el decreto de cada uno.
+
+El bono **no entra** en la diferencia por mes ni en el retroactivo, porque cada decreto dice que no se computa para ningún otro concepto. Si la sentencia manda descontar los bonos ya cobrados, eso se carga en Liquidación. El bono que se muestra es el que corresponde por decreto: el que pagó ANSES está en el recibo. No se compara si el caso informa otras prestaciones o si el haber va en proporción con otra caja, y el resultado lo dice.
+
+---
+
 ## Liquidación de sentencias (`/liquidacion`)
 
 **Para qué:** calcular lo que ANSES debe pagar por una sentencia de reajuste: diferencias mensuales, aguinaldo, intereses y prescripción.
 
 1. **Datos de la sentencia:** período de alta, **haber inicial judicial**, fecha del reclamo administrativo (fija la prescripción bienal) y **fecha de liquidación** (último día de intereses). Tildá si se incluye el aguinaldo y si el fallo declaró inconstitucional el tope del haber máximo.
 2. **Haberes percibidos:** lo que cobró cada mes, sin suplemento ni bonos. A mano o **importados desde CSV**. Si además cobró el suplemento del art. 125 bis o subsidios y bonos, tildalo y aparecen las columnas.
+   - **Desde el recibo:** tocá **Elegir el recibo** y soltá el PDF o la foto de un mes. También llegás desde Inicio, con **Tengo un recibo**.
+   - Compará cada concepto con el original y tocá **Clasificar los conceptos**. Iusia arma el haber cobrado (PBU, PC, PAP y complemento, menos la quita por el máximo) y pone aparte el suplemento, el bono, el aguinaldo y los descuentos.
+   - Si no reconoce un concepto, te pide que elijas adónde va. Si los importes no dan el neto del recibo, te avisa.
+   - **Sumar a los haberes percibidos** agrega el mes. Si ya estaba, lo reemplaza y te lo dice antes.
+   - El archivo, el nombre y el CUIL no salen de tu navegador. A Iusia le llegan solo los conceptos, el mes y el neto.
 3. **Tramos de sentencia** (opcional), igual que en Movilidad.
 4. **Pagos ya reconocidos** (opcional): lo que ANSES ya pagó a cuenta de la diferencia de un mes.
 5. **Calcular liquidación.**
@@ -403,9 +590,17 @@ El resultado muestra el **total de la liquidación**, el **capital retroactivo**
 Desde cualquier resultado, **Entregar el expediente** abre el panel:
 
 1. **Formato:** PDF (para imprimir o guardar) o planilla Excel.
-2. **Alcance:** este resultado o todo el caso (hace falta más de un resultado).
+2. **Alcance:** este resultado, el resumen para el cliente o el expediente técnico. El resumen es solo PDF.
 3. La **vista previa de la portada** muestra el caso, la fecha y la versión de datos.
-4. **Imprimir o guardar PDF** abre `/entrega`: portada con la banda iridiscente, índice y cada resultado con su trazabilidad abierta, en A4 (la liquidación, apaisada). **Descargar la planilla** arma un libro con una hoja por resultado.
+4. **Ver el resumen** o **Ver el expediente para imprimir** abre `/entrega`. Ahí se puede cambiar de documento o elegir **Los dos**. **Descargar la planilla** arma un libro con las hojas de cada resultado y los parámetros.
+
+**El resumen para el cliente** es una hoja A4 para leer sin saber de cálculo previsional: el importe principal, lo que cobró y lo que da el cálculo, qué se tuvo en cuenta, los escenarios comparados y las advertencias. En **Recomendación del estudio** podés escribir qué conviene hacer: sale en la hoja, separada de lo que calcula Iusia, y se guarda con el caso.
+
+**El expediente técnico** lleva portada, índice y cada resultado con sus parámetros y su trazabilidad abierta (la liquidación, apaisada). También las remuneraciones del promedio mes por mes.
+
+Los dos llevan la misma **versión del cálculo**, por ejemplo `KQYS-QAS1`, al pie de cada hoja. Si recalculás algo, cambia: sirve para saber si dos papeles son del mismo cálculo.
+
+Si el caso está guardado, lo que imprimís o descargás queda en la portada, en **Entregas**. Desde ahí se vuelve a abrir como salió.
 
 Si el caso está guardado, cada resultado lleva el **código de su constancia**, un **QR** y la dirección para verificarla: quien recibe el papel escanea el QR con el teléfono y llega a la verificación. Si recalculaste algo después de guardar, ese resultado sale sin código hasta que vuelvas a guardar: la pantalla te lo avisa.
 

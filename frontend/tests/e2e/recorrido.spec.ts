@@ -1,11 +1,13 @@
+import { abrirEjemplo } from './abrirEjemplo'
 import { expect, test } from './fixtures'
 
 // DESIGN.md §3.6: del haber inicial a la liquidación sin volver a tipear un monto (Prism devuelve los ejemplos fijos).
 test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async ({ page }) => {
   await page.goto('/inicio')
-  await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
+  await abrirEjemplo(page)
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
   const thread = page.getByRole('navigation', { name: 'Etapas del caso' })
+  await thread.getByRole('button', { expanded: false }).click()
   await expect(thread).toBeVisible()
   await expect(thread.getByRole('link', { name: /^Movilidad/ })).toContainText('Siguiente')
 
@@ -21,8 +23,17 @@ test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async
   // Prism responde siempre el ejemplo de movilidad: haber de $ 1.000.000,00 con base en 2026-10.
   await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue('1000000.00')
   await expect(page.getByLabel(/^Período de alta/)).toHaveValue('2026-10')
+  await page.getByText('Datos del cálculo', { exact: true }).click()
+  const historial = page.getByRole('list', { name: 'Traspasos del caso' })
+  await expect(historial.getByRole('listitem')).toHaveCount(2)
+  await expect(historial.getByRole('listitem').first()).toContainText('la movilidad calculada → Liquidación')
+  await expect(historial.getByRole('listitem').first()).toContainText('Datos 2026-')
+  await expect(historial.getByRole('listitem').last()).toContainText('→ Movilidad')
 
   // Volver a Movilidad encuentra el resultado como quedó (DESIGN.md §3.2).
+  await thread.getByRole('button', { expanded: false }).click()
   await thread.getByRole('link', { name: /^Movilidad/ }).click()
   await expect(page.getByRole('heading', { name: 'Resultado de movilidad' })).toBeVisible()
+  await page.getByText('Datos del cálculo', { exact: true }).click()
+  await expect(historial.getByRole('listitem')).toHaveCount(2)
 })

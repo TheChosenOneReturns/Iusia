@@ -459,16 +459,16 @@ PENOSO = replace(servicio(2006, 2016), regimen_diferencial="tareas_penosas")
             {},
             "no se prorratea con otra",
         ),
-        ((PENOSO, servicio(2016, 2026, MINAS)), {}, "exigen actividad_diferencial o"),
+        ((PENOSO, servicio(2016, 2026, MINAS)), {}, "exigen elegir la actividad o"),
         (
             (PENOSO, servicio(2016, 2026, regimen="ceguera")),
             {"requisitos_diferenciales": DECLARADOS},
-            "vale para un solo régimen",
+            "valen para un solo régimen",
         ),
         (
             (servicio(2006, 2016, CAMIONERO), servicio(2016, 2026, MINAS)),
             {"requisitos_diferenciales": DECLARADOS},
-            "requisitos_diferenciales no corresponde",
+            "la edad y los años no se declaran",
         ),
         (
             (PENOSO, servicio(2016, 2026, MINAS)),
@@ -483,7 +483,7 @@ PENOSO = replace(servicio(2006, 2016), regimen_diferencial="tareas_penosas")
         (
             (servicio(2016, 2026, MINAS, "rural"),),
             {},
-            "es del régimen tareas_penosas y el servicio es del régimen rural",
+            "es del régimen de tareas penosas y el servicio es del régimen rural",
         ),
         (
             (
@@ -491,12 +491,12 @@ PENOSO = replace(servicio(2006, 2016), regimen_diferencial="tareas_penosas")
                 servicio(2016, 2026, MINAS),
             ),
             {},
-            "solo va en servicios con regimen_diferencial",
+            "solo va en servicios de un régimen diferencial",
         ),
         (
             (servicio(2006, 2026, MINAS, horas_vuelo=(HorasVuelo("auxiliar", 100),)),),
             {},
-            "horas_vuelo solo va en servicios con la actividad decreto_4257_art3",
+            "horas de vuelo solo van en servicios de aeronavegantes",
         ),
         (
             (
@@ -504,7 +504,7 @@ PENOSO = replace(servicio(2006, 2016), regimen_diferencial="tareas_penosas")
                 servicio(2016, 2026, AERONAVEGANTE),
             ),
             {},
-            "horas_vuelo solo va en servicios con regimen_diferencial",
+            "horas de vuelo solo van en servicios de aeronavegantes",
         ),
         (
             (

@@ -175,6 +175,82 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
         emitido TEXT NOT NULL
     )
     """,
+    # 6 · Clientes con varios casos (T-200, #525). Los casos de antes quedan sin cliente: agruparlos
+    # por nombre uniría a dos personas que se llaman igual. `indice_cuil` es un HMAC, no el CUIL.
+    """
+    CREATE TABLE clientes (
+        id TEXT PRIMARY KEY,
+        estudio_id TEXT NOT NULL REFERENCES estudios(id),
+        nombre TEXT NOT NULL,
+        nombre_busqueda TEXT NOT NULL,
+        indice_cuil TEXT,
+        datos BLOB,
+        version INTEGER NOT NULL,
+        creado TEXT NOT NULL,
+        modificado TEXT NOT NULL,
+        UNIQUE (estudio_id, indice_cuil)
+    );
+    CREATE INDEX clientes_lista ON clientes(estudio_id, nombre_busqueda, id);
+    ALTER TABLE casos ADD COLUMN cliente_id TEXT REFERENCES clientes(id) ON DELETE SET NULL;
+    CREATE INDEX casos_cliente ON casos(cliente_id)
+    """,
+    """
+    ALTER TABLE casos ADD COLUMN reservado INTEGER NOT NULL DEFAULT 0 CHECK (reservado IN (0, 1));
+    CREATE TABLE accesos_caso (
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        nivel TEXT NOT NULL CHECK (nivel IN ('lectura', 'edicion')),
+        otorgado_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        desde TEXT NOT NULL,
+        PRIMARY KEY (caso_id, usuario_id)
+    );
+    CREATE INDEX accesos_usuario ON accesos_caso(usuario_id)
+    """,
+    """
+    CREATE TABLE tareas (
+        id TEXT PRIMARY KEY,
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        contenido BLOB NOT NULL,
+        responsable_id TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        vence TEXT,
+        origen TEXT CHECK (origen IN ('estudio', 'notificacion', 'turno', 'expediente')),
+        puesto_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        puesto_el TEXT,
+        hecha_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        hecha_el TEXT,
+        version INTEGER NOT NULL,
+        creada_por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        creada TEXT NOT NULL,
+        modificada TEXT NOT NULL,
+        CHECK ((vence IS NULL) = (origen IS NULL) AND (vence IS NULL) = (puesto_el IS NULL))
+    );
+    CREATE INDEX tareas_caso ON tareas(caso_id);
+    CREATE INDEX tareas_responsable ON tareas(responsable_id)
+    """,
+    # 9 · Actividad del estudio (T-209, #537). Lo que se imprimió antes no figura: solo quedaba
+    # anotado en el borrador, que va cifrado.
+    """
+    ALTER TABLE tareas ADD COLUMN tipo TEXT NOT NULL DEFAULT 'tarea'
+        CHECK (tipo IN ('tarea', 'revision'));
+    CREATE TABLE entregas (
+        id TEXT PRIMARY KEY,
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        alcance TEXT NOT NULL
+            CHECK (alcance IN ('resultado', 'resumen', 'expediente', 'ambos')),
+        formato TEXT NOT NULL CHECK (formato IN ('pdf', 'xlsx')),
+        version_calculo TEXT,
+        por TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+        cuando TEXT NOT NULL
+    );
+    CREATE INDEX entregas_caso ON entregas(caso_id, cuando)
+    """,
+    # 10 · Lo que se entregó (T-214, #545): qué resultado y una copia cifrada del caso como estaba.
+    # Las entregas de antes quedan sin copia: no se sabe con qué se armaron.
+    """
+    ALTER TABLE entregas ADD COLUMN seccion TEXT CHECK (seccion IN (
+        'haber_inicial', 'retiro_invalidez', 'pension', 'comparativo', 'movilidad', 'liquidacion'));
+    ALTER TABLE entregas ADD COLUMN copia BLOB
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 
@@ -183,7 +259,11 @@ Un texto se parte en sentencias por «;»; una tupla ya trae las sentencias sepa
 
 
 class Almacen:
-    """Abre la base la primera vez que se usa, así importar la app no crea archivos."""
+    """Abre la base la primera vez que se usa, así importar la app no crea archivos.
+
+    En producción, `crear_app` llama a `preparar`: si la base no se puede abrir o una migración
+    falla, el servicio no arranca, en lugar de fallarle a la primera persona que entra.
+    """
 
     def __init__(self, ruta: Path | str):
         self.ruta = Path(ruta)
@@ -196,7 +276,8 @@ class Almacen:
         conexion.execute("PRAGMA foreign_keys = ON")
         return conexion
 
-    def _preparar(self) -> None:
+    def preparar(self) -> None:
+        """Crea la base si no existe y la lleva al último esquema."""
         with self._candado:
             if self._lista:
                 return
@@ -222,7 +303,7 @@ class Almacen:
     @contextmanager
     def transaccion(self) -> Iterator[sqlite3.Connection]:
         """Transacción de escritura (`BEGIN IMMEDIATE`): confirma al salir o deshace si falla."""
-        self._preparar()
+        self.preparar()
         conexion = self._conectar()
         try:
             conexion.execute("BEGIN IMMEDIATE")

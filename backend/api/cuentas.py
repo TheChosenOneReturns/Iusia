@@ -56,6 +56,9 @@ ESTUDIO_CON_INTEGRANTES = (
     "Tu estudio actual tiene otros integrantes. Quitalos antes de sumarte a otro."
 )
 EN_OTRO_ESTUDIO = "Ya sos parte de otro estudio. Pedile a su titular que te quite antes de sumarte."
+ESTUDIO_CON_CLIENTES = (
+    "Tu estudio actual tiene clientes. Borralos o pedí la invitación con otro correo."
+)
 ESTUDIO_CON_CASOS = "Tu estudio actual tiene casos. Borralos o pedí la invitación con otro correo."
 
 HORAS_VERIFICACION = 48
@@ -319,6 +322,8 @@ def aceptar_invitacion(request: Request, datos: TokenEntrada):
             raise ErrorApi(409, "CONFLICTO", mensaje)
         if con.execute("SELECT 1 FROM casos WHERE estudio_id = ?", (anterior,)).fetchone():
             raise ErrorApi(409, "CONFLICTO", ESTUDIO_CON_CASOS)
+        if con.execute("SELECT 1 FROM clientes WHERE estudio_id = ?", (anterior,)).fetchone():
+            raise ErrorApi(409, "CONFLICTO", ESTUDIO_CON_CLIENTES)
         con.execute(
             "UPDATE usuarios SET estudio_id = ?, rol = 'integrante', desde = ?, verificado = 1 "
             "WHERE id = ?",

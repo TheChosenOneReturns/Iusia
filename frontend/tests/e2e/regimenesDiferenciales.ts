@@ -55,7 +55,7 @@ const activitySelect = (page: Page) => page.getByLabel(/^Actividad del régimen/
 const option = (page: Page, name: RegExp) => page.getByRole('listbox', { name: 'Catálogo de actividades' }).getByRole('option', { name })
 
 /** Busca la actividad en el selector de tareas penosas y la elige con el mouse. */
-async function pickActivity(page: Page, search: string, name: RegExp) {
+export async function pickActivity(page: Page, search: string, name: RegExp) {
   await activitySelect(page).click()
   await activitySelect(page).fill(search)
   await option(page, name).click()
@@ -85,7 +85,7 @@ async function loadCase(page: Page, input: DifferentialExample, chooseActivity: 
   await chooseActivity(page)
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Simular con promedio ya actualizado').check()
-  await page.getByLabel(/^Promedio actualizado/).fill(input.promedio_actualizado.replace('.00', ''))
+  await page.getByLabel(/^Promedio (actualizado|en dependencia)/).fill(input.promedio_actualizado.replace('.00', ''))
   await page.getByRole('button', { name: 'Revisar solicitud' }).click()
 }
 
@@ -149,6 +149,8 @@ export async function calculateOil(page: Page) {
   await loadCase(page, input, async () => {
     await activitySelect(page).focus()
     await page.keyboard.type('petroleo pozo')
+    // Hasta que llega el catálogo, la única opción es «Otra actividad».
+    await expect(option(page, /^Petrolero/)).toBeVisible()
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(activitySelect(page)).toHaveValue(/Decreto 2136\/74/)
@@ -270,6 +272,8 @@ export async function expectEquivalence(page: Page) {
   await expect(all).toContainText('Fallos de cámara')
   await expect(excess).toContainText('$ 668.182,22')
   await expect(excess).toContainText('Voto en disidencia')
+  // El módulo de reclamos llega plegado (#411).
+  await page.getByRole('button', { name: /^Reclamos posibles/ }).click()
   const steps = all.getByRole('list', { name: 'Pasos del reclamo: Todos los años diferenciales' })
   await steps.getByText('PAP con los años equivalentes').click()
   await expect(steps.getByText('0,015 × 36 años × $ 1.000.000,00')).toBeVisible()

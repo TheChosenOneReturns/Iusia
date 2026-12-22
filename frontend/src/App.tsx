@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { RequireSession } from './components/layout/RequireSession'
@@ -13,8 +13,15 @@ import {
   CasoPage,
   CasoPortadaPage,
   CasosPage,
+  ClientePage,
+  AgendaPage,
+  ClientesPage,
   CrearCuentaPage,
   CuentaPage,
+  DerechoPage,
+  ConciliacionPage,
+  EncuadrePage,
+  EntregadaPage,
   EntregaPage,
   IngresarPage,
   IngresoGooglePage,
@@ -43,11 +50,6 @@ const defaultQueryClient = new QueryClient({
     },
   },
 })
-
-// Solo en desarrollo: Vite reemplaza import.meta.env.DEV por false en el build y la galería queda afuera.
-const ElencoGaleria = import.meta.env.DEV
-  ? lazy(() => import('./dev/ElencoGaleria').then((m) => ({ default: m.ElencoGaleria })))
-  : null
 
 export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
   const [store] = useState(() => new CaseStore())
@@ -119,8 +121,11 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
           {/* El cálculo rápido se retiró: hacía lo mismo que el modo simulación de la carga. Los enlaces viejos van ahí. */}
           <Route path="/calculo-rapido" element={<Navigate to="/caso" replace />} />
+          <Route path="/derecho" element={<DerechoPage />} />
+          <Route path="/encuadre" element={<EncuadrePage onCalculated={onCalculated} />} />
           <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
           <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
+          <Route path="/conciliacion" element={<ConciliacionPage />} />
           <Route path="/retiro-invalidez" element={<RetiroPage />} />
           <Route path="/pension" element={<PensionPage />} />
           <Route path="/movilidad" element={<MovilidadPage />} />
@@ -131,9 +136,12 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/indices" element={<IndicesPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />
+          <Route path="/casos/:id/entregas/:entregaId" element={<EntregadaPage />} />
+          <Route path="/agenda" element={<AgendaPage />} />
+          <Route path="/clientes" element={<ClientesPage />} />
+          <Route path="/clientes/:id" element={<ClientePage />} />
           <Route path="/cuenta" element={<CuentaPage />} />
           <Route path="/entrega" element={<EntregaPage />} />
-          {ElencoGaleria && <Route path="/dev/elenco" element={<ElencoGaleria />} />}
           <Route path="*" element={<Navigate to="/inicio" replace />} />
         </Route>
       </Route>

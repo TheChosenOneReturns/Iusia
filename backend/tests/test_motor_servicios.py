@@ -49,8 +49,8 @@ def test_corte_pc_pap_el_01_07_1994():
         )
     )
 
-    assert computo.pc == {"dependencia": 10}  # 10 años justos
-    assert computo.pap == {"dependencia": 10}  # 10 años justos
+    assert computo.pc.anios == 10  # 10 años justos
+    assert computo.pap.anios == 10  # 10 años justos
     assert computo.anios_con_aportes == 20
 
 
@@ -64,16 +64,16 @@ def test_un_servicio_que_cruza_junio_y_julio_de_1994_se_parte_el_01_07():
 
     assert duracion(date(1990, 1, 1), date(1994, 6, 30)) == Duracion(4, 6, 0)
     assert duracion(date(1994, 7, 1), date(1999, 12, 31)) == Duracion(5, 6, 0)
-    assert computo.pc == {"dependencia": 4}
-    assert computo.pap == {"dependencia": 5}
-    assert computar(servicio, corte=date(1994, 7, 15)).pc == {"dependencia": 5}
+    assert computo.pc.anios == 4
+    assert computo.pap.anios == 5
+    assert computar(servicio, corte=date(1994, 7, 15)).pc.anios == 5
 
 
 def test_los_primeros_14_dias_de_julio_de_1994_computan_para_la_pap():
     computo = computar((Servicio(date(1994, 7, 1), date(1994, 7, 14), "dependencia"),))
 
-    assert computo.pc == {}
-    assert computo.pap == {"dependencia": 0}  # 14 días: no llegan a una fracción computable
+    assert computo.pc.total == 0
+    assert computo.pap.anios == 0  # 14 días: no llegan a una fracción computable
 
 
 def test_historia_contigua_partida_el_14_07_1994_ya_no_supera_los_35_anios():
@@ -89,8 +89,8 @@ def test_historia_contigua_partida_el_14_07_1994_ya_no_supera_los_35_anios():
         )
     )
 
-    assert computo.pc == {"dependencia": 14}
-    assert computo.pap == {"dependencia": 21}
+    assert computo.pc.anios == 14
+    assert computo.pap.anios == 21
     assert computo.total == 35
 
 
@@ -118,7 +118,7 @@ def test_servicios_sin_aportes_no_computan():
 def test_servicios_simultaneos_del_mismo_tipo_cuentan_una_vez(servicios):
     computo = computar(tuple(Servicio(d, h, "dependencia") for d, h in servicios))
 
-    assert computo.pap == {"dependencia": 25}
+    assert computo.pap.anios == 25
     assert computo.anios_con_aportes == 25
 
 
@@ -130,11 +130,11 @@ def test_servicios_contiguos_siguen_sumando_igual():
         )
     )
 
-    assert computo.pap == {"dependencia": 27}
+    assert computo.pap.anios == 27
     assert computo.anios_con_aportes == 27
 
 
-def test_simultaneo_en_dependencia_y_autonomo_cuenta_una_vez_para_el_requisito():
+def test_simultaneo_en_dependencia_y_autonomo_suma_una_vez_a_los_anios():
     """El reparto entre clases para PC y PAP (art. 24 ap. 5, anexo I) queda pendiente: cada clase
     conserva sus años, pero el requisito de servicios cuenta el período una sola vez."""
     computo = computar(
@@ -144,7 +144,9 @@ def test_simultaneo_en_dependencia_y_autonomo_cuenta_una_vez_para_el_requisito()
         )
     )
 
-    assert computo.pap == {"autonomo": 10, "dependencia": 25}
+    assert computo.pap.anios == 25
+    assert computo.pap.por_clase == {"autonomo": 10 * 360, "dependencia": 25 * 360}
+    assert computo.pap.simultaneo == 10 * 360
     assert computo.anios_con_aportes == 25
 
 

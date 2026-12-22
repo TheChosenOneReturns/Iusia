@@ -82,6 +82,8 @@ class BonoPrevisional:
     formula: str
     norma: str
     fuente_url: str
+    limite: Decimal
+    """Con este haber o más no hay bono: U + B, el mayor de los tramos."""
 
     def a_contrato(self) -> dict:
         """Esquema BonoPrevisional del contrato."""
@@ -183,7 +185,15 @@ def bono_previsional(
         if otras_prestaciones:
             partes.append(f"{formato.pesos(otras_prestaciones)} (otras prestaciones)")
         formula = f"H = {' + '.join(partes)} = {formato.pesos(h)}; {formula}"
-    return BonoPrevisional(monto, h, bono.maximo, formula, bono.norma, bono.fuente_url)
+    return BonoPrevisional(
+        monto,
+        h,
+        bono.maximo,
+        formula,
+        bono.norma,
+        bono.fuente_url,
+        limite=max(b + u for b, u in tramos),
+    )
 
 
 @dataclass(frozen=True)

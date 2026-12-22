@@ -11,6 +11,7 @@ import magistrateResult from '../../../contracts/ejemplos/haber-inicial-magistra
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
 import simultaneityResult from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
 import teacherRequest from '../../../contracts/ejemplos/haber-inicial-docente.solicitud.json'
+import differentialRequest from '../../../contracts/ejemplos/haber-inicial-docente-diferencial.solicitud.json'
 import bonusRequest from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json'
 import bonusResult from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.resultado.json'
 import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json'
@@ -181,6 +182,7 @@ describe('T-56 · solicitud del régimen especial', () => {
     expect(initialExample(requests.simultaneity)).toBe('universitaria_simultanea')
     expect(initialExample(requests.proration)).toBe('docente_con_prorrateo')
     expect(initialExample(requests.bonus)).toBe('docente_con_bonificacion')
+    expect(initialExample(differentialRequest.value as CaseRequest)).toBe('docente_con_diferenciales')
   })
 })
 
@@ -224,6 +226,29 @@ const caseData = (request: CaseRequest) => ({
   criterio_actualizacion: request.criterio_actualizacion, afiliado: request.afiliado,
 })
 const next = (name = 'Continuar') => fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + name) }))
+
+describe('T-168 · servicios diferenciales con un régimen especial', () => {
+  const request = differentialRequest.value as CaseRequest
+  const draft = { ...initialRegimeDraft, regimen: 'docente' as const, remuneracion_cargo: '1600000', anios_servicios_regimen: '12', anios_frente_a_alumnos: '10' }
+
+  it('arma exacta la solicitud del ejemplo', () => {
+    expect(buildCase(request, draft)).toEqual(request)
+  })
+
+  it.each([
+    ['docente', /se prorratean con ellos, con la edad y los años de su régimen/],
+    ['magistrado', /cuentan como cualquier otro con aportes/],
+  ] as const)('en %s dice qué efecto tienen y deja seguir', (regimen, note) => {
+    renderWizard({
+      'carga.paso': 1, 'carga.datos': caseData(request),
+      'carga.regimen': regimen === 'docente' ? draft : { ...drafts.magistrate },
+      'carga.servicios': request.servicios.map((service, id) => ({ ...service, id, regimen_diferencial: service.regimen_diferencial && 'rural' })),
+    })
+    expect(screen.getByText(note)).toBeInTheDocument()
+    next()
+    expect(screen.getByRole('heading', { name: 'Remuneraciones' })).toBeInTheDocument()
+  })
+})
 
 describe('T-56 · régimen especial en la carga', () => {
   it('cambia de modalidad sin dejar errores de la anterior y sigue al paso Servicios', async () => {

@@ -2,7 +2,7 @@
 
 Qué hay que saber para construir F7 (#67) y F8 (#70) contra el backend real. La fuente de verdad sigue siendo `contracts/openapi.yaml`: esta guía explica cómo usarlo, qué significa cada campo y qué casos probar.
 
-Regla de siempre: **el frontend no calcula montos.** Muestra lo que devuelve la API, con su trazabilidad. Los montos llegan como texto decimal (`"1598774.02"`) y se formatean sin pasar por `number`, con `src/lib/format.ts`.
+Regla de siempre: **el frontend no calcula montos.** Muestra lo que devuelve la API, con su trazabilidad. Los montos llegan como texto decimal (`"1585741.86"`) y se formatean sin pasar por `number`, con `src/lib/format.ts`.
 
 | Prestación | Endpoint | Tarea de backend | Tarea de frontend | Estado |
 | --- | --- | --- | --- | --- |
@@ -78,20 +78,20 @@ Ejemplo completo: `contracts/ejemplos/retiro-invalidez.resultado.json`. El backe
 
 | Situación | Respuesta | Qué hacer |
 | --- | --- | --- |
-| Falta un campo obligatorio, sobra uno o un valor no cumple el formato | 422 `SOLICITUD_INVALIDA` con `detalles: [{ campo, mensaje }]` | Marcar los campos y conservar el formulario |
-| No llegan ni `remuneraciones` ni `ingreso_base` | 422, mensaje "Falta ingreso_base o remuneraciones." | Pedir una de las dos |
+| Falta un campo obligatorio, sobra uno o un valor no cumple el formato | 422 `SOLICITUD_INVALIDA` con `detalles: [{ campo, problema }]` | Marcar los campos y conservar el formulario |
+| No llegan ni `remuneraciones` ni `ingreso_base` | 422, mensaje "Faltan las remuneraciones o el ingreso base." | Pedir una de las dos |
 | `porcentaje_incapacidad` fuera de 0 a 100 | 422 | Validar también en el formulario |
 | Ninguna remuneración cae en los 60 meses | 422, mensaje "No hay remuneraciones entre 2021-10 y 2026-09." (con la ventana del caso) | Mostrar la ventana esperada |
 | Invalidez posterior al índice cargado (hoy, después del 29/11/2026), o anterior al 28/02/2009 con criterio `oficial` | 404 `SIN_DATOS` | Sugerir el modo simulación, como en el haber inicial |
 | `periodo_alta` sin montos cargados | 404 `SIN_DATOS` | Igual que en el haber inicial |
 
-Los 422 por formato traen `detalles`. Los 422 de coherencia (las tres filas siguientes de la tabla) traen solo `mensaje`.
+Los 422 traen en `detalles` el dato que hay que corregir, con su ruta (`remuneraciones.3.monto`). Un 422 de coherencia que depende de varios datos a la vez trae solo `mensaje`.
 
 ### Casos para los tests de F7
 
 | Caso | Solicitud | Qué verificar |
 | --- | --- | --- |
-| Dorado | El ejemplo del contrato | Haber $ 1.598.774,02, IB $ 2.283.962,89, 60 meses, 2 requisitos cumplidos, 3 pasos y 2 advertencias |
+| Dorado | El ejemplo del contrato | Haber $ 1.585.741,86, IB $ 2.265.345,52, 60 meses, 2 requisitos cumplidos, 3 pasos y 2 advertencias |
 | Simulación, irregular | `ingreso_base: "1000000.00"`, `condicion_aportante: irregular_con_derecho`, sin `remuneraciones` | Haber $ 500.000,00, porcentaje 50 y sin `meses_computados` |
 | Incapacidad insuficiente | `porcentaje_incapacidad: "65.5"` | Requisito "Incapacidad" incumplido, detalle "65,5 % de incapacidad; se exige 66 % o más." y la advertencia de requisitos |
 | Edad jubilatoria alcanzada | Mujer nacida el 30/09/1966, invalidez el 30/09/2026 | Requisito "Edad" incumplido: "60 años a la invalidez; ya alcanzó los 60 de la jubilación ordinaria (mujer)." |
@@ -192,11 +192,11 @@ Cada fila de `beneficiarios`:
 | Situación | Respuesta |
 | --- | --- |
 | Falta un campo obligatorio, sobra uno, `beneficiarios` vacío o con más de 20 | 422 con `detalles` |
-| `jubilado` sin `haber`, o con `condicion_aportante`, `remuneraciones` o `ingreso_base` | 422, mensaje "Con situacion jubilado…" |
-| `en_actividad` con `haber`, sin `condicion_aportante`, o sin `remuneraciones` ni `ingreso_base` | 422, mensaje "Con situacion en_actividad…" |
+| `jubilado` sin `haber`, o con `condicion_aportante`, `remuneraciones` o `ingreso_base` | 422, mensaje "Falta el haber del causante jubilado." o "Con un causante jubilado no corresponde informar…" |
+| `en_actividad` con `haber`, sin `condicion_aportante`, o sin `remuneraciones` ni `ingreso_base` | 422, mensaje "Con un causante en actividad no corresponde informar el haber." o "Falta…" |
 | `haber` cero o negativo | 422 |
 | Un cónyuge y un conviviente a la vez, o dos cónyuges | 422, mensaje "Hay más de un cónyuge o conviviente…" |
-| Hijo sin `fecha_nacimiento`, o conviviente sin `anios_convivencia` | 422, el mensaje dice la posición |
+| Hijo sin `fecha_nacimiento`, o conviviente sin `anios_convivencia` | 422, el mensaje dice qué beneficiario es y `detalles`, el dato que falta |
 | En actividad con remuneraciones, sin ninguna en los 60 meses | 422 con la ventana esperada |
 | En actividad con fallecimiento fuera del índice cargado | 404 `SIN_DATOS` |
 
@@ -205,7 +205,7 @@ Cada fila de `beneficiarios`:
 | Caso | Solicitud | Qué verificar |
 | --- | --- | --- |
 | Dorado con prorrata | `pension.solicitud.json` | Suma legal 110, prorrata, cónyuge $ 681.818,18, tres hijos de $ 272.727,27, Hijo 4 sin derecho y total $ 1.499.999,99 con la advertencia de redondeo |
-| Dorado en actividad | `pension-en-actividad.solicitud.json` | Haber base $ 1.598.774,02 (el mismo haber del retiro), IB visible, conviviente con 70 % y $ 1.119.141,81, sin `meses_computados` |
+| Dorado en actividad | `pension-en-actividad.solicitud.json` | Haber base $ 1.585.741,86 (el mismo haber del retiro), IB visible, conviviente con 70 % y $ 1.110.019,30, sin `meses_computados` |
 | Cónyuge sola | Jubilado con haber de $ 1.000.000 y solo cónyuge | 70 % y $ 700.000,00 |
 | Hijos sin cónyuge | Dos hijos menores | 45 % cada uno, fórmula "45 % (20 % + 50 % repartido entre 2 hijos) × $ 1.000.000,00" |
 | Conviviente sin plazo | `anios_convivencia: 4`, sin hijos en común | Fila sin derecho; detalle "4 años de convivencia; se exigen 5 (o 2 con hijos en común)." |

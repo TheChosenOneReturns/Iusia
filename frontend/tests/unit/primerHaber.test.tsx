@@ -48,15 +48,42 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
     renderPage(vias.value as Haber)
 
     expect(screen.getByText('No cumple los requisitos')).toBeInTheDocument()
+    expect(screen.getByText(/Este importe no confirma el cobro/)).toBeVisible()
     const seccion = screen.getByRole('region', { name: 'Otras vías de acceso' })
     const puam = within(seccion).getByRole('article', { name: 'Pensión Universal para el Adulto Mayor' })
-    expect(within(puam).getByText('Disponible')).toBeInTheDocument()
+    expect(within(puam).getByText('A confirmar')).toBeInTheDocument()
     expect(within(puam).getByText('$ 355.326,77')).toBeInTheDocument()
     expect(within(puam).getByText(/No genera derecho a pensión/)).toBeInTheDocument()
-    expect(within(puam).getByText(/Lo que exige y Iusia no puede comprobar \(3\)/)).toBeInTheDocument()
+    expect(within(puam).getByText('A confirmar ante ANSES')).toBeVisible()
+    expect(within(puam).getByText(/Importe de referencia/)).toBeVisible()
+    expect(within(puam).getByText('Residencia.').closest('li')).toHaveTextContent('art. 13 inc. 1')
+    expect(within(puam).getByText('Otras prestaciones.').closest('li')).toHaveTextContent(/Falta saber si cobra.*art\. 13 inc\. 2/)
+    expect(within(puam).queryByText(/No declara otras jubilaciones/)).not.toBeInTheDocument()
+    expect(within(puam).queryByText('Disponible')).not.toBeInTheDocument()
     const edad = within(seccion).getByRole('article', { name: 'Prestación por edad avanzada' })
     expect(within(edad).getByText('$ 484.227,55')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Otras vías/ })).toHaveAttribute('href', '#vias-section')
+  })
+
+  it('sin requisitos evaluados no avala el cobro, ni siquiera en el resumen de Excel', () => {
+    const result = { ...dorado.value, requisitos: [] } as Haber
+    renderPage(result)
+    expect(screen.getByText(/La respuesta no informa requisitos evaluados/)).toBeVisible()
+    expect(screen.queryByText('No cumple los requisitos')).not.toBeInTheDocument()
+    expect(initialReport({ result }, false).sheets[0].rows).toContainEqual(['Alcance', expect.stringContaining('Importe de referencia')])
+  })
+
+  it('omite el monto de PUAM si falla un requisito aunque el motor haya informado el importe', () => {
+    const result = structuredClone(vias.value) as Haber
+    const puam = result.alternativas!.find((via) => via.prestacion === 'puam')!
+    puam.disponible = false
+    puam.requisitos = [{ requisito: 'Vigencia', cumple: false, detalle: 'El alta es anterior.' }]
+    renderPage(result)
+    const seccion = screen.getByRole('region', { name: 'Otras vías de acceso' })
+    expect(within(seccion).getByText('Vigencia: El alta es anterior.')).toBeVisible()
+    expect(within(seccion).queryByText('$ 355.326,77')).not.toBeInTheDocument()
+    const hoja = initialReport({ result }, false).sheets.find(({ name }) => name === 'Otras vías')
+    expect(hoja?.rows[1].slice(1, 3)).toEqual(['Faltan requisitos', ''])
   })
 
   it('una vía no disponible queda en una línea con el requisito que falta', () => {
@@ -100,6 +127,13 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
     expect(conVias?.rows.map(([prestacion]) => prestacion)).toEqual([
       'Prestación por edad avanzada', 'Pensión Universal para el Adulto Mayor',
     ])
+
+    const puam = conVias!.rows[1]
+    expect(puam[1]).toBe('A confirmar')
+    expect(puam[3]).not.toContain('No declara otras')
+    expect(puam[4]).toContain('si tiene derecho a una aunque no la cobre')
+    expect(puam[4]).not.toContain('incluso sin cobrarlo')
+    expect(puam[4]).toContain('art. 13 inc. 1')
 
     const reclamos = initialReport({ result: topes.value as Haber }, false).sheets.find(({ name }) => name === 'Reclamos')
     expect(reclamos?.rows[0][0]).toBe('Sin el haber máximo')

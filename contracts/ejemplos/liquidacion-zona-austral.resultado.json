@@ -112,7 +112,16 @@
     "tope": {
       "quita_maxima": "0.00",
       "supera_umbral": false,
-      "aplicado": false
+      "aplicado": false,
+      "meses_con_quita": 0,
+      "meses_sobre_umbral": 0,
+      "ultima": {
+        "periodo": "2026-08",
+        "base": "600882.82",
+        "limite": "2824694.49",
+        "perdida": "0.00",
+        "porcentaje": "0.00"
+      }
     },
     "trazabilidad": [
       {
@@ -188,7 +197,7 @@
       }
     ],
     "advertencias": [
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
       "Con zona austral, `cobrado` va sin la bonificación: la API la suma a la diferencia de cada mes, también a la del aguinaldo, después de descontar el suplemento cobrado. El aporte al INSSJP se calcula sobre el haber con la bonificación (criterio). Más de 90 días corridos fuera del país la hacen perder (Res. ANSES 918/2024 art. 4).",
       "Usa 3 criterios de interpretación que todavía no validó un previsionalista: «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
@@ -200,6 +209,7 @@
         "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
         "norma": "Ley 23.041 (sueldo anual complementario)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
         "issue": 15
       },
       {
@@ -216,6 +226,7 @@
         "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
         "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
         "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
         "issue": 15
       }
     ]

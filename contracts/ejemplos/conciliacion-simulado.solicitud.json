@@ -1,0 +1,37 @@
+{
+  "summary": "Dorado: el caso del informe técnico, con el promedio cargado a mano, contra un detalle del beneficio ficticio que informa otro promedio y no trae los años ni los meses",
+  "value": {
+    "haber_inicial": {
+      "periodo_alta": "2026-11",
+      "fecha_cese": "2026-10-31",
+      "prestacion": "jubilacion_ordinaria",
+      "criterio_actualizacion": "oficial",
+      "afiliado": {
+        "sexo": "varon",
+        "fecha_nacimiento": "1961-05-20"
+      },
+      "servicios": [
+        {
+          "desde": "1984-07-15",
+          "hasta": "1994-07-14",
+          "tipo": "dependencia",
+          "con_aportes": true
+        },
+        {
+          "desde": "2001-11-01",
+          "hasta": "2026-10-31",
+          "tipo": "dependencia",
+          "con_aportes": true
+        }
+      ],
+      "promedio_actualizado": "2000000.00"
+    },
+    "detalle_beneficio": {
+      "haber_inicial": "1226932.22",
+      "pbu": "203182.22",
+      "pc": "292500.00",
+      "pap": "731250.00",
+      "promedio_dependencia": "1950000.00"
+    }
+  }
+}

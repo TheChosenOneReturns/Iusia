@@ -103,13 +103,13 @@ Advertencias que pueden llegar, además de las de siempre (por ejemplo, el modo 
 
 | Código | Cuándo | Ejemplo de mensaje |
 | --- | --- | --- |
-| 422 `SOLICITUD_INVALIDA` | `regimen` especial sin `regimen_especial`, o `regimen_especial` con `general` | "El régimen docente exige regimen_especial." |
-| 422 | Régimen especial con `prestacion: edad_avanzada` | "Un régimen especial exige prestacion jubilacion_ordinaria." |
-| 422 | Campo de base que no corresponde al régimen | "El régimen magistrado usa promedio_remuneraciones, no remuneracion_cargo." |
-| 422 | Docentes sin años del régimen o sin años frente a alumnos | "Los regímenes docentes exigen anios_servicios_regimen y anios_frente_a_alumnos." |
-| 422 | Más años frente a alumnos que en el régimen | "anios_frente_a_alumnos no puede superar a anios_servicios_regimen." |
-| 422 | Más años en escuelas muy desfavorables que en el régimen | "anios_escuelas_desfavorables no puede superar a anios_servicios_regimen." |
-| 422 | Universitario sin `ultimo_cese_en_regimen` | "El régimen docente_universitario exige ultimo_cese_en_regimen." |
+| 422 `SOLICITUD_INVALIDA` | `regimen` especial sin `regimen_especial`, o `regimen_especial` con `general` | "Faltan los datos del régimen docente." |
+| 422 | Régimen especial con `prestacion: edad_avanzada` | "Un régimen especial va con la jubilación ordinaria." |
+| 422 | Campo de base que no corresponde al régimen | "El régimen docente se calcula con la remuneración del cargo o con los cargos y sus períodos, no con el promedio de remuneraciones." |
+| 422 | Docentes sin años del régimen o sin años frente a alumnos | "Los regímenes docentes exigen los años de servicios en el régimen y los años frente a alumnos." |
+| 422 | Más años frente a alumnos que en el régimen | "Los años frente a alumnos no pueden superar los años de servicios en el régimen." |
+| 422 | Más años en escuelas muy desfavorables que en el régimen | "Los años en escuelas muy desfavorables o de educación especial no pueden superar los años de servicios en el régimen." |
+| 422 | Universitario sin `ultimo_cese_en_regimen` | "El régimen docente universitario exige indicar si el último cese fue en el régimen." |
 | 404 `SIN_DATOS` | Faltan tablas para el haber general, por ejemplo un cese fuera de la cobertura del modo mensual | El mismo de siempre |
 
 ## Casos para los tests de F9

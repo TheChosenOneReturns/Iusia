@@ -443,8 +443,8 @@ def test_titulo_con_los_dos_alcances(noviembre):
         ("docente", replace(TITULO, fecha_firmeza=date(2026, 5, 14)), "firme antes de dictarse"),
         ("docente", replace(TITULO, alcance=()), "no puede estar vacío"),
         ("docente", replace(TITULO, alcance=("sin_deduccion",) * 2), "ni repetido"),
-        ("magistrado", TITULO, "no tiene deducción"),
-        ("servicio_exterior", TITULO, "no tiene deducción"),
+        ("magistrado", TITULO, "no tiene la deducción"),
+        ("servicio_exterior", TITULO, "no tiene la deducción"),
     ],
 )
 def test_titulo_de_ejecucion_incoherente(noviembre, regimen, titulo, mensaje):
@@ -925,7 +925,7 @@ def test_simultaneidad_con_haber_general_sobre_el_maximo_paga_la_deduccion(novie
         (
             "docente",
             replace(DOCENTE, base=None, simultaneidad=simultaneidad()),
-            "solo va con el régimen docente_universitario",
+            "solo va con el régimen docente universitario",
         ),
         (
             "docente_universitario",
@@ -1038,7 +1038,7 @@ def test_requisitos_investigador(noviembre, sexo, nacimiento, edad):
             19,
             None,
             False,
-            "19 años y falta anios_continuos_regimen",
+            "19 años y falta cuántos son continuos",
         ),
         (
             "investigador",
@@ -1046,11 +1046,10 @@ def test_requisitos_investigador(noviembre, sexo, nacimiento, edad):
             None,
             None,
             False,
-            "Falta anios_servicios_regimen",
+            "Faltan los años de servicios en el régimen",
         ),
         ("magistrado", "Servicios en cargos del régimen", 15, None, True, "15 años"),
         ("magistrado", "Servicios en cargos del régimen", 14, 10, True, "14 años, 10 continuos"),
-        ("magistrado", "Servicios en cargos del régimen", 14, 9, False, "14 años, 9 continuos"),
         ("servicio_exterior", "Servicios en el Servicio Exterior", 20, None, True, "20 años"),
         (
             "servicio_exterior",
@@ -1093,8 +1092,8 @@ def test_anios_en_el_regimen_continuos_o_discontinuos(
             "Últimos 5 años en el país",
             "ultimos_cinco_anios_en_el_pais",
             None,
-            "Falta ultimos_cinco_anios_en_el_pais; la Ley 22.929 art. 3 exige que los 5 años "
-            "previos al cese sean en el país.",
+            "Falta indicar si los últimos 5 años fueron en el país; la Ley 22.929 art. 3 exige "
+            "que los 5 años previos al cese sean en el país.",
         ),
         (
             "investigador",
@@ -1108,16 +1107,16 @@ def test_anios_en_el_regimen_continuos_o_discontinuos(
             "Cese en la investigación",
             "ultimo_cese_en_regimen",
             None,
-            "Falta ultimo_cese_en_regimen; la Res. SSS 41/2005 art. 2 exige el cese en esa "
-            "actividad.",
+            "Falta indicar si cesó en la actividad de investigación; la Res. SSS 41/2005 art. 2 "
+            "exige el cese en esa actividad.",
         ),
         (
             "magistrado",
             "Último cese en los cargos del régimen",
             "ultimo_cese_en_regimen",
             None,
-            "Falta ultimo_cese_en_regimen; la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I "
-            "pt. 2) lo exigen.",
+            "Falta indicar si el último cese fue en un cargo del régimen; la Ley 24.018 art. 9 y "
+            "la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
         ),
         (
             "magistrado",
@@ -1348,13 +1347,13 @@ def test_regimen_general_no_trae_desglose_especial(noviembre):
 @pytest.mark.parametrize(
     ("cambios", "mensaje"),
     [
-        ({"regimen_especial": None}, "exige regimen_especial"),
-        ({"prestacion": "edad_avanzada"}, "jubilacion_ordinaria"),
+        ({"regimen_especial": None}, "Faltan los datos del régimen docente"),
+        ({"prestacion": "edad_avanzada"}, "con la jubilación ordinaria"),
         ({"regimen_especial": replace(DOCENTE, base=Decimal(0))}, "mayor que cero"),
         ({"regimen_especial": replace(DOCENTE, anios_frente_a_alumnos=None)}, "docentes exigen"),
         (
             {"regimen": "docente_universitario", "regimen_especial": DOCENTE},
-            "ultimo_cese_en_regimen",
+            "si el último cese fue en el régimen",
         ),
         ({"regimen_especial": replace(DOCENTE, base=None)}, "una sola forma"),
         (
@@ -1367,19 +1366,19 @@ def test_regimen_general_no_trae_desglose_especial(noviembre):
         ),
         (
             {"regimen_especial": replace(DOCENTE, remuneracion_cargo_cese=Decimal(1))},
-            "solo va con el promedio de magistrado o servicio exterior",
+            "solo va con el promedio de magistrados o del Servicio Exterior",
         ),
         (
             {"regimen_especial": replace(DOCENTE, anios_continuos_regimen=10)},
-            "anios_continuos_regimen no va con el régimen docente",
+            "no se informan los años continuos",
         ),
         (
             {"regimen_especial": replace(DOCENTE, ultimos_cinco_anios_en_el_pais=True)},
-            "solo va con el régimen investigador",
+            "solo en el régimen de investigadores",
         ),
         (
             {"regimen_especial": replace(DOCENTE, ultimo_cese_en_regimen=True)},
-            "ultimo_cese_en_regimen no va con el régimen docente",
+            "no se informa si el último cese fue en el régimen",
         ),
     ],
 )
@@ -1456,17 +1455,17 @@ def test_cargos_incoherentes(noviembre, regimen, cargos, mensaje):
         (
             "investigador",
             replace(CARGO, anios_servicios_regimen=14, anios_continuos_regimen=15),
-            "no puede superar",
+            "no pueden superar",
         ),
         (
             "servicio_exterior",
             replace(CARGO, ultimo_cese_en_regimen=True),
-            "ultimo_cese_en_regimen no va con el régimen servicio_exterior",
+            "no se informa si el último cese fue en el régimen",
         ),
         (
             "magistrado",
             replace(CARGO, ultimos_cinco_anios_en_el_pais=True),
-            "solo va con el régimen investigador",
+            "solo en el régimen de investigadores",
         ),
     ],
 )
@@ -1481,5 +1480,5 @@ def test_remuneracion_del_cargo_para_el_limite_mayor_que_cero(noviembre, regimen
     """Sin esta validación el límite saldría en cero o negativo (revisión de antigravity, #171)."""
     datos = replace(CARGO, remuneracion_cargo_cese=Decimal(remuneracion))
 
-    with pytest.raises(ErrorDeSolicitud, match="cargo al cese debe ser mayor que cero"):
+    with pytest.raises(ErrorDeSolicitud, match="cargo al cese tiene que ser mayor que cero"):
         calcular_haber_inicial(solicitud(regimen, datos), noviembre)

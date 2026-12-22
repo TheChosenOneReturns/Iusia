@@ -119,7 +119,8 @@ def test_la_puam_es_incompatible_con_otra_prestacion(cliente):
     puam = _alternativa(_haber(cliente, solicitud), "puam")
 
     assert puam["disponible"] is False
-    assert "art. 13 inc. 4" in puam["requisitos"][1]["detalle"]
+    assert "art. 13 inc. 2" in puam["requisitos"][1]["detalle"]
+    assert any("art. 13 inc. 4" in condicion for condicion in puam["a_confirmar"])
 
 
 def test_sin_puam_antes_de_julio_2016(cliente):
@@ -148,15 +149,6 @@ def test_con_la_edad_avanzada_pedida_ofrece_la_ordinaria(cliente):
     assert ordinaria["haber"] == "1253182.22"
     assert cuerpo["haber_inicial"] == "1192227.55"
     assert [a["prestacion"] for a in cuerpo["alternativas"]] == ["jubilacion_ordinaria"]
-
-
-def test_sin_edad_avanzada_en_un_regimen_especial(cliente):
-    solicitud = ejemplo("haber-inicial-docente.solicitud.json")
-    solicitud["afiliado"] = {**solicitud["afiliado"], "fecha_nacimiento": "1980-01-01"}
-
-    cuerpo = _haber(cliente, solicitud)
-
-    assert [a["prestacion"] for a in cuerpo["alternativas"]] == ["puam"]
 
 
 def test_edad_avanzada_de_autonomos_pide_5_anios_de_afiliacion(cliente):

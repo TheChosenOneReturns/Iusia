@@ -7,6 +7,7 @@ import { stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { useSession } from '../../lib/casos/session'
 import { caseState, type Caso } from '../../lib/casos/types'
 import { lastStage, tramiteLabels, useOpenCase } from './caseActions'
+import { marcaReservado } from './piezas'
 
 const stateLabels = { borrador: 'Borrador', calculado: 'Calculado', desactualizado: 'Desactualizado' } as const
 const stateTones = { borrador: 'prescribed', calculado: 'official', desactualizado: 'warning' } as const
@@ -66,13 +67,13 @@ export function RecentCases() {
                 className="reciente"
                 data-estado={estadoCaso}
                 onClick={() => void conSesion((repo) => repo.casos.obtener(caso.id)).then(openCase)}
-                aria-label={`Abrir ${caso.nombre}`}
+                aria-label={`Abrir ${caso.nombre}${caso.reservado ? ', reservado' : ''}`}
               >
                 <span className="reciente-icono" aria-hidden="true">
                   <FolderOpen size={18} strokeWidth={1.75} />
                 </span>
                 <span className="reciente-cuerpo">
-                  <span className={`reciente-nombre ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</span>
+                  <span className={`reciente-nombre ${ajeno ? 'is-private' : ''}`}>{caso.nombre} {marcaReservado(caso)}</span>
                   <span className="reciente-detalle">
                     <span>{tramiteLabels[caso.tramite]}</span>
                     <span className="reciente-sep" aria-hidden="true">·</span>

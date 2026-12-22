@@ -1,5 +1,7 @@
 """Entradas y salidas del motor. Reflejan los esquemas de contracts/openapi.yaml."""
 
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -9,6 +11,8 @@ if TYPE_CHECKING:
     from motor.actualizacion import DetallePromedio
     from motor.analisis_haber import Alternativa, CriterioJudicial, NetoEstimado
     from motor.garantias import BonoPrevisional, SuplementoSmvm
+    from motor.reciprocidad import Reciprocidad
+    from motor.topes_del_haber import TopesDelHaber
     from motor.zona_austral import BonificacionZonaAustral
 
 Sexo = Literal["mujer", "varon"]
@@ -21,6 +25,23 @@ TopeAplicado = Literal["ninguno", "minimo", "maximo"]
 Regimen = Literal[
     "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
+RegimenEspecial = Literal[
+    "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
+Caja = Literal["anses", "provincial", "profesional"]
+"""`provincial` es una caja provincial o municipal de la reciprocidad; `profesional`, la de una
+profesión (abogados, médicos)."""
+
+
+@dataclass(frozen=True)
+class OtraCaja:
+    """Meses con aportes en otra caja, para el retiro y la pensión, que no reciben servicios."""
+
+    caja: Literal["provincial", "profesional"]
+    meses: int
+    nombre: str | None = None
+
+
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
 MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
 ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]
@@ -69,7 +90,7 @@ RequisitosAplicados = Literal["regimen_diferencial", "regimen_general"]
 AlcanceTitulo = Literal["sin_deduccion", "sin_tope_maximo"]
 """Efectos de un título de ejecución sobre el haber de un régimen especial (#88)."""
 EscalaDeduccion = Literal["res_sss_6_2009", "ley_25239"]
-MetodoEspecial = Literal["suplemento", "simultaneidad"]
+MetodoEspecial = Literal["suplemento", "simultaneidad", "prorrata_tempore"]
 
 CENTAVO = Decimal("0.01")
 
@@ -77,12 +98,33 @@ CENTAVO = Decimal("0.01")
 class ErrorDeSolicitud(ValueError):
     """La solicitud no permite calcular (datos incoherentes o faltantes).
 
-    `campo` es el dato de la solicitud que hay que corregir, cuando se sabe cuál es: la API lo
-    informa en `detalles` para que la pantalla lleve a ese campo."""
+    `campo` es el dato que hay que corregir, con su ruta en la solicitud del contrato: puntos y la
+    posición desde 0 (`servicios.2.hasta`). La API lo informa en `detalles` para que la pantalla
+    lleve a ese campo. No tiene valor por defecto a propósito: si el rechazo depende de varios datos
+    y no hay uno solo para señalar, va `None`.
 
-    def __init__(self, mensaje: str, campo: str | None = None) -> None:
+    El mensaje lo lee el usuario: nombra los datos como lo diría un abogado, no con su clave."""
+
+    def __init__(self, mensaje: str, campo: str | None) -> None:
         super().__init__(mensaje)
         self.campo = campo
+
+
+@contextmanager
+def ubicar(ruta: Callable[[str], str | None]) -> Iterator[None]:
+    """Pasa el campo de un rechazo a la solicitud que se procesa, cuando el cálculo que lo da
+    trabaja con una parte de ella o con datos tomados de otro lado."""
+    try:
+        yield
+    except ErrorDeSolicitud as error:
+        if error.campo is not None:
+            error.campo = ruta(error.campo)
+        raise
+
+
+def dentro_de(grupo: str, salvo: tuple[str, ...] = ()) -> AbstractContextManager[None]:
+    """Los campos de los rechazos son de `grupo` (`causante.haber`), menos los de `salvo`."""
+    return ubicar(lambda campo: campo if campo in salvo else f"{grupo}.{campo}")
 
 
 @dataclass(frozen=True)
@@ -141,6 +183,15 @@ class Servicio:
     si es del mismo régimen (T-140)."""
     horas_vuelo: tuple[HorasVuelo, ...] = ()
     """Solo en aeronavegantes (`decreto_4257_art3`): suman años para los requisitos."""
+    regimen_especial: RegimenEspecial | None = None
+    """El régimen especial en el que se prestó (T-169): de acá salen sus años."""
+    frente_a_alumnos: bool = False
+    escuela_desfavorable: bool = False
+    """Muy desfavorable o de educación especial: 4 años por cada 3, solo en el docente."""
+    caja: Caja = "anses"
+    """Dónde se hicieron los aportes (T-172): decide qué caja otorga o qué parte paga ANSES."""
+    caja_nombre: str | None = None
+    """Distingue dos cajas del mismo tipo."""
 
 
 @dataclass(frozen=True)
@@ -254,6 +305,10 @@ class SolicitudHaberInicial:
     servicios: tuple[Servicio, ...]
     remuneraciones: tuple[Remuneracion, ...] = ()
     promedio_actualizado: Decimal | None = None
+    """Modo simulación: el promedio de las dos clases de servicios o, con `promedio_autonomo`, el de
+    dependencia."""
+    promedio_autonomo: Decimal | None = None
+    """Modo simulación: el promedio de las rentas de referencia de autónomo (T-218)."""
     criterio_actualizacion: CriterioActualizacion = "oficial"
     regimen: Regimen = "general"
     regimen_especial: DatosRegimenEspecial | None = None
@@ -265,8 +320,9 @@ class SolicitudHaberInicial:
     PUAM y los requisitos de la Ley 27.675, que se miden ese día."""
     fecha_diagnostico: date | None = None
     """Solo con la jubilación de la Ley 27.675 (art. 25 inc. c). Nunca qué enfermedad es."""
-    otras_prestaciones: Decimal = Decimal(0)
-    """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
+    otras_prestaciones: Decimal | None = None
+    """Lo que declara cobrar de otras prestaciones: entra en el H del bono (T-45) y en el control de
+    la PUAM, que distingue un cero de un dato que falta (`None`)."""
     zona_austral: str | None = None
     """Zona de residencia para la bonificación de la Ley 19.485 (T-67)."""
     detalle_promedio: bool = False
@@ -350,6 +406,7 @@ class ResultadoRegimenEspecial:
     metodo: MetodoEspecial = "suplemento"
     simultaneidad: "ResultadoSimultaneidad | None" = None
     titulo_ejecucion: tuple[AlcanceTitulo, ...] = ()
+    prorrata_tempore: "ResultadoProrrataTempore | None" = None
 
     def a_contrato(self) -> dict:
         datos = {
@@ -372,9 +429,31 @@ class ResultadoRegimenEspecial:
             datos["escala_deduccion"] = self.escala_deduccion
         if self.simultaneidad is not None:
             datos["simultaneidad"] = self.simultaneidad.a_contrato()
+        if self.prorrata_tempore is not None:
+            datos["prorrata_tempore"] = self.prorrata_tempore.a_contrato()
         if self.titulo_ejecucion:
             datos["titulo_ejecucion"] = list(self.titulo_ejecucion)
         return datos
+
+
+@dataclass(frozen=True)
+class ResultadoProrrataTempore:
+    """El magistrado sin los años en el cargo (esquema ProrrataTempore, T-182)."""
+
+    anios_regimen: Decimal
+    anios_general: Decimal
+    porcentaje: Decimal
+    suplemento_pleno: Decimal
+    edad_exigida: Decimal
+
+    def a_contrato(self) -> dict:
+        return {
+            "anios_regimen": format(self.anios_regimen, "f"),
+            "anios_general": format(self.anios_general, "f"),
+            "porcentaje": format(self.porcentaje, "f"),
+            "suplemento_pleno": texto_monto(self.suplemento_pleno),
+            "edad_exigida": format(self.edad_exigida, "f"),
+        }
 
 
 @dataclass(frozen=True)
@@ -556,6 +635,14 @@ class ResultadoHaberInicial:
     alternativas: tuple["Alternativa", ...] = ()
     criterios_judiciales: tuple["CriterioJudicial", ...] = ()
     detalle_promedio: "DetallePromedio | None" = None
+    reciprocidad: "Reciprocidad | None" = None
+    """Solo con servicios con aportes en otra caja."""
+    topes: "TopesDelHaber | None" = None
+    """Para medir cada tope en el comparativo (T-196). La respuesta del haber no los trae. Falta en
+    un régimen especial y en un haber en proporción."""
+    con_suplemento: bool = False
+    """Tiene derecho al suplemento del art. 125 bis, aunque el alta sea anterior a 2018: para los
+    meses que siguen, en el comparativo (T-222). La respuesta del haber no lo trae."""
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -580,6 +667,8 @@ class ResultadoHaberInicial:
             especial["regimen_especial"] = self.regimen_especial.a_contrato()
         if self.regimen_diferencial is not None:
             especial["regimen_diferencial"] = self.regimen_diferencial.a_contrato()
+        if self.reciprocidad is not None:
+            especial["reciprocidad"] = self.reciprocidad.a_contrato()
         garantias = {}
         if self.suplemento_smvm is not None:
             garantias["suplemento_smvm"] = self.suplemento_smvm.a_contrato()

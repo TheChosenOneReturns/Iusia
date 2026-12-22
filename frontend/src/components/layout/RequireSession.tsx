@@ -8,11 +8,12 @@ import { useSession } from '../../lib/casos/session'
  */
 export function RequireSession() {
   const { estado, salio } = useSession()
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
 
   if (estado === 'cargando') return <div className="sesion-espera" aria-busy="true" />
   if (estado !== 'activa') {
-    const destino = pathname + search
+    // Con el fragmento: un enlace a una etapa de lo entregado tiene que abrir ahí después de ingresar (E4-03).
+    const destino = pathname + search + hash
     const conVuelta = !salio && destino !== '/' && destino !== '/inicio'
     return <Navigate to={conVuelta ? `/ingresar?volver=${encodeURIComponent(destino)}` : '/ingresar'} replace />
   }

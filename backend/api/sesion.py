@@ -148,7 +148,7 @@ def autenticar(request: Request, con: sqlite3.Connection) -> Contexto:
 
 def _verificar_csrf(request: Request, esperado: str) -> None:
     origen = request.headers.get("origin")
-    if origen is not None and origen not in servicios(request).config.origenes_cors:
+    if origen is not None and origen not in servicios(request).config.origenes_que_escriben:
         raise ErrorApi(403, "CSRF_INVALIDO", MENSAJES["CSRF_INVALIDO"])
     recibido = request.headers.get(ENCABEZADO_CSRF)
     if not recibido or not iguales(recibido, esperado):

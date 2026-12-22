@@ -88,24 +88,21 @@
             "requisito": "Edad",
             "cumple": true,
             "detalle": "71 años al 31/10/2026; se exigen 65 (Ley 27.260 art. 13)."
-          },
-          {
-            "requisito": "Sin otra jubilación, pensión o retiro",
-            "cumple": true,
-            "detalle": "No declara otras jubilaciones, pensiones ni retiros (Ley 27.260 art. 13 inc. 3)."
           }
         ],
         "a_confirmar": [
-          "Residencia: nativos y por opción, sin plazo; naturalizados, 10 años de residencia legal antes de la solicitud; extranjeros, 20 años, de los cuales 10 inmediatamente anteriores (art. 13 inc. 2). Hay que mantener la residencia en el país (inc. 5).",
-          "No cobrar la prestación por desempleo y pasar la evaluación socioeconómica y patrimonial de ANSES (art. 13).",
-          "No trabajar en relación de dependencia ni por cuenta propia, salvo el monotributo social (art. 16, texto según la Ley 27.467)."
+          "Residencia: sin plazo para quien es argentino nativo o por opción; 10 años de residencia legal antes de la solicitud si es naturalizado; 20 años si es extranjero, 10 de ellos inmediatamente anteriores (art. 13 inc. 1). Después hay que mantener la residencia en el país (inc. 5).",
+          "Otras prestaciones: falta saber si cobra una jubilación, una pensión o un retiro, o si tiene derecho a una aunque no la cobre. Cuentan las contributivas y las no contributivas, también las de cajas provinciales, municipales y profesionales (art. 13 inc. 2 y Decreto 110/2018, anexo II art. 1).",
+          "Desempleo: no cobrar la prestación por desempleo (art. 13 inc. 3).",
+          "Trabajo: no trabajar en relación de dependencia ni por cuenta propia. La excepción es el monotributo con inscripción en el Registro Nacional de Efectores de Desarrollo Local y Economía Social (art. 16, texto según la Ley 27.467).",
+          "Evaluación de ANSES: socioeconómica y patrimonial, antes del otorgamiento (art. 13, último párrafo, incorporado por la Ley 27.467)."
         ],
         "notas": [
           "Es el 80 % del haber mínimo ($ 444.158,46) y se actualiza con la movilidad (art. 14): menos que cualquier jubilación, que garantiza el haber mínimo.",
           "No genera derecho a pensión: es personalísima (art. 15 inc. a)."
         ],
-        "norma": "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467)",
-        "fuente_url": "https://biblioteca.arca.gob.ar/dcp/LEY_C_027260_2016_06_29"
+        "norma": "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467) · Decreto 110/2018 anexo II",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27260-263691/actualizacion"
       }
     ],
     "requisitos": [

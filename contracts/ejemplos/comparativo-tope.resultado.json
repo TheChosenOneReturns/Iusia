@@ -1,0 +1,1289 @@
+{
+  "summary": "El haber máximo le quita 7,00 % al haber inicial. Mientras rige, el tope a la suma de los dos trabajos no se nota; en la alternativa que lo invalida, quita 15,01 %.",
+  "value": {
+    "periodo_alta": "2019-12",
+    "periodo_hasta": "2026-11",
+    "fecha_reclamo": "2026-03-31",
+    "fecha_liquidacion": "2026-11-30",
+    "cobrado": "estimado",
+    "cobrado_final": "2988765.82",
+    "escenarios": [
+      {
+        "nombre": "Cálculo legal",
+        "descripcion": "Remuneraciones con el índice oficial de la SSSS (Ley 24.241 art. 24), tope del haber máximo y movilidad legal de cada período: lo que liquida ANSES.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [],
+        "disponible": true,
+        "haber_inicial": "103064.23",
+        "haber_final": "2988765.82",
+        "diferencia_mensual": "0.00",
+        "totales": {
+          "capital": "0.00",
+          "intereses": "0.00",
+          "total": "0.00"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "2988765.82",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "154326.33",
+            "unidad": "pesos",
+            "formula": "Promedio de 12 remuneraciones de 2018-12 a 2019-11, con tope mensual (12 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2019-12 (5130,41780604148) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.426 art. 3 · Res. SSS 2-E/2018",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "mín($ 103.064,23; máx($ 14.067,93; $ 110.816,49))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 279/2019 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-331966/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para diciembre 2019",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "2988765.82",
+            "unidad": "pesos",
+            "formula": "$ 103.064,23 × movilidad de 2020-01 a 2026-11 (+2799,91 %), antes del tope",
+            "norma": "Ley 27.541 art. 55, Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "0.00",
+            "unidad": "porcentaje",
+            "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2019-12; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "$ 0,00 + $ 0,00",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA",
+          "TOPE_MAXIMO_RAPISARDA"
+        ],
+        "diferencia_porcentual": "0.00",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 20 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 46.297,90) no supera 0,208 haberes mínimos por año ($ 58.522,59)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 159.028,80)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "sin_efecto",
+            "base": "103064.23",
+            "limite": "103064.23",
+            "perdida": "0.00",
+            "porcentaje": "0.00",
+            "efecto_en_haber": "0.00",
+            "meses": 12,
+            "motivo": "Limitó la cuenta, pero el haber inicial no sube sin este tope: lo fija el haber máximo."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "aplicado",
+            "base": "110816.49",
+            "limite": "103064.23",
+            "perdida": "7752.26",
+            "porcentaje": "7.00",
+            "efecto_en_haber": "7752.26",
+            "alcanza_umbral": false,
+            "periodo": "2019-12"
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "2988765.82",
+          "diferencia_total_mensual": "0.00",
+          "meses": []
+        }
+      },
+      {
+        "nombre": "Ley 27.426 en 2020",
+        "descripcion": "Ley 27.426 de 01/2020 a 12/2020, recalculada con IPC y RIPTE, en lugar de los aumentos por decreto (Ley 27.541 art. 55). Desde ese tramo rige el piso legal: ningún mes paga menos que la movilidad legal.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [
+          {
+            "desde": "2020-01",
+            "hasta": "2020-12",
+            "formula": "ley_27426"
+          }
+        ],
+        "disponible": true,
+        "haber_inicial": "103064.23",
+        "haber_final": "2988765.82",
+        "diferencia_mensual": "0.00",
+        "totales": {
+          "capital": "0.00",
+          "intereses": "0.00",
+          "total": "0.00"
+        },
+        "tope": {
+          "quita_maxima": "12.56",
+          "supera_umbral": false,
+          "aplicado": true,
+          "meses_con_quita": 33,
+          "meses_sobre_umbral": 0,
+          "maxima": {
+            "periodo": "2024-06",
+            "base": "1592416.81",
+            "limite": "1392450.38",
+            "perdida": "199966.43",
+            "porcentaje": "12.56"
+          },
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "3417975.23",
+            "limite": "2988765.82",
+            "perdida": "429209.41",
+            "porcentaje": "12.56"
+          }
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "154326.33",
+            "unidad": "pesos",
+            "formula": "Promedio de 12 remuneraciones de 2018-12 a 2019-11, con tope mensual (12 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2019-12 (5130,41780604148) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.426 art. 3 · Res. SSS 2-E/2018",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "mín($ 103.064,23; máx($ 14.067,93; $ 110.816,49))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 279/2019 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-331966/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para diciembre 2019",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "3417975.23",
+            "unidad": "pesos",
+            "formula": "$ 103.064,23 × movilidad de 2020-01 a 2026-11 (+3216,35 %), antes del piso legal y del tope",
+            "norma": "Ley 27.426 (por sentencia), Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Aumentos generales que reemplaza la sentencia",
+            "valor": "4",
+            "unidad": "texto",
+            "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. Decreto 163/2020 en 2020-03; Decreto 495/2020 en 2020-06; Decreto 692/2020 en 2020-09; Decreto 899/2020 en 2020-12",
+            "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+            "fuente": "Boletín Oficial"
+          },
+          {
+            "paso": "Meses en que rige el piso legal",
+            "valor": "Ninguno",
+            "unidad": "texto",
+            "formula": "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: $ 103.064,23 de diciembre 2019 con la movilidad legal de cada mes desde 2020-01. En 2026-11: máx($ 3.417.975,23; $ 2.988.765,82)",
+            "norma": "La sentencia que ordena otra movilidad no deja el haber por debajo del que da la movilidad legal de cada período",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "12.56",
+            "unidad": "porcentaje",
+            "formula": "(haber de la sentencia − haber máximo) / haber de la sentencia; en 2024-06: ($ 1.592.416,81 − $ 1.392.450,38) / $ 1.592.416,81",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2019-12; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "$ 0,00 + $ 0,00",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "FORMULA_FUERA_DE_VIGENCIA",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "PISO_LEGAL_DE_LA_SENTENCIA",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA",
+          "TOPE_MAXIMO_RAPISARDA"
+        ],
+        "diferencia_porcentual": "0.00",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 20 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 46.297,90) no supera 0,208 haberes mínimos por año ($ 58.522,59)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 159.028,80)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "sin_efecto",
+            "base": "103064.23",
+            "limite": "103064.23",
+            "perdida": "0.00",
+            "porcentaje": "0.00",
+            "efecto_en_haber": "0.00",
+            "meses": 12,
+            "motivo": "Limitó la cuenta, pero el haber inicial no sube sin este tope: lo fija el haber máximo."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "aplicado",
+            "base": "110816.49",
+            "limite": "103064.23",
+            "perdida": "7752.26",
+            "porcentaje": "7.00",
+            "efecto_en_haber": "7752.26",
+            "alcanza_umbral": false,
+            "periodo": "2019-12"
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "2988765.82",
+          "diferencia_total_mensual": "0.00",
+          "meses": []
+        }
+      },
+      {
+        "nombre": "Ley 27.426 hasta 06/2024",
+        "descripcion": "Ley 27.426 de 01/2020 a 06/2024, recalculada con IPC y RIPTE, en lugar de los decretos de 2020 y la Ley 27.609, como en Galleta. Rige el piso legal: ningún mes paga menos que la movilidad legal.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [
+          {
+            "desde": "2020-01",
+            "hasta": "2024-06",
+            "formula": "ley_27426"
+          }
+        ],
+        "disponible": true,
+        "haber_inicial": "103064.23",
+        "haber_final": "2988765.82",
+        "diferencia_mensual": "0.00",
+        "totales": {
+          "capital": "0.00",
+          "intereses": "0.00",
+          "total": "0.00"
+        },
+        "tope": {
+          "quita_maxima": "11.10",
+          "supera_umbral": false,
+          "aplicado": true,
+          "meses_con_quita": 31,
+          "meses_sobre_umbral": 0,
+          "maxima": {
+            "periodo": "2024-03",
+            "base": "1017629.14",
+            "limite": "904689.54",
+            "perdida": "112939.60",
+            "porcentaje": "11.10"
+          },
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "3186379.17",
+            "limite": "2988765.82",
+            "perdida": "197613.35",
+            "porcentaje": "6.20"
+          }
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "154326.33",
+            "unidad": "pesos",
+            "formula": "Promedio de 12 remuneraciones de 2018-12 a 2019-11, con tope mensual (12 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2019-12 (5130,41780604148) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.426 art. 3 · Res. SSS 2-E/2018",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "mín($ 103.064,23; máx($ 14.067,93; $ 110.816,49))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 279/2019 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-331966/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para diciembre 2019",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "3186379.17",
+            "unidad": "pesos",
+            "formula": "$ 103.064,23 × movilidad de 2020-01 a 2026-11 (+2991,64 %), antes del piso legal y del tope",
+            "norma": "Ley 27.426 (por sentencia), DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Aumentos generales que reemplaza la sentencia",
+            "valor": "20",
+            "unidad": "texto",
+            "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 4 ajustes de Ley 27.541 art. 55 (2020-03 a 2020-12); 13 ajustes de Ley 27.609 (2021-03 a 2024-03); 3 ajustes de DNU 274/2024 (2024-04 a 2024-06)",
+            "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+            "fuente": "Boletín Oficial"
+          },
+          {
+            "paso": "Meses en que rige el piso legal",
+            "valor": "2024-04, 2024-05",
+            "unidad": "texto",
+            "formula": "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: $ 103.064,23 de diciembre 2019 con la movilidad legal de cada mes desde 2020-01. En 2024-04: máx($ 1.017.629,14; $ 1.152.574,47)",
+            "norma": "La sentencia que ordena otra movilidad no deja el haber por debajo del que da la movilidad legal de cada período",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "11.10",
+            "unidad": "porcentaje",
+            "formula": "(haber de la sentencia − haber máximo) / haber de la sentencia; en 2024-03: ($ 1.017.629,14 − $ 904.689,54) / $ 1.017.629,14",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2019-12; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "$ 0,00 + $ 0,00",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "FORMULA_FUERA_DE_VIGENCIA",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "PISO_LEGAL_DE_LA_SENTENCIA",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA",
+          "TOPE_MAXIMO_RAPISARDA"
+        ],
+        "diferencia_porcentual": "0.00",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 20 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 46.297,90) no supera 0,208 haberes mínimos por año ($ 58.522,59)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 159.028,80)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "sin_efecto",
+            "base": "103064.23",
+            "limite": "103064.23",
+            "perdida": "0.00",
+            "porcentaje": "0.00",
+            "efecto_en_haber": "0.00",
+            "meses": 12,
+            "motivo": "Limitó la cuenta, pero el haber inicial no sube sin este tope: lo fija el haber máximo."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "aplicado",
+            "base": "110816.49",
+            "limite": "103064.23",
+            "perdida": "7752.26",
+            "porcentaje": "7.00",
+            "efecto_en_haber": "7752.26",
+            "alcanza_umbral": false,
+            "periodo": "2019-12"
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "2988765.82",
+          "diferencia_total_mensual": "0.00",
+          "meses": []
+        }
+      },
+      {
+        "nombre": "Sin tope del haber máximo",
+        "descripcion": "Igual que «Cálculo legal», pero la sentencia invalida el tope del haber máximo (Ley 24.463 art. 9 inc. 3), por ejemplo porque la quita llega al 15 % de Rapisarda.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": false,
+        "tramos_sentencia": [],
+        "disponible": true,
+        "haber_inicial": "110816.49",
+        "haber_final": "3210420.77",
+        "diferencia_mensual": "221654.95",
+        "totales": {
+          "capital": "5458239.25",
+          "intereses": "1717948.41",
+          "total": "7176187.66"
+        },
+        "tope": {
+          "quita_maxima": "6.90",
+          "supera_umbral": false,
+          "aplicado": false,
+          "meses_con_quita": 33,
+          "meses_sobre_umbral": 0,
+          "maxima": {
+            "periodo": "2024-04",
+            "base": "1238052.52",
+            "limite": "1152574.47",
+            "perdida": "85478.05",
+            "porcentaje": "6.90"
+          },
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "3210420.77",
+            "limite": "2988765.82",
+            "perdida": "221654.95",
+            "porcentaje": "6.90"
+          }
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "154326.33",
+            "unidad": "pesos",
+            "formula": "Promedio de 12 remuneraciones de 2018-12 a 2019-11, con tope mensual (12 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2019-12 (5130,41780604148) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.426 art. 3 · Res. SSS 2-E/2018",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "103064.23",
+            "unidad": "pesos",
+            "formula": "mín($ 103.064,23; máx($ 14.067,93; $ 110.816,49))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 279/2019 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-331966/texto"
+          },
+          {
+            "paso": "Haber inicial sin el tope del haber máximo",
+            "valor": "110816.49",
+            "unidad": "pesos",
+            "formula": "$ 110.816,49: la sentencia invalida el tope que lo llevaba a $ 103.064,23",
+            "norma": "Ley 24.463 art. 9 inc. 3 (inconstitucionalidad declarada)"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "110816.49",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para diciembre 2019",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "3210420.77",
+            "unidad": "pesos",
+            "formula": "$ 110.816,49 × movilidad de 2020-01 a 2026-11 (+2797,06 %), antes del tope",
+            "norma": "Ley 27.541 art. 55, Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "6.90",
+            "unidad": "porcentaje",
+            "formula": "(haber de la sentencia − haber máximo) / haber de la sentencia; en 2024-04: ($ 1.238.052,52 − $ 1.152.574,47) / $ 1.238.052,52",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda); la sentencia lo declaró inconstitucional y no se aplica",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2019-12; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "378139.05",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "5458239.25",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "1717948.41",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "7176187.66",
+            "unidad": "pesos",
+            "formula": "$ 5.458.239,25 + $ 1.717.948,41",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "La sentencia invalidó el tope, aunque la quita máxima (6,90 %) no llega al 15 % de Rapisarda.",
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA",
+          "TOPE_MAXIMO_RAPISARDA"
+        ],
+        "diferencia_porcentual": "7.42",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 20 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 46.297,90) no supera 0,208 haberes mínimos por año ($ 58.522,59)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 159.028,80)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "aplicado",
+            "base": "130385.82",
+            "limite": "110816.49",
+            "perdida": "19569.33",
+            "porcentaje": "15.01",
+            "efecto_en_haber": "19569.33",
+            "meses": 12
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "invalidado",
+            "base": "110816.49",
+            "limite": "103064.23",
+            "perdida": "7752.26",
+            "porcentaje": "7.00",
+            "efecto_en_haber": "0.00",
+            "alcanza_umbral": false,
+            "periodo": "2019-12",
+            "motivo": "Esta alternativa lo invalida: el haber inicial no lo lleva."
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "3210420.77",
+          "diferencia_total_mensual": "221654.95",
+          "meses": []
+        }
+      }
+    ],
+    "no_aplican": [
+      {
+        "nombre": "ISBIC hasta 02/2009",
+        "motivo": "No hay remuneraciones en relación de dependencia anteriores a marzo 2009: desde ahí los dos criterios actualizan igual."
+      },
+      {
+        "nombre": "Badaro",
+        "motivo": "El alta (12/2019) es posterior al tramo de Badaro (01/2002 a 12/2006)."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Lo que pagó ANSES (estimado)",
+        "valor": "2988765.82",
+        "unidad": "pesos",
+        "formula": "$ 103.064,23 en 12/2019, el haber inicial de «Cálculo legal» con los topes, movido con la movilidad legal hasta 11/2026: $ 2.988.765,82",
+        "norma": "Ley 24.241 art. 32 · movilidad legal de cada período"
+      }
+    ],
+    "advertencias": [
+      "Lo que pagó ANSES se estimó con «Cálculo legal»: su haber inicial con los topes y la movilidad legal de cada mes. Si ANSES paga otro haber, informá lo cobrado para un retroactivo exacto.",
+      "Usa 8 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP», «Umbral del 15 % para cuestionar el haber máximo», «Fórmula legal recalculada fuera de su vigencia», «La movilidad legal como piso de la sentencia», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
+    ],
+    "version_datos": "2026-12",
+    "mayor_total": "Sin tope del haber máximo",
+    "bono": {
+      "total": "0.00",
+      "total_mensual": "2988765.82",
+      "meses": [
+        {
+          "periodo": "2024-03",
+          "limite": "204445.30",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "904689.54",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 134.445,30 + $ 70.000,00 − $ 904.689,54)) = $ 0,00",
+            "norma": "Decreto 177/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/395000-399999/396821/norma.htm"
+          }
+        },
+        {
+          "periodo": "2024-04",
+          "limite": "241283.31",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1152574.47",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 171.283,31 + $ 70.000,00 − $ 1.152.574,47)) = $ 0,00",
+            "norma": "Decreto 268/2024 arts. 1, 3 y 4 (arts. 3 y 4 según el Decreto 282/2024)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/304987/20240321"
+          }
+        },
+        {
+          "periodo": "2024-05",
+          "limite": "260141.60",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1279472.92",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 190.141,60 + $ 70.000,00 − $ 1.279.472,92)) = $ 0,00",
+            "norma": "Decreto 340/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/306097/20240422"
+          }
+        },
+        {
+          "periodo": "2024-06",
+          "limite": "276931.10",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1392450.38",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 206.931,10 + $ 70.000,00 − $ 1.392.450,38)) = $ 0,00",
+            "norma": "Decreto 440/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/307947/20240522"
+          }
+        },
+        {
+          "periodo": "2024-07",
+          "limite": "285580.82",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1450654.81",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 215.580,82 + $ 70.000,00 − $ 1.450.654,81)) = $ 0,00",
+            "norma": "Decreto 552/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/309808/20240701"
+          }
+        },
+        {
+          "periodo": "2024-08",
+          "limite": "295454.42",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1517094.80",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 225.454,42 + $ 70.000,00 − $ 1.517.094,80)) = $ 0,00",
+            "norma": "Decreto 667/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/311251/20240725"
+          }
+        },
+        {
+          "periodo": "2024-09",
+          "limite": "304540.23",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1578233.72",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 234.540,23 + $ 70.000,00 − $ 1.578.233,72)) = $ 0,00",
+            "norma": "Decreto 783/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/313137/20240902"
+          }
+        },
+        {
+          "periodo": "2024-10",
+          "limite": "314320.56",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1644046.07",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 244.320,56 + $ 70.000,00 − $ 1.644.046,07)) = $ 0,00",
+            "norma": "Decreto 861/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/314802/20240930"
+          }
+        },
+        {
+          "periodo": "2024-11",
+          "limite": "322798.48",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1701094.47",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 252.798,48 + $ 70.000,00 − $ 1.701.094,47)) = $ 0,00",
+            "norma": "Decreto 965/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/316279/20241031"
+          }
+        },
+        {
+          "periodo": "2024-12",
+          "limite": "329598.76",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1746853.91",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 259.598,76 + $ 70.000,00 − $ 1.746.853,91)) = $ 0,00",
+            "norma": "Decreto 1050/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/317500/20241129"
+          }
+        },
+        {
+          "periodo": "2025-01",
+          "limite": "335907.01",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1789302.46",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 265.907,01 + $ 70.000,00 − $ 1.789.302,46)) = $ 0,00",
+            "norma": "Decreto 1133/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/318934/20241230"
+          }
+        },
+        {
+          "periodo": "2025-02",
+          "limite": "343086.50",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1837613.63",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 273.086,50 + $ 70.000,00 − $ 1.837.613,63)) = $ 0,00",
+            "norma": "Decreto 47/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/320364/20250131"
+          }
+        },
+        {
+          "periodo": "2025-03",
+          "limite": "349121.71",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1878224.89",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 279.121,71 + $ 70.000,00 − $ 1.878.224,89)) = $ 0,00",
+            "norma": "Decreto 145/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/322098/20250305"
+          }
+        },
+        {
+          "periodo": "2025-04",
+          "limite": "355820.63",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1923302.29",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 285.820,63 + $ 70.000,00 − $ 1.923.302,29)) = $ 0,00",
+            "norma": "Decreto 231/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/322943/20250326"
+          }
+        },
+        {
+          "periodo": "2025-05",
+          "limite": "366481.74",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1995041.47",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 296.481,74 + $ 70.000,00 − $ 1.995.041,47)) = $ 0,00",
+            "norma": "Decreto 298/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/324731/20250505"
+          }
+        },
+        {
+          "periodo": "2025-06",
+          "limite": "374723.93",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2050503.62",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 304.723,93 + $ 70.000,00 − $ 2.050.503,62)) = $ 0,00",
+            "norma": "Decreto 367/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/326186/20250530"
+          }
+        },
+        {
+          "periodo": "2025-07",
+          "limite": "379294.79",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2081261.17",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 309.294,79 + $ 70.000,00 − $ 2.081.261,17)) = $ 0,00",
+            "norma": "Decreto 444/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/327656/20250701"
+          }
+        },
+        {
+          "periodo": "2025-08",
+          "limite": "384305.37",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2114977.60",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 314.305,37 + $ 70.000,00 − $ 2.114.977,60)) = $ 0,00",
+            "norma": "Decreto 523/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/329062/20250731"
+          }
+        },
+        {
+          "periodo": "2025-09",
+          "limite": "390277.17",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2155162.17",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 320.277,17 + $ 70.000,00 − $ 2.155.162,17)) = $ 0,00",
+            "norma": "Decreto 613/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/330456/20250828"
+          }
+        },
+        {
+          "periodo": "2025-10",
+          "limite": "396298.38",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2195679.22",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 326.298,38 + $ 70.000,00 − $ 2.195.679,22)) = $ 0,00",
+            "norma": "Decreto 700/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/332122/20251001"
+          }
+        },
+        {
+          "periodo": "2025-11",
+          "limite": "403085.39",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2241349.35",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 333.085,39 + $ 70.000,00 − $ 2.241.349,35)) = $ 0,00",
+            "norma": "Decreto 771/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/333487/20251028"
+          }
+        },
+        {
+          "periodo": "2025-12",
+          "limite": "410879.59",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2293796.92",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 340.879,59 + $ 70.000,00 − $ 2.293.796,92)) = $ 0,00",
+            "norma": "Decreto 848/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/335297/20251201"
+          }
+        },
+        {
+          "periodo": "2026-01",
+          "limite": "419299.32",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2350453.70",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 349.299,32 + $ 70.000,00 − $ 2.350.453,70)) = $ 0,00",
+            "norma": "Decreto 918/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/336691/20251224"
+          }
+        },
+        {
+          "periodo": "2026-02",
+          "limite": "429254.35",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2417441.63",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 359.254,35 + $ 70.000,00 − $ 2.417.441,63)) = $ 0,00",
+            "norma": "Decreto 65/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337899/20260129"
+          }
+        },
+        {
+          "periodo": "2026-03",
+          "limite": "439600.88",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2487063.95",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 369.600,88 + $ 70.000,00 − $ 2.487.063,95)) = $ 0,00",
+            "norma": "Decreto 109/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338748/20260226"
+          }
+        },
+        {
+          "periodo": "2026-04",
+          "limite": "450319.31",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2559188.80",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 380.319,31 + $ 70.000,00 − $ 2.559.188,80)) = $ 0,00",
+            "norma": "Decreto 213/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/340059/20260330"
+          }
+        },
+        {
+          "periodo": "2026-05",
+          "limite": "463174.10",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2645689.38",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 393.174,10 + $ 70.000,00 − $ 2.645.689,38)) = $ 0,00",
+            "norma": "Decreto 292/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/341273/20260429"
+          }
+        },
+        {
+          "periodo": "2026-06",
+          "limite": "473317.99",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2713948.17",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 403.317,99 + $ 70.000,00 − $ 2.713.948,17)) = $ 0,00",
+            "norma": "Decreto 399/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/342525/20260529"
+          }
+        },
+        {
+          "periodo": "2026-07",
+          "limite": "481989.33",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2772298.06",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 411.989,33 + $ 70.000,00 − $ 2.772.298,06)) = $ 0,00",
+            "norma": "Decreto 532/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/343508/20260625"
+          }
+        },
+        {
+          "periodo": "2026-08",
+          "limite": "489775.93",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2824694.49",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 419.775,93 + $ 70.000,00 − $ 2.824.694,49)) = $ 0,00",
+            "norma": "Decreto 686/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/345137/20260730"
+          }
+        },
+        {
+          "periodo": "2026-09",
+          "limite": "498633.20",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2884295.54",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 428.633,20 + $ 70.000,00 − $ 2.884.295,54)) = $ 0,00",
+            "norma": "Decreto 824/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/346555/20260831"
+          }
+        },
+        {
+          "periodo": "2026-10",
+          "limite": "505748.51",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2932174.85",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 435.748,51 + $ 70.000,00 − $ 2.932.174,85)) = $ 0,00",
+            "norma": "Decreto 1108/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/348024/20260928"
+          }
+        },
+        {
+          "periodo": "2026-11",
+          "limite": "514158.46",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "2988765.82",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 2.988.765,82)) = $ 0,00",
+            "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+          }
+        }
+      ]
+    },
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "TOPE_MAXIMO_RAPISARDA",
+        "nombre": "Umbral del 15 % para cuestionar el haber máximo",
+        "descripcion": "Cuando el haber máximo recorta el haber, se informa la quita y se avisa si llega al 15 %, el umbral de confiscatoriedad del fallo Rapisarda. El tope se aplica salvo que la sentencia lo haya invalidado.",
+        "norma": "Ley 24.463 art. 9 inc. 3 · CSJN, Rapisarda",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24463-16102/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "FORMULA_FUERA_DE_VIGENCIA",
+        "nombre": "Fórmula legal recalculada fuera de su vigencia",
+        "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
+        "norma": "Ley 27.426 art. 1 · DNU 274/2024, aplicados por sentencia",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27426-305214/texto",
+        "issue": 15
+      },
+      {
+        "id": "PISO_LEGAL_DE_LA_SENTENCIA",
+        "nombre": "La movilidad legal como piso de la sentencia",
+        "descripcion": "Desde el primer tramo recalculado, cada mes se paga el mayor entre la curva de la sentencia y la movilidad legal aplicada al haber de la sentencia del mes anterior al tramo.",
+        "norma": "Sin norma expresa: alcance de la sentencia, como en Galleta",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
+        "issue": 15
+      },
+      {
+        "id": "PRESCRIPCION_POR_MES",
+        "nombre": "Prescripción de dos años contada por mes",
+        "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
+        "norma": "Ley 18.037 art. 82",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
+        "issue": 15
+      }
+    ]
+  }
+}

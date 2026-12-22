@@ -37,7 +37,6 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 
 | Limitación | Dónde | Tarea |
 | --- | --- | --- |
-| Sin contenedor ni configuración de producción | — | B-01, B-02 |
 | Logs mínimos, sin identificador de solicitud ni métricas | `api/` | B-05 |
 | Endpoints de cálculo abiertos y sin límite de uso | `api/rutas.py` | B-04 |
 | Limitador en memoria: una sola instancia | `api/limites.py` | B-03, B-29 |
@@ -60,13 +59,13 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 
 | ID | Tarea | Fase | Prioridad | Contrato | Criterio | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| B-01 | Contenedor y arranque de producción | 0 | P0 | No | No | En curso |
-| B-02 | Topología de despliegue y dominio | 0 | P0 | No | Proveedor | — |
-| B-03 | Base de datos, migraciones y copias | 0 | P0 | No | No | — |
+| B-01 | Contenedor y arranque de producción | 0 | P0 | No | No | Hecho (T-224) |
+| B-02 | Topología de despliegue y dominio | 0 | P0 | No | Proveedor | Armado y probado (T-224); faltan el servidor y el dominio |
+| B-03 | Base de datos, migraciones y copias | 0 | P0 | No | No | En curso: copias cada hora y restauración (T-211, T-224); falta llevarlas fuera del servidor |
 | B-04 | Acceso y límites en los cálculos | 0 | P0 | Sí (429) | Plan gratuito | — |
 | B-05 | Observabilidad | 0 | P0 | No | No | En curso |
 | B-06 | Tablas oficiales automáticas y alertas | 0 | P0 | No | No | En curso |
-| B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | — |
+| B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | En curso: un comando publica, actualiza y vuelve atrás (T-224); falta que salga solo al mergear |
 | B-08 | Suscripción, pagos y facturación | 0 | P0 | Sí | Precios | — |
 | B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | — |
 | B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
@@ -120,6 +119,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
   - `https://<dominio>/` carga el frontend y `https://<dominio>/v1/salud` responde;
   - el certificado se renueva solo;
   - el puerto de la API no es accesible desde afuera.
+- **Hecho (T-224):** `despliegue/` levanta todo junto con `sh despliegue/publicar.sh`, y `despliegue-ci` lo prueba en cada PR. Los pasos están en la [guía de despliegue](guia-despliegue.md). Falta elegir dónde.
 
 ### B-03 · Base de datos, migraciones y copias
 
@@ -128,7 +128,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
   - Las migraciones siguen el esquema actual: una lista que solo crece en `persistencia/base.py`, con su número de versión. Cada migración nueva lleva un test que parte de la versión anterior con datos ficticios.
   - **Copias:** `python -m scripts.respaldo` corre cada hora a un almacenamiento de objetos con versiones (o replicación continua con Litestream). Se guardan 30 días. La copia sigue cifrada.
   - **La clave de datos se guarda aparte de la base**, en el gestor de secretos del proveedor y en un sobre fuera de línea del humano. Sin la clave, la copia no sirve.
-  - **Simulacro de restauración** una vez por mes: se restaura en el entorno de prueba y se abre un caso.
+  - **Simulacro de restauración** una vez por mes, con `python -m scripts.restaurar` y los pasos de [`restauracion-e4-07.md`](plan-maestro/restauracion-e4-07.md) (T-211). `python -m scripts.respaldo --controlar` avisa si la última copia es vieja.
 - **Terminado cuando:** hay un simulacro documentado y la alerta de «copia vieja» funciona.
 
 ### B-04 · Acceso y límites en los cálculos
@@ -269,7 +269,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - `GET /v1/criterios` devuelve el registro.
   - Un test recorre los ejemplos dorados: cada criterio usado está en el registro y cada paso tiene norma. Cada criterio tiene un caso que lo dispara.
 - **Falta:** `Paso.insumos` (los valores de tabla de cada paso).
-- **Para validar un criterio:** su fila pasa a `validado`, con la fecha y el PR, y el aviso deja de nombrarlo.
+- **Para validar un criterio:** su fila pasa a `validado`, con la fecha, el PR y el enlace público al dictamen (`dictamen_url`, T-158), y el aviso deja de nombrarlo. El nombre del profesional no va en la tabla: figura en el dictamen.
 
 ### B-13 · Verificación pública
 
@@ -330,6 +330,8 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
     - redondeo.
   - **Devuelve una cascada:** cuánto explica cada causa y el residuo sin explicar.
 - **Terminado cuando:** con un caso ficticio donde ANSES omitió un período, la conciliación atribuye la diferencia a ese período.
+- **Hecho (T-190 a T-192, #505):** `POST /v1/conciliacion` y la pantalla `/conciliacion`. Reparte la diferencia por mes, SAC, topes, coeficiente, años y PBU, con lo que queda sin explicar. Ver [E2-04](plan-maestro/conciliacion-e2-04.md).
+- **Falta:** contrastarla con un detalle del beneficio real y sellar la comparación en una constancia.
 
 ## 6. Fase 2: paridad del motor
 
@@ -382,6 +384,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
     - de los recibos: período, haber, bono y suplemento.
   - **Lo valida** (coherencia de componentes y períodos) y lo usa en B-16 y B-19.
 - **Terminado cuando:** el contrato tiene los esquemas `DetalleBeneficio` y `Recibo` con ejemplos ficticios, y la conciliación los acepta.
+- **Hecho:** el recibo, en T-148 a T-150; el detalle del beneficio, en T-190 a T-192. ANSES no publica ninguno de los dos formatos: la lectura se confirma a mano.
 
 ### B-21 · Autónomos por categoría
 
@@ -604,7 +607,7 @@ El borrado definitivo de B-09 no choca con la regla de solo agregar: se borra el
   "etapa": "liquidacion",
   "endpoint": "/v1/liquidacion",
   "creada": "2027-01-15T14:03:22Z",
-  "version_motor": "1.4.0",
+  "version_motor": "1.4.2",
   "commit_motor": "4ac9e5e",
   "version_datos": "2027-01",
   "huella_datos": "sha256:…",

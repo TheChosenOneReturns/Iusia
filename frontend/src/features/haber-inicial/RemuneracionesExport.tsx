@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import type { VistaRemuneraciones } from '../exportacion/remuneracionesWorkbook'
+import { useEntregar } from '../exportacion/useEntregar'
 import { calculateInitial } from './initialCalculation'
 
 type Result = components['schemas']['HaberInicialResultado']
@@ -49,7 +49,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
   const [vista, setVista] = useState<VistaRemuneraciones>(
     request?.modo_promedio === 'ultimos_10_anios_calendario' ? 'ultimos_10_anios' : 'efectivas',
   )
-  const markStage = useMarkStage()
+  const entregar = useEntregar()
   const conRemuneraciones = Boolean(request?.remuneraciones?.some(({ tipo }) => tipo === 'dependencia'))
   if (!conDetalle(result) && !conRemuneraciones) return null
   const detalle = result.detalle_promedio
@@ -106,7 +106,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
       enlace.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       showToast(`Planilla descargada: ${archivo}`)
-      markStage('entrega', window.location.pathname)
+      entregar('resultado', 'xlsx', { seccion: 'haber_inicial' })
       setEstado('listo')
     } catch (error) {
       setMensajeError(error instanceof Error && error.message && error.message !== 'Sin detalle' && error.message !== 'falló'
@@ -132,6 +132,12 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
             <div><dt>Período</dt><dd className="tabular-amount">{formatPeriodo(detalle.desde)} a {formatPeriodo(detalle.hasta)}</dd></div>
             <div><dt>Meses computados</dt><dd className="tabular-amount">{detalle.meses_computados} de 120</dd></div>
             <div><dt>Con tope</dt><dd className="tabular-amount">{detalle.meses_con_tope}</dd></div>
+            {Boolean(detalle.meses_con_tope_al_cese) && (
+              <div><dt>Con tope al cese</dt><dd className="tabular-amount">{detalle.meses_con_tope_al_cese}</dd></div>
+            )}
+            {Boolean(detalle.meses_con_excedente) && (
+              <div><dt>Con excedente descontado</dt><dd className="tabular-amount">{detalle.meses_con_excedente}</dd></div>
+            )}
             <div><dt>Con SAC</dt><dd className="tabular-amount">{detalle.meses_con_sac}</dd></div>
             <div><dt>Promedio</dt><dd><MoneyDisplay amount={detalle.promedio} /></dd></div>
           </dl>
@@ -151,7 +157,11 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
               />
               <span>
                 <span className="font-medium text-slate-900">{opcion.titulo}</span>
-                <span className="block text-xs text-slate-600">{opcion.detalle}</span>
+                <span className="block text-xs text-slate-600">
+                  {!request && opcion.id === 'ultimos_10_anios'
+                    ? 'No disponible: este resultado se abrió sin su carga. Volvé a calcular desde la carga del caso.'
+                    : opcion.detalle}
+                </span>
               </span>
             </label>
           ))}

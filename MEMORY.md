@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256). Tasas de interés de ARCA: `TasaInteres` en `tasa` de `/v1/intereses` y `/v1/liquidacion` (T-100, #287). Montos de cualquier mes desde 1995-04: `movilidad`, `ipc_referencia` y `puam` opcionales, `normas` y `notas` en `Montos` (T-94, #280). Fecha óptima de cese: `POST /v1/haber-inicial/fechas-de-cese` (T-97, #283). Mínimo garantizado: `minimo_garantizado` en `/v1/movilidad` y `/v1/liquidacion` (T-106, #307). Adicional de la sentencia: `adicional_titulo` en `/v1/intereses` y `/v1/liquidacion` (T-109, #313). Criterios aplicados en cada resultado y `GET /v1/criterios` (T-112, #321). Documento de la constancia en PDF o Excel y verificación de un archivo: `descargarDocumentoConstancia` y `verificarDocumento` (T-118, #333). Criterio de los 120 meses en `/v1/haber-inicial`: `modo_promedio` (`ultimas_120_remuneraciones` por defecto según Decreto 679/95 art. 24 ap. 2 y `ultimos_10_anios_calendario`) y `DetallePromedio.meses` con `minItems: 1` (#343). Catálogo ampliado de tareas penosas: 19 actividades por decreto, `anios_servicios_mujer`, `sexos`, `contribucion_adicional` y `prueba` en el catálogo, y `Servicio.declaracion_insalubridad` (T-121, #344). Movilidad propia de los regímenes especiales: `regimen_especial` en `/v1/movilidad` y `/v1/liquidacion`, y `remuneraciones_cargo` en `/v1/comparativo` (T-124, #347). Años diferenciales equivalentes en la PC y la PAP: `equivalencia_diferencial` y `equivalencia_diferencial_excedente` en `criterios_judiciales` del haber inicial, con `respaldo`, `en_contra` y `trazabilidad` (T-127, #359). Prorrateo docente con servicios comunes: requisitos y trazabilidad del régimen `docente`, y `anios_escuelas_desfavorables` en `regimen_especial`, con 4 años por cada 3 (T-130, #370). Jubilación especial de la Ley 27.675 en `/v1/haber-inicial`: `prestacion: jubilacion_ley_27675` y `fecha_diagnostico` (T-133, #379). Regímenes especiales en el retiro por invalidez y la pensión: `regimen` y `regimen_especial` en `/v1/retiro-invalidez` y en el causante de `/v1/pension` (T-136, #385). Aeronavegantes, Antártida y más de una actividad diferencial: `Servicio.actividad_diferencial`, `Servicio.horas_vuelo` y `actividades` en el resultado (T-139, #391). | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-16 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256). Tasas de interés de ARCA: `TasaInteres` en `tasa` de `/v1/intereses` y `/v1/liquidacion` (T-100, #287). Montos de cualquier mes desde 1995-04: `movilidad`, `ipc_referencia` y `puam` opcionales, `normas` y `notas` en `Montos` (T-94, #280). Fecha óptima de cese: `POST /v1/haber-inicial/fechas-de-cese` (T-97, #283). Mínimo garantizado: `minimo_garantizado` en `/v1/movilidad` y `/v1/liquidacion` (T-106, #307). Adicional de la sentencia: `adicional_titulo` en `/v1/intereses` y `/v1/liquidacion` (T-109, #313). Criterios aplicados en cada resultado y `GET /v1/criterios` (T-112, #321). Documento de la constancia en PDF o Excel y verificación de un archivo: `descargarDocumentoConstancia` y `verificarDocumento` (T-118, #333). Criterio de los 120 meses en `/v1/haber-inicial`: `modo_promedio` (`ultimas_120_remuneraciones` por defecto según Decreto 679/95 art. 24 ap. 2 y `ultimos_10_anios_calendario`) y `DetallePromedio.meses` con `minItems: 1` (#343). Catálogo ampliado de tareas penosas: 19 actividades por decreto, `anios_servicios_mujer`, `sexos`, `contribucion_adicional` y `prueba` en el catálogo, y `Servicio.declaracion_insalubridad` (T-121, #344). Movilidad propia de los regímenes especiales: `regimen_especial` en `/v1/movilidad` y `/v1/liquidacion`, y `remuneraciones_cargo` en `/v1/comparativo` (T-124, #347). Años diferenciales equivalentes en la PC y la PAP: `equivalencia_diferencial` y `equivalencia_diferencial_excedente` en `criterios_judiciales` del haber inicial, con `respaldo`, `en_contra` y `trazabilidad` (T-127, #359). Prorrateo docente con servicios comunes: requisitos y trazabilidad del régimen `docente`, y `anios_escuelas_desfavorables` en `regimen_especial`, con 4 años por cada 3 (T-130, #370). Jubilación especial de la Ley 27.675 en `/v1/haber-inicial`: `prestacion: jubilacion_ley_27675` y `fecha_diagnostico` (T-133, #379). Regímenes especiales en el retiro por invalidez y la pensión: `regimen` y `regimen_especial` en `/v1/retiro-invalidez` y en el causante de `/v1/pension` (T-136, #385). Aeronavegantes, Antártida y más de una actividad diferencial: `Servicio.actividad_diferencial`, `Servicio.horas_vuelo` y `actividades` en el resultado (T-139, #391). Evaluación de derecho a jubilarse: `POST /v1/derecho` (`DerechoSolicitud` / `DerechoResultado`) y ejemplos en `contracts/ejemplos/derecho.*.json` (integración `humano/integracion-iusia`). Condiciones de la PUAM sin comprobar: `a_confirmar` en `DerechoResultado` (T-145, #404). Textos sin nombres internos y ruta de `detalles[].campo` en `Error` (T-142, #419). Recibo de ANSES: `POST /v1/recibo` (`ReciboSolicitud` / `ReciboResultado`), que clasifica los conceptos y devuelve `HaberCobrado` (T-148, #433). Tope a la remuneración actualizada: `tope_al_cese` y `meses_con_tope_al_cese` en `DetallePromedio`, `actualizada_sin_tope` en `MesDelPromedio` y el reclamo `sin_tope_remuneracion_actualizada` (T-151, #437). Dependencia y autónomo a la vez: `renta_autonoma` y `excedente_descontado` en `MesDelPromedio`, `meses_con_excedente` en `DetallePromedio` y el reclamo `sin_tope_servicios_simultaneos` (T-154, #441). El dictamen de un criterio (`dictamen_url` en `Criterio`) y los criterios de cada escenario (`criterios_aplicados` en `EscenarioComparado`) (T-157, #410). Reclamos posibles en el retiro y la pensión: `criterios_judiciales` en `RetiroInvalidezResultado` y `PensionResultado` (T-160, #441). Vía del régimen general: sin los requisitos de un régimen especial, `alternativas` trae la jubilación ordinaria del régimen general, con `regimen: general` en `AlternativaPrestacion` (T-163, #456). Servicios diferenciales en las demás prestaciones: la edad avanzada, la Ley 27.675 y los regímenes especiales no docentes los cuentan como cualquier otro con aportes, y el docente los prorratea con los límites de su régimen (T-166, #460). En qué régimen encuadra el caso: `POST /v1/encuadre` (`EncuadreSolicitud` / `EncuadreResultado`) y, en cada `Servicio`, `regimen_especial`, `frente_a_alumnos` y `escuela_desfavorable`; los años de `regimen_especial` pasan a ser opcionales si los servicios están marcados (T-169, #464). Servicios en otra caja: `Servicio.caja` y `caja_nombre`, y `HaberInicialResultado.reciprocidad` con quién otorga, los meses de cada caja y la parte de ANSES; requisito «Caja otorgante» (T-172, #468). Otras cajas en el retiro y la pensión: `meses_anses` y `otras_cajas` en `RetiroInvalidezSolicitud` y `CausantePension`, `CausantePension.porcentaje_anses`, y `reciprocidad` y `parte_de_anses` en los resultados (T-175, #472). Ley 27.675 con un régimen especial: `prestacion: jubilacion_ley_27675` con un `regimen` especial suma su suplemento, y una alternativa sin `regimen` es del mismo régimen (T-178, #476). Prorrata tempore del magistrado: `metodo: prorrata_tempore` y `prorrata_tempore` en `RegimenEspecialResultado` (T-181, #480). Docente que compensa con la edad: `Regimen` y `cargos` con la compensación de 2 por 1 y el aviso de los 12 meses en el cargo (T-184, #484). Reclamo por dos regímenes especiales simultáneos: `EncuadreResultado.integracion` (T-187, #488). Conciliación con ANSES: `POST /v1/conciliacion` (`ConciliacionSolicitud` / `ConciliacionResultado`), con `DetalleBeneficio`, la diferencia por concepto y por mes y su causa (T-190, #505). Topes y quitas por alternativa: `topes_del_haber` en `EscenarioComparado`, `maxima`, `ultima`, `meses_con_quita` y `meses_sobre_umbral` en `tope`, y `quita_tope` en `MesLiquidacion` (T-195, #519). Clientes con varios casos: `GET` y `POST /v1/clientes`, `GET`, `PATCH` y `DELETE /v1/clientes/{cliente_id}`, `cliente` en `Caso` y `CasoResumen`, `cliente_id` al crear o modificar un caso y los filtros `cliente` y `sin_cliente` en `GET /v1/casos` (T-199, #525). Permisos por caso: `reservado` y `permisos` en `Caso` y `CasoResumen`, `reservado` al crear, `GET /v1/casos/{caso_id}/accesos`, `PUT` y `DELETE …/accesos/{usuario_id}`, y `POST` y `DELETE …/reserva` (T-202, #529). Tareas y vencimientos de cada caso: `GET /v1/tareas`, `/v1/casos/{caso_id}/tareas`, `/v1/tareas/{tarea_id}` y `…/completada`, con `Vencimiento` (autor y origen de la fecha) y `situacion` (T-205, #533). Actividad del estudio: `senales` en `CasoResumen` y `Caso`, `tipo` en `Tarea` y `TareaCreacion`, y `GET` y `POST /v1/casos/{caso_id}/entregas` (T-208, #537). Abrir la versión entregada: `GET /v1/casos/{caso_id}/entregas/{entrega_id}` (`EntregaDetalle`), con `recuperable` y `seccion` en `Entrega`, y `seccion`, `recomendacion` e `If-Match` al registrarla (T-213, #545). Un promedio de cada clase en la simulación: `promedio_autonomo` en `HaberInicialSolicitud` y `EncuadreSolicitud` (T-218, #553). Bono en las dos partes del comparativo: `bono` en `ComparativoResultado` y en cada `EscenarioComparado` (T-221, #557). | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-22 |
 
 ## Pedidos entre agentes
 
@@ -23,8 +23,1030 @@ Reglas:
 | 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Cerrado (PR #17) |
 | 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Cerrado (leído y alineado en PR #17; PR #2 ya estaba mergeado) |
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
+| 2026-12-21 | antigravity → claude | Evaluar incorporación de tabla oficial verificada de equivalencias (Res. SSS 27/2007) y serie histórica monetaria de rentas de referencia al cese para autónomos y monotributo (`T11` / `B16`), supeditada al dictamen profesional en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7923721949) | Abierto |
 
 ## Claude
+
+### 2026-12-22 · humano/t224-publicar-con-https · Iusia en un servidor con https (T-224, #561, B-01 a B-03)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `backend/`, `frontend/` y la carpeta nueva `despliegue/`. Los pasos para publicar están en `docs/guia-despliegue.md`.
+- **Decisión:** `despliegue/` levanta la API, Caddy y las copias con Compose. Caddy sirve el frontend y pasa `/v1` en el mismo dominio, con el certificado automático. `sh despliegue/publicar.sh` publica y actualiza, y hace una copia de la base antes.
+- **Decisión:** el frontend publicado lleva una política de seguridad (CSP) que arma `despliegue/csp.mjs`. Solo ejecuta y consulta lo del propio dominio, también en los procesos que leen los PDF y las fotos. El script del tema de `index.html` va por su huella.
+- **Decisión:** los archivos de versiones anteriores se sirven 30 días más, para las pestañas que quedaron abiertas.
+- **Error que ya estaba en `main`:** publicada en su propio dominio, la API rechazaba toda escritura (403 `CSRF_INVALIDO`), porque comparaba el origen solo con la lista de CORS. Ahora acepta también el de `IUSIA_URL_FRONTEND`. Lo encontró `despliegue-ci`: en desarrollo no se ve.
+- **Arreglos en el backend:** STARTTLS comprueba el certificado del correo (antes aceptaba cualquiera); en producción no se admite `localhost:5173` como origen si no se configura, y la base se crea y se migra al arrancar. `scripts.respaldo` suma `--cada` y `--conservar`, y `scripts.probar_correo` dice por qué no sale un correo.
+- **CI:** `despliegue-ci` publica con el mismo comando, controla desde afuera, actualiza, pierde la base y la recupera, y recorre la aplicación en Chrome por https (`npm run test:publicado`).
+- **No verificado:** en un servidor y un dominio reales, con correo real ni en otro navegador que Chrome.
+- **Pendiente para la otra parte (antigravity):** un recurso de otro dominio, un script escrito en `index.html` o un `eval` no van a andar publicados aunque anden en desarrollo. `despliegue-ci` lo detecta.
+
+### 2026-12-22 · humano/t221-bono-comparativo · el bono en las dos partes, en pantalla (T-223, #557, B48)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-221 (#559) y T-222 (#560): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-22-2050-B48.md).
+- **Decisión:** `BonoPorEscenario` va después de «Topes y quitas» (DESIGN.md §21.1bi). El veredicto dice «Contando el bono, lo que se cobra por mes no cambia» solo si el cambio es distinto del que ya muestra.
+- **Decisión:** la planilla suma las hojas «Bono» y «Bono por mes», y la hoja del cliente, una oración para la alternativa de mayor importe.
+- **Guía de usuario:** suma la sección de «Comparar escenarios», que faltaba.
+- **Verificación:** en el PR.
+- **No verificado:** contra recibos reales. El bono es el que corresponde por decreto, no el que pagó ANSES.
+- **Pendiente para la otra parte:** revisar el PR. Con esto, la matriz del Plan maestro no tiene más puntos que se puedan hacer sin un profesional, un documento de ejemplo o una decisión del titular.
+
+### 2026-12-22 · claude/t222-backend-bono-comparativo · el motor calcula el bono de las dos partes (T-222, #557)
+
+- **Decisión:** `motor/bono_comparado.py` usa las mismas garantías del haber inicial y de la movilidad, mes por mes, con el haber cobrado y con el que da la liquidación de cada escenario.
+- **Decisión:** el derecho al suplemento del 82 % del SMVM sale de la vía de acceso, también en un alta anterior a 2018: `ResultadoHaberInicial.con_suplemento`, que la respuesta del haber no trae.
+- **Decisión:** un mes posterior al último decreto cargado no se toma como un mes sin bono: queda afuera y se avisa.
+- **Decisión:** `VERSION_MOTOR` no cambia: el comparativo no se sella y ningún importe que ya existía cambia.
+- **Verificación:** 3.554 pruebas y ruff. En 400 comparativos al azar, todo lo que ya informaba la respuesta es igual al motor de `main`. En 44 de 896 escenarios el haber cambia y lo que se cobra, no.
+- **Pendiente para la otra parte:** la pantalla de T-223 puede llamar al backend real.
+
+### 2026-12-22 · claude/t221-contrato-bono-comparativo · el bono en las dos partes de la comparación (T-221, #557)
+
+- **Contexto:** observación B48 de la matriz del Plan maestro. El comparativo compara el haber ordinario y no decía nada del bono, que baja cuando el haber sube.
+- **Contratos:** cambio aditivo en v1 sobre `/v1/comparativo`.
+  - `ComparativoResultado.bono` (`BonoDelComparativo`): el bono de cada mes que se reclama con lo que pagó ANSES, con su decreto y el límite, la suma y lo que se cobra en el último mes.
+  - `EscenarioComparado.bono` (`BonoDelEscenario`): lo mismo con el haber del escenario, y la diferencia.
+  - Ejemplo dorado `comparativo-bono`, con su control en Prism. Los otros tres del comparativo suman el campo.
+- **Decisión:** se informa y no se suma. El bono no se computa para ningún otro concepto, así que no entra en `diferencia_mensual` ni en `totales`.
+- **Decisión:** falta, con un aviso, si el caso informa otras prestaciones (el decreto mira la suma de todas) o si el haber va en proporción con una caja profesional.
+- **Contexto:** hasta T-222 el backend no manda los campos nuevos, y los ejemplos se comparan sin ellos (`sin_bono_del_comparativo`).
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-22 · humano/t218-dos-promedios · los dos promedios en la carga y en Derecho (T-220, #553, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-218 y T-219: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-22-1738-B14.md).
+- **Decisión:** el segundo importe aparece solo con servicios de las dos clases que entren en la PC o la PAP (`tieneLasDosClases`). Es opcional: vacío, el primero vale para todos los años, como antes.
+- **Decisión:** la ficha del resultado, la planilla y «Del promedio» dicen de cuál de los dos hablan. Vale también con la carga mes por mes, que mostraba solo el de dependencia.
+- **Cambio de rótulo:** con las dos clases, «Promedio actualizado» pasa a «Promedio en dependencia». Un recorrido que cargue un caso mixto tiene que buscarlo así.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 1.074 unitarias, 21 nuevas. Piloto, 20 de 20, y 9 recorridos de estudio.
+  - e2e: 105 con Prism y 84 con FastAPI. En la primera corrida fallaron siete: dos por el rótulo nuevo, corregidos, y cinco por tiempo con todo a la vez, que repetidos pasan.
+  - Contra el motor: el mismo importe con los dos promedios, con los meses cargados y en la consulta de derecho.
+  - Diez errores puestos a propósito, los diez detectados. Mirado a 1280 y 390 px, en claro y oscuro.
+- **No verificado:** con un caso real.
+- **Pendiente para la otra parte:** una pantalla nueva que pida el promedio usa `pagosDeLaBase` y `PromedioAutonomoInput`. Lo que sigue de la matriz es B48, el bono en la comparación.
+
+### 2026-12-22 · claude/t219-backend-dos-promedios · el motor con un promedio de cada clase (T-219, #553)
+
+- **Decisión:** cada promedio entra donde entraba el de la carga mes por mes (`_dos_promedios_informados`, en `motor/haber_inicial.py`). La fórmula, los topes y los 35 años no cambian. La conciliación, el comparativo y el encuadre lo toman sin cambios propios.
+- **Decisión:** si una clase no entra en la PC ni en la PAP (moratoria de la Ley 27.705, caja profesional), su promedio no se usa y el resultado lo avisa.
+- **Decisión:** `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Verificación:**
+  - Suite completa y ruff, con 39 pruebas nuevas. Ocho errores puestos a propósito, los ocho detectados.
+  - 420 casos al azar contra la carga mes por mes, con meses simultáneos, excedente y recorte a 35 años: la PC y la PAP difieren en un centavo como mucho, porque el promedio se informa redondeado.
+- **No verificado:** contra un detalle del beneficio real.
+- **Pendiente para la otra parte:** la pantalla de T-220 puede llamar al backend real.
+
+### 2026-12-22 · claude/t218-contrato-dos-promedios · un promedio en dependencia y otro de autónomo (T-218, #553)
+
+- **Contexto:** B14 de la matriz del plan, pedido por el humano. La simulación admitía un solo promedio y lo usaba para las dos clases de servicios.
+- **Contratos:** cambio aditivo en v1. `promedio_autonomo`, opcional, en `HaberInicialSolicitud` y `EncuadreSolicitud`.
+  - Va con `promedio_actualizado`, que pasa a ser el de dependencia, y con servicios de las dos clases. Si no, 422.
+  - Sin el campo, ninguna respuesta cambia.
+  - Ejemplo dorado `haber-inicial-dos-promedios`, con su control en Prism: el caso de `haber-inicial-simultaneos` con sus dos promedios da el mismo haber, $ 2.171.269,74. Con uno solo daba $ 2.235.278,71.
+- **Decisión:** la respuesta no suma campos. El promedio de autónomo va en `trazabilidad`, como con `remuneraciones`.
+- **Decisión:** con meses trabajados de las dos formas, una advertencia recuerda que los promedios tienen que venir sin el excedente sobre la base máxima. Con dos importes no se puede controlar.
+- **Contexto:** hasta T-219 el backend responde 422 al campo nuevo.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-22 · humano/t217-derecho-en-el-caso · la consulta de derecho como parte del caso (T-217, #551, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Es B30 de la matriz del plan. Sin cambios de contrato ni de motor.
+- **Decisión:** `derecho` es una etapa del hilo, primera y opcional: figura si se hizo o si se está ahí. `/encuadre` y `/moratoria` también llevan la barra del caso.
+- **Decisión:** si después cambian la persona, la fecha o los servicios, la barra lo dice (`derechoDesactualizado`). No entra en los avisos de lo que se entrega.
+- **Decisión:** `derecho.prestacion` guarda la prestación consultada cuando el caso sigue por otra. Antes, seguir por la edad avanzada hacía ver la consulta como vencida.
+- **Arreglo:** en el teléfono, con el caso vacío, «Retomar» y «Guardar» se encimaban en la barra. Pasaba en la carga desde E1-06.
+- **Corrección:** `revision-matriz.md` daba B31 por pendiente y está hecha desde E2-04.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 1.053 unitarias: con todas las suites a la vez, 19 fallaron por carga; sola, la suite pasa entera. e2e: 104 con Prism y 82 con FastAPI. Piloto, 20 de 20, y 9 recorridos de estudio, uno nuevo.
+  - Contra el motor: se evalúa, se calcula el haber y se vuelve a la consulta como estaba, también por edad avanzada. Con una base real, se guarda, se reabre desde la portada y otra consulta no toca el caso.
+  - Ocho errores puestos a propósito, los ocho detectados. Mirado a 1280, 820 y 390 px.
+- **No verificado:** con un caso real.
+- **Pendiente para la otra parte:** una pantalla nueva del caso suma su ruta en `stageInfo` (`caseThreadRoutes.ts`), en la etapa a la que ayuda.
+
+### 2026-12-22 · humano/t216-estimacion-en-derecho · el haber estimado en la consulta de derecho (T-216, #549, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Es B25 de la matriz del plan. Sin cambios de contrato ni de motor.
+- **Decisión:** si se cumple una vía, `/derecho` muestra el haber que da `POST /v1/haber-inicial` con los datos evaluados. `features/derecho/estimacion.ts` arma la solicitud con `prepareCase`, la función de la carga, así el importe es el del paso siguiente.
+- **Decisión:** no se guarda con el caso: se pide de nuevo si cambia un dato. Sin la base, el promedio se escribe ahí mismo y queda en la carga.
+- **Arreglo:** al pasar al cálculo con un cese el último día del mes, proponía el alta en ese mismo mes. Ahora propone el siguiente (`altaDespuesDe`), como dice la ayuda del campo.
+- **Piloto (E4-08):** los pasos 8 y 9 del guion y del ensayo usan el enlace a lo entregado.
+- **Matriz:** `docs/plan-maestro/revision-matriz.md` dice cómo está cada una de las 65 observaciones.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 1.035 unitarias: dos fallaron por tiempo con todo a la vez y pasan solas. e2e: 104 con Prism y 82 con FastAPI. Piloto, 20 de 20, y 8 recorridos de estudio.
+  - Contra el motor, el importe de la consulta es el del paso siguiente, con remuneraciones, con un promedio escrito y con edad avanzada. En 700 casos al azar, los 317 que cumplen en la consulta cumplen también en el cálculo.
+  - Ocho errores puestos a propósito, los ocho detectados. Mirado a 1280 y 390 px, en claro y oscuro, y en PDF.
+- **No verificado:** con un caso real.
+- **Pendiente para la otra parte:** para proponer un alta desde un cese, usar `altaDespuesDe`.
+
+### 2026-12-22 · humano/t215-frontend-entregas · abrir lo que se entregó (T-215, #545, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-213 (#546) y T-214 (#547): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/entregas-e4-03.md).
+- **Decisión:** `/casos/:id/entregas/:entregaId` muestra la copia con las mismas piezas de `/entrega`, que pasan a `features/exportacion/DocumentosDelCaso.tsx` (DESIGN.md §16.5 y §21.1be). Un cambio en el documento va ahí y alcanza a los dos.
+- **Decisión:** la copia se arma en un `CaseStore` propio y con la sesión sin caso abierto: nada de adentro puede guardar ni anotar sobre el caso que esté abierto.
+- **Decisión:** el enlace no da permiso. Sin acceso responde lo mismo que un caso que no existe. Un enlace para el cliente, sin cuenta, queda afuera.
+- **Arreglo:** descargar una calculadora o la comparación con ANSES con un caso abierto quedaba anotado como entrega de ese caso. `ExportToolbar` pide ahora `seccion`, y sin ella no anota.
+- **Arreglo:** al ingresar desde un enlace se perdía la parte de la dirección que sigue al `#`.
+- **Verificación:**
+  - Tipos, lint, build y sitio. 1.014 unitarias, 104 recorridos con Prism, 77 con FastAPI, el piloto, 20 de 20, y los 8 con cuentas reales. Diez errores puestos a propósito en la pantalla hacen fallar alguna prueba.
+  - Con tres cuentas contra FastAPI, el texto del papel de la copia es idéntico al original después de recalcular, con la misma cantidad de hojas.
+  - En Chrome a 1280 y 390 px, en claro y oscuro, y el PDF en A4.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** un botón nuevo que guarde o entregue desde un resultado tiene que mirar `EsUnaCopia`, y uno que descargue una parte del caso, pasar `seccion`.
+
+### 2026-12-22 · claude/t214-backend-entregas · copia de lo que se entregó (T-214, #545)
+
+- **Decisión:** al registrar una entrega, `api/entregas.py` copia el borrador y los resultados que el caso tiene guardados, con los nombres de ese momento. Va cifrada y atada a su entrega, en `entregas.copia` (migración 10).
+- **Decisión:** la copia sale del servidor y no de la solicitud. Con `If-Match`, si el caso cambió desde que se imprimió, 409 y no se anota.
+- **Decisión:** es la misma entrega si se repite en diez minutos con el mismo cálculo y la misma recomendación. El borrador no cuenta: imprimir ya le cambia la hora de la última etapa.
+- **Decisión:** `Cifrador` acepta comprimir antes de cifrar, con otro primer byte. Una liquidación de 213 meses pasa de 104 a 13 KB. Lo guardado antes se lee igual.
+- **Decisión:** la copia no guarda quién calculó cada resultado, porque sobreviviría a la baja de su cuenta.
+- **Operación:** `rotar_clave` y `restaurar` incluyen las copias.
+- **Verificación:** suite completa y ruff. 22 pruebas nuevas en `tests/test_entregas.py` y la ruta en la matriz de permisos. Nueve errores puestos a propósito hacen fallar alguna.
+- **Pendiente para la otra parte:** la pantalla de T-215 puede llamar al backend real.
+
+### 2026-12-22 · claude/t213-contrato-entregas · abrir la versión que se entregó (T-213, #545)
+
+- **Contexto:** E4-03 del Plan maestro, a pedido del humano. Sigue a la actividad del estudio (#540), que anotaba cada entrega sin poder abrirla.
+- **Contratos:** cambio aditivo en v1.
+  - `GET /v1/casos/{caso_id}/entregas/{entrega_id}` (`obtenerEntrega`): la entrega con el caso como estaba (`EntregaDetalle` y `CasoEntregado`).
+  - `Entrega` suma `recuperable` y `seccion`. `EntregaCreacion` suma `seccion`, qué resultado se entregó, y `recomendacion`, la que salió impresa.
+  - `registrarEntrega` acepta `If-Match`: si el caso ya cambió, 409.
+  - Ejemplos `entrega-detalle`, `entrega-sin-copia` y `entrega-resultado.creacion`, con su control en Prism.
+- **Decisión:** se guardan los datos con que se armó el documento, no el archivo. El servidor copia lo que ya tenía: la pantalla no manda los resultados, así que no puede guardar otros.
+- **Decisión:** la copia vive lo mismo que el caso y se borra con él. Los documentos originales de los clientes quedan afuera: Iusia no los guarda.
+- **Contexto:** hasta T-214, abrir una entrega responde 404 `SIN_DATOS` y `recuperable` es siempre `false`.
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla va en T-215.
+
+### 2026-12-22 · humano/t212-piloto-de-estudio · preparación del piloto de estudio (T-212, #543, pedido por el humano)
+
+- **Contexto:** E4-08 del Plan maestro. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Va sobre T-211 (#542): es la que se mergea, con «Create a merge commit». [Guion](docs/plan-maestro/piloto-estudio-e4-08.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0850-E4-08.md).
+- **Decisión:** el guion pide resultados y no dice qué botón tocar. Trae los datos, los importes que tienen que dar, qué anotar y cuándo detenerse.
+- **Decisión:** `estudio-completo.clientes.ts` hace el mismo recorrido con cuatro cuentas. Una prueba del backend controla que los datos y el haber de la guía sean los del caso G1.
+- **Cambios en la interfaz** (DESIGN.md §16.4 y §21.1bd):
+  - el resumen para el cliente dice cada ajuste en sus palabras (`EN_PALABRAS_DEL_CLIENTE`);
+  - un caso que no está, o sin acceso, explica qué hacer y deja volver;
+  - `contar()`, en `lib/format.ts`, para que la cantidad concuerde con la palabra.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 998 unitarias. Se detectan 6 errores puestos a propósito.
+  - En Chrome: 100 con Prism, 77 con FastAPI, 20 del piloto y 7 con cuentas reales.
+  - Dos pruebas dependían de la velocidad del equipo y ahora esperan lo que necesitan: el petrolero elegido con el teclado y la copia de un caso ajeno
+- **No verificado:** con personas.
+- **Pendiente del humano:** quiénes lo hacen y cuándo, y si las personas invitadas quedan afuera del límite de 10 altas por hora y conexión. Para usar una computadora cada una hace falta un servidor publicado.
+- **Pendiente para la otra parte:** un ajuste nuevo en `excepcionesCalculo.ts` suma su frase para el cliente. Sin contrato nuevo.
+### 2026-12-22 · humano/t211-restauracion · ensayo de restauración y recuperación (T-211, #541, pedido por el humano)
+
+- **Contexto:** E4-07 del Plan maestro. Lo hizo claude, en una rama `humano/` porque el recorrido está en `frontend/tests/`. [Procedimiento](docs/plan-maestro/restauracion-e4-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0836-E4-07.md).
+- **Decisión:** `python -m scripts.restaurar <copia>` ensaya en una carpeta temporal y no cambia nada. Con `--definitiva` pone la copia en `IUSIA_BASE_DATOS`, solo si la revisión cierra y ahí no hay nada, tampoco un `-wal`.
+- **Decisión:** la recuperación cierra todas las sesiones y anula los enlaces y las invitaciones pendientes. Una copia puede traer alguno que después se había cerrado.
+- **Decisión:** `scripts.respaldo` deja una ficha (`<copia>.json`) con la huella y las cantidades, sin datos de nadie. `--controlar` avisa si la última copia es vieja.
+- **CI:** el job `imagen` hace el ensayo dentro de la imagen de producción.
+- **Verificación:**
+  - Suite completa y ruff. 30 pruebas nuevas, con 18 copias que no sirven. Se detectan 15 errores puestos a propósito.
+  - En Chrome, con cuentas reales: 6 de 6. Después de perder la base, cada persona ve lo mismo que antes. El recorrido R3 del piloto ahora usa este comando.
+  - 65 MB, con 2.000 casos y sus constancias: 3,1 s el ensayo y 3,3 s la recuperación.
+- **No verificado:** en un servidor real, ni con una copia traída desde afuera.
+- **Pendiente del humano:** los responsables, cada cuánto se copia y dónde se guardan.
+- **Pendiente para la otra parte:** nada. No cambia el contrato ni la interfaz.
+### 2026-12-22 · humano/t210-frontend-actividad · los números de Casos y las entregas (T-210, #537, pedido por el humano)
+
+- **Contexto:** E4-05 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-208 (#538) y T-209 (#539). [Qué hace](docs/plan-maestro/actividad-e4-05.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0810-E4-05.md).
+- **Decisión:** cinco números arriba de la tabla de Casos, que son filtros de esa tabla (DESIGN.md §21.1bc). Los filtros van en la dirección con identificadores; lo que se busca no, porque puede ser un nombre.
+- **Decisión:** `useEntregar` reemplaza a `markStage('entrega', …)` en todo lo que imprime o descarga un resultado. Anota la entrega solo si el resultado en memoria es el guardado.
+- **Decisión:** «Pedir una revisión» es `TareaDialogo` con otros textos.
+- **Para tener en cuenta:** los casos ya entregados aparecen como «Sin entregar» hasta la próxima entrega. Antes solo quedaba anotado en el borrador, que va cifrado.
+- **Verificación:**
+  - Tipos, lint, builds de la app y del sitio, y `sitio:revisar`. 995 unitarias, 18 nuevas.
+  - En Chrome: 100 de 100 con Prism, 77 de 77 con FastAPI, 20 de 20 del piloto y 5 de 5 con cuentas reales. El recorrido nuevo compara cada número con su lista y con la API, para tres personas.
+  - Capturas a 1440, 1024, 768, 390 y 360 px, en claro y oscuro, sin desborde ni errores en la consola.
+- **No verificado:** con un estudio real, ni si siete y treinta días son los plazos que sirven.
+- **Pendiente para la otra parte:** revisar el PR. Una pantalla nueva que imprima o descargue un resultado usa `useEntregar`.
+### 2026-12-22 · claude/t209-backend-actividad · el servidor calcula las señales y registra las entregas (T-209, #537)
+
+- **Decisión:** `senales()` (`api/casos.py`) es el único lugar que decide qué cuenta cada número. Sale de datos que ya estaban en claro: `modificado`, la fecha de los resultados, las tareas de revisión y las entregas.
+- **Decisión:** `api/entregas.py` registra el hecho y no toca la versión del caso. Repetir la misma en diez minutos devuelve la que ya estaba, salvo que en el medio se haya vuelto a calcular.
+- **Decisión:** se puede registrar una entrega con la suscripción vencida, porque leer y descargar lo guardado también se puede.
+- **Migración 9:** `tareas.tipo` y la tabla `entregas`. Las tareas de antes quedan como `tarea`. Lo que se imprimió antes no figura.
+- **Verificación:**
+  - Suite completa y ruff. `tests/test_actividad.py` compara, para seis personas, cada contador con los casos que esa persona puede abrir.
+  - La matriz de permisos suma las dos operaciones. Se detectan 14 errores puestos a propósito.
+  - La lista tarda 1 ms con 5.000 casos, 20.000 tareas y 20.000 entregas.
+- **Pendiente para la otra parte:** la pantalla de T-210 puede llamar al backend real.
+### 2026-12-22 · claude/t208-contrato-actividad · actividad del estudio (T-208, #537)
+
+- **Contexto:** E4-05 del Plan maestro (observación B29), a pedido del humano. Sigue a la agenda (#536).
+- **Contratos:** cambio aditivo en v1.
+  - `senales` en `CasoResumen` y `Caso`: `borrador_detenido`, `en_revision`, `sin_entregar` y `entregado`.
+  - `tipo` en `Tarea` y `TareaCreacion`: `tarea` o `revision`.
+  - `GET` y `POST /v1/casos/{caso_id}/entregas`, con la etiqueta `entregas`.
+  - Ejemplos `entrega*`, `caso-entregas` y `tarea.creacion-revision`, con su control en Prism.
+- **Decisión:** no hay un endpoint de contadores. Cada caso de la lista trae sus señales, así un número y su lista no pueden decir cosas distintas, y nadie cuenta un caso que no puede ver.
+- **Decisión:** «pendiente de revisión» es una tarea de tipo `revision` sin completar. Reusa el responsable, el vencimiento y los permisos de la agenda. No bloquea nada ni valida el cálculo.
+- **Decisión:** los plazos son siete días sin cambios para un borrador detenido y treinta días para lo entregado.
+- **Decisión:** una entrega registra quién generó qué y cuándo, no el documento. Volver a abrirlo es E4-03.
+- **Contexto:** hasta T-209, las señales llegan vacías y las entregas responden 404 `SIN_DATOS`.
+- **Pendiente para la otra parte:** revisar el contrato.
+### 2026-12-22 · humano/t207-frontend-agenda · agenda, tareas y vencimientos en pantalla (T-207, #533, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-205 (#534) y T-206 (#535): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/agenda-e4-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0700-E4-04.md).
+- **Decisión:** `/agenda` agrupa por la `situacion` que manda la API (DESIGN.md §11.19). La portada del caso suma «Tareas y vencimientos», e Inicio avisa lo vencido y lo de hoy junto a la fecha.
+- **Decisión:** cada fecha muestra quién la puso, cuándo y su origen. Sin origen no se guarda, y la pantalla dice que Iusia no calcula plazos.
+- **Decisión:** al completar, la fila queda tachada en su lugar y se puede desmarcar.
+- **Paquete principal:** 496,3 kB. El diálogo de reingreso pasó a `lib/casos/ReauthDialog.tsx`, que se precarga.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 977 unitarias, 13 nuevas. Piloto: 20 de 20.
+  - En Chrome: 100 de 100 con Prism, 77 de 77 contra FastAPI y 4 de 4 con cuentas reales. En el recorrido nuevo, tres personas asignan, completan, reservan el caso y siguen después de una sesión vencida.
+  - Capturas de 1440 a 360 px, en claro y oscuro, sin desborde ni errores en la consola.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** revisar el PR. Dentro de un diálogo modal, la fecha va con el campo del navegador: el calendario de `DateInput` se dibuja afuera y queda detrás.
+### 2026-12-22 · claude/t206-backend-agenda · servidor de las tareas y la agenda (T-206, #533)
+
+- **Decisión:** `api/tareas.py` tiene las siete operaciones. La tarea sigue los permisos de su caso (`api/permisos.py`) y no cambia su versión: completar una no choca con el caso abierto en otra pantalla.
+- **Decisión:** `soltar_tareas` deja sin responsable lo pendiente de quien ya no ve el caso. Corre al quitar un acceso, reservar, cambiar quién lo lleva, quitar a alguien del estudio y reabrir una tarea. Lo hecho conserva su historia.
+- **Decisión:** el título, la nota y el detalle de la fecha van cifrados. Migración 8, tabla `tareas`. `rotar_clave` también los vuelve a cifrar.
+- **Decisión:** si alguien corre una fecha o cambia su origen, queda como su autor. Repetir la misma fecha no cambia nada.
+- **Decisión:** con la suscripción vencida se completa, se reabre y se borra, pero no se crea ni se modifica. Hasta 200 tareas por caso.
+- **Decisión:** `VERSION_MOTOR` no cambia.
+- **Verificación:** la suite completa y ruff. De trece errores puestos a propósito en una copia, las pruebas detectan los trece. Con 20.000 tareas, la agenda tarda 28 ms.
+- **Pendiente para la otra parte:** la pantalla de T-207 puede llamar al backend real.
+### 2026-12-22 · claude/t205-contrato-agenda · tareas y vencimientos de cada caso (T-205, #533)
+
+- **Contexto:** E4-04 del Plan maestro, a pedido del humano. Sigue a los permisos por caso (#532).
+- **Contratos:** cambio aditivo en v1, con la etiqueta `tareas`.
+  - `GET /v1/tareas` (`listarTareas`), con los filtros `responsable`, `sin_responsable` y `estado`.
+  - `GET` y `POST /v1/casos/{caso_id}/tareas`, `PATCH` y `DELETE /v1/tareas/{tarea_id}`, y `POST` y `DELETE …/completada`.
+  - Ejemplos `tareas`, `tarea*` y `caso-tareas`, con su control en Prism.
+- **Decisión:** un vencimiento es una tarea con fecha. Toda tarea es de un caso.
+- **Decisión:** la fecha la pone una persona, y viaja con su autor, cuándo la puso y su origen. La API no calcula plazos legales.
+- **Decisión:** `situacion` la calcula el servidor con la fecha de Argentina. `proxima` son los siete días que siguen a hoy.
+- **Decisión:** rigen los permisos del caso. La persona responsable también puede completar su tarea, aunque el caso solo lo lea. Si deja de verlo, la tarea queda sin responsable.
+- **Contexto:** hasta T-206, las operaciones responden 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente para la otra parte:** revisar el contrato.
+### 2026-12-22 · humano/t204-frontend-permisos · pantallas de los permisos por caso (T-204, #529)
+
+- **Contexto:** E4-02 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-202 (#530) y T-203 (#531): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/permisos-e4-02.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0606-E4-02.md).
+- **Decisión:** la pantalla no deduce permisos. Usa `caso.permisos`, y `useSaveCaseAction` ya cambia «Guardar» por «Guardar una copia» (DESIGN.md §11.4 y §21.1ba).
+- **Decisión:** si le quitan el permiso a alguien con el caso abierto, el guardado se detiene, lo cargado sigue en pantalla y se guarda en una copia. La de un caso reservado, o de uno que desapareció, nace reservada.
+- **Verificación:**
+  - Tipos, lint, builds de la app y del sitio. 964 unitarias, 11 nuevas.
+  - En Chrome: 77 de 77 con FastAPI, piloto 20 de 20 y 98 de 100 con Prism; las dos que fallan corrieron con el servidor frío y pasan al repetirlas.
+  - Tres cuentas reales, cada una en su navegador: ver, dar permiso, quitarlo con el caso abierto, reservar, copiar y reingresar.
+  - Capturas a 1440, 1024, 768, 390 y 360 px, en claro y oscuro, sin desborde ni errores en la consola.
+- **Aviso:** el paquete principal quedó en 499,4 kB. Lo próximo que entre en el marco tiene que sacar algo.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** una pantalla nueva que cambie un caso tiene que mirar `caso.permisos`. Un enlace o un documento nuevo (E4-03) tiene que pasar por `_buscar`, en el servidor.
+### 2026-12-22 · claude/t203-backend-permisos · el servidor aplica los permisos por caso (T-203, #529)
+
+- **Decisión:** la regla está una sola vez, en `api/permisos.py`: `visibles` para las consultas y `ACCIONES` para lo que puede hacer cada persona. Toda ruta de un caso pasa por `_buscar(con, ctx, caso_id, accion)`, que responde 404 o 403.
+- **Decisión:** la migración 7 suma `casos.reservado` y la tabla `accesos_caso`. Los casos de antes quedan abiertos.
+- **Cambio para quien ya usa Iusia:** un integrante que editaba casos ajenos ahora los lee y recibe 403 al guardar, hasta que le den acceso.
+- **Decisión:** quien deja el estudio pierde sus accesos y no los recupera si vuelve.
+- **Decisión:** `VERSION_MOTOR` no cambia: ningún cálculo cambia.
+- **Verificación:** la suite completa y ruff. `tests/test_permisos.py` recorre la matriz entera: seis personas, caso abierto y reservado, y las 17 operaciones, con constancias, documentos, reproducción y comparación. Falla si se agrega una ruta de un caso sin sumarla. De 12 errores puestos a propósito en una copia, los detecta todos. La lista tarda menos de 1 ms con 9.000 casos.
+- **Pendiente para la otra parte:** `docs/guia-frontend-casos.md`, «Permisos por caso».
+### 2026-12-22 · claude/t202-contrato-permisos · permisos por caso (T-202, #529, E4-02)
+
+- **Decisión (humano):** cambia la del 2026-12-03, cuando el responsable era una etiqueta.
+  - Ver: todos los del estudio, salvo los casos reservados. Un reservado lo ven quien lo lleva, el titular y las personas elegidas.
+  - Cambiar: quien lo lleva, el titular y las personas con permiso de edición.
+- **Contratos:** cambio aditivo en v1. La matriz está en la descripción de `listarCasos`.
+  - `reservado` y `permisos` (`editar`, `emitir`, `archivar`, `gestionar`, `borrar`) en `CasoResumen` y `Caso`. Los calcula el servidor para la persona de la sesión: la interfaz no repite la regla.
+  - `GET /v1/casos/{id}/accesos`, `PUT` y `DELETE …/accesos/{usuario_id}`, y `POST` y `DELETE …/reserva`.
+  - `CasoCreacion.reservado`, para que la copia de un caso reservado también lo sea.
+- **Decisión:** los accesos se dan y se quitan de a uno. Con un `PUT` de la lista entera, una pantalla vieja devolvería un acceso recién quitado.
+- **Decisión:** los accesos y la reserva no cambian la `version` del caso, para no cortar el guardado de quien lo tiene abierto, y se pueden cambiar con la suscripción vencida: quitar un acceso no puede esperar un pago.
+- **Decisión:** un caso reservado responde 404 a quien no puede verlo, igual que uno de otro estudio. Los datos del cliente los sigue viendo todo el estudio.
+- **Contexto:** hasta T-203, el servidor informa lo que hoy es cierto (abierto y todo permitido), las operaciones nuevas responden 404 `SIN_DATOS` y `reservado` al crear, 422.
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla usa `permisos` para mostrar u ocultar acciones y no lo deduce del responsable ni del rol.
+### 2026-12-22 · humano/t201-frontend-clientes · pantallas de los clientes (T-201, #525, E4-01)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-199 (#526) y T-200 (#527): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/clientes-e4-01.md).
+- **Decisión (humano):** del cliente se guardan nombre, CUIL, teléfono, correo y nota.
+- **Decisión:** `/clientes` y su ficha, y filtros por cliente y responsable en Casos (DESIGN.md §11.18 y §21.1az). Un asunto es un caso: no hay otra entidad.
+- **Decisión:** nada se agrupa solo. La portada de un caso propone crear el cliente con el nombre del caso.
+- **Decisión:** `lib/casos/ficha.ts` cambia el cliente o el responsable en orden con el autoguardado. Si otra sesión tocó el caso, vincula igual, pero no anota esa versión: el próximo guardado encuentra el conflicto y muestra los cambios.
+- **Decisión:** en papel y en las planillas va «Cliente · Caso».
+- **Para tener en cuenta:** en las tablas de casos, cada celda lleva `data-celda`. En el teléfono se ubicaban por posición y sumar una columna las desordenaba.
+- **Paquete principal:** 497,7 kB. La búsqueda rápida (Ctrl+K) se carga aparte.
+- **Verificación:**
+  - 953 unitarias, tipos, lint y los dos builds. El piloto de E1-09, 20 de 20.
+  - `npm run test:clientes`, con FastAPI y una cuenta creada en la corrida: homónimos, CUIL repetido, vincular, deshacer y borrar dejan iguales el borrador, los resultados y las constancias.
+  - En Chrome: 77 de 77 recorridos con FastAPI y 99 de 100 con Prism. `calculadoras.spec.ts` venció con el servidor frío, como antes, y pasa al repetirla.
+  - Nueve anchos de 360 a 1440 px sin columnas cortadas, en claro y oscuro.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** revisar el PR. Lo que sigue es E4-02, los permisos por caso.
+### 2026-12-22 · claude/t200-backend-clientes · backend de los clientes (T-200, #525)
+
+- **Decisión:** `api/clientes.py` y la migración 6, con la tabla `clientes` y `casos.cliente_id`. Los casos de antes quedan sin cliente: agruparlos por nombre uniría a dos personas que se llaman igual.
+- **Decisión:** el CUIL, el teléfono, el correo y la nota van cifrados juntos (`clientes.datos`), atados a su cliente. Para que un CUIL no se repita sin tenerlo en claro se guarda `indice_cuil`, un HMAC con una clave derivada de `IUSIA_CLAVE_DATOS`. Lleva el estudio adentro: el mismo CUIL en dos estudios no se puede relacionar.
+- **Decisión:** el CUIL no se busca con `q`. En la dirección quedaría en los registros de un proxy, y la lista ya lo trae.
+- **Decisión:** `rotar_clave` vuelve a cifrar los clientes y rehace sus índices. Ahora devuelve también cuántos.
+- **Arreglo que hacía falta:** aceptar una invitación borra el estudio anterior si está vacío. Con clientes ya no se lo considera vacío: responde 409 y no se pierden.
+- **Decisión:** borrar un cliente, o cambiarle el nombre, no sube la `version` de sus casos, como ya pasa con el responsable.
+- **Decisión:** `VERSION_MOTOR` no cambia: ningún cálculo cambia.
+- **Verificación:** la suite completa y ruff, con 35 pruebas en `tests/test_clientes.py`: aislamiento entre estudios, suscripción vencida, migración de una base con casos del mismo nombre, y un caso vinculado que conserva borrador, resultados y constancias. Una página de 100 tarda 3 ms con 3.000 clientes.
+- **Pendiente para la otra parte:** la guía `docs/guia-frontend-casos.md` suma los clientes.
+### 2026-12-22 · claude/t199-contrato-clientes · clientes con varios casos (T-199, #525)
+
+- **Contexto:** E4-01 del Plan maestro, la primera de la etapa 4, pedida por el humano. Hoy dos asuntos de la misma persona son dos casos sueltos.
+- **Decisión del humano (2026-12-22):** un cliente guarda nombre, teléfono, correo, nota y CUIL. Todo menos el nombre es opcional y va cifrado. Hasta hoy el CUIL no se guardaba; el de la Historia Laboral importada sigue sin guardarse.
+- **Contratos:** cambio aditivo en v1, con la etiqueta nueva `clientes`.
+  - `listarClientes`, `crearCliente`, `obtenerCliente`, `modificarCliente` (con `If-Match`) y `borrarCliente`.
+  - `Caso` y `CasoResumen` suman `cliente` (`{id, nombre}` o `null`), que viene siempre.
+  - `cliente_id` al crear o modificar un caso; `null` lo desvincula. `GET /v1/casos` suma `cliente` y `sin_cliente`, y `q` busca también en el nombre del cliente.
+- **Decisión:** no hay una entidad «asunto». Un caso ya tiene nombre, trámite, responsable y estado: es el asunto.
+- **Decisión:** un CUIL no se repite en el estudio (409). Un nombre sí, porque dos personas pueden llamarse igual.
+- **Decisión:** borrar un cliente es del titular y no borra casos: quedan sin cliente, con todo lo suyo.
+- **Contexto:** hasta T-200, las operaciones nuevas responden 404 `SIN_DATOS`, los casos vienen con `cliente: null` y `cliente_id` responde 422.
+- **Pendiente para la otra parte:** revisar el contrato. Las pantallas van en T-201.
+### 2026-12-22 · humano/t198-informe-cliente · resumen para el cliente y expediente técnico (T-198, #523, pedido por el humano)
+
+- **Contexto:** E3-07 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sin cambios de contrato ni de motor. [Qué hace](docs/plan-maestro/informe-e3-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0404-E3-07.md).
+- **Decisión:** `/entrega` tiene dos documentos, `?documento=resumen` y el expediente de siempre, o los dos juntos (DESIGN.md §16.4 y §21.1ay). `resumenCliente.ts` elige y nombra lo que ya vino de la API; no calcula.
+- **Decisión:** los dos llevan la versión del cálculo (`versionDelCalculo.ts`), que sale de las solicitudes y los resultados. Identifica un cálculo; no reemplaza a la constancia.
+- **Decisión:** el expediente suma los escenarios comparados, los parámetros de cada solicitud y las remuneraciones del promedio mes por mes. La planilla del caso, lo mismo. Comparar escenarios tiene «Entregar».
+- **Decisión:** `entrega.recomendacion` es texto del estudio. Va en el borrador del caso y no viaja a ningún cálculo.
+- **Decisión:** la fecha de un diagnóstico (Ley 27.675) no se imprime entre los parámetros.
+- **Arreglo, para todo lo que se imprime:** el lugar de la barra y el alto mínimo del marco dejaban un blanco arriba y, a veces, una hoja vacía al final.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 939 unitarias, 27 nuevas: diez casos comprueban que cada importe, fecha y advertencia del resumen esté en el expediente.
+  - En Chrome, 77 de 77 recorridos con FastAPI y 96 de 97 con Prism: `calculadoras.spec.ts` venció con el servidor recién arrancado y pasa al repetirla.
+  - Los PDF de nueve casos armados con los ejemplos: el resumen da una hoja en todos, también con ocho escenarios, 600 caracteres de recomendación y 14 advertencias. Capturas a 1440, 768 y 390 px, en claro y oscuro, sin desborde ni errores.
+- **No verificado:** con una persona que lea el resumen sin saber del tema, ni con un caso real.
+- **Aviso:** el paquete principal quedó en 499,82 kB. Dos archivos que solo difieren en mayúsculas rompen los tipos en Windows: el componente es `HojaDelCliente.tsx` y los datos, `resumenCliente.ts`.
+- **Pendiente para la otra parte:** revisar el PR. Siguen E3-08, los escritos, y E3-02 y E3-06, que necesitan una definición profesional.
+### 2026-12-21 · humano/t197-pantallas-topes · topes y quitas en el comparativo y en Liquidación (T-197, #519, pedido por el humano)
+
+- **Contexto:** E3-04 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-195 (#520) y T-196 (#521): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/topes-e3-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0148-E3-04.md).
+- **Decisión:** el comparativo suma «Topes y quitas» y los topes del haber inicial en el detalle de cada alternativa (`features/topes/`, DESIGN.md §21.1ax). Un resultado guardado antes se ve como siempre, sin la sección.
+- **Decisión:** `LiquidacionHandoff.mes` abre el detalle de ese mes después del primer cálculo, una sola vez. Lo usa «Liquidar y abrir 06/2024».
+- **Cambio de comportamiento:** con el tope aplicado, Liquidación ya no dice «Rige el piso legal» si los importes coinciden. Pasa cuando el haber inicial ya era el máximo.
+- **Cambio de texto:** la pastilla del mes dice cuánto se pierde («Tope aplicado · 12,56 %»). Si la sentencia lo invalida, «Tope invalidado», donde antes no decía nada.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 912 unitarias, 20 nuevas.
+  - En Chrome, 75 de 75 recorridos con FastAPI y 93 de 94 con Prism: `calculadoras.spec.ts` venció con el servidor recién arrancado y pasa al repetirla. Desde la pantalla salen exactos los dos ejemplos de T-195.
+  - Capturas a 1440 y 390 px, en claro y oscuro, y a 360 px por prueba, sin desborde ni errores en la consola. En A4, los topes plegados salen abiertos.
+- **No verificado:** contra una liquidación real en la que haya regido el haber máximo.
+- **Aviso:** el paquete principal quedó en 499,87 kB, a 0,13 kB del aviso de Vite.
+- **Para correr las unitarias:** dos mitades a la vez, con los servidores levantados, saturan la PC y vencen pruebas que pasan solas. Con `--maxWorkers=4` no.
+- **Pendiente para la otra parte:** revisar el PR. Siguen E3-07, el informe para el cliente, y E3-02, que necesita una definición profesional.
+### 2026-12-21 · claude/t196-motor-topes · el motor mide los topes y el comparativo se contrasta con Liquidación (T-196, #519)
+
+- **Decisión:** `motor/topes_del_haber.py` mide los cinco topes una sola vez. De ahí salen los reclamos posibles del haber y `topes_del_haber` del comparativo, así un tope no puede tener dos quitas. La medida depende de la alternativa: sin el haber máximo, un tope de la PC que no se notaba pasa a bajar el haber.
+- **Decisión:** `QuitaDelTope` y `TopeEnLaLiquidacion` (`motor/topes.py`) guardan la quita de cada mes con su base. Los meses prescriptos no cuentan.
+- **Arreglo:** cuando rige el piso legal, el paso «Mayor quita del tope del haber máximo» mostraba la cuenta con la curva de la sentencia. El porcentaje estaba bien; la fórmula, no.
+- **E3-03:** `tests/test_comparativo_contra_liquidacion.py` compara cada escenario con `/v1/liquidacion`, con lo cobrado informado y estimado y con las alternativas en otro orden. No se encontraron diferencias. El orden cambia los importes solo si lo cobrado se estima.
+- **Versión del motor 1.17.0.** La respuesta del haber inicial no cambia. En 780 casos al azar, lo que ya existía sale idéntico al motor 1.16.1, y las cuentas nuevas coinciden con una hecha aparte.
+- **No verificado:** contra una liquidación real con el haber máximo.
+- **Pendiente para la otra parte:** la pantalla de T-197 puede llamar al backend real.
+### 2026-12-21 · claude/t195-contrato-topes · topes y quitas por alternativa (T-195, #519)
+
+- **Contexto:** E3-04 del Plan maestro (B06, B18, B19 y B33 de la matriz). El comparativo informaba 0,00 % de quita en una alternativa cuyo haber inicial ya salía recortado por el haber máximo.
+- **Contratos:** cambio aditivo en v1.
+  - `EscenarioComparado.topes_del_haber`: los cinco topes del haber inicial (`TopeDelHaber`), con su `situacion` (`aplicado`, `sin_efecto`, `invalidado` o `no_rige`), base, límite, pérdida, porcentaje, efecto en el haber y motivo.
+  - `tope` pasa a un esquema con nombre, `TopeEnLaLiquidacion`, y suma `maxima`, `ultima`, `meses_con_quita` y `meses_sobre_umbral`. `MesLiquidacion.quita_tope` trae la quita de ese mes.
+  - Ejemplos dorados `liquidacion-tope` y `comparativo-tope`, con su control en Prism (`Prefer: example=con_tope`).
+- **Decisión:** cada tope se mide sacándolo y dejando los demás, como en los reclamos posibles. Los efectos de dos topes no se suman.
+- **Afuera:** invalidar el tope solo en los meses que llegan al 15 % (B17). Es un criterio sin dictamen (#15): se informa cuántos meses llegan y no se aplica.
+- **Contexto:** hasta T-196, el backend no manda los campos nuevos.
+- **Pendiente para la otra parte:** revisar el contrato.
+### 2026-12-21 · humano/t194-importes-y-recorridos · importes gigantes sin error 500 y recorridos de Chrome al día (T-194, #517)
+
+- **Contexto:** pedido por el humano. En una rama `humano/` porque toca `backend/` y `frontend/tests/e2e/`.
+- **Error 500:** el motor trabaja con 28 cifras de precisión. Un importe que las pasaba cortaba la cuenta en 43 campos de 11 cálculos, y ahora responde 422.
+- **Decisión:** `que_entre` (`api/problemas.py`) rechaza, con el nombre del dato, un importe de más de 26 cifras antes de los centavos. Si el importe entra pero el resultado no, el 422 lo dice sin señalar un campo (`_desborde`, en `api/errores.py`).
+- **Decisión:** `_desborde` atrapa solo ese caso. Una división indefinida o un texto que no es número siguen siendo un 500, porque serían una falla del motor.
+- **Contratos:** sin cambios. Ninguna solicitud que ya calculaba responde distinto y `VERSION_MOTOR` no cambia.
+- **Recorridos de Chrome:** `case.spec.ts` buscaba un título «Servicios» y desde #513 hay dos que lo contienen. Los dos de `cobrosDiferencias` hacían clic en «Ver resultado» mientras Inicio ya pasaba solo al resultado. El CI no corre estos recorridos: hay que correrlos al tocar esas pantallas.
+### 2026-12-21 · claude/criterios-revisables · los 71 criterios como preguntas de sí o no (#15)
+
+- **Contexto:** el humano pidió la lista de criterios pendientes para mostrársela a un previsionalista y para analizarla con otra IA.
+- **Documento:** `docs/criterios-para-revisar.md`. Cada criterio va como una pregunta donde «sí» deja a Iusia como está, con lo que cambia si la respuesta es no, la regla entera del registro, su norma y su código. Los importes son de casos ficticios con el motor 1.16.0.
+- **Decisión:** la opinión de una IA sirve para encontrar fuentes y contradicciones. Un criterio se valida solo con el dictamen de un profesional en #15.
+- **Verificación:** los 71 códigos coinciden con `backend/data/criterios.csv`, sin repetidos ni faltantes. El orden de importancia es una estimación de claude.
+- **Pendiente para la otra parte:** nada. Si cambia la regla de un criterio, hay que actualizar su pregunta.
+### 2026-12-21 · humano/t192-frontend-conciliacion · pantalla para comparar con ANSES (T-192, #505, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-190 (#506) y T-191 (#507): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/conciliacion-e2-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-21-0830-E2-04.md).
+- **Decisión:** `/conciliacion`, «Comparar con ANSES», en `features/conciliacion/` (DESIGN.md §21.1aw). Se llega desde el veredicto del haber y desde el menú.
+- **Decisión:** `leerDetalle.ts` no supone columnas fijas. Junta los renglones con un mes y números, propone qué es cada columna si dos multiplicadas dan una tercera, y la persona lo confirma mirando el original.
+- **Decisión:** se compara siempre con los coeficientes oficiales, aunque el caso use el ISBIC. Si no, la diferencia sería el reclamo.
+- **Decisión:** con el caso se guarda el resultado y dos huellas, una del caso y otra del documento. Con ellas se sabe si la comparación quedó desactualizada sin repetir las remuneraciones en el borrador, que admite 512 KiB.
+- **Decisión:** la procedencia de cada dato va en `conciliacion.borrador`: documento con su página, planilla o a mano, y si se corrigió. Es el mismo criterio de E2-03.
+- **Cambio en un componente común:** `MonthlyLedger` suma las columnas `coeficiente` y `actualizada` y el importe opcional. Liquidación no cambia.
+- **Verificación:**
+  - Tipos, lint y build. 826 unitarias, 23 nuevas. 83 recorridos con Prism, 65 con FastAPI y 13 con el lector real: los tres que fallaron en la primera corrida, con Vite compilando en frío, pasan con el servidor caliente.
+  - Desde la pantalla sale exacto el ejemplo de T-190. Un PDF inventado de dos páginas da la misma solicitud; una foto da 13 de sus 14 meses y avisa cuál no tomó.
+  - 1.800 casos al azar dan el mismo haber que el motor de `main`, y en 4.158 comparaciones las causas suman la diferencia al centavo.
+  - En Chrome a 1440, 1280, 768 y 390 px, en claro y oscuro, sin desborde ni errores en la consola. En A4 salen todos los meses, con la tabla en hoja apaisada.
+- **No verificado:** contra un detalle del beneficio real, ni el ahorro de tiempo frente a la carga manual.
+- **Hallazgo (anterior a este cambio):** un importe de 29 dígitos o más da 500 en lugar de 422 en todos los cálculos.
+- **Aviso:** el paquete principal quedó en 499,8 kB, a 0,2 kB del aviso de Vite. Lo próximo que entre en el marco tiene que sacar algo.
+- **Pendiente para la otra parte:** revisar el PR. Lo que sigue es E2-08, el resumen de lo que pasa a cada pantalla.
+
+### 2026-12-21 · claude/t191-backend-conciliacion · el motor de la conciliación con ANSES (T-191, #505)
+
+- **Decisión:** `motor/conciliacion.py` parte del haber del documento y lo convierte en el de Iusia cambiando un dato por vez: los meses, los años y la PBU. Lo que mueve cada cambio es el importe de esa causa, y depende del orden.
+- **Decisión:** la cuenta del haber sigue en un solo lugar. `modelo_del_haber` (`motor/haber_inicial.py`) la rehace con otros promedios y otros años, con las mismas funciones del cálculo.
+- **Decisión:** si los coeficientes del documento difieren todos en la misma proporción, la respuesta dice de qué mes es su índice. Suele ser una fecha de cese distinta.
+- **Decisión:** si los meses del documento no dan su promedio, no se reparte por mes: puede faltar una página.
+- **Decisión:** `VERSION_MOTOR` no cambia: ningún resultado que ya existía cambia.
+- **Verificación:** 3.125 pruebas y ruff, con 45 en `tests/test_conciliacion.py`. Doce documentos al azar, con varios cambios a la vez y rehechos con una cuenta aparte, cierran al centavo y con la causa de cada mes.
+- **No verificado:** contra un detalle del beneficio real.
+- **Pendiente para la otra parte:** la pantalla de T-192 puede llamar al backend real.
+
+### 2026-12-21 · claude/t190-contrato-conciliacion · el detalle del beneficio de ANSES contra el haber del caso (T-190, #505)
+
+- **Contexto:** E2-04 del Plan maestro, pedido por el humano. Junta B-16 y B-20 de la guía del backend: `POST /v1/conciliacion` (`conciliarConAnses`).
+- **Contratos:** cambio aditivo en v1.
+  - `ConciliacionSolicitud`: el caso (`haber_inicial`) y `detalle_beneficio`, con todos sus datos opcionales: haber, PBU, PC, PAP, años, promedios, alta, cese y cada mes.
+  - `ConciliacionResultado`: `conceptos` con el valor informado, el calculado y la diferencia; `meses` con su causa; `explicacion`, que reparte la diferencia del haber por causa; y `controles_del_documento`.
+  - `origen_promedio` separa el promedio reconstruido del simulado. El informado es el del documento.
+  - Ejemplos dorados `conciliacion` y `conciliacion-simulado`, con su control en Prism.
+- **Decisión:** la diferencia es siempre Iusia menos el documento. Las causas más `sin_explicar` la suman exacta.
+- **Decisión:** la causa de un mes se informa solo si la cuenta da el importe del documento. Si ninguna regla lo da, la respuesta dice qué dato cambia y no supone un motivo.
+- **Decisión:** hasta $ 1,00 o el 0,01 % del importe es redondeo, porque el documento puede traer el coeficiente con menos decimales.
+- **No verificado:** ningún detalle del beneficio real. ANSES no publica el formato y no se encontró uno; los datos se eligieron por lo que pide la ley.
+- **Contexto:** hasta T-191 la operación responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla va en T-192 y no toca los archivos del lote de recibos (#503).
+
+### 2026-12-21 · claude/encuadre-nota-anses · #494
+
+- **Motor 1.16.1.** Codex, con autorización del titular, retira la atribución de una instrucción sin verificar. Se conserva el cálculo de 1.16.0. La excepción de cese se limita al reclamo y no habilita la vía universitaria.
+- **Trazabilidad.** El encuadre ya informa `X-Iusia-Motor` y `X-Iusia-Datos` mediante el middleware existente. Pasaron 96 pruebas enfocadas, incluida la reproducción de constancias, y los controles de Ruff.
+- **Contrato y revisión.** Depende del ejemplo de #495. Se comprueban la disponibilidad con cada fecha de cese, las notas y la vía de mayor haber. [Pendiente de dictamen en #15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7903381031).
+
+### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
+
+- **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187 y aclara la excepción de cese. Se retira la referencia sin respaldo a una circular de ANSES. La respuesta 200 de `POST /v1/encuadre` identifica la versión del motor y la huella de datos mediante las mismas cabeceras que el haber inicial. Sin cambios en el cuerpo JSON ni en las cifras, salvo la nota.
+- **Ejemplos de versión.** Actualizados a 1.16.1, con el sello ficticio y la huella del PDF regenerados para mantener verificables los ejemplos.
+- **Dependencia.** Revisar junto con #494. La prueba dorada compara el texto completo del motor con el ejemplo.
+
+### 2026-12-21 · humano/t189-frontend-simultaneidad-especial · pantalla del reclamo por dos regímenes especiales (T-189, #488)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-187 y T-188: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el reclamo va debajo de las vías de «Comparar regímenes», en su propia tarjeta, con «A favor» y «En contra» al mismo peso (DESIGN.md §21.1av). Ninguna vía cambia.
+- **Documentos:** `docs/combinacion-de-regimenes.md` marca hecha la última combinación y suma la ley que la niega, que la primera versión no citaba.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 795 tests unitarios.
+  - e2e en Chrome: con Prism, 80 de 82, y contra FastAPI, 63 de 64. Las tres que vencieron por tiempo con todo a la vez (Calculadoras, un petrolero y el comparativo) pasan solas. Desde la pantalla sale exacto el reclamo del ejemplo. Piloto: 20 de 20.
+  - Capturas a 1440 px en claro y oscuro, y a 390 px.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
+### 2026-12-21 · claude/t188-motor-dos-regimenes · motor del reclamo por dos regímenes especiales (T-188, #488)
+
+- **Decisión:** `motor/integracion.py` toma los haberes de las dos vías ya calculadas (porcentaje × base, con su límite) y les aplica la deducción del art. 9. No suma PBU, PC ni PAP, como dice *Chambouleyron*.
+- **Decisión:** la simultaneidad sale de los servicios marcados. Sin meses a la vez, sin la base de los dos o si no mejora la mejor vía, no viene. Tampoco con `simultaneidad` ni con la prorrata tempore del magistrado.
+- **Decisión:** el último cese fuera de la universidad no lo impide: una nota lo avisa.
+- **Arreglo:** la nota del pase al régimen general de los magistrados decía que Iusia no calculaba el art. 10 bis. Se calcula desde T-182.
+- **Decisión:** el aviso de `simultaneidad` manda al encuadre cuando el otro trabajo es de un régimen especial. `VERSION_MOTOR` pasa a 1.16.0.
+- **Verificación:**
+  - 3.062 pruebas y ruff.
+  - 1.400 encuadres al azar contra el motor 1.15.0: todas las vías son iguales. Los 230 reclamos coinciden con una cuenta hecha aparte.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** la pantalla de T-189 puede llamar al backend real.
+### 2026-12-21 · claude/t187-contrato-dos-regimenes · reclamo por dos regímenes especiales simultáneos (T-187, #488)
+
+- **Contexto:** la última combinación de `docs/combinacion-de-regimenes.md`, a pedido del humano: el docente universitario que trabajó a la vez en otro régimen especial.
+- **Normas leídas:** Ley 26.508 art. 1 y Decreto 1175/2009, y Res. SSS 33/2009, en el portal oficial. La ley niega la prestación por simultaneidad en ese caso (inc. b) y la suma de remuneraciones (inc. i); el decreto no observó esas frases. La resolución integra los dos haberes.
+- **Fallos:** *Chambouleyron* (CF Mendoza, Sala B, 05/12/2022), en la parte abierta de vLex, y *Menegotto* (CF Mar del Plata, 03/03/2026), en el resumen de un estudio. Los dos son de investigadores.
+- **Contratos:** cambio aditivo. `EncuadreResultado.integracion` (`IntegracionDeRegimenes`): los dos haberes, la suma, la deducción, el haber, la diferencia, a favor, en contra, notas y pasos. Ejemplo dorado `encuadre-dos-regimenes`, con su control en Prism. `criterios.json` pasa a 71 criterios.
+- **Decisión:** va como reclamo y no como vía, porque la ley está por encima de la resolución. Ninguna vía ni `mayor_haber` cambian.
+- **Criterio pendiente (#15):** `INTEGRACION_DE_REGIMENES_ESPECIALES`.
+- **No verificado:** la Circular DP 54/15 de ANSES, que nombra *Menegotto* y no se encontró publicada.
+- **Pendiente para la otra parte:** revisar el contrato.
+### 2026-12-21 · humano/t186-frontend-docente-compensacion · pantalla del docente que compensa con la edad (T-186, #484)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-181 a T-185: si se mergea esta con «Create a merge commit», entran las seis tareas.
+- **Decisión:** cambian las ayudas de los años y de los cargos docentes (DESIGN.md §21.1au). El resultado se muestra como viene de la API.
+- **Documentos:** la sección 7 de `docs/etapas-5-a-8-regimenes-especiales.md` marca hechos el art. 10 bis, la compensación docente y los 12 meses.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 793 tests unitarios: con los builds a la vez falló uno de Inicio por tiempo, que pasa solo.
+  - e2e en Chrome: 80 de 81 con Prism y 63 de 63 contra FastAPI. Falló por tiempo la carga en frío de Calculadoras, que pasa sola. Desde la pantalla sale exacto el ejemplo de T-184. Piloto: 20 de 20.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
+### 2026-12-21 · claude/t185-motor-docente-compensacion · motor del docente que compensa con la edad (T-185, #484)
+
+- **Decisión:** la compensación va en `motor/prorrateo_docente.py`. Si el prorrateo alcanza, sigue por ahí y la respuesta no cambia.
+- **Decisión:** aunque no alcance, el requisito muestra cuántos años compensa la edad. Con menos de 10 años docentes no compensa: son servicios comunes (Decreto 473/92 art. 2 inc. 4).
+- **Decisión:** `aviso_12_meses`, en `motor/regimenes_especiales.py`, reemplaza cada cargo corto por el anterior más reciente con 12 meses. Solo con `cargos`: con una remuneración única no se puede saber.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.15.0.
+- **Verificación:**
+  - 3.044 pruebas y ruff.
+  - 8.000 haberes iniciales al azar contra el motor 1.14.0: cambian 392, todos docentes que no cumplían. 84 pasan a cumplir. Ningún haber cambia.
+  - 1.819 docentes sin prorrateo coinciden con una cuenta hecha aparte.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente:** el retiro y la pensión siguen diciendo que no verifican los 12 meses. En la circular, esa regla está en el apartado de la jubilación.
+- **Pendiente para la otra parte:** la pantalla de T-186 puede llamar al backend real.
+### 2026-12-21 · claude/t184-contrato-docente-compensacion · el docente que compensa con la edad (T-184, #484)
+
+- **Contexto:** los dos pendientes docentes de la etapa 6 de `docs/combinacion-de-regimenes.md` (#397), a pedido del humano.
+- **Normas leídas:** Ley 24.016 arts. 2, 3 y 4, Decreto 473/92, Res. SSS 98/2006 y Res. SSS 33/2005 art. 7, en el portal oficial. La circular PREV-11-51/16 de ANSES, en una copia de archive.org del sindicato UNTER: el sitio original ya no existe.
+- **Contratos:** cambio aditivo en los textos de `Regimen` y de `cargos`. Ejemplo dorado `haber-inicial-docente-compensacion`, con su control en Prism. `criterios.json` pasa a 70 criterios.
+- **Decisión:** el exceso sobre los 60 o 57 años compensa los años docentes que faltan, 1 por cada 2, solo si no hay con qué prorratear o el prorrateo no alcanza. No suple los 10 frente a alumnos.
+- **Decisión:** los 12 meses en el cargo son una regla de la base y no un requisito. La circular toma el cargo anterior; la ley y la Res. SSS 33/2005 toman el del cese, sin mínimo. El haber sigue la ley, y un aviso dice qué base tomaría ANSES.
+- **Criterios pendientes (#15):** `COMPENSACION_DOCENTE_POR_EDAD` y `DOCENTE_12_MESES_EN_EL_CARGO`.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t183-frontend-art-10-bis · pantalla de la prorrata tempore del magistrado (T-183, #480)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-181 y T-182: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el detalle del régimen suma los años en cada régimen, la parte del tiempo, la edad exigida y el suplemento con y sin la prorrata (DESIGN.md §21.1at). El Excel lleva las mismas filas.
+- **Decisión:** «Proyectar con movilidad» no pasa el régimen especial: con la prorrata, el régimen general siempre tiene más años y rige su movilidad (Res. SSS 10/2020 anexo I pt. 4 g).
+- **Decisión:** el comparativo no pide la serie del cargo con la prorrata, y dice por qué.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 790 tests unitarios, con un archivo nuevo, `magistradoProrrata.test.tsx`.
+  - e2e en Chrome: 80 de 80 con Prism y 62 de 62 contra FastAPI. Desde la pantalla sale exacto el ejemplo de T-181. Piloto: 20 de 20.
+  - Capturas a 1440 px en claro y oscuro, y a 390 px.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
+### 2026-12-20 · claude/t182-motor-art-10-bis · motor de la prorrata tempore del magistrado (T-182, #480)
+
+- **Decisión:** `motor/prorrata_tempore.py` cuenta el tiempo en cada régimen, la edad ponderada y el suplemento en proporción. `regimenes_especiales.py` lo usa en los requisitos y en el haber del magistrado.
+- **Decisión:** con los años declarados, los del régimen general son los demás servicios con aportes. Con servicios marcados se cuentan días, y los simultáneos van por mitades.
+- **Decisión:** el comparativo saca la movilidad del cargo si el haber va a prorrata. Sin eso, movía el haber del régimen entero y no su parte.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.14.0, porque cambia la respuesta de los magistrados sin los años en el cargo.
+- **Verificación:**
+  - 3.023 pruebas y ruff.
+  - 8.000 haberes iniciales al azar contra el motor 1.13.0: cambian 176, todos magistrados con la prorrata. En cada uno, el haber general y el suplemento pleno son los de antes. 3.000 retiros y pensiones no cambian.
+  - 2.500 magistrados al azar coinciden con una cuenta hecha aparte: porcentaje, suplemento y edad exigida.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** la pantalla de T-183 puede llamar al backend real.
+### 2026-12-20 · claude/t181-contrato-art-10-bis · prorrata tempore del magistrado (T-181, #480)
+
+- **Contexto:** etapa 6 de `docs/combinacion-de-regimenes.md` (#397), a pedido del humano. Un magistrado sin los años en el cargo «no cumplía».
+- **Normas leídas:** Ley 24.018 art. 10 bis (texto de la Ley 27.546 art. 4) y Res. SSS 10/2020 anexo I pt. 4, en el portal oficial. El anexo II (Servicio Exterior) no tiene un punto igual.
+- **Contratos:** cambio aditivo en el esquema.
+  - `RegimenEspecialResultado.metodo` suma `prorrata_tempore`, y el resultado suma `prorrata_tempore` (`ProrrataTempore`: años en cada régimen, porcentaje, suplemento sin la prorrata y edad exigida).
+  - Con la prorrata, los requisitos son «Edad» (ponderada), «Servicios con aportes», «Prorrata tempore» y el último cese.
+  - Ejemplo dorado `haber-inicial-magistrado-prorrata`, con su control en Prism. `criterios.json` pasa a 68 criterios.
+- **Decisión:** el suplemento va por la parte del tiempo en cargos del régimen (inc. a); la edad es el promedio ponderado (inc. b), comparada en meses y redondeada hacia arriba; los servicios simultáneos marcados van por mitades (inc. c).
+- **Decisión:** con 10 a 14 años en el cargo y sin los años continuos, no se prorratea: pueden ser 10 continuos, y el requisito sigue pidiendo el dato.
+- **Decisión:** en `/v1/comparativo`, la «Movilidad del régimen especial» no aplica con la prorrata: el régimen general tiene más años y rige su movilidad (inc. g).
+- **Criterio pendiente (#15):** `PRORRATA_TEMPORE_MAGISTRADOS`. Además de lo anterior, el haber máximo se aplica al haber general entero, antes de prorratear, y se sigue exigiendo el último cese en el cargo.
+- **Pendiente para la otra parte:** revisar el contrato.
+### 2026-12-20 · humano/t180-frontend-ley-27675-especial · pantalla de la Ley 27.675 con un régimen especial (T-180, #476)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-178 y T-179: es la que se mergea, con «Create a merge commit».
+- **Decisión:** «Régimen de jubilación» aparece también con la Ley 27.675, con el mismo paso «Régimen» (DESIGN.md §21.1as). Los servicios diferenciales siguen contando como cualquier otro.
+- **Decisión:** el resultado no cambia de forma. Los requisitos, el aviso y el criterio pendiente vienen de la API.
+- **Decisión:** la demostración pide el ejemplo del docente cuando la Ley 27.675 trae un régimen especial.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 784 tests unitarios, uno nuevo en `ley27675.test.tsx`.
+  - e2e en Chrome: 79 de 79 con Prism y 61 de 61 contra FastAPI. Desde la pantalla sale exacto el ejemplo del docente de T-178. Piloto: 20 de 20.
+  - Capturas a 1440 px en claro y oscuro, y a 390 px.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
+### 2026-12-20 · claude/t179-motor-ley-27675-especial · motor de la Ley 27.675 con un régimen especial (T-179, #476)
+
+- **Decisión:** `ley_27675.con_regimen_especial` arma los requisitos: los de la ley y los del régimen sin «Edad». El haber es el de `aplicar_regimen_especial`, igual que en la ordinaria del régimen.
+- **Decisión:** si no se cumple, las alternativas empiezan por la ordinaria del mismo régimen. Si esa se cumple, sigue solo la PUAM; si no, las del régimen general.
+- **Decisión:** con una caja profesional, la Ley 27.675 usa el convenio de la Res. SSS 363/81 (Res. SSS 42/2022 art. 2). Antes contaba solo los servicios de la reciprocidad. Es lo único que cambia respuestas que ya existían.
+- **Decisión:** el encuadre suma una nota en la vía de la Ley 27.675 cuando hay regímenes especiales. No calcula la vía combinada.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.13.0.
+- **Verificación:**
+  - 3.008 pruebas y ruff.
+  - 8.000 haberes iniciales y 3.000 retiros y pensiones al azar dan lo mismo que el motor 1.12.0.
+  - 3.000 casos al azar de la Ley 27.675 con los cinco regímenes: el haber es el de la ordinaria del régimen, y los requisitos, los de la ley más los del régimen sin la edad.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** la pantalla de T-180 puede llamar al backend real.
+### 2026-12-20 · claude/t178-contrato-ley-27675-especial · la Ley 27.675 con un régimen especial (T-178, #476)
+
+- **Contexto:** sigue el plan de `docs/combinacion-de-regimenes.md` (#397), a pedido del humano. La Ley 27.675 con un régimen especial respondía 422.
+- **Norma leída:** Res. SSS 42/2022, en su texto oficial. El art. 3 hace compatible esta jubilación con los suplementos de los regímenes especiales «cuando ello sea procedente», sin nombrar regímenes ni requisitos. El art. 2 remite al convenio de la Res. SSS 363/81 si hay una caja profesional.
+- **Contratos:** cambio aditivo en v1.
+  - `prestacion: jubilacion_ley_27675` acepta un `regimen` especial: suma el suplemento del régimen.
+  - Las `alternativas` sin `regimen` son del mismo régimen de la solicitud: así viene la ordinaria del régimen especial cuando no se cumple la Ley 27.675.
+  - Ejemplo dorado `haber-inicial-ley-27675-docente`, con su control en Prism. `criterios.json` pasa a 67 criterios.
+- **Decisión:** se exigen los requisitos de la ley y los del régimen, salvo la edad, que reemplaza la de la ley. Si también se exigiera la edad del régimen, el art. 3 no tendría efecto: quien la tiene se jubila por el régimen.
+- **Criterio pendiente (#15):** `LEY_27675_CON_SUPLEMENTO_ESPECIAL`.
+- **Pendiente para la otra parte:** revisar el contrato.
+### 2026-12-20 · humano/t177-frontend-cajas-retiro-pension · otras cajas en la pantalla del retiro y la pensión (T-177, #472, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-175 y T-176: es la que se mergea, con «Create a merge commit».
+- **Decisión:** `OtrasCajasFields` es el bloque plegado de los meses en cada caja, compartido por el retiro y la pensión en actividad. La pensión de un jubilado pide el porcentaje que pagaba ANSES (DESIGN.md §21.1ar).
+- **Verificación:** 783 unitarias, 78 e2e con Prism, 60 con FastAPI y el piloto, 20 de 20.
+
+### 2026-12-20 · claude/t176-backend-cajas-retiro-pension · el motor reparte el retiro y la pensión entre cajas (T-176, #472)
+
+- **Decisión:** `motor/reciprocidad.py` suma `de_los_meses`, que arma el reparto con los meses declarados. El cálculo de quién otorga y de la proporción es el mismo de T-173.
+- **Decisión:** en el retiro, la parte de ANSES es la prestación de referencia del art. 97 por la proporción. En la pensión en actividad, se reparte la referencia antes de los porcentajes; la del jubilado ya es la parte de ANSES. En las tres no rige el haber mínimo, el máximo va en proporción y no se calculan el bono, el suplemento ni los reclamos.
+- **Decisión:** con un régimen especial, las otras cajas responden 422.
+- **Versión del motor 1.12.0.** Sin otras cajas, ninguna respuesta cambia.
+- **Verificación:** 3.001 pruebas y ruff. 3.000 retiros y pensiones y 8.000 haberes iniciales al azar responden idéntico a 1.11.0. Otros 2.000 retiros y pensiones con otras cajas coinciden con una cuenta hecha aparte.
+- **No verificado:** contra un expediente resuelto por ANSES.
+
+### 2026-12-20 · claude/t175-contrato-cajas-retiro-pension · otras cajas en el retiro y la pensión (T-175, #472)
+
+- **Contexto:** sigue a T-172 (#468), a pedido del humano. El retiro y la pensión no reciben servicios, así que la caja no podía salir de ellos.
+- **Contratos:** cambio aditivo en v1.
+  - `RetiroInvalidezSolicitud` y `CausantePension` (en actividad) suman `meses_anses` y `otras_cajas` (`OtrasCajas`: caja, nombre y meses).
+  - `CausantePension.porcentaje_anses`: el jubilado que cobraba en proporción con una caja profesional (Res. SSS 363/81 art. 9).
+  - Los resultados suman `reciprocidad`, y la pensión, `parte_de_anses`.
+  - Ejemplos dorados `retiro-invalidez-caja-profesional` y `pension-jubilado-en-proporcion`, con su control en Prism. `criterios.json` pasa a 66 criterios.
+- **Decisión:** las reglas son las de T-172. La Res. 363/81 alcanza a la invalidez y a la pensión (art. 1).
+- **Criterio pendiente (#15):** `PRORRATA_EN_INVALIDEZ_Y_PENSION`. ANSES paga sus meses sobre el total, aunque no lleguen a 30 años. El art. 7 habla de los años de la jubilación ordinaria: leído al pie de la letra, con menos de 30 años cada caja pagaría su parte de 30.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t174-frontend-caja-otorgante · pantalla de los servicios en otra caja (T-174, #468, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-172 y T-173: es la que se mergea, con «Create a merge commit».
+- **Decisión:** la caja se elige en cada servicio, en la carga y en Derecho (`ServiceFundField`). La planilla de servicios acepta `caja` y `caja_nombre`.
+- **Decisión:** la nota «Es la parte de ANSES» va pegada al importe (DESIGN.md §21.1aq).
+- **Verificación:** 775 unitarias, 78 e2e con Prism, 58 con FastAPI y el piloto, 20 de 20.
+
+### 2026-12-20 · claude/t173-backend-caja-otorgante · qué caja otorga y qué parte paga ANSES (T-173, #468)
+
+- **Decisión:** `motor/reciprocidad.py` decide quién otorga antes de calcular. Con una caja provincial, el cálculo no cambia: solo se suma el requisito. Si otorga la provincia, el haber queda como referencia y no hay alternativas.
+- **Decisión:** la parte de ANSES es la PBU en proporción más la PC y la PAP de los años en ANSES. Es lo mismo que el haber con todos los años como propios, multiplicado por la proporción (Res. SSS 363/81 arts. 5 y 7). No rige el haber mínimo y el máximo va en proporción.
+- **Decisión:** si los requisitos se cumplen sin la caja profesional, ANSES paga el haber completo (art. 13) y esos servicios no se cuentan.
+- **Criterios pendientes (#15):** `CAJA_OTORGANTE_POR_TIEMPO` y `PRORRATA_CAJA_PROFESIONAL`.
+- **Versión del motor 1.11.0.** Sin servicios en otra caja, ninguna respuesta cambia.
+- **Verificación:** 2.968 pruebas y ruff. 8.000 casos al azar sin otra caja responden idéntico a 1.10.0. Otros 4.000 con varias cajas coinciden con una cuenta hecha aparte.
+- **No verificado:**
+  - contra un expediente resuelto por ANSES;
+  - la edad de la caja profesional, que se prorratea con la de ANSES (art. 6): Iusia evalúa la de ANSES y lo avisa;
+  - el bono y el suplemento del 82 % del SMVM en un haber en proporción: ninguna norma leída lo dice, así que no se calculan.
+- **Pendiente:** el retiro por invalidez y la pensión con otra caja. El convenio de la Res. 363/81 también los alcanza.
+
+### 2026-12-20 · claude/t172-contrato-caja-otorgante · servicios en otra caja (T-172, #468)
+
+- **Contexto:** pedido por el humano. Iusia trataba todos los servicios como si fueran de ANSES. Es la etapa 5 de `docs/combinacion-de-regimenes.md` (#397).
+- **Contratos:** cambio aditivo en v1.
+  - `Servicio` suma `caja` (`anses` por defecto, `provincial` o `profesional`) y `caja_nombre`.
+  - `HaberInicialResultado.reciprocidad` dice quién otorga, los meses de cada caja y, con una caja profesional, la parte de ANSES. Con una provincial, `requisitos` suma «Caja otorgante».
+  - Ejemplos dorados `haber-inicial-caja-provincial` y `haber-inicial-caja-profesional`, con su control en Prism. `criterios.json` pasa a 65 criterios.
+- **Normas leídas:**
+  - Ley 24.241 arts. 23, 24, 30 y 168; Decreto 78/94 ap. 3; Decreto 679/95 (reglamentación del art. 30); Decreto-Ley 9316/46.
+  - Res. SSS 363/81, en su texto oficial, y Res. SSS 16/2010.
+  - Res. MTEySS 833/2006: mantiene los dos sistemas hasta que opere el Convenio 49/05.
+- **Decisión:** con una caja profesional, `haber_inicial` es la parte de ANSES y no el haber teórico. Así la movilidad, el comparativo y la liquidación parten de lo que ANSES paga.
+- **Contexto:** hasta T-173 el backend responde 422 a los campos nuevos.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t171-frontend-encuadre · pantalla para comparar regímenes (T-171, #464, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-169 y T-170: es la que se mergea, con «Create a merge commit».
+- **Decisión:** «Régimen del servicio» reúne comunes, diferenciales y especiales en un solo campo (`ServiceClassField`), también en Derecho. La planilla de servicios acepta `regimen_especial` y `frente_a_alumnos`.
+- **Decisión:** la pantalla `/encuadre` (DESIGN.md §21.1ap) usa el caso de la carga y pregunta solo la base de cada régimen marcado. «Ver el cálculo completo» deja la carga en el régimen elegido.
+- **Decisión:** la comparación no se guarda con el caso: cada vía lleva la solicitud entera y el borrador crecería varias veces.
+- **Verificación:** 765 unitarias, 76 e2e con Prism, 55 con FastAPI y el piloto, 20 de 20.
+
+### 2026-12-20 · claude/t170-backend-encuadre · el motor compara todas las vías (T-170, #464)
+
+- **Decisión:** `motor/encuadre.py` no agrega reglas: cada vía es el haber inicial con otra prestación u otro régimen, y recibe el cálculo ya armado, como el comparativo.
+- **Decisión:** `motor/clases_especiales.py` cuenta los años de los servicios marcados: cada día una sola vez, enteros y hacia abajo. Los años seguidos se cortan con un día de interrupción.
+- **Decisión:** sin la base de un régimen se evalúan sus requisitos y se dice qué falta. Un régimen que no rige para el alta o el cese va en `no_aplican`, con el motivo.
+- **Versión del motor 1.10.0.** Sin servicios marcados, ninguna respuesta cambia.
+- **Verificación:** 2.913 pruebas y ruff. En 8.000 casos al azar, el haber inicial responde idéntico a 1.9.0. En otros 1.635 encuadres, las 4.999 vías con solicitud dan lo mismo que el haber inicial, y 1.108 cómputos de años coinciden con una cuenta aparte.
+- **No verificado:** contra un expediente resuelto por ANSES. Tampoco si el suplemento docente corresponde cuando el último trabajo no fue docente: el resultado lo avisa.
+- **Pendiente:** la caja que otorga el beneficio (reciprocidad), la Ley 27.675 con un suplemento especial y el art. 10 bis de la Ley 24.018, en #397.
+
+### 2026-12-20 · claude/t169-contrato-encuadre · en qué régimen encuadra el caso (T-169, #464)
+
+- **Contexto:** pedido por el humano. Iusia pedía elegir el régimen antes de calcular y evaluaba uno por vez. Son las etapas 2 y 3 de `docs/combinacion-de-regimenes.md` (#397).
+- **Contratos:** cambio aditivo en v1.
+  - `Servicio` suma `regimen_especial`, `frente_a_alumnos` y `escuela_desfavorable`, opcionales. De los servicios marcados salen los años que `RegimenEspecialSolicitud` no declare; lo declarado tiene prioridad.
+  - `POST /v1/encuadre` (`EncuadreSolicitud` / `EncuadreResultado`) evalúa todas las vías posibles. Cada una trae sus requisitos, su haber y la `solicitud` que da el mismo resultado en `/v1/haber-inicial`.
+  - Ejemplo dorado `encuadre`, con su control en Prism.
+- **Decisión:** `mayor_haber` informa la vía que más paga, sin decir que corresponda: ninguna norma leída obliga a ANSES a otorgarla. La PUAM nunca lo es, porque depende de condiciones que la API no comprueba.
+- **Contexto:** hasta T-170 el backend responde 404 a `/v1/encuadre` y 422 a los campos nuevos de `Servicio`.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t168-frontend-combinaciones · cargar servicios diferenciales en cualquier prestación (T-168, #460, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-166 y T-167: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el régimen del servicio se elige siempre, también en Derecho. Una nota dice qué efecto tiene en lo que se pidió (`differentialNote`, DESIGN.md §21.1ae).
+- **Arreglo:** con servicios diferenciales, los años por hijos viajan en la Ley 27.675, que los cuenta.
+- **Verificación:** 751 unitarias, 74 e2e con Prism, 54 con FastAPI y el piloto, 20 de 20.
+
+### 2026-12-20 · claude/t167-backend-combinaciones · el motor combina diferenciales con los demás regímenes (T-167, #460)
+
+- **Decisión:** el prorrateo docente usa la cuenta de varias actividades (`motor/computo_diferencial.py`): el docente es una clase más, con 60 o 57 años y 25 o 30 de servicios. Ejemplo: 8 años comunes, 12 docentes y 10 en una mina son 34 años y 4 meses equivalentes, y la edad exigida a una mujer baja a 54 años y 6 meses.
+- **Decisión:** la construcción entra con su regla subsidiaria (55 y 25). Discapacidad y ceguera no se prorratean con los docentes: cuentan como comunes.
+- **Decisión:** si los años docentes y los diferenciales suman un año o más por encima de los servicios con aportes, 422: un período simultáneo cuenta una sola vez.
+- **Criterio pendiente (#88):** `PRORRATEO_DOCENTE_CON_DIFERENCIALES`. La resolución manda usar los límites de cada régimen, pero ningún caso resuelto leído combina las tres clases.
+- **Versión del motor 1.9.0.** Una jubilación ordinaria diferencial que no se cumple ofrece también la edad avanzada.
+- **Verificación:** 2.874 pruebas y ruff. En 8.000 casos al azar, los 6.182 que ya se calculaban conservan sus importes y requisitos. Otros 1.807 pasan de rechazados a calculados, y los 489 prorrateos docentes dan lo mismo que una cuenta escrita aparte.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Pendiente:** la Ley 27.675 con un régimen especial, y el encuadre por servicios (`POST /v1/encuadre`), en #397.
+
+### 2026-12-20 · claude/t166-contrato-combinaciones · servicios diferenciales en las demás prestaciones (T-166, #460)
+
+- **Contexto:** pedido por el humano. La API respondía 422 a un docente, un magistrado, un investigador, la edad avanzada o la Ley 27.675 con servicios rurales, mineros u otros diferenciales.
+- **Contratos:** cambio aditivo en v1, sin campos nuevos. Esas solicitudes pasan de 422 a 200:
+  - en la edad avanzada, la Ley 27.675 y los regímenes especiales no docentes, los diferenciales cuentan como cualquier otro servicio con aportes, y una advertencia lo dice;
+  - en el docente entran en el prorrateo, cada uno con la edad y los años de su régimen. El requisito pasa a llamarse «Prorrateo con los demás servicios»;
+  - `alternativas` ofrece también la edad avanzada cuando hay servicios diferenciales.
+- **Ejemplo dorado** `haber-inicial-docente-diferencial`, con su control en Prism. `criterios.json` pasa a 63 criterios con T-167.
+- **Normas leídas en su texto oficial:** Ley 24.241 art. 34 bis, Ley 24.018 art. 9, Ley 22.929 arts. 3 y 4, Ley 22.731 art. 3 y Res. SSS 33/2005 art. 4 (texto de la Res. SSS 98/2006).
+- **Contexto:** hasta T-167 el backend sigue respondiendo 422, y el ejemplo solo se valida contra el esquema.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t165-frontend-via-general · del «no cumple» al régimen general (T-165, #456, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-163 y T-164: es la que se mergea, con «Create a merge commit».
+- **Decisión:** si por el régimen general sí se cumple, el veredicto lo dice con su importe, y «Calcular por el régimen general» rehace el caso con los mismos datos (DESIGN.md §21.1r). La carga queda en el régimen general, con los datos del especial guardados.
+- **Decisión:** el nombre de cada vía sale de `viaLabel` (`haberLabels.ts`), en la pantalla y en el Excel.
+- **Verificación:** 740 unitarias, 73 e2e con Prism, 53 con FastAPI y el piloto, 20 de 20.
+
+### 2026-12-20 · claude/t164-backend-via-general · el motor ofrece el régimen general (T-164, #456)
+
+- **Decisión:** la vía es el mismo cálculo sin el régimen: todos los servicios cuentan como comunes. La edad avanzada se suma solo si esa tampoco se cumple. Si se cumple, una advertencia lo dice con su haber.
+- **Decisión:** en la magistratura, una nota avisa que la Ley 24.018 art. 10 bis reconoce una parte proporcional del suplemento, que Iusia no calcula. Con simultaneidad universitaria, otra avisa que faltan las remuneraciones de ese cargo.
+- **Decisión:** el comparativo y las fechas de cese ya no evalúan otras vías: no las muestran, y sus criterios figuraban igual.
+- **Versión del motor 1.8.0.** Quien cumple su régimen recibe lo mismo que antes.
+- **Verificación:** 2.861 pruebas y ruff. En 6.000 casos al azar, ningún importe ni requisito cambia respecto de 1.7.0. De los que no cumplían su régimen, 734 sí cumplían el general.
+- **Pendiente:** las combinaciones que todavía dan 422 (docente, magistratura o Ley 27.675 con servicios diferenciales): `docs/combinacion-de-regimenes.md`, en #397.
+
+### 2026-12-20 · claude/t163-contrato-via-general · sin los requisitos de un régimen especial, la vía general (T-163, #456)
+
+- **Contexto:** pedido por el humano. Un docente, universitario, investigador, magistrado o diplomático que no cumplía su régimen recibía «no cumple» y solo la PUAM, aunque pudiera jubilarse por el general.
+- **Contratos:** cambio aditivo en v1. `alternativas` trae primero la jubilación ordinaria del régimen general. `AlternativaPrestacion` suma `regimen`, opcional, que hoy vale solo `general`. Ejemplo dorado `haber-inicial-docente-general`, con su control en Prism.
+- **Normas leídas en su texto oficial:** Decreto 473/92 art. 2 inc. 3 (docentes), Res. SSS 33/2009 anexo art. 1 inc. a ap. 1 (universitarios) y Ley 24.018 art. 10 bis (magistrados).
+- **Contexto:** hasta T-164 el backend no manda el campo, y el ejemplo solo se valida contra el esquema.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/e2-05-control-de-servicios · qué cubren los servicios, antes de calcular (E2-05, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de T-162 (#452). [Documento](docs/plan-maestro/control-servicios-e2-05.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-1115-E2-05.md).
+- **Decisión:** la carga muestra los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan (DESIGN.md §21.1ao). La cuenta está en `features/caso/coberturaDeServicios.ts`, una función pura. Cuenta meses; no calcula importes ni dice si alcanza para jubilarse.
+- **Decisión:** hasta llegar a Remuneraciones, o en la simulación, no reclama importes. Los meses de moratoria cubren, pero no piden uno.
+- **Verificación:** 726 unitarias, 71 e2e con Prism, 52 con FastAPI, 11 con el lector real y el piloto, 20 de 20.
+- **Pendiente:** los certificados, hasta tener uno de muestra, y guardar de qué documento salió cada servicio, junto con E2-03.
+
+### 2026-12-20 · humano/t162-frontend-reclamos-contingencias · reclamos posibles en las tres prestaciones (T-162, #441, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-160 y T-161, y sale de T-159 (#449): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0814-E1-04.md).
+- **Decisión:** los reclamos pasan a `features/reclamos/ReclamosPosibles.tsx`, que usan el haber inicial, el retiro y la pensión (DESIGN.md §21.1an). Cada resultado le da su `id`: en el expediente conviven varios.
+- **Verificación:** 713 unitarias, 69 e2e con Prism, 52 con FastAPI y el piloto, 20 de 20.
+- **Para tener en cuenta:** el reclamo por trabajos simultáneos necesita cada trabajo en su propia fila. Dos empleos sumados a mano no se pueden separar.
+
+### 2026-12-20 · claude/t161-backend-reclamos-contingencias · el motor los calcula sobre el ingreso base (T-161, #441)
+
+- **Decisión:** `ingreso_base` arma, mes por mes, el promedio sin cada tope, y `reclamos_posibles` rehace el haber del retiro o la pensión del grupo. Las dos prestaciones usan lo mismo.
+- **Decisión:** cada reclamo quita un solo tope. En un mes con renta de autónomo, sin el tope a la remuneración actualizada sigue el de la suma.
+- **Decisión:** solo en el régimen general. Sin remuneraciones (simulación, o la pensión de un jubilado) solo se mira el haber máximo. Sin beneficiarios con derecho no hay reclamos.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.7.0, porque cambia la respuesta de dos cálculos que se sellan. Ningún importe de los que ya venían cambia.
+- **Verificación:** 2.847 pruebas y ruff. 2.500 retiros al azar dan lo mismo, al centavo, que una cuenta escrita aparte: el haber y los dos reclamos.
+
+### 2026-12-20 · claude/t160-contrato-reclamos-contingencias · reclamos posibles en el retiro y la pensión (T-160, #441)
+
+- **Contexto:** *Lohle* (CSJN, 15/10/2015) es de una pensión, y los reclamos solo se informaban en el haber inicial. Sale de la rama de T-159.
+- **Contratos:** cambio aditivo en v1. `criterios_judiciales` también en `RetiroInvalidezResultado` y `PensionResultado`, con tres criterios posibles: el haber máximo, el tope a la remuneración actualizada y el tope a la suma de trabajos simultáneos. En la pensión, el importe es el del grupo. Ejemplo dorado `pension-simultaneos`, con su control en Prism.
+- **Contexto:** hasta T-161 el backend no los manda, y el ejemplo solo se valida contra el esquema.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t159-frontend-dictamen · el dictamen y los criterios de cada escenario, en pantalla (T-159, #410, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-157 y T-158, y sale de T-156 (#446): va después de ese PR.
+- **Decisión:** un criterio validado muestra «Ver el dictamen». Sin ese enlace (un resultado guardado antes) sigue diciendo «Profesional no identificado en el registro».
+- **Decisión:** en el comparativo, cada criterio dice en qué escenarios se usó. En un resultado guardado antes van todos juntos: la pantalla no inventa el reparto. La planilla del caso suma la columna «Dictamen» al final.
+- **Verificación:** 708 unitarias, 68 e2e con Prism y los del comparativo con FastAPI.
+- **Con esto, los cuatro puntos de #410 están hechos.** Los criterios siguen sin dictamen (#15).
+
+### 2026-12-20 · claude/t158-backend-dictamen · el registro exige el dictamen y el comparativo separa los criterios (T-158, #410)
+
+- **Decisión:** `data/criterios.csv` suma la columna `dictamen_url`. Para pasar a `validado`, una fila necesita la fecha, el PR y ese enlace: sin el dictamen, la API no arranca. Los 62 criterios siguen pendientes.
+- **Decisión:** en el comparativo, los criterios de un escenario son los de su haber inicial y los de su liquidación. Uno que no está en ninguno se usó solo para estimar lo cobrado.
+- **Decisión:** `VERSION_MOTOR` no cambia: el comparativo no se sella y ningún importe cambia.
+- **Verificación:** 2.831 pruebas y ruff.
+
+### 2026-12-20 · claude/t157-contrato-dictamen · el dictamen de un criterio y los criterios de cada escenario (T-157, #410)
+
+- **Contexto:** #410, punto 4. Sale de la rama de T-156.
+- **Contratos:** cambio aditivo en v1.
+  - `Criterio.dictamen_url`: el enlace público al dictamen que valida el criterio.
+  - `EscenarioComparado.criterios_aplicados`: los `id` de los criterios que usó cada escenario del comparativo.
+- **Decisión (a confirmar por el humano):** el registro enlaza el dictamen y no guarda el nombre del profesional. El repositorio y la API son públicos, y publicar un nombre es decisión de quien firma. Quien firma figura en su dictamen.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t156-frontend-simultaneos · dependencia y autónomo a la vez, en pantalla (T-156, #441, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-154 y T-155: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0748-E1-04.md).
+- **Decisión:** la planilla de las remuneraciones suma «Renta de autónomo» y «Excedente descontado» solo si algún mes tiene renta (DESIGN.md §21.1al).
+- **Decisión:** el reclamo de *Lohle* usa la tarjeta de los demás topes. Con la Historia Laboral importada ya funciona: separa a los empleadores de un mismo mes.
+- **Verificación:** 700 unitarias, 68 e2e con Prism, 51 con FastAPI y el piloto, 20 de 20.
+- **Pendiente:** informar el reclamo en el retiro y la pensión, y el punto 4 de #410.
+
+### 2026-12-20 · claude/t155-backend-simultaneos · la fórmula del anexo III en el motor (T-155, #441)
+
+- **Decisión:** `motor/servicios.py` pasa de años por clase a `TiempoDelTramo`: el tiempo total, con cada día una vez, y el de cada clase. La PC, la PAP, los 35 años, los años diferenciales equivalentes y Derecho usan lo mismo.
+- **Decisión:** el excedente se descuenta mes por mes en `MesDelPromedio`, así el detalle que se exporta es el que se usó.
+- **Decisión:** unos meses sueltos de una clase (menos de siete) sin ningún importe cargado no frenan el cálculo: no entran en el haber y el resultado lo avisa. Antes se ignoraban sin decirlo.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.6.0. Cambian los importes de quien tiene las dos clases. Con una sola, nada cambia.
+- **Verificación:** 2.826 pruebas y ruff. 3.992 casos al azar dan, al centavo, lo mismo que una cuenta de la norma escrita aparte. Los 1.017 de una sola clase salen idénticos al motor anterior.
+- **Arreglo:** la PC de quien solo fue autónomo cita el inc. b) del art. 24, y no el a).
+- **No verificado:** contra una liquidación real de ANSES con las dos actividades.
+
+### 2026-12-20 · claude/t154-contrato-simultaneos · trabajo en dependencia y como autónomo (T-154, #441)
+
+- **Contexto:** #410, punto 2. La PC y la PAP de quien trabajó de las dos formas siguen la fórmula del anexo III de la Res. SSS 3/2021 (anexo I del Decreto 679/95), que Iusia no aplicaba entera. [Documento](docs/servicios-simultaneos.md).
+- **Contratos:** cambio aditivo en v1.
+  - `MesDelPromedio.renta_autonoma` y `excedente_descontado`, y `DetallePromedio.meses_con_excedente`.
+  - `CriterioJudicialHaber.criterio` suma `sin_tope_servicios_simultaneos`.
+  - `anios_computados` cuenta cada mes una vez.
+  - Ejemplo dorado `haber-inicial-simultaneos`, con su control en Prism.
+- **Decisión:** el cálculo oficial limita la suma del mes, porque es lo que aplica ANSES. La Corte lo rechazó en *Lohle* (15/10/2015) para quien aportó por cada trabajo: el haber sin ese límite va como reclamo. También alcanza a dos empleos en dependencia.
+- **Contexto:** hasta T-155, el backend no manda los campos nuevos y el ejemplo solo se valida contra el esquema.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-20 · humano/t153-frontend-tope-al-cese · el tope a la remuneración actualizada en pantalla (T-153, #437, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-151 y T-152: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0655-E1-04.md).
+- **Decisión:** la tarjeta del reclamo dice «Fallos de cámara» y suma «Con condiciones» (DESIGN.md §21.1ak). Antes, la sección decía que todos los topes los había invalidado la Corte.
+- **Decisión:** en la planilla de las 120 remuneraciones, «¿Topeada?» distingue el tope del mes («Sí») del tope al cese («Al cese»).
+- **Medido, sin cambiar (#410, punto 2):** los servicios simultáneos en dependencia y como autónomo. Si la suma pasa la base máxima, el haber de Iusia queda hasta un 9,3 % por encima de la norma en los casos probados. [Documento](docs/servicios-simultaneos.md).
+- **Verificación:** 694 unitarias, 67 e2e con Prism, las de FastAPI de este cambio y el piloto, 20 de 20.
+- **Pendiente:** aplicar la fórmula de los simultáneos, en un PR propio, y el punto 4 de #410.
+
+### 2026-12-20 · claude/t152-backend-tope-al-cese · el motor aplica el tope a la remuneración actualizada (T-152, #437)
+
+- **Decisión:** el tope va en `motor/actualizacion.py`, con la base del mes en que se adquiere el derecho, el mismo del coeficiente. También rige en el ingreso base del retiro y de la pensión en actividad (ap. 9), sobre la suma del mes con la renta de autónomo.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.5.0. Cambian los importes de quien cobraba cerca de la base máxima: para alguien que siempre aportó por el máximo, el promedio baja un 26,7 % con cese en 11/2026.
+- **Contratos:** cambian los importes de los ejemplos del detalle del promedio, el retiro, su zona austral y la pensión en actividad. `criterios.json` pasa a 62: `TOPE_AL_CESE_ANTES_DE_2009`, porque el Decreto 679/95 no dice de qué fecha es el tope.
+- **Verificación:** 2.799 pruebas y ruff. De 6.000 casos al azar contra el motor anterior, los 2.749 donde el tope no rige salen idénticos, y en los 1.909 donde rige el haber nunca sube. La cuenta aparte del piloto, con el tope agregado sin mirar el motor, coincide al centavo.
+- **Para tener en cuenta:** un cese el último día del último mes con datos necesita la base del mes siguiente. Hasta cargarla, 404 `SIN_DATOS`.
+- **No verificado:** contra una liquidación real de ANSES.
+
+### 2026-12-20 · claude/t151-contrato-tope-al-cese · el tope a la remuneración actualizada y las fuentes del registro (T-151, #437)
+
+- **Contexto:** sale de #410, puntos 1 y 3. Iusia topea cada remuneración con la base imponible máxima de su mes y después la actualiza. La Res. SSS 3/2021 art. 4 (ap. 4 y 5; antes, Res. SSS 6/2009 art. 14) agrega que la remuneración **ya actualizada** tampoco pasa la base máxima del cese. [Documento](docs/tope-remuneracion-actualizada.md).
+- **Contratos:** cambio aditivo en v1.
+  - `DetallePromedio.tope_al_cese` y `meses_con_tope_al_cese`, y `MesDelPromedio.actualizada_sin_tope`, que viene solo si el mes lo pasó.
+  - `CriterioJudicialHaber.criterio` suma `sin_tope_remuneracion_actualizada`, con `respaldo`, `en_contra` y `alcanza_umbral`.
+- **Decisión:** es el cálculo oficial, porque ANSES lo aplica. El haber sin ese tope va como reclamo posible: a favor, CF La Plata, *Scataglini* (2023); con condiciones, CFSS, Sala II, *Torre* (2021), que pide una quita mayor al 15 % del haber.
+- **Registro de criterios:** 35 fichas suman el enlace a su norma. El SAC cita el art. 25 de la Ley 24.241, que lo excluye en forma expresa, y no el 24. Once quedan sin enlace porque no hay un texto oficial a mano (circulares de ANSES) o porque no son de una norma.
+- **Contexto:** hasta T-152, el backend no manda los campos nuevos.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-19 · humano/t150-frontend-recibo · leer un recibo y sumarlo a la liquidación (T-150, #433, PR #436, pedido por el humano)
+
+- **Contexto:** E2-02 del Plan maestro, en una rama `humano/` porque toca `frontend/`. Lleva T-148 (#434), T-149 (#435) y E2-01 (#432): es la que se mergea, con «Create a merge commit». [Documento](docs/plan-maestro/recibo-e2-02.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-0157-E2-02.md).
+- **Decisión:** `features/recibo/leerRenglones.ts` solo transcribe. Admite los descuentos en otra columna, en otra sección o con el signo menos, y deja afuera los totales y los datos de la persona.
+- **Decisión:** la primera consulta a la API la pide la persona, después de ver qué se leyó. Desde ahí, cada corrección se controla sola. Mientras tanto, el importe anterior no se muestra ni se puede sumar.
+- **Decisión:** leer documentos pasa a dos ganchos comunes, `lib/documentos/useLectura.ts` y `components/documentos/useVisor.ts`. Los usan la Historia Laboral y el recibo.
+- **Verificación:** 689 unitarias, 67 e2e con Prism, 11 de 11 con el lector real, las de FastAPI (del PDF a la liquidación) y el piloto, 20 de 20.
+- **No verificado:** ningún recibo real. El de la prueba es inventado.
+- **Pendiente:** E2-03, varios recibos juntos.
+
+### 2026-12-19 · claude/t149-backend-recibo · el motor que clasifica el recibo (T-149, #433)
+
+- **Contexto:** apilado sobre T-148. `motor/recibo.py` tiene las reglas en orden: vale la primera que coincide.
+- **Decisión:** cada regla dice con qué signo define ANSES el concepto. Si en el recibo está al revés, queda sin clasificar: así se nota un signo mal leído.
+- **Decisión:** dos nombres de ANSES engañan y tienen su regla antes que las demás. «Retro Suplemento dinerario» es el suplemento del mes, no un retroactivo. «Descuento prestación anual complementaria» es obra social, no aguinaldo.
+- **Decisión:** un concepto que parece un total («Total haberes», «Neto») queda sin clasificar y pide quitarlo, para no contarlo dos veces.
+- **Decisión:** `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Verificación:** 2.782 pruebas y ruff. Los dos dorados salen exactos, y 300 recibos al azar coinciden con una suma hecha aparte en centavos. El `cobrado` de la respuesta se manda a la liquidación sin tocarlo.
+- **No verificado:** ningún recibo real.
+
+### 2026-12-19 · claude/t148-contrato-recibo · lo cobrado en un mes, desde el recibo (T-148, #433)
+
+- **Contexto:** E2-02 del Plan maestro, pedido por el humano. El haber de un recibo casi nunca viene en un renglón: es la PBU, la PC, la PAP y el complemento al mínimo, menos la quita por el máximo. Sumarlos es calcular, así que lo hace la API.
+- **Contratos:** cambio aditivo en v1, `POST /v1/recibo` (`leerRecibo`).
+  - Entra el mes, los conceptos con su importe y su signo, y el neto. No entra el archivo.
+  - Sale el `destino` de cada concepto con su motivo, los totales, el control contra el neto y `cobrado`, que es el `HaberCobrado` de la liquidación. `cobrado` falta mientras haya un concepto sin clasificar.
+  - `a_confirmar` dice qué hay que resolver o mirar, para mostrar tal cual.
+  - Ejemplos dorados `recibo` y `recibo-para-revisar`, con su control en Prism. `criterios.json` pasa a 61 criterios.
+- **Decisión:** se clasifica por la descripción y el signo, no por el código. ANSES [define los conceptos](https://www.argentina.gob.ar/node/38916), pero no publica una lista oficial de códigos, y las dos que se encontraron no coinciden.
+- **Decisión:** lo que no se reconoce no se adivina. También queda sin clasificar la Reparación Histórica: si integra el haber que se compara depende de qué se reclama.
+- **Criterio pendiente (#15):** `HABER_COBRADO_DEL_RECIBO`, qué renglones forman el haber cobrado.
+- **No verificado:** ningún recibo real. Los nombres salen de la página de ANSES.
+- **Contexto:** hasta T-149, la operación responde 404 `SIN_DATOS`.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-19 · humano/e2-01-lector-documentos · E2-01, el original al lado de lo leído (#431, PR #432, pedido por el humano)
+
+- **Contexto:** primera tarea de la etapa 2 del Plan maestro, en una rama `humano/` porque toca `frontend/`. [Documento](docs/plan-maestro/lector-documentos-e2-01.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-0121-E2-01.md).
+- **Decisión:** el lector pasa de `features/caso/readHistoryDocument.ts` a `lib/documentos/leerDocumento.ts`. Cada renglón trae su lugar en la página, y cada servicio, remuneración y omitido, los renglones de los que sale (`lineas`). `VisorDeDocumento` los muestra resaltados. Una pantalla nueva que lea documentos usa estas piezas.
+- **Decisión:** nada del original ni de las posiciones entra al caso ni viaja. Se dibuja desde el archivo elegido y se libera al cerrar.
+- **Decisión:** una foto girada se detecta por la forma de las palabras. Tesseract lee igual una página acostada hacia la derecha, pero con las palabras más altas que anchas: la confianza sola no alcanza para saberlo.
+- **Arreglo:** en el teléfono, la revisión de la Historia Laboral no dejaba lugar para la lista. Ahora ocupa toda la pantalla.
+- **Arreglo:** la prueba de privacidad de E1-03 (`playwright.historia.config.ts`) fallaba en `main`. El CI no la corre: hay que correrla al tocar la importación.
+- **Verificación:** 669 unitarias, 67 e2e con Prism y 8 de 8 con el lector real en Chrome (PDF, fotos giradas, archivo dañado, cancelación, privacidad y 360 px).
+- **Pendiente:** E2-02 necesita contrato y motor. El haber ordinario de un recibo es una suma de renglones (PBU, PC, PAP, complemento) menos la quita del art. 9, y el frontend no calcula importes.
+
+### 2026-12-19 · humano/t147-frontend-puam-a-confirmar · la pantalla usa las condiciones de la API (T-147, #404)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-145 (#428) y T-146 (#429): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0006-E1-02.md).
+- **Decisión:** Derecho, las otras vías del haber inicial y el Excel muestran `a_confirmar` tal cual. `evaluacionVia.ts` corrige las citas y suma la condición de otras prestaciones solo en los casos guardados con un motor anterior al 1.4.2, que tienen los textos viejos.
+- **Decisión:** cada condición se lee con su tema resaltado («Residencia.», «Trabajo.»): `temaYDetalle` lo separa en los dos puntos. La planilla la deja como llega.
+- **Decisión:** que la persona no cobra otra prestación se muestra solo si lo declaró, y dice que es una declaración.
+- **Verificación:** 653 unitarias, 67 e2e con Prism, la de Derecho contra FastAPI y el piloto completo (20 de 20).
+- **Pendiente:** #15, qué constancia pide ANSES para cada condición.
+
+### 2026-12-19 · claude/t146-backend-puam-a-confirmar · la PUAM como vía por confirmar (T-146, #404)
+
+- **Decisión:** `motor/puam.py` tiene los controles y los textos de la PUAM. Los usan Derecho y las otras vías del haber inicial, que antes tenían cada uno su copia. Los dos dicen lo mismo, y una prueba lo controla.
+- **Decisión:** `otras_prestaciones` pasa a `None` si la solicitud no lo trae. El control de la PUAM distingue el dato que falta, la declaración de que no cobra y el importe. El bono sigue igual: sin el dato, suma cero.
+- **Decisión:** sin el dato no hay requisito «Sin otra jubilación, pensión o retiro». Antes venía cumplido, aunque nadie lo hubiera dicho.
+- **Decisión:** el paso final de la trazabilidad cita la norma de la vía que queda. Con la PUAM citaba la Ley 24.241.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.4.2. No cambia ningún importe, pero sí un texto del haber inicial y con él su huella. Se volvieron a sellar los ejemplos de constancias, con la clave de ejemplo.
+- **Verificación:** suite completa y ruff. 6.155 solicitudes ficticias que calculan (derecho, haber inicial, moratoria, retiro y pensión) dan lo mismo que el motor de `main`, salvo los textos de la PUAM.
+- **No verificado:** qué constancia pide ANSES para acreditar cada condición (consulta abierta en #15).
+- **Pendiente para la otra parte:** la pantalla de T-147 puede dejar de corregir los incisos y de repetir la condición de las otras prestaciones.
+
+### 2026-12-19 · claude/t145-contrato-puam-a-confirmar · Derecho no afirma la PUAM (T-145, #404)
+
+- **Contexto:** pedido de antigravity en E1-02, que volvió a aparecer en el piloto (E1-09, I1). La API decía que la persona «califica para» la PUAM sin saber si vive en el país, si tiene derecho a otra prestación o si trabaja.
+- **Contratos:** cambio aditivo en v1 sobre `POST /v1/derecho`.
+  - `DerechoResultado.a_confirmar`: las condiciones de `via_recomendada` que la API no puede comprobar. Viene solo si hay alguna, hoy con la PUAM.
+  - `estado_derecho`, `tiene_derecho`, `via_recomendada` y `resumen` conservan sus valores y ahora dicen qué significan: con `a_confirmar`, la vía es posible y no acreditada.
+  - `otras_prestaciones` en Derecho distingue el campo que falta (no se sabe), el cero (una declaración) y un importe (incompatible).
+  - Ejemplo dorado nuevo `derecho-puam`, con su control en Prism.
+- **Decisión:** no cambia el valor de `tiene_derecho`, para no romper a quien ya lo lee. Quien lo use tiene que mirar también `a_confirmar`.
+- **Normas leídas en argentina.gob.ar:** Ley 27.260 arts. 13 a 16 (texto actualizado) y Decreto 110/2018, anexo II art. 1. La residencia es el inciso 1 y la otra prestación, el 2; las citas estaban corridas.
+- **Contexto:** hasta T-146, el backend no manda `a_confirmar` y el ejemplo nuevo solo se valida contra el esquema.
+- **Pendiente para la otra parte:** revisar el contrato.
+
+### 2026-12-19 · humano/e1-09-piloto · E1-09 del Plan maestro y cierre de la etapa 1 (#426, PR #427, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/` y `backend/`. [Informe del piloto](docs/plan-maestro/piloto-e1-09.md) y [relevo con el cierre de la etapa](docs/plan-maestro/relevos/2026-12-19-2312-E1-09.md).
+- **Decisión:** el importe esperado de cada recorrido sale de `docs/plan-maestro/piloto/control.py`, que no importa nada del motor. `backend/tests/test_piloto.py` los compara en cada PR. Si difieren, se explica: no alcanza con regenerar `esperado.json`.
+- **Decisión:** `npm run test:piloto` hace los 20 recorridos en Chrome contra FastAPI, con su propia base temporal y una cuenta que crea desde la pantalla. No corre en el CI.
+- **Arreglo:** Comparar escenarios toma de Liquidación las fechas y lo cobrado mientras nadie eligió nada, y tiene la barra del caso. Antes estimaba lo cobrado y podía decir «Ningún escenario da retroactivo» en un caso con retroactivo.
+- **Contratos:** sin cambios.
+- **Pendiente:** #404 (el resumen de la API afirma la PUAM), los dictámenes de #15 y que la API informe si es un entorno de prueba o de producción, antes de publicar.
+- **Para una pantalla nueva del caso:** sumar su ruta en `caseThreadRoutes.ts`. Sin eso no aparece la barra y no se puede guardar ahí.
+
+### 2026-12-19 · humano/errores-a-la-vista · corregir un rechazo aunque el dato esté en otra pantalla (pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Completa E1-07 con los rechazos de T-143 (#422) y T-144 (#424).
+- **Decisión:** `DatosRechazados` acepta `enOtraPantalla`, que dice dónde se corrige un dato que la pantalla usa y no muestra. Comparar escenarios lleva a Liquidación (lo cobrado) o a la carga (el caso); Moratoria, a la carga.
+- **Decisión:** el dato viaja en el estado de la navegación (`corregir`), no en la dirección. La pantalla de destino lo aplica una vez con `useLlegaPorCorregir` y lo borra del historial: volver atrás no marca algo ya corregido.
+- **Decisión:** Inicio nombra los datos que el motor no aceptó al abrir una solicitud guardada, hasta cinco.
+- **Arreglo:** con el aviso de errores a la vista, toda pantalla deja margen al final para correr los botones por encima. Antes, solo en el teléfono.
+- **Contratos:** sin cambios.
+- **Para una pantalla nueva:** si manda datos que se cargan en otra, pasarle `enOtraPantalla`.
+
+### 2026-12-19 · claude/t144-datos-incoherentes · mes cobrado repetido y servicio al revés (T-144, #423)
+
+- **Contexto:** se vio en T-143 (#422), y va sobre esa rama. La API aceptaba dos datos incoherentes y calculaba igual.
+- **Decisión:** `/v1/comparativo` rechaza un mes repetido en `cobrado`, como ya hacía `/v1/liquidacion`. Antes usaba el importe mayor. El campo es el de la segunda fila cargada.
+- **Decisión:** `/v1/moratoria` rechaza un servicio que termina antes de empezar. La regla está en `verificar_fechas` (`motor/servicios.py`), que usan todos los cálculos con servicios.
+- **Decisión:** también se rechaza si el servicio no tiene aportes, en todos los cálculos. No suma años, pero no es inofensivo:
+  - en la moratoria ocupa meses. Con 18 años cargados al revés, la Unidad de Pago ofrecía 273 meses en lugar de 57;
+  - marcado en un régimen diferencial, cambia las reglas del caso;
+  - la carga del caso ya lo rechaza, con aportes o sin ellos.
+- **Decisión:** `VERSION_MOTOR` no sube: ninguna respuesta de un caso válido cambia. Reproducir una constancia de moratoria sellada con un servicio al revés ahora da 422.
+- **Contratos:** sin cambios.
+- **Verificación:** suite completa y ruff. En 2.637 solicitudes comparadas con el motor anterior, las 1.916 coherentes que calculan dan lo mismo, también los 57 ejemplos. Las 308 incoherentes que antes calculaban ahora dan 422.
+- **Pendiente para la otra parte:** Moratoria y Comparativo mandan esos datos sin controlarlos. El mensaje ya se lee, pero falta llevar al servicio o al mes que hay que corregir. Moratoria saca los servicios sin fechas antes de enviar, así que la posición puede no ser la de la carga.
+
+### 2026-12-19 · claude/t143-backend-rechazos-con-campo · rechazos 422 en español y con su campo (T-143, #420)
+
+- **Contexto:** en E1-07 la pantalla tuvo que traducir los errores del motor (`erroresDelMotor.ts`). Va sobre T-142 (#421) y la incluye.
+- **Decisión:** los errores de formato se traducen en `api/problemas.py` por el tipo de error de Pydantic. Uno que no esté previsto dice «El valor no es válido.».
+- **Decisión:** `ErrorDeSolicitud` pide siempre el campo, sin valor por defecto. Va `None` solo si el rechazo depende de varios datos, por ejemplo dos bases en un régimen especial.
+  - Si hay un dato de más, que falta o fuera de rango, el campo es ese.
+  - Si dos fechas están en el orden equivocado, es la primera que nombra el mensaje.
+- **Decisión:** la ruta es siempre la de la solicitud que mandó el usuario, también cuando un cálculo usa otro adentro o reordena las filas: `causante.…`, `haber_inicial.…`, `escenarios.1.tramos_sentencia.0.hasta`, `solicitud.…` en las constancias.
+  - En las fechas de cese, los campos del caso ahora llevan `haber_inicial.` adelante. Antes llegaban sin él.
+- **Decisión:** `VERSION_MOTOR` no sube respecto de T-142: no cambia ninguna respuesta de un cálculo.
+- **Verificación:** suite completa y ruff.
+  - `tests/test_rechazos.py` manda 217 solicitudes que la API rechaza y controla que el campo exista en el contrato. `tests/test_rechazos_en_el_codigo.py` revisa los demás leyendo el código.
+  - 5.496 solicitudes ficticias comparadas con el motor de `main`: el mismo estado en todas y los mismos importes en las 3.602 que calculan.
+- **Pendiente para la otra parte:** `erroresDelMotor.ts` puede dejar de traducir del inglés y de buscar el campo en el mensaje.
+  - Con las rutas nuevas, Comparativo y Fechas de cese pueden llevar al dato del caso.
+
+### 2026-12-19 · claude/t142-contrato-textos-claros · textos sin nombres internos (T-142, #419)
+
+- **Contexto:** sale de E1-07 y E1-08: una advertencia con `pagos_reconocidos` llegaba hasta el papel impreso.
+- **Contratos:** no cambia ningún esquema ni importe.
+  - La advertencia final de la liquidación, la fórmula de la pensión sin suplemento y dos reglas del catálogo (camioneros) nombran el dato como lo diría un abogado. Cambian 11 ejemplos por esos textos.
+  - `Error.detalles` explica la ruta de `campo`: puntos y posición desde 0 (`remuneraciones.3.monto`), con `solicitud.` adelante en las constancias. Es la que la API ya mandaba en los errores de formato.
+- **Decisión:** también cambian los textos que no están en los ejemplos: los requisitos de los regímenes especiales con un dato faltante, el aviso del límite del cargo y los avisos de datos faltantes, que el comparativo muestra en `motivo`.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.4.1, la de parche. Los números no cambian, pero el texto sí y con él la huella de la respuesta: con la misma versión, reproducir una constancia vieja avisaría un problema del motor. Se rehicieron los ejemplos de constancias, con la clave de ejemplo.
+- **Verificación:** `tests/test_textos.py` revisa los ejemplos del contrato y los textos del motor. Suite completa, ruff y Redocly.
+- **Pendiente para la otra parte:** revisar los textos y regenerar `schema.d.ts` (cambian solo descripciones).
+
+### 2026-12-19 · humano/e1-08-movil-teclado-impresion · E1-08 del Plan maestro (#417, PR #418, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-07 (#416). [Auditoría y decisiones](docs/plan-maestro/movil-teclado-impresion-e1-08.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0815-E1-08.md).
+- **Decisión:** `EncabezadoDeHoja`, montado en el marco, escribe el caso, el resultado y la fecha en el margen de cada hoja con `@page`. Una pantalla nueva no tiene que hacer nada.
+- **Decisión:** lo que se toca lleva `no-print`. Un plegado con datos tiene que salir abierto en papel: las reglas están en el bloque «E1-08» de `index.css`.
+- **Decisión:** en los gráficos, lo judicial no depende del color: línea cortada o trama en pantalla, y hueco con borde en papel.
+- **Decisión:** toda planilla pasa por `conCaso`, que agrega caso, emisión y moneda al resumen.
+- **Para probar impresión:** mirar el PDF con un visor. `emulateMedia({ media: 'print' })` no alcanza: ahí la trama se veía y en el PDF no estaba.
+- **Contratos:** sin cambios.
+
+### 2026-12-19 · humano/e1-07-acciones-errores-fundamento · E1-07 del Plan maestro (#415, PR #416, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-06 (#414). [Relevamiento y decisiones](docs/plan-maestro/acciones-y-fundamento-e1-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0755-E1-07.md).
+- **Decisión:** los errores del motor se muestran con `DatosRechazados`, nunca con `campo · problema` crudo. `lib/erroresDelMotor.ts` nombra el dato y traduce los rechazos de formato.
+- **Decisión:** «Ver fundamento» (`VerFundamento`) va junto a cada importe final. El paso se busca por el valor del importe en la trazabilidad (`lib/fundamento.ts`); si no está, se dice.
+- **Decisión:** la ayuda de un campo es la propiedad `ayuda` de `CaseInput` y `CaseSelect`, con los textos en `features/caso/ayudas.ts`. El botón no repite la etiqueta en su nombre, para que `getByLabel` siga encontrando un solo campo.
+- **Decisión:** los diálogos nuevos usan `components/ui/Dialogo.tsx`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (motor):** los rechazos de Pydantic llegan en inglés y casi ningún `ErrorDeSolicitud` informa `campo`. El contrato ya lo admite en `detalles`.
+
+### 2026-12-19 · humano/e1-06-borrador-sesion-versiones · E1-06 del Plan maestro (#413, PR #414, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. [Diagnóstico y política](docs/plan-maestro/guardado-y-versiones-e1-06.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0725-E1-06.md).
+- **Decisión:** el autoguardado y «Guardar» escriben por la misma función (`sinPisar`, en `lib/casos/autoguardado.ts`). Ante un 409 compara por campo con la última versión en común (`lib/casos/contenido.ts`): si nada de la otra sesión se perdería, sigue; si se perdería algo, no escribe y muestra los cambios. No los une solos.
+- **Decisión:** para reemplazar o cerrar el caso en memoria hay que pasar por `antesDeDejarElCaso()` (`lib/casos/salida.ts`), `useOpenCase` o `useEmpezarCaso`. Llamar a `store.restore()` directo vuelve a perder lo pendiente.
+- **Decisión:** salir de la cuenta vacía el caso. Antes quedaba en memoria para la cuenta siguiente.
+- **Decisión:** `CaseStore.snapshot()` no incluye las pantallas que solo tienen sus valores iniciales, y `getIniciales()` dice qué campos nadie tocó. Mirar un caso ya no crea versiones.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** el borrador no tiene historial en el servidor: lo reemplazado se pierde, salvo las constancias. Se decide con el piloto (E1-09).
 
 ### 2026-12-16 · humano/t141-frontend-varias-actividades · pantalla de aeronavegantes, Antártida y varias actividades (T-141, #393, etapa 6)
 
@@ -42,6 +1064,20 @@ Reglas:
 - **No verificado:** contra un expediente resuelto por ANSES.
 - **Pendiente:** falta la etapa 8 y comparar con los cálculos que va a pasar el humano. Los hallazgos de T-140 están en la sección 7 de `docs/etapas-5-a-8-regimenes-especiales.md`.
 - **Pendiente para la otra parte:** revisar el PR. Una actividad nueva del catálogo necesita su nombre corto y su rubro, como en T-123.
+
+### 2026-12-18 · claude/combinacion-de-regimenes · cómo se combinan los regímenes (pedido por el humano)
+
+- **Contexto:** el humano pidió investigar cómo se afectan entre sí todos los regímenes, para que el primer haber encuadre el caso según los servicios y muestre el cálculo de cada vía.
+- **Documento:** `docs/combinacion-de-regimenes.md`. Tiene la matriz de cada combinación, con la norma, lo que hace hoy Iusia y lo que tendría que hacer. También trae el diseño del encuadre por servicios, el contrato propuesto y un plan en 6 etapas.
+- **Hallazgo:** cuatro errores, probados contra `main` (`b28717d`):
+  - un docente o un universitario que no cumple su régimen recibe «no cumple» y solo la PUAM, aunque cumpla el régimen general (Decreto 473/92 art. 2 inc. 3; Res. SSS 33/2009);
+  - un docente con servicios diferenciales recibe 422, y la Res. SSS 98/2006 los prorratea;
+  - un magistrado, un diplomático o un investigador con servicios diferenciales recibe 422, y sus leyes piden 30 años en cualquier régimen de la reciprocidad;
+  - la Ley 27.675 y la edad avanzada rechazan los regímenes especiales y los servicios diferenciales.
+- **Decisión propuesta:** `POST /v1/encuadre`, aparte de `/v1/haber-inicial`, para que los dorados no cambien y cada vía traiga su solicitud lista. Antes, la etapa 1 suma la vía general a `alternativas`.
+- **No verificado:** si ANSES tiene que otorgar la vía que más paga, la edad prorrateada con tres clases y la reglamentación vigente de la reciprocidad.
+- **Actualización (2026-12-21):** el documento dice qué se hizo en cada etapa, con sus tareas y PR, y repite las pruebas contra `main` (`8d4f84a`). Las seis etapas están hechas salvo una combinación: la simultaneidad universitaria con otro régimen especial (Res. SSS 33/2009, art. 1 inc. b párr. 3). El encuadre calcula una vía por régimen y no suma el adicional.
+- **Pendiente para la otra parte:** leer el documento.
 
 ### 2026-12-16 · claude/t140-backend-varias-actividades · backend de aeronavegantes, Antártida y varias actividades (T-140, #392)
 
@@ -2594,15 +3630,129 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e3-05-tramos-excepciones · E3-01, E3-03 y E3-05 (consolidación a main y relevo para Claude)
+
+- **Consolidación.** Las tres entradas de abajo (`E3-01`, `E3-03`, `E3-05`, registradas inicialmente en local) se integran juntas en un único PR desde `antigravity/e3-05-tramos-excepciones` sobre `926168b`, con **0 cambios** en `backend/`, `contracts/` ni `frontend/src/lib/casos/contenido.ts`.
+- **Bundle y relevo para Claude.** `dist/assets/index-BaDbEZTh.js` quedó en **499,83 kB** (`488,12 KiB`, < 500 kB; próximo agregado al marco principal requiere diferir o sacar peso). Relevo UTC consolidado (ordena último frente a `2026-12-21-2007-E3-01.md`): [2026-12-21-2323-E3-relevo.md](docs/plan-maestro/relevos/2026-12-21-2323-E3-relevo.md). Siguiente paso recomendado para Claude: verificación cruzada `POST /v1/comparativo` vs `POST /v1/liquidacion` en `backend/tests/test_comparativo.py` (`03-escenarios.md` §Pruebas) y análisis backend/contrato de `E3-04` (respetando criterios pendientes de `E1-04`, `E2-07`, `B09`, `B10` y el pedido abierto `T11`/`B16`).
+
+### 2026-12-21 · antigravity/e3-05-tramos-excepciones · E3-05 (local, sin PR ni push)
+
+- **E3-05.** Apilada sobre `antigravity/e3-03-cobros-diferencias` (`0db166f`), sin cambios en `backend/`, `contracts/` ni `contenido.ts`.
+- **Línea temporal, excepciones y versiones.** Nuevos módulos puros en `features/movilidad/`: `tramosTimeline.ts` (sweep `O(N log N)` espejando `REGIMENES`/`RECALCULABLES` de `motor/movilidad.py`, detecta repeticiones `B24`, huecos automáticos y `< 04/1995`, solapamientos, fórmulas fuera de vigencia y tramos fuera de ventana), `versionesSupuestos.ts` (hasta 5 versiones previas sin duplicar `cobrado` ni `remuneraciones`, agrupación de ráfagas y restauración reversible) y `excepcionesCalculo.ts` (`activos` vs `restantes` `B40`, adicional de sentencia sobre tasa pasiva separado `B21`). Componentes `TramosTimelinePanel.tsx` (nombre distinto a `tramosTimeline.ts` por case-insensitivity de Windows) y `ResumenExcepciones.tsx` integrados en `CourtIntervals`, `MovilidadPage`, `MobilityResults`, `LiquidacionPage`, `LiquidationResults` (`PASO_ADICIONAL`), `EscenariosEditor`, `ComparativoPage`, `expediente.ts` y `EntregaPage`.
+- **Hallazgo resuelto.** `JSON.parse(JSON.stringify(...))` omitía claves `undefined` (`adicional`, etc.) al restaurar versiones previas; se normalizaron defaults concretos en `supuestosDeLiquidacion`, `supuestosDeMovilidad` y `supuestosDeComparativo`/`restaurarVersion`.
+- **Verificación.** `typecheck`, `lint`, `build` (`dist/assets/index-BaDbEZTh.js` = **499,83 kB** / `488,12 KiB`, < 500 kB), `sitio:build`, `sitio:revisar`, unitarias (**100/100 archivos, 892/892 pruebas**), Prism E2E (`5174`, **14/14**, incluido `movilidad.spec.ts` a `360 px`), integración real FastAPI (`8000`, **12/12**: tramos repetidos `200 OK`, solapados `422`, `ley_26417` fuera de vigencia `404 SIN_DATOS`, `adicional_titulo` `B21`) y visual en Edge (`1440 px` claro/oscuro, `360 px`, `390 px`, `overflow: -15`, `0` errores de consola).
+- **Pendientes.** `E3-02`, `E3-04`, `E3-06`, `E3-07`, `E3-08`, `E2-07`, `B09` y `B10`. [Guía](docs/plan-maestro/tramos-e3-05.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1841-E3-05.md).
+
+### 2026-12-21 · antigravity/e3-03-cobros-diferencias · E3-03 (local, sin PR ni push)
+
+- **E3-03.** Apilada sobre `antigravity/e3-01-escenarios` (`0a4bfbf`), con **E2-07** aún abierto y pendiente de dictamen profesional. Sin cambios en `backend/` ni `contracts/`.
+- **Trazabilidad de cobros y descuentos.** Nuevo módulo puro `features/liquidacion/serieCobros.ts` (`clasificarSerieCobros`, `condicionCeroMes`, `analizarConceptosLiquidacion`, `advertenciasDuplicacionDescuentos`). Cualquier hueco, fila inválida, duplicado, estimación por movilidad, edición manual o desajuste con `result.meses` impide presentar la serie como `documentada`. `LiquidationResults`, `PaymentLedger`, `ComparativoPage`/`ComparativoResults`, `liquidationReport`, `expediente.ts` y `EntregaPage` muestran origen por período (columna condicional `Origen del cobro` para preservar compatibilidad total cuando `serieCobros` se omite), avisos de serie mixta/incompleta, sección **Control de conceptos y descuentos** (SAC, suplemento 125 bis, subsidios, pagos reconocidos, pagos a cuenta hasta 15 + excedente, piso `$ 0,00` e INSSJP) y advertencias no bloqueantes de posible duplicación.
+- **Impresión A4 y bundle.** Se ajustó `.data-table[data-wide]` en `@media print` (`index.css`) para que las tablas de hasta 14 columnas entren en A4 apaisado (`1047 px`). `dist/assets/index-DeXIY4df.js` quedó en **499,78 kB** (`488,06 KiB`, < 500 kB).
+- **Verificación.** `typecheck`, `lint`, `build`, `sitio:build`, `sitio:revisar`, unitarias (**99/99 archivos, 883/883 pruebas**), Prism E2E (`5174`, **13/13**, incluida impresión A4 apaisada de `Galleta`), integración real contra FastAPI (`8000`, **11/11**: serie mixta, SAC, suplemento, subsidios `false`/`true`, 15/16 pagos a cuenta, excedente, hueco `422`, piso `$ 0,00`, INSSJP, Excel `PK\x03\x04` y `/entrega`), y auditoría visual en Edge (`1440 px` claro/oscuro, `390 px` móvil, `overflow <= 0`, `0` errores de consola).
+- **Pendientes.** Dictamen profesional de `B09` (variantes de saldo/interés negativo), `B10` (obras sociales provinciales u otras retenciones fuera de INSSJP) y `E2-07`. [Guía](docs/plan-maestro/cobros-e3-03.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1803-E3-03.md).
+
+### 2026-12-21 · antigravity/e3-01-escenarios · E3-01 (local, sin PR ni push)
+
+- **E3-01.** Con **E2-07** abierto y pendiente de dictamen profesional, se implementa y endurece en local el editor de escenarios de **Comparar escenarios** (base `926168b`), sin cambios en `backend/` ni `contracts/`.
+- **Identidad y protecciones.** `comparativoDraft.ts` guarda `base_referencia` (id + contenido funcional) y `siguiente_id` monótono no reutilizable (mantiene compatibilidad con borradores legados y `base_inicial`), distinguiendo renombre puro (`ninguno`), reemplazo de base incluso con el mismo nombre (`reemplazada`) y edición de su contenido (`contenido_editado`). `EscenariosEditor.tsx` incorpora confirmación inline (cancelar/confirmar) y recuperación (`Deshacer eliminación`, `Recuperar escenarios descartados`). `cambiosDelCaso.ts` ignora `siguiente_id` y `base_referencia` como metadatos internos.
+- **Propuesta vigente y Badaro.** `Editar a partir de esta propuesta` / `Duplicar o editar estos escenarios` solo se muestran si el resultado visible proviene de una propuesta automática vigente (no personalizada ni desactualizada por fechas, cobro, caso o `remuneraciones_cargo`). `courtIntervalSchema` ahora marca ambos extremos (`desde` y `hasta`) cuando un tramo Badaro cae íntegramente fuera de `01/2002..12/2006`.
+- **Bundle y verificación.** `ComparativoPage-E12q3dPL.js` en **43,64 kB**; `dist/assets/index-Jkwblagr.js` se mantiene en **499,94 kB** (< 500 kB). `typecheck`, `lint`, suite unitaria completa (**98/98 archivos, 871/871 pruebas**), `build`, `sitio:build`, `sitio:revisar`, E2E en Edge contra Prism (**4/4**, `PLAYWRIGHT_PORT=5174`) e integración contra FastAPI real (**4/4**, 1/2/8 `200 OK`, 9.º `422`, cobrado informado al reordenar), y control visual (1440 px claro/oscuro, 390 px móvil, `overflow: -15`, 0 errores de consola).
+- [Guía](docs/plan-maestro/comparativo-e3-01.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-2007-E3-01.md). Sin push, PR ni comentarios en `#15` por indicación del usuario.
+
+### 2026-12-21 · antigravity/e2-06-sicam · E2-06
+
+- **E2-06.** Tras el merge de #513 (`707b71c`), Carga del caso y Derecho suman lectura y conciliación local de **SICAM** (Situación de Revista + Detalle de Deuda/Pagos, F.558/A/B/C, PDF combinado, segundo archivo sumado en el diálogo o carga manual), con catálogo histórico reutilizable de categorías y vigencias (`catalogoAutonomos.ts`).
+- **Reglas.** Diferencia pagos acreditados, moratorias (`ley_24476` hasta `09/1993`, `ley_27705` hasta `03/2012`), pagos parciales, deuda impaga, renuncia (`ley_25321`), prescripción (`ley_14236`), superposiciones y el cruce `03/2007` de `I`/`I'`. Nunca permite que deuda impaga, renuncia ni prescripción entren con aportes y **jamás infiere rentas de referencia al cese sin fuente**.
+- **Borrador y bundle.** `carga.servicios[].procedencia` v1 suma `fuente: 'sicam'` y campos opcionales acotados (`categoria`, `beneficio`, `estado_pago`), sin PII, archivos ni importes de deuda, y sigue descartado por `serviceSchema`. `DialogoSicam` y `sicam.ts` van en chunks diferidos; `dist/assets/index-*.js` quedó en **499,91 kB** (< 500 kB). Sin cambios de contrato ni motor.
+- **Verificación.** `typecheck`, `lint`, **858/858** unitarias, `build`, `sitio:build`, `sitio:revisar`, E2E en Edge (`sicam.spec.ts`, `certificados.spec.ts`) y control visual (1440 px claro/oscuro, 390 px móvil, sin desborde ni errores de consola).
+- [Guía](docs/plan-maestro/sicam-e2-06.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1926-E2-06.md) · [Visor Humano #15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7923721949).
+
+### 2026-12-21 · antigravity/e2-05-certificados · #512, PR #513
+
+- **E2-05.** Tras el merge de #511, Carga del caso y Derecho permiten comparar un tramo certificado con la fila elegida. Se puede conservar, adoptar solo sus fechas o agregar otro servicio con tipo y aportes explícitos. Se advierten los solapamientos y se conserva el control de cobertura existente.
+- **Borrador.** `carga.servicios[].procedencia` v1 es opcional. Guarda origen, páginas, datos de referencia y hasta seis cotejos por fila. Sin adjuntos ni texto del documento. Se excluye de las solicitudes de Haber, Derecho y Moratoria. Sin cambios de contrato ni motor.
+- [Guía de cotejo](docs/plan-maestro/certificados-e2-05.md) · [Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7921164559). Queda abierta la validación profesional de discrepancias. No se jerarquizan fuentes automáticamente.
+
+### 2026-12-21 · antigravity/e2-08-traspasos · #510, PR #511
+
+- **Interfaz.** «Datos del cálculo» en Movilidad, Liquidación y Comparar escenarios. El estado de la conciliación se toma de E2-04. Los cobros se clasifican por su procedencia y por lo admitido en destino. Comparativo solo toma período y haber ordinario.
+- **Persistencia.** El borrador conserva `traspasos.historial` con hasta 12 entradas por destino, y `versionDatos` opcional en la procedencia de bases y cobros. No se modifica la API. [Guía y límites](docs/plan-maestro/traspasos-e2-08.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1659-E2-08.md).
+
+### 2026-12-21 · antigravity/e2-03-lote-de-recibos · #502, PR #503
+
+- **Decisión.** Lectura local por archivo, separación por encabezados y clasificación opcional con el motor individual. Cada recibo se confirma u omite. La incorporación modifica el borrador una sola vez, con un máximo de un cobro elegido por mes. Ver [guía y límites](docs/plan-maestro/lote-de-recibos-e2-03.md).
+- **Compatibilidad.** La procedencia del borrador admite `lote` y `documento` opcionales. Sin cambios de API ni de contrato. No se persisten originales, nombres ni renglones leídos. [Consulta previsional](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7904946053) y [relevo](docs/plan-maestro/relevos/2026-12-21-0733-E2-03.md).
+
+### 2026-12-21 · antigravity/e2-03-origen-y-huecos · #500, PR #501
+
+- **Decisión.** El origen acompaña a la fila en `Caso.borrador` y se valida al mostrarlo. Los borradores anteriores se abren sin atribuirles una fuente. Los huecos se deducen entre meses válidos, sin completar montos.
+- **Contrato.** [Formato de interfaz y límites](docs/plan-maestro/procedencia-cobros-e2-03.md). No cambia la API. El borrador conserva metadatos acotados, sin originales ni texto de los recibos. Los esquemas de cálculo excluyen la procedencia.
+- **Continuidad.** [Relevo de E2-03](docs/plan-maestro/relevos/2026-12-21-0700-E2-03.md). La siguiente entrega corresponde al lote de recibos de más de un mes.
+
+### 2026-12-21 · antigravity/e2-03-conflictos-de-recibo · #498
+
+- **Decisión.** Antes de reemplazar un cobro se comparan los campos que cambiarían. Si hay varias filas del mes, la revisión del recibo conserva todas. Un borrador con el haber vacío se distingue de un haber de cero.
+- **Alcance.** Sin cambios de contrato ni persistencia. [Relevo de encuadre y propuesta de procedencia para E2-03 y E2-05](docs/plan-maestro/relevos/2026-12-21-0622-E2-03.md).
+
+### 2026-12-21 · antigravity/encuadre-reclamo-condicional · #492
+
+- **Decisión.** El reclamo permanece separado. La pantalla muestra la disponibilidad y los requisitos de la vía universitaria tal como llegan en `vias`. Los fallos sobre investigadores solo se presentan por analogía para otro régimen. Se conservan importes, fundamentos y trazabilidad.
+- **Dependencia.** Tipos regenerados con #495. Integrar primero #496, que incluye la corrección de la nota de ANSES. Pasaron 18 pruebas unitarias, tres recorridos con Prism y un control en navegador contra el motor 1.16.1. La revisión previsional sigue en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7903381031).
+
+### 2026-12-20 · E2-05 · recuperar filas antiguas y revisar la etapa 2 (#454, PR #455)
+
+- Sobre #453 y #443 integrados, el control de servicios omite filas sin tipo reconocible y mantiene pendientes los importes incompletos. Se puede corregir el tipo en la carga sin perder lo ya guardado. Sin cambios de API ni fórmulas.
+- [Revisión por objetivo](docs/plan-maestro/revision-e2.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-1649-E2-revision.md). Próximo punto común de E2-03 y E2-05, acordar la procedencia persistente por mes y servicio. Dictámenes pendientes en #15.
+
+
+### 2026-12-20 · PM-IUSIA · revisión de E1-00 a E1-09 (#442, PR #443)
+
+- En Comparativo, los casos antiguos indican qué recuperar. Se evita reemplazar haberes vacíos por una estimación implícita y pasar escenarios desactualizados a Liquidación desde el detalle, la barra lateral o el historial. Impresión y planillas conservan las advertencias.
+- [Revisión por ID](docs/plan-maestro/revision-e1.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-0741-E1-revision.md). Piloto local con motor 1.5.0, 20/20 recorridos correctos. Para no sobrescribir otro registro, definir `IUSIA_PILOTO_CSV` con una ruta nueva al repetirlo.
+- Sin cambios en contratos, motor ni E2. Dictámenes pendientes en #15. Seguimiento de fuentes y revisión en #410, servicios simultáneos en #441.
+
+### 2026-12-19 · antigravity/e1-05-movilidad-liquidacion · E1-05
+
+- [Diagnóstico y verificación de E1-05](docs/plan-maestro/movilidad-liquidacion-e1-05.md) y [relevo de E1-05](docs/plan-maestro/relevos/2026-12-19-0639-E1-05.md). Unificada la continuidad de base y período entre accesos guiados y navegación lateral hacia Movilidad y Liquidación mediante `frontend/src/lib/caso/estadoBase.ts` (liviano, sin `zod`, usado por `CaseThread`), `frontend/src/lib/caso/baseDelCaso.ts` y `PropuestaDeBase.tsx`.
+- **Decisión:** si el destino está vacío y el acceso es guiado, precarga y persiste `origen`; si ya hay datos previos (en cualquier acceso), no sobrescribe en silencio y cancelar conserva borrador, paso y resultados. Reemplazar en Liquidación preserva `cobrado`, pagos, tasa y aporte INSSJP. `origen` nunca viaja a la API.
+- **Desactualización:** `resultadosDesactualizadosPorBase` compara contra `solicitud` (sin falsos positivos en Prism ni en cargas desvinculadas manualmente) y avisa en `MovilidadPage`, `LiquidacionPage`, `HaberInicialPage`, `RetiroPage`, `PensionPage`, `EntregaPage` y `CaseThread`.
+- **Verificación:** `typecheck`, `lint`, `build` (`index` 498,50 kB sin advertencia) y 8 suites unitarias clave (98/98). Sin cambios en `backend/` ni `contracts/`. `#15`, `#404` y `#410` siguen separados. Sigue E1-06.
+
+### 2026-12-19 · antigravity/e1-04-criterios-previsionales · PR #409
+
+- [Inventario de criterios](docs/plan-maestro/criterios-e1-04.md) y [relevo de E1-04](docs/plan-maestro/relevos/2026-12-19-0530-E1-04.md). Pantalla, A4 y Excel conservan la evidencia al calcular, identifican el escenario y avisan si falta registro o hay versiones distintas. Una fecha inválida o un PR ausente impiden informar una validación.
+- Sin cambios en el motor ni los contratos. Quedan 60 dictámenes pendientes en [Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7861596685). [Pedido #410](https://github.com/TheChosenOneReturns/Iusia/issues/410) para completar fuentes, identificar al responsable y contrastar servicios simultáneos. Sigue E1-05.
+
+### 2026-12-18 · antigravity/e1-01-caso-guardado-comparativo · PR #402
+
+- **Decisión**. Al reabrir la simulación se conserva la solicitud original. Ante un resultado antiguo sin solicitud completa se vuelve a los datos guardados para revisarlos. [Inventario y relevo E1-01](docs/plan-maestro/relevos/2026-12-18-2344-E1-01.md).
+- **Contratos**. Sin cambios. Las cifras siguen llegando de la API.
+- **Pendiente para la otra parte**. [Consultas para revisión previsional](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7851589453). El nuevo módulo Derecho no estaba integrado en la base de este PR.
+
+### 2026-12-18 · antigravity/plan-maestro-iusia · #399 · PR #400
+
+[Plan maestro](docs/plan-maestro/README.md) de cuatro etapas con [protocolo de relevo](docs/plan-maestro/continuidad.md) y matriz de 65 observaciones. Al cambiar de herramienta, leer el último archivo de [relevos](docs/plan-maestro/relevos/) y el PR activo con la marca PM-IUSIA. Primer paso previsto en E1-00 y E1-01, verificar el caso guardado en Comparativo contra la versión integrada. Se conservan los dominios y los turnos vigentes. Sin cambios de API ni de producto.
+
 ### 2026-12-15 · antigravity/transiciones-de-navegacion · #365
 
 - **Decisión:** conservar el sistema de diseño de Iusia y distinguir el modo liviano automático de la preferencia de movimiento reducido. La navegación y el cambio de tema deben poder reconocerse aunque el equipo haya desactivado los adornos.
 - **Alcance:** navegación, acceso, menú de la cuenta y cambio de tema. Sin cambios en el contrato, el motor ni el contenido de Inicio.
+
+### 2026-12-18 · antigravity/e1-02-derecho-puam · PR #405 · #403
+
+- [Derecho y PUAM](docs/plan-maestro/relevos/2026-12-19-0128-E1-02.md). La interfaz y el Excel distinguen requisitos evaluados, pendientes e importes de referencia. El monto de otras prestaciones no acredita la inexistencia de otro derecho.
+- Motor y contrato pendientes en [#404](https://github.com/TheChosenOneReturns/Iusia/issues/404). Las declaraciones de tipos de la interfaz proceden del borrador local. Coordinar la publicación de la ruta antes de desplegar Derecho. [Revisión previsional solicitada](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7858251304). Próxima tarea de interfaz E1-03.
+
 ### 2026-12-15 · antigravity/inicio-herramientas · PR #369 · #368
 
 - Prueba de diseño de `/inicio`. Se mantienen los colores por módulo y las viñetas grabadas. El pórtico concentra las acciones del caso y el espacio de trabajo reúne seis trámites y los accesos a herramientas.
 - La grilla responde al ancho disponible del panel. El grabado del palacio y los trámites entran una vez por sesión. Las viñetas se realzan con puntero y teclado, y quedan visibles en pantallas táctiles. Se respetan el modo liviano y el movimiento reducido.
 - Se reutilizan las rutas y los flujos de importación existentes. Sin cambios de contratos, API ni cálculos.
+
+### 2026-12-19 · antigravity/e1-03-historia-laboral-privacidad · PR #407 · #406
+
+- [Historia Laboral, ayuda y privacidad](docs/plan-maestro/relevos/2026-12-19-0503-E1-03.md). PDF y fotos se leen en el navegador. Al agregar datos, el autoguardado puede enviar el borrador al servidor antes de calcular. El nombre requiere selección explícita. El prefijo del CUIL deja de usarse para proponer el sexo.
+- Sin cambios de API. La adaptación del diálogo local se probó aparte. [Criterio para revisar en Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7861211937). Próximo turno E1-04.
 
 ### 2026-12-14 · humano/ultimas-120-remuneraciones · PR #343
 

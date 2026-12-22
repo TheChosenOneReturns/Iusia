@@ -114,7 +114,7 @@ def test_regimen_legal_de_cada_periodo():
 
 
 def test_antes_de_abril_1995_faltan_datos(montos, historica):
-    with pytest.raises(DatosFaltantes, match="anterior a abril 1995.*tramo titulo"):
+    with pytest.raises(DatosFaltantes, match="anterior a abril 1995.*regla del título"):
         mover("1000.00", "1995-01", "1995-06", montos, historica)
 
 
@@ -363,7 +363,7 @@ def test_la_variacion_diferida_usa_el_indice_del_tramo(montos, historica):
 def test_indice_badaro_solo_va_con_badaro(montos, historica):
     tramo = (Tramo("2021-01", "2024-06", "ley_27426", indice_badaro="indec"),)
 
-    with pytest.raises(ErrorDeSolicitud, match="indice_badaro va solo en un tramo badaro"):
+    with pytest.raises(ErrorDeSolicitud, match="índice de Badaro va solo en un tramo con Badaro"):
         mover("50000.00", "2020-12", "2021-03", montos, historica, tramo)
 
 
@@ -418,9 +418,12 @@ def _abriles():
         ),
         (
             Tramo("1994-01", "1995-03", "titulo", ajustes=(("1994-04", Decimal(-1)),), **CHOCOBAR),
-            "no puede ser negativo",
+            "tiene un ajuste negativo en 1994-04",
         ),
-        (Tramo("2021-01", "2024-06", "ley_27426", norma="Regla"), "van solo en un tramo titulo"),
+        (
+            Tramo("2021-01", "2024-06", "ley_27426", norma="Regla"),
+            "van solo en un tramo con la regla del título",
+        ),
     ],
 )
 def test_tramos_titulo_invalidos(montos, historica, tramo, mensaje):

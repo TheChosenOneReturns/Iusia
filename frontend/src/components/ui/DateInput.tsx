@@ -1,6 +1,14 @@
 import { CalendarDays, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  MONTHS,
+  MONTHS_SHORT,
+  QUICK_DECADES,
+  pad2,
+  todayParts,
+  useCalendarPopoverLifecycle,
+} from './calendarHelpers'
 
 type ViewMode = 'dias' | 'meses' | 'anios'
 
@@ -18,19 +26,6 @@ interface DayCell {
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'] as const
-const MONTHS = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-] as const
-const MONTHS_SHORT = [
-  'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-  'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
-] as const
-const QUICK_DECADES = [1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020] as const
-
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
-}
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate()
@@ -50,11 +45,6 @@ function parseIsoDate(iso: string): DateParts | null {
 
 function toIsoDate(year: number, month: number, day: number): string {
   return `${String(year).padStart(4, '0')}-${pad2(month + 1)}-${pad2(day)}`
-}
-
-function todayParts(): DateParts {
-  const now = new Date()
-  return { year: now.getFullYear(), month: now.getMonth(), day: now.getDate() }
 }
 
 function formatReadableDate(iso: string): string {
@@ -172,61 +162,26 @@ export function DateInput({
     if (restoreTarget === 'input') inputRef.current?.focus()
   }, [])
 
-  // Posiciona el popover respecto al campo usando el viewport y cambia hacia arriba si falta lugar abajo.
-  useLayoutEffect(() => {
-    if (!open) return
-    const updatePosition = () => {
-      const root = rootRef.current
-      const popover = popoverRef.current
-      if (!root || !popover) return
-      const box = root.getBoundingClientRect()
-      const popWidth = popover.offsetWidth || 328
-      const popHeight = popover.offsetHeight || 356
-      const spaceBelow = window.innerHeight - box.bottom
-      const spaceAbove = box.top
-      const placement = spaceBelow < popHeight + 12 && spaceAbove > spaceBelow ? 'top' : 'bottom'
-      const rawTop = placement === 'top' ? box.top - popHeight - 8 : box.bottom + 8
-      const maxTop = Math.max(12, window.innerHeight - popHeight - 12)
-      const maxLeft = Math.max(12, window.innerWidth - popWidth - 12)
-      const top = Math.max(12, Math.min(rawTop, maxTop))
-      const left = Math.max(12, Math.min(box.left, maxLeft))
-      popover.style.top = `${top}px`
-      popover.style.left = `${left}px`
-      popover.dataset.placement = placement
+  const handleEscape = useCallback(() => {
+    if (viewMode !== 'dias') {
+      setViewMode('dias')
+    } else {
+      closePopover('button')
     }
+  }, [viewMode, closePopover])
 
-    updatePosition()
-    window.addEventListener('scroll', updatePosition, true)
-    window.addEventListener('resize', updatePosition)
-    return () => {
-      window.removeEventListener('scroll', updatePosition, true)
-      window.removeEventListener('resize', updatePosition)
-    }
-  }, [open, viewMode, viewYear, viewMonth])
+  const handleOutsideClick = useCallback(() => {
+    closePopover(null)
+  }, [closePopover])
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) return
-      closePopover(null)
-    }
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      if (viewMode !== 'dias') {
-        setViewMode('dias')
-      } else {
-        closePopover('button')
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open, viewMode, closePopover])
+  useCalendarPopoverLifecycle({
+    open,
+    rootRef,
+    popoverRef,
+    layoutDeps: [viewMode, viewYear, viewMonth],
+    onEscape: handleEscape,
+    onOutsideClick: handleOutsideClick,
+  })
 
   function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === ' ' || event.key === 'F4' || (event.altKey && event.key === 'ArrowDown')) {
@@ -273,8 +228,8 @@ export function DateInput({
 
   const today = todayParts()
   const todayStr = toIsoDate(today.year, today.month, today.day)
-  const cells = viewMode === 'dias' ? buildMonthGrid(viewYear, viewMonth) : []
-  const yearsGrid = viewMode === 'anios'
+  const cells = open && viewMode === 'dias' ? buildMonthGrid(viewYear, viewMonth) : []
+  const yearsGrid = open && viewMode === 'anios'
     ? Array.from({ length: 12 }, (_, index) => yearPageStart + index)
     : []
   const prevAriaLabel = viewMode === 'dias' ? 'Mes anterior' : viewMode === 'meses' ? 'Año anterior' : 'Década anterior'

@@ -16,13 +16,17 @@ la Res. SSS 37/2009 prorratean por los límites de cada clase de servicios.
   menos años y, a igual cantidad, la que exige menos edad.
 - El exceso de edad no compensa servicios, tampoco en rural: el criterio del instructivo
   PREV-11-32 es para rural con servicios comunes.
+
+`clases_diferenciales` da las mismas actividades, con sus límites y su tiempo, al prorrateo docente
+(T-167, `motor/prorrateo_docente.py`).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from fractions import Fraction
 
-from motor import criterios
+from motor import criterios, nombres
 from motor.computo_diferencial import (
     ANIOS_GENERALES,
     Prorrateo,
@@ -59,6 +63,7 @@ from motor.regimenes_diferenciales import (
     meses_de,
     requisitos_de_la_construccion,
     restar,
+    ruta_del_servicio,
     texto_anios,
     texto_edad,
     ventana_de_la_construccion,
@@ -92,6 +97,10 @@ AVISO_VARIAS = (
 AVISO_ACTIVIDADES_SIMULTANEAS = (
     "Hay períodos simultáneos en dos actividades diferenciales: cada día se contó una vez, en la "
     "actividad que más vale (issue #94)."
+)
+AVISO_SIN_PRORRATEO_DOCENTE = (
+    "Los servicios del régimen {regimen} tienen requisitos propios y no se prorratean con los "
+    "docentes: cuentan como comunes."
 )
 AVISO_CONSTRUCCION_CON_OTRAS = (
     "Construcción: hay 144 meses en los últimos 180, así que rigen los requisitos de la Ley "
@@ -135,8 +144,10 @@ def _codigo(servicio: Servicio, s: SolicitudHaberInicial) -> ActividadDiferencia
     if propia is not None:
         if CATALOGO[propia].regimen != regimen:
             raise ErrorDeSolicitud(
-                f"La actividad {propia} es del régimen {CATALOGO[propia].regimen} y el servicio es "
-                f"del régimen {regimen}."
+                f"La actividad del servicio ({CATALOGO[propia].norma}) es del régimen "
+                f"{nombres.regimen(CATALOGO[propia].regimen)} y el servicio es del régimen "
+                f"{nombres.regimen(regimen)}.",
+                ruta_del_servicio(s, servicio, "actividad_diferencial"),
             )
         return propia
     general = s.actividad_diferencial
@@ -150,7 +161,8 @@ def agrupar(s: SolicitudHaberInicial) -> tuple[Grupo, ...]:
     for servicio in s.servicios:
         if servicio.actividad_diferencial is not None and servicio.regimen_diferencial is None:
             raise ErrorDeSolicitud(
-                "actividad_diferencial solo va en servicios con regimen_diferencial."
+                "La actividad solo va en servicios de un régimen diferencial.",
+                ruta_del_servicio(s, servicio, "actividad_diferencial"),
             )
     marcados = [x for x in s.servicios if x.regimen_diferencial]
     por_actividad: dict[tuple, list[Servicio]] = {}
@@ -163,30 +175,33 @@ def agrupar(s: SolicitudHaberInicial) -> tuple[Grupo, ...]:
         regimen = CATALOGO[general].regimen
         if all(x.regimen_diferencial != regimen for x in marcados):
             raise ErrorDeSolicitud(
-                f"La actividad {general} es del régimen {regimen} y no hay servicios de ese "
-                "régimen."
+                f"La actividad elegida ({CATALOGO[general].norma}) es del régimen "
+                f"{nombres.regimen(regimen)} y no hay servicios de ese régimen.",
+                "actividad_diferencial",
             )
         if declarados is not None:
             raise ErrorDeSolicitud(
-                "Con actividad_diferencial, la edad y los años salen del catálogo: "
-                "requisitos_diferenciales no corresponde. Para mezclar, cargá la actividad en cada "
-                "servicio."
+                "Con una actividad del catálogo, la edad y los años salen de su norma: no se "
+                "declaran. Para mezclar, cargá la actividad en cada servicio.",
+                "requisitos_diferenciales",
             )
     sin_codigo = [regimen for regimen, codigo in por_actividad if codigo is None]
-    if sin_codigo and declarados is None:
+    if sin_codigo and (declarados is None or len(sin_codigo) > 1):
+        primero = por_actividad[(sin_codigo[0], None)][0]
         raise ErrorDeSolicitud(
-            f"Los servicios del régimen {sin_codigo[0]} exigen actividad_diferencial o "
-            "requisitos_diferenciales."
-        )
-    if len(sin_codigo) > 1:
-        raise ErrorDeSolicitud(
-            "requisitos_diferenciales vale para un solo régimen y hay servicios sin actividad en "
-            f"{' y '.join(sin_codigo)}: cargá la actividad de cada uno."
+            f"Los servicios del régimen {nombres.regimen(sin_codigo[0])} exigen elegir la "
+            "actividad o declarar la edad y los años que pide."
+            if declarados is None
+            else "La edad y los años declarados valen para un solo régimen y hay servicios sin "
+            f"actividad en el {' y en el '.join(nombres.regimen(r) for r in sin_codigo)}: cargá la "
+            "actividad de cada uno.",
+            ruta_del_servicio(s, primero, "actividad_diferencial"),
         )
     if declarados is not None and not sin_codigo:
         raise ErrorDeSolicitud(
-            "Todos los servicios diferenciales tienen su actividad: requisitos_diferenciales no "
-            "corresponde."
+            "Todos los servicios diferenciales tienen su actividad: la edad y los años no se "
+            "declaran.",
+            "requisitos_diferenciales",
         )
     return tuple(
         Grupo(regimen, codigo, tuple(servicios))
@@ -217,7 +232,7 @@ def aplicar_diferenciales(s: SolicitudHaberInicial) -> DiferencialAplicado:
     if len(grupos) == 1:
         # Todos los servicios son de la misma actividad: es el caso de siempre.
         return aplicar_regimen_diferencial(
-            replace(s, actividad_diferencial=grupos[0].codigo), grupos[0].regimen
+            replace(s, actividad_diferencial=grupos[0].codigo), grupos[0].regimen, s
         )
     return _varias(s, grupos)
 
@@ -240,15 +255,64 @@ def _valor(grupo: Grupo, limites: Limites) -> tuple:
 
 
 def _varias(s: SolicitudHaberInicial, grupos: tuple[Grupo, ...]) -> DiferencialAplicado:
-    limites = [limites_del_regimen(_solo(s, g), g.regimen) for g in grupos]
+    limites = [limites_del_regimen(_solo(s, g), g.regimen, s) for g in grupos]
     for grupo, limite in zip(grupos, limites, strict=True):
         if grupo.regimen in SIN_PRORRATEO and limite.actividad is not None:
             raise ErrorDeSolicitud(
-                f"La actividad {grupo.codigo} tiene requisitos propios sobre todos los servicios y "
-                f"no se prorratea con otra ({limite.norma}). Para evaluarla, dejá los demás "
-                "servicios como comunes."
+                f"La actividad del régimen {nombres.regimen(grupo.regimen)} ({limite.norma}) tiene "
+                "requisitos propios sobre todos los servicios y no se prorratea con otra. Para "
+                "evaluarla, dejá los demás servicios como comunes.",
+                None,
             )
 
+    reparto = _repartir(s, grupos, limites)
+    todos, propios, avisos, previos = (
+        reparto.todos,
+        reparto.propios,
+        reparto.avisos,
+        reparto.previos,
+    )
+
+    construccion = next((i for i, g in enumerate(grupos) if g.regimen == "construccion"), None)
+    ventana = None
+    if construccion is not None:
+        caso = _caso_de_la_construccion(
+            s, grupos[construccion], limites[construccion], todos, avisos
+        )
+        v, paso_ventana = ventana_de_la_construccion(caso)
+        if v.meses_en >= MINIMO_EN_VENTANA:
+            avisos.append(AVISO_CONSTRUCCION_CON_OTRAS)
+            aplicado = requisitos_de_la_construccion(caso)
+            return replace(
+                aplicado,
+                pasos=(*previos, *aplicado.pasos),
+                equivalencia=_para_la_equivalencia(s, grupos, limites),
+            )
+        avisos.append(AVISO_SUBSIDIARIA)
+        previos = (*previos, paso_ventana)
+        ventana = v.contrato(VENTANA_CONSTRUCCION)
+
+    actividades = _con_su_tiempo(grupos, limites, propios, avisos)
+    aplicado = _prorrateo(s, actividades, reparto.meses_fuera, avisos, previos, ventana)
+    return replace(aplicado, equivalencia=_para_la_equivalencia(s, grupos, limites))
+
+
+@dataclass(frozen=True)
+class _Reparto:
+    """Cada día con aportes en una sola clase de servicios."""
+
+    todos: list[Periodo]
+    propios: list[list[Periodo]]
+    """Los períodos de cada actividad, en el orden de los grupos."""
+    meses_fuera: int
+    """Los meses con aportes que no están en ninguna de esas actividades."""
+    avisos: list[str]
+    previos: tuple[Paso, ...]
+
+
+def _repartir(
+    s: SolicitudHaberInicial, grupos: Sequence[Grupo], limites: Sequence[Limites]
+) -> _Reparto:
     con_aportes = [x for x in s.servicios if x.con_aportes]
     todos = unir_periodos([(x.desde, x.hasta) for x in con_aportes])
     solo_comunes = unir_periodos(
@@ -274,27 +338,16 @@ def _varias(s: SolicitudHaberInicial, grupos: tuple[Grupo, ...]) -> DiferencialA
         avisos.append(AVISO_REQUISITOS_DECLARADOS)
     paso_insalubridad = anteriores_a_la_declaracion(con_aportes, avisos)
     previos = (paso_insalubridad,) if paso_insalubridad is not None else ()
+    return _Reparto(todos, propios, meses_de(restar(todos, en_regimen)), avisos, previos)
 
-    construccion = next((i for i, g in enumerate(grupos) if g.regimen == "construccion"), None)
-    ventana = None
-    if construccion is not None:
-        caso = _caso_de_la_construccion(
-            s, grupos[construccion], limites[construccion], todos, avisos
-        )
-        v, paso_ventana = ventana_de_la_construccion(caso)
-        if v.meses_en >= MINIMO_EN_VENTANA:
-            avisos.append(AVISO_CONSTRUCCION_CON_OTRAS)
-            aplicado = requisitos_de_la_construccion(caso)
-            return replace(
-                aplicado,
-                pasos=(*previos, *aplicado.pasos),
-                equivalencia=_para_la_equivalencia(s, grupos, limites),
-            )
-        avisos.append(AVISO_SUBSIDIARIA)
-        previos = (*previos, paso_ventana)
-        ventana = v.contrato(VENTANA_CONSTRUCCION)
 
-    actividades = [
+def _con_su_tiempo(
+    grupos: Sequence[Grupo],
+    limites: Sequence[Limites],
+    propios: Sequence[list[Periodo]],
+    avisos: list[str],
+) -> list[_Actividad]:
+    return [
         _Actividad(
             grupo,
             limite,
@@ -305,10 +358,56 @@ def _varias(s: SolicitudHaberInicial, grupos: tuple[Grupo, ...]) -> DiferencialA
         )
         for grupo, limite, periodos in zip(grupos, limites, propios, strict=True)
     ]
-    aplicado = _prorrateo(
-        s, actividades, meses_de(restar(todos, en_regimen)), avisos, previos, ventana
+
+
+@dataclass(frozen=True)
+class ClasesDiferenciales:
+    """Los servicios diferenciales de un docente, para prorratearlos con los demás."""
+
+    actividades: tuple[_Actividad, ...]
+    meses_fuera: int
+    """Los meses con aportes fuera de esas actividades: los docentes y los comunes."""
+    avisos: tuple[str, ...]
+    pasos: tuple[Paso, ...]
+
+
+def clases_diferenciales(s: SolicitudHaberInicial) -> ClasesDiferenciales:
+    """Cada actividad diferencial con «los límites de edad y servicios» de su régimen, como manda la
+    Res. SSS 33/2005 art. 4 (texto de la Res. SSS 98/2006) para el prorrateo docente.
+
+    La construcción entra con los límites de su regla subsidiaria: sus requisitos propios (144 de
+    los últimos 180 meses) son de otra jubilación. Las actividades con requisitos sobre todos los
+    servicios (Leyes 20.475 y 20.888) no se prorratean y quedan como comunes.
+    """
+    general = replace(
+        s, prestacion="jubilacion_ordinaria", regimen="general", regimen_especial=None
     )
-    return replace(aplicado, equivalencia=_para_la_equivalencia(s, grupos, limites))
+    grupos = agrupar(general)
+    limites = [limites_del_regimen(_solo(general, g), g.regimen, general) for g in grupos]
+    entran, afuera = [], []
+    for grupo, limite in zip(grupos, limites, strict=True):
+        sin_prorrateo = grupo.regimen in SIN_PRORRATEO and limite.actividad is not None
+        (afuera if sin_prorrateo else entran).append((grupo, limite))
+    avisos = [
+        AVISO_SIN_PRORRATEO_DOCENTE.format(regimen=nombres.regimen(grupo.regimen))
+        for grupo, _ in afuera
+    ]
+    if not entran:
+        con_aportes = [(x.desde, x.hasta) for x in s.servicios if x.con_aportes]
+        return ClasesDiferenciales((), meses_de(unir_periodos(con_aportes)), tuple(avisos), ())
+    suyos, sus_limites = zip(*entran, strict=True)
+    reparto = _repartir(general, suyos, sus_limites)
+    actividades = _con_su_tiempo(suyos, sus_limites, reparto.propios, reparto.avisos)
+    return ClasesDiferenciales(
+        actividades=tuple(actividades),
+        meses_fuera=reparto.meses_fuera,
+        avisos=(*reparto.avisos, *avisos),
+        pasos=(
+            *reparto.previos,
+            *(paso for a in actividades for paso in a.tiempo.pasos),
+            _paso_de_las_actividades(actividades),
+        ),
+    )
 
 
 def _caso_de_la_construccion(
@@ -474,7 +573,8 @@ def _paso_de_las_actividades(actividades: list[_Actividad]) -> Paso:
     normas = dict.fromkeys(a.limites.norma_prorrateo for a in actividades)
     return Paso(
         "Servicios diferenciales",
-        f"{texto_anios(reales)} años en {len(actividades)} actividades",
+        f"{texto_anios(reales)} años en {len(actividades)} "
+        + ("actividad" if len(actividades) == 1 else "actividades"),
         "texto",
         "; ".join(
             f"{a.nombre} ({a.limites.edad} años de edad y {a.limites.anios} de servicios): "

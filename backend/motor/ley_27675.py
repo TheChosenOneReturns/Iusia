@@ -4,12 +4,14 @@ El haber es el general: PBU, PC y PAP (art. 25), con la movilidad de la Ley 24.2
 Cambian los requisitos, que se miden al pedir el beneficio y no al cese:
 
 - 50 años de edad;
-- 20 años de servicios computables en regímenes de la reciprocidad;
+- 20 años de servicios computables en regímenes de la reciprocidad: los diferenciales cuentan como
+  cualquier otro (T-167);
 - 10 años desde el diagnóstico.
 
 Res. SSS 42/2022 art. 1: los planes de regularización valen (inc. c), los servicios por declaración
 jurada no (inc. b) y el exceso de edad compensa servicios solo si se pasó la edad de la jubilación
-ordinaria (inc. a).
+ordinaria (inc. a). Con otra caja rige la reciprocidad (art. 2). Es compatible con el suplemento de
+un régimen especial «cuando ello sea procedente» (art. 3): ver `con_regimen_especial` (T-179).
 
 El diagnóstico es un dato de salud: la solicitud trae la fecha y nunca cuál es la enfermedad, y el
 resultado informa solo los años cumplidos.
@@ -18,7 +20,7 @@ resultado informa solo los años cumplidos.
 from datetime import date
 
 from motor import criterios, formato
-from motor.regimenes_diferenciales import EDAD_GENERAL, tiene_diferenciales
+from motor.regimenes_diferenciales import EDAD_GENERAL
 from motor.servicios import Computo, ServiciosAcreditados, acreditar_servicios, edad_cumplida
 from motor.tipos import ErrorDeSolicitud, Requisito, SolicitudHaberInicial
 
@@ -29,6 +31,7 @@ ANIOS_DIAGNOSTICO = 10
 PUBLICACION = date(2022, 7, 18)
 """Publicación de la ley en el Boletín Oficial: antes no había beneficio que pedir."""
 
+FUENTE_URL = "https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto"
 NORMA_HABER = "Ley 27.675 art. 25 · Ley 24.241 art. 17"
 
 AVISO_INCOMPATIBLE = (
@@ -57,28 +60,26 @@ def verificar(s: SolicitudHaberInicial) -> None:
     if s.prestacion != PRESTACION:
         if s.fecha_diagnostico is not None:
             raise ErrorDeSolicitud(
-                f"fecha_diagnostico solo va con prestacion {PRESTACION}.", "fecha_diagnostico"
+                "La fecha del diagnóstico solo va con la jubilación de la Ley 27.675.",
+                "fecha_diagnostico",
             )
         return
-    if s.regimen != "general" or tiene_diferenciales(s.servicios):
+    if s.fecha_solicitud is None:
         raise ErrorDeSolicitud(
-            f"La prestacion {PRESTACION} no se combina con un régimen especial ni con servicios "
-            "diferenciales.",
-            "prestacion",
+            "La jubilación de la Ley 27.675 exige la fecha de la solicitud.", "fecha_solicitud"
         )
-    for campo, fecha in (
-        ("fecha_solicitud", s.fecha_solicitud),
-        ("fecha_diagnostico", s.fecha_diagnostico),
-    ):
-        if fecha is None:
-            raise ErrorDeSolicitud(f"La prestacion {PRESTACION} exige {campo}.", campo)
+    if s.fecha_diagnostico is None:
+        raise ErrorDeSolicitud(
+            "La jubilación de la Ley 27.675 exige la fecha del diagnóstico.", "fecha_diagnostico"
+        )
     if s.fecha_diagnostico > s.fecha_solicitud:
         raise ErrorDeSolicitud(
-            "fecha_diagnostico no puede ser posterior a fecha_solicitud.", "fecha_diagnostico"
+            "La fecha del diagnóstico no puede ser posterior a la de la solicitud.",
+            "fecha_diagnostico",
         )
     if s.fecha_diagnostico < s.afiliado.fecha_nacimiento:
         raise ErrorDeSolicitud(
-            "fecha_diagnostico no puede ser anterior a la fecha de nacimiento.",
+            "La fecha del diagnóstico no puede ser anterior a la de nacimiento.",
             "fecha_diagnostico",
         )
 
@@ -129,6 +130,23 @@ def requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
             )
         )
     return propios
+
+
+AVISO_SUPLEMENTO = (
+    "La Res. SSS 42/2022 art. 3 hace compatible esta jubilación con el suplemento del régimen "
+    "especial «cuando ello sea procedente», sin decir con qué requisitos. Iusia exige los del "
+    "régimen salvo la edad, que reemplaza la de la Ley 27.675."
+)
+
+
+def con_regimen_especial(
+    s: SolicitudHaberInicial, computo: Computo, propios: list[Requisito] | tuple[Requisito, ...]
+) -> list[Requisito]:
+    """Los requisitos de la ley y los del régimen especial salvo la edad (criterio
+    LEY_27675_CON_SUPLEMENTO_ESPECIAL). Exigir también la edad del régimen dejaría sin efecto el
+    art. 3 de la Res. SSS 42/2022: quien la tiene se jubila por el régimen."""
+    criterios.aplicar(criterios.LEY_27675_CON_SUPLEMENTO_ESPECIAL)
+    return [*requisitos(s, computo), *(r for r in propios if r.requisito != "Edad")]
 
 
 def avisos(s: SolicitudHaberInicial, computo: Computo) -> list[str]:

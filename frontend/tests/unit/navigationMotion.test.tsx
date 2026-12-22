@@ -41,7 +41,7 @@ describe('Navegación y motion (DESIGN.md §7.2 y §9)', () => {
     await renderRoutes('/caso')
 
     await user.keyboard('{Control>}k{/Control}')
-    const palette = screen.getByRole('dialog', { name: 'Buscar pantallas y acciones' })
+    const palette = await screen.findByRole('dialog', { name: 'Buscar pantallas y acciones' })
     const input = within(palette).getByRole('combobox', { name: 'Buscar' })
 
     await user.type(input, 'liquidacion')

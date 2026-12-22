@@ -7,13 +7,16 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from api.accesos import accesos
 from api.casos import casos
+from api.clientes import clientes
 from api.config import Configuracion
 from api.constancias import constancias
 from api.correo import Correo, correo_desde_entorno
 from api.criterios import rutas_criterios
 from api.cuenta import cuenta
 from api.cuentas import cuentas
+from api.entregas import entregas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
@@ -22,6 +25,7 @@ from api.observabilidad import Observabilidad
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
+from api.tareas import tareas
 from motor import VERSION_MOTOR
 from motor.actualizacion import FuenteOficial
 from persistencia import Almacen
@@ -49,6 +53,8 @@ RUTAS_DE_CALCULO = frozenset(
     f"/v1/{ruta}"
     for ruta in (
         "haber-inicial",
+        "conciliacion",
+        "encuadre",
         "retiro-invalidez",
         "pension",
         "movilidad",
@@ -56,6 +62,7 @@ RUTAS_DE_CALCULO = frozenset(
         "moratoria",
         "intereses",
         "actualizacion",
+        "recibo",
     )
 )
 """Los cálculos públicos: informan con qué motor y qué datos calcularon (B-11)."""
@@ -130,12 +137,18 @@ def crear_app(
         almacen=Almacen(config.ruta_base_datos),
         correo=correo or correo_desde_entorno(config.entorno),
     )
+    if config.entorno == "produccion":
+        app.state.servicios.almacen.preparar()
     app.include_router(rutas)
     app.include_router(rutas_criterios)
     app.include_router(cuentas)
     app.include_router(google)
     app.include_router(estudio)
+    app.include_router(clientes)
     app.include_router(casos)
+    app.include_router(accesos)
+    app.include_router(tareas)
+    app.include_router(entregas)
     app.include_router(cuenta)
     app.include_router(constancias)
 

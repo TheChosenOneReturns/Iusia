@@ -1,12 +1,17 @@
 import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
-import type { WorkbookReport } from './reportData'
+import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
+import { resultadosDesactualizadosPorBase } from '../../lib/caso/estadoBase'
+import { conVigencia } from './expediente'
+import { conCaso, type WorkbookReport } from './reportData'
 import type { Etapa } from '../../lib/casos/resultados'
 import { casosModo } from '../../lib/casos'
-import { useConstanciasVigentes } from './constanciasVigentes'
+import { nombreCompleto, useSession } from '../../lib/casos/session'
+import type { DatosDeEntrega } from '../../lib/casos/types'
+import { EsUnaCopia, useConstanciasVigentes } from './constanciasVigentes'
 import { showToast } from '../../lib/toast'
-import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import { useCaseStore } from '../../lib/caso/caseStore'
 import { downloadWorkbook } from './download'
+import { useEntregar } from './useEntregar'
 
 const DeliveryPanel = lazy(() => import('./DeliveryPanel').then((m) => ({ default: m.DeliveryPanel })))
 
@@ -16,14 +21,28 @@ const DeliveryPanel = lazy(() => import('./DeliveryPanel').then((m) => ({ defaul
  *
  * `etapas`: las del caso guardado que respaldan este resultado. Con ellas, «Imprimir / Guardar PDF» dice si el papel
  * lleva el QR de su constancia o si falta guardar el caso para que el servidor lo selle.
+ *
+ * `seccion`: qué parte del caso es, para anotar la entrega. Sin ella (las calculadoras) no se anota nada en el caso.
  */
-export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () => WorkbookReport; etapas?: readonly Etapa[] }) {
+export function ExportToolbar({ buildReport, etapas = [], seccion }: {
+  buildReport: () => WorkbookReport
+  etapas?: readonly Etapa[]
+  seccion?: DatosDeEntrega['seccion']
+}) {
+  const esUnaCopia = useContext(EsUnaCopia)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
   const [open, setOpen] = useState(false)
   const [panel, setPanel] = useState(false)
-  const markStage = useMarkStage()
+  const entregar = useEntregar()
   const store = useCaseStore()
+  function planillaActual() {
+    // La comparación ISBIC del haber es independiente de la pantalla Comparar escenarios.
+    const aviso = resultadosDesactualizadosPorBase(store).find(({ etapa }) =>
+      etapa !== 'comparacion' && etapas.includes(etapa === 'haber' ? 'haber_inicial' : etapa))
+    return conVigencia(buildReport(), aviso)
+  }
+  const caso = nombreCompleto(useSession().casoAbierto)
   const constancias = useConstanciasVigentes(etapas)
   // La demostración no sella: ahí no se promete ni se pide nada.
   const detalleImpresion = etapas.length === 0 || casosModo !== 'api'
@@ -34,8 +53,6 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  /** Exportar o imprimir completa la etapa de entrega del hilo (DESIGN.md §9.3). La barra también vive fuera del router en las pruebas. */
-  const delivered = () => markStage('entrega', window.location.pathname)
 
   useEffect(() => {
     if (!open) return
@@ -62,10 +79,10 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
     setPending(true)
     setError(false)
     try {
-      const report = buildReport()
+      const report = conCaso(planillaActual(), caso)
       await downloadWorkbook(report)
       showToast(`Planilla descargada: ${report.filename}`)
-      delivered()
+      entregar('resultado', 'xlsx', { seccion })
       setOpen(false)
     } catch {
       setError(true)
@@ -74,6 +91,8 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
     }
   }
 
+  // Lo entregado no se vuelve a entregar desde adentro: su página tiene con qué imprimirlo (E4-03).
+  if (esUnaCopia) return null
   return (
     <div ref={root} className="entregar no-print">
       <button ref={trigger} type="button" className="entregar-boton" aria-expanded={open} aria-controls={menuId}
@@ -84,7 +103,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
       </button>
       {open && (
         <div id={menuId} role="group" aria-label="Exportar informe" className="entregar-menu">
-          <button type="button" data-menu-item className="entregar-opcion" aria-label="Imprimir / Guardar PDF" onClick={() => { setOpen(false); delivered(); window.print() }}>
+          <button type="button" data-menu-item className="entregar-opcion" aria-label="Imprimir / Guardar PDF" onClick={() => { setOpen(false); entregar('resultado', 'pdf', { seccion }); window.print() }}>
             <Printer aria-hidden="true" size={16} />
             <span className="grid text-start">
               <span>Imprimir / Guardar PDF</span>
@@ -104,7 +123,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
               <FolderOutput aria-hidden="true" size={16} />
               <span className="grid text-start">
                 <span>Entregar el expediente</span>
-                <small>Todo el caso, con portada e índice</small>
+                <small>Con el resumen para el cliente</small>
               </span>
             </button>
           )}
@@ -115,7 +134,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
       </p>
       {panel && (
         <Suspense fallback={null}>
-          <DeliveryPanel buildReport={buildReport} onClose={() => setPanel(false)} />
+          <DeliveryPanel buildReport={planillaActual} seccion={seccion} onClose={() => setPanel(false)} />
         </Suspense>
       )}
     </div>

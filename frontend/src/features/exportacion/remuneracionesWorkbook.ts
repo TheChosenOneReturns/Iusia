@@ -1,7 +1,9 @@
 import type { CellObject, Row } from 'write-excel-file/browser'
 import type { components } from '../../api/schema'
-import { formatIsoDate, formatPeriodo } from '../../lib/format'
+import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { aniosCumplidos } from '../haber-inicial/caseSummaryData'
+import { criteriaSheets } from './reportData'
+import { workbookSheet } from './writeWorkbook'
 import { ALTO_LOGO, ANCHO_LOGO, logoIusiaPng } from './logoIusia'
 
 type Result = components['schemas']['HaberInicialResultado']
@@ -39,6 +41,22 @@ const ENCABEZADOS = [
   'Período', 'Remuneración declarada', 'SAC informado', 'Remuneración computable', 'Base imponible máxima',
   '¿Topeada?', 'Remuneración tomada', 'Coeficiente al cese', 'Remuneración actualizada',
 ]
+/** Las dos columnas de más cuando algún mes tiene renta de autónomo (T-154). Van antes de la actualizada, que es la última. */
+const COLUMNAS_RENTA = [{ titulo: 'Renta de autónomo', ancho: 18 }, { titulo: 'Excedente descontado', ancho: 18 }]
+
+const antesDeLaUltima = <T,>(lista: T[], nuevos: T[]) => [...lista.slice(0, -1), ...nuevos, ...lista.slice(-1)]
+
+/** La forma de la tabla según el detalle: nueve columnas, u once si hay rentas de autónomo. */
+function tablaDe(detalle: Detalle) {
+  const conRenta = detalle.meses.some((mes) => mes.renta_autonoma !== undefined)
+  return {
+    conRenta,
+    columnas: conRenta ? COLUMNAS + COLUMNAS_RENTA.length : COLUMNAS,
+    anchos: conRenta ? antesDeLaUltima(ANCHOS, COLUMNAS_RENTA.map(({ ancho }) => ancho)) : ANCHOS,
+    encabezados: conRenta ? antesDeLaUltima(ENCABEZADOS, COLUMNAS_RENTA.map(({ titulo }) => titulo)) : ENCABEZADOS,
+  }
+}
+
 /** La fila del encabezado de la tabla: todo lo de arriba queda fijo al bajar. */
 const FILA_ENCABEZADO = 9
 
@@ -47,8 +65,8 @@ const pesos = (monto: string | undefined, extra: CellObject = {}): CellObject =>
   monto === undefined ? { ...vacia(), ...extra } : { value: Number(monto), type: Number, format: PESOS, ...extra }
 
 /** Una fila que ocupa todo el ancho, para títulos y notas. */
-function filaEntera(celda: CellObject): Row {
-  return [{ ...celda, columnSpan: COLUMNAS }, ...Array.from({ length: COLUMNAS - 1 }, () => null)]
+function filaEntera(celda: CellObject, columnas = COLUMNAS): Row {
+  return [{ ...celda, columnSpan: columnas }, ...Array.from({ length: columnas - 1 }, () => null)]
 }
 
 function dato(etiqueta: string, valor: CellObject): Row {
@@ -58,7 +76,8 @@ function dato(etiqueta: string, valor: CellObject): Row {
   ]
 }
 
-function filaDeMes(mes: Mes, par: boolean, motivoVacio = 'Sin remuneración en relación de dependencia: no entra en el promedio'): Row {
+function filaDeMes(mes: Mes, par: boolean, conRenta: boolean, motivoVacio = 'Sin remuneración en relación de dependencia: no entra en el promedio'): Row {
+  const columnas = conRenta ? COLUMNAS + COLUMNAS_RENTA.length : COLUMNAS
   const fondo: CellObject = {
     ...(par ? { backgroundColor: LILA_FILA } : {}),
     bottomBorderColor: LILA_LINEA,
@@ -70,13 +89,15 @@ function filaDeMes(mes: Mes, par: boolean, motivoVacio = 'Sin remuneración en r
     return [
       periodo,
       {
-        ...fondo, columnSpan: COLUMNAS - 1, fontStyle: 'italic', textColor: GRIS,
+        ...fondo, columnSpan: columnas - 1, fontStyle: 'italic', textColor: GRIS,
         value: motivoVacio,
       },
-      ...Array.from({ length: COLUMNAS - 2 }, () => null),
+      ...Array.from({ length: columnas - 2 }, () => null),
     ]
   }
-  const topeada = Boolean(mes.topeada)
+  // Dos topes distintos: el de cada mes, antes de actualizar, y el del cese, sobre lo ya actualizado (T-151).
+  const alCese = mes.actualizada_sin_tope !== undefined
+  const tope = mes.topeada && alCese ? 'Mes y cese' : mes.topeada ? 'Sí' : alCese ? 'Al cese' : undefined
   return [
     periodo,
     pesos(mes.remuneracion, fondo),
@@ -85,23 +106,24 @@ function filaDeMes(mes: Mes, par: boolean, motivoVacio = 'Sin remuneración en r
     mes.tope === undefined
       ? { ...fondo, value: 'Sin tope', fontStyle: 'italic', textColor: GRIS, align: 'right' }
       : pesos(mes.tope, fondo),
-    topeada
-      ? { ...fondo, value: 'Sí', align: 'center', fontWeight: 'bold', backgroundColor: AMBAR, textColor: AMBAR_TEXTO }
+    tope
+      ? { ...fondo, value: tope, align: 'center', fontWeight: 'bold', backgroundColor: AMBAR, textColor: AMBAR_TEXTO }
       : { ...fondo, value: 'No', align: 'center', textColor: GRIS },
     pesos(mes.tomada, fondo),
     // El coeficiente llega con 12 decimales: la celda los guarda todos y muestra 6.
     { ...fondo, value: Number(mes.coeficiente), type: Number, format: '0.000000' },
+    ...(conRenta ? [pesos(mes.renta_autonoma, fondo), pesos(mes.excedente_descontado, fondo)] : []),
     pesos(mes.actualizada, { ...fondo, fontWeight: 'bold', textColor: TINTA }),
   ]
 }
 
-function total(etiqueta: string, valor: CellObject, destacado = false): Row {
+function total(etiqueta: string, valor: CellObject, columnas: number, destacado = false): Row {
   const estilo: CellObject = destacado
     ? { backgroundColor: LILA_FUERTE, fontWeight: 'bold', textColor: MORADO, fontSize: 12 }
     : { fontWeight: 'bold', textColor: TINTA }
   return [
-    { ...estilo, value: etiqueta, columnSpan: COLUMNAS - 1, align: 'right', alignVertical: 'center', height: destacado ? 24 : 20 },
-    ...Array.from({ length: COLUMNAS - 2 }, () => null),
+    { ...estilo, value: etiqueta, columnSpan: columnas - 1, align: 'right', alignVertical: 'center', height: destacado ? 24 : 20 },
+    ...Array.from({ length: columnas - 2 }, () => null),
     { ...estilo, alignVertical: 'center', ...valor },
   ]
 }
@@ -283,9 +305,22 @@ export function analizarBaches(request: Request): { desde: string; hasta: string
   return { desde, hasta, anios, tramos }
 }
 
+/** Qué quiere decir «Al cese» en la columna «¿Topeada?». */
+function notaDelTopeAlCese({ meses_con_tope_al_cese: meses, tope_al_cese: tope }: Detalle) {
+  if (!meses || !tope) return ''
+  return `«Al cese»: la remuneración ya actualizada pasaba la base imponible máxima del cese (${formatPesos(tope)}) y se tomó esa base. Es el tope de la Res. SSS 3/2021 art. 4 (antes, Res. SSS 6/2009 art. 14).`
+}
+
+/** Qué son las dos columnas de la renta de autónomo. */
+function notaDelExcedente({ meses_con_excedente: meses, tope_al_cese: tope }: Detalle) {
+  if (!meses || !tope) return ''
+  return `«Excedente descontado»: en ese mes también aportó como autónomo y la suma pasaba la base imponible máxima del cese (${formatPesos(tope)}). El excedente se descuenta de las dos, en proporción, y la última columna es lo que queda (Decreto 679/95 art. 24 ap. 5 c); Res. SSS 3/2021 art. 4 ap. 7).`
+}
+
 /** La hoja «Remuneraciones»: el promedio mes por mes, con la marca, los datos del caso y las notas. */
 export function hojaRemuneraciones({ result, request, nombre, criterio, vista }: DatosDelDetalle, hoy = new Date()) {
   const detalle = result.detalle_promedio
+  const { columnas, anchos, encabezados, conRenta } = tablaDe(detalle)
   const paso = result.trazabilidad.find(({ paso }) => paso === 'Promedio de remuneraciones actualizado')
   const persona = request
     ? `${sexos[request.afiliado.sexo]} · ${aniosCumplidos(request.afiliado.fecha_nacimiento, request.fecha_cese)} años al cese`
@@ -293,6 +328,8 @@ export function hojaRemuneraciones({ result, request, nombre, criterio, vista }:
   const resumen = [
     `${detalle.meses_computados} de 120`,
     detalle.meses_con_tope ? `${detalle.meses_con_tope} con tope` : '',
+    detalle.meses_con_tope_al_cese ? `${detalle.meses_con_tope_al_cese} con tope al cese` : '',
+    detalle.meses_con_excedente ? `${detalle.meses_con_excedente} con excedente` : '',
     detalle.meses_con_sac ? `${detalle.meses_con_sac} con SAC` : '',
   ].filter(Boolean).join(' · ')
   const subtitulo = vista === 'ultimos_10_anios'
@@ -309,36 +346,38 @@ export function hojaRemuneraciones({ result, request, nombre, criterio, vista }:
       value: subtitulo, columnSpan: 6,
       fontSize: 10, textColor: GRIS, alignVertical: 'top', height: 20,
     }, null, null, null, null, null],
-    Array.from({ length: COLUMNAS }, (_, i): CellObject => ({ value: '', bottomBorderColor: MORADO, bottomBorderStyle: 'medium', ...(i === 0 ? { height: 10 } : {}) })),
+    Array.from({ length: columnas }, (_, i): CellObject => ({ value: '', bottomBorderColor: MORADO, bottomBorderStyle: 'medium', ...(i === 0 ? { height: 10 } : {}) })),
     [...dato('Caso', { value: nombre || 'Sin nombre' }), null, ...dato('Cese', { value: request ? formatIsoDate(request.fecha_cese) : '—' })],
     [...dato('Afiliado', { value: persona }), null, ...dato('Alta', { value: formatPeriodo(result.periodo_alta) })],
     [...dato('Período', { value: `${formatPeriodo(detalle.desde)} a ${formatPeriodo(detalle.hasta)}` }), null,
       ...dato('Criterio', { value: criterio ?? 'Coeficientes oficiales' })],
     [...dato('Meses computados', { value: resumen }), null,
       ...dato('Promedio actualizado', { value: Number(detalle.promedio), type: Number, format: PESOS, textColor: MORADO, fontSize: 13 })],
-    filaEntera({ value: '', height: 10 }),
-    ENCABEZADOS.map((value, i): CellObject => ({
+    filaEntera({ value: '', height: 10 }, columnas),
+    encabezados.map((value, i): CellObject => ({
       value, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: MORADO, wrap: true,
       align: i === 0 ? 'left' : 'center', alignVertical: 'center', ...(i === 0 ? { height: 34 } : {}),
     })),
-    ...detalle.meses.map((mes, i) => filaDeMes(mes, i % 2 === 1)),
-    Array.from({ length: COLUMNAS }, (): CellObject => ({ value: '', topBorderColor: MORADO, topBorderStyle: 'medium' })),
-    total('Suma de las remuneraciones actualizadas', pesos(detalle.suma_actualizada)),
-    total('Meses computados (el divisor)', { value: detalle.meses_computados, type: Number, format: '0' }),
-    total('Promedio actualizado', pesos(detalle.promedio), true),
-    filaEntera({ value: '', height: 10 }),
+    ...detalle.meses.map((mes, i) => filaDeMes(mes, i % 2 === 1, conRenta)),
+    Array.from({ length: columnas }, (): CellObject => ({ value: '', topBorderColor: MORADO, topBorderStyle: 'medium' })),
+    total('Suma de las remuneraciones actualizadas', pesos(detalle.suma_actualizada), columnas),
+    total('Meses computados (el divisor)', { value: detalle.meses_computados, type: Number, format: '0' }, columnas),
+    total('Promedio actualizado', pesos(detalle.promedio), columnas, true),
+    filaEntera({ value: '', height: 10 }, columnas),
     ...[
       paso?.formula ? `Cómo se actualiza: ${paso.formula}.` : '',
       'Cada importe está redondeado al centavo. La suma y el promedio se calculan con los valores sin redondear, así la columna puede diferir en unos centavos.',
       'Un mes sin remuneración en relación de dependencia no entra en el promedio. Desde 02/1994, cada mes se toma hasta la base imponible máxima.',
+      notaDelTopeAlCese(detalle),
+      notaDelExcedente(detalle),
       `Generado con Iusia el ${hoy.toLocaleDateString('es-AR')} · Datos de ${formatPeriodo(result.version_datos)}. Cada valor lo calculó Iusia; la planilla no recalcula nada.`,
-    ].filter(Boolean).map((nota) => filaEntera({ value: nota, fontStyle: 'italic', fontSize: 9, textColor: GRIS, wrap: true, height: 28 })),
+    ].filter(Boolean).map((nota) => filaEntera({ value: nota, fontStyle: 'italic', fontSize: 9, textColor: GRIS, wrap: true, height: 28 }, columnas)),
   ]
 
   return {
     sheet: 'Remuneraciones',
     data,
-    columns: ANCHOS.map((width) => ({ width })),
+    columns: anchos.map((width) => ({ width })),
     stickyRowsCount: FILA_ENCABEZADO,
     showGridLines: false,
     orientation: 'landscape' as const,
@@ -348,6 +387,7 @@ export function hojaRemuneraciones({ result, request, nombre, criterio, vista }:
 /** La hoja «Calendario y remuneraciones»: muestra todos los meses desde el inicio de la ventana hasta el cese, explicando los meses vacíos. */
 export function hojaCalendarioRemuneraciones({ result, request, nombre, criterio }: DatosDelDetalle, hoy = new Date()) {
   const detalle = result.detalle_promedio
+  const { columnas, anchos, encabezados, conRenta } = tablaDe(detalle)
   const paso = result.trazabilidad.find(({ paso }) => paso === 'Promedio de remuneraciones actualizado')
   const persona = request
     ? `${sexos[request.afiliado.sexo]} · ${aniosCumplidos(request.afiliado.fecha_nacimiento, request.fecha_cese)} años al cese`
@@ -360,11 +400,13 @@ export function hojaCalendarioRemuneraciones({ result, request, nombre, criterio
   const periodos = mesesEntre(desdeCalendario, hastaCalendario)
   const filasMes = periodos.map((periodo, i) => {
     const mes = porPeriodo.get(periodo) ?? { periodo, computa: false as const }
-    return filaDeMes(mes, i % 2 === 1, estadoMesVacio(periodo, request))
+    return filaDeMes(mes, i % 2 === 1, conRenta, estadoMesVacio(periodo, request))
   })
   const resumen = [
     `${detalle.meses_computados} de 120 (${periodos.length} meses en calendario)`,
     detalle.meses_con_tope ? `${detalle.meses_con_tope} con tope` : '',
+    detalle.meses_con_tope_al_cese ? `${detalle.meses_con_tope_al_cese} con tope al cese` : '',
+    detalle.meses_con_excedente ? `${detalle.meses_con_excedente} con excedente` : '',
     detalle.meses_con_sac ? `${detalle.meses_con_sac} con SAC` : '',
   ].filter(Boolean).join(' · ')
 
@@ -377,35 +419,37 @@ export function hojaCalendarioRemuneraciones({ result, request, nombre, criterio
       value: 'Últimas 120 remuneraciones efectivas y meses sin aportes hasta el cese · Ley 24.241 art. 24 inc. a) · Decreto 679/95', columnSpan: 6,
       fontSize: 10, textColor: GRIS, alignVertical: 'top', height: 20,
     }, null, null, null, null, null],
-    Array.from({ length: COLUMNAS }, (_, i): CellObject => ({ value: '', bottomBorderColor: MORADO, bottomBorderStyle: 'medium', ...(i === 0 ? { height: 10 } : {}) })),
+    Array.from({ length: columnas }, (_, i): CellObject => ({ value: '', bottomBorderColor: MORADO, bottomBorderStyle: 'medium', ...(i === 0 ? { height: 10 } : {}) })),
     [...dato('Caso', { value: nombre || 'Sin nombre' }), null, ...dato('Cese', { value: request ? formatIsoDate(request.fecha_cese) : '—' })],
     [...dato('Afiliado', { value: persona }), null, ...dato('Alta', { value: formatPeriodo(result.periodo_alta) })],
     [...dato('Calendario', { value: `${formatPeriodo(desdeCalendario)} a ${formatPeriodo(hastaCalendario)}` }), null,
       ...dato('Criterio', { value: criterio ?? 'Coeficientes oficiales' })],
     [...dato('Meses computados', { value: resumen }), null,
       ...dato('Promedio actualizado', { value: Number(detalle.promedio), type: Number, format: PESOS, textColor: MORADO, fontSize: 13 })],
-    filaEntera({ value: '', height: 10 }),
-    ENCABEZADOS.map((value, i): CellObject => ({
+    filaEntera({ value: '', height: 10 }, columnas),
+    encabezados.map((value, i): CellObject => ({
       value, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: MORADO, wrap: true,
       align: i === 0 ? 'left' : 'center', alignVertical: 'center', ...(i === 0 ? { height: 34 } : {}),
     })),
     ...filasMes,
-    Array.from({ length: COLUMNAS }, (): CellObject => ({ value: '', topBorderColor: MORADO, topBorderStyle: 'medium' })),
-    total('Suma de las remuneraciones actualizadas', pesos(detalle.suma_actualizada)),
-    total('Meses computados (el divisor)', { value: detalle.meses_computados, type: Number, format: '0' }),
-    total('Promedio actualizado', pesos(detalle.promedio), true),
-    filaEntera({ value: '', height: 10 }),
+    Array.from({ length: columnas }, (): CellObject => ({ value: '', topBorderColor: MORADO, topBorderStyle: 'medium' })),
+    total('Suma de las remuneraciones actualizadas', pesos(detalle.suma_actualizada), columnas),
+    total('Meses computados (el divisor)', { value: detalle.meses_computados, type: Number, format: '0' }, columnas),
+    total('Promedio actualizado', pesos(detalle.promedio), columnas, true),
+    filaEntera({ value: '', height: 10 }, columnas),
     ...[
       paso?.formula ? `Cómo se actualiza: ${paso.formula}.` : '',
       'Los meses sin remuneración en relación de dependencia no entran en el promedio y muestran si corresponden a otro régimen, falta de carga o bache de servicios.',
+      notaDelTopeAlCese(detalle),
+      notaDelExcedente(detalle),
       `Generado con Iusia el ${hoy.toLocaleDateString('es-AR')} · Datos de ${formatPeriodo(result.version_datos)}. Cada valor lo calculó Iusia; la planilla no recalcula nada.`,
-    ].filter(Boolean).map((nota) => filaEntera({ value: nota, fontStyle: 'italic', fontSize: 9, textColor: GRIS, wrap: true, height: 28 })),
+    ].filter(Boolean).map((nota) => filaEntera({ value: nota, fontStyle: 'italic', fontSize: 9, textColor: GRIS, wrap: true, height: 28 }, columnas)),
   ]
 
   return {
     sheet: 'Calendario y remuneraciones',
     data,
-    columns: ANCHOS.map((width) => ({ width })),
+    columns: anchos.map((width) => ({ width })),
     stickyRowsCount: FILA_ENCABEZADO,
     showGridLines: false,
     orientation: 'landscape' as const,
@@ -564,6 +608,10 @@ export async function libroRemuneraciones(datos: DatosDelDetalle) {
     { ...primeraHoja, ...(imagen ? { images: [imagen] } : {}) },
     ...(datos.vista === 'completo_baches' ? [hojaBachesYMoratoria(datos)] : []),
     hojaTrazabilidad(datos.result),
+    ...criteriaSheets(
+      [datos.criterio ?? 'Haber inicial', datos.result],
+      ['Moratoria', datos.vista === 'completo_baches' ? datos.moratoria : undefined],
+    ).map(workbookSheet),
   ]
   return writeExcelFile(hojas, { fontFamily: 'Calibri', fontSize: 11 }).toBlob()
 }

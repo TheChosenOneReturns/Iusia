@@ -832,6 +832,7 @@
         "descripcion": "Cada fecha de cese se compara con su haber llevado con la movilidad legal al alta de la fecha más tardía, sin suplemento, bono ni zona austral.",
         "norma": "Ley 24.241 art. 24 inc. a · movilidad legal de cada mes",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
         "issue": 15
       }
     ]

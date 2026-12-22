@@ -234,11 +234,15 @@ def test_los_criterios_de_la_movilidad_del_regimen(cliente):
 @pytest.mark.parametrize(
     ("nombre", "regimen", "mensaje"),
     [
-        ("movilidad-magistrado", {"haber_regimen_inicial": None}, "exige haber_regimen_inicial"),
+        (
+            "movilidad-magistrado",
+            {"haber_regimen_inicial": None},
+            "exige el haber del régimen en el mes base",
+        ),
         ("movilidad-magistrado", {"haber_regimen_inicial": "0.00"}, "mayor que cero"),
         ("movilidad-magistrado", {"deduccion": False}, "no tiene la deducción"),
         ("movilidad-docente", {"haber_regimen_inicial": "1.00"}, "no va con el régimen docente"),
-        ("movilidad-docente", {"haber_general_inicial": "0.00"}, "haber_general_inicial"),
+        ("movilidad-docente", {"haber_general_inicial": "0.00"}, "El haber general del mes base"),
         (
             "movilidad-docente",
             {"remuneraciones_cargo": _serie(("2026-03", "3000000.00"))},
@@ -296,7 +300,7 @@ def test_cada_regimen_se_mueve_desde_la_norma_que_se_modela(cliente, regimen, ba
 def test_no_va_con_tramos_de_sentencia_ni_con_el_regimen_general(cliente):
     tramo = {"desde": "2026-03", "hasta": "2026-04", "formula": "ley_27426"}
     solicitud = _solicitud("movilidad-docente") | {"tramos_sentencia": [tramo]}
-    assert "tramos_sentencia" in _calcular(cliente, "movilidad", solicitud, 422)["mensaje"]
+    assert "tramos de la sentencia" in _calcular(cliente, "movilidad", solicitud, 422)["mensaje"]
 
     _calcular(cliente, "movilidad", _solicitud("movilidad-docente", regimen="general"), 422)
 
@@ -343,6 +347,8 @@ def test_el_haber_del_regimen_no_lleva_el_tope_del_haber_maximo(cliente):
         "quita_maxima": "0.00",
         "supera_umbral": False,
         "aplicado": False,
+        "meses_con_quita": 0,
+        "meses_sobre_umbral": 0,
     }
     assert [m["haber_reajustado"] for m in resultado["meses"]] == [
         "3690000.00",
@@ -382,7 +388,7 @@ def test_la_liquidacion_del_solo_mes_del_alta_no_tiene_detalle(cliente):
 def test_el_tope_inconstitucional_no_va_con_el_regimen_especial(cliente):
     solicitud = _solicitud("liquidacion-docente") | {"tope_declarado_inconstitucional": True}
     error = _calcular(cliente, "liquidacion", solicitud, 422)
-    assert "regimen_especial.deduccion en false" in error["mensaje"]
+    assert "excluye la deducción del art. 9 ap. 2" in error["mensaje"]
 
 
 # --- Comparativo --------------------------------------------------------------------------------
@@ -517,9 +523,9 @@ def test_un_escenario_propio_con_la_movilidad_del_regimen(cliente):
                     {"desde": "2025-07", "hasta": "2025-08", "formula": "ley_27426"}
                 ]
             },
-            "tramos_sentencia",
+            "con tramos de la sentencia",
         ),
-        ({"tope_haber_maximo": False}, "tope_haber_maximo"),
+        ({"tope_haber_maximo": False}, "quita el tope del haber máximo"),
     ],
 )
 def test_combinaciones_invalidas_del_escenario(cliente, escenario, mensaje):
@@ -532,7 +538,7 @@ def test_la_serie_del_cargo_y_el_regimen_van_juntos(cliente):
     general = ejemplo("comparativo.solicitud.json")
     cargo = {"remuneraciones_cargo": _serie(("2015-09", "1.00"))}
     error = _calcular(cliente, "comparativo", general | cargo, 422)
-    assert "va solo con un régimen especial" in error["mensaje"]
+    assert "van solo con un régimen especial" in error["mensaje"]
 
     propio = [{"nombre": "Con el cargo", "movilidad_regimen_especial": True}]
     error = _calcular(cliente, "comparativo", general | {"escenarios": propio}, 422)
@@ -541,7 +547,7 @@ def test_la_serie_del_cargo_y_el_regimen_van_juntos(cliente):
     sin_serie = _comparativo(escenarios=propio)
     del sin_serie["remuneraciones_cargo"]
     error = _calcular(cliente, "comparativo", sin_serie, 422)
-    assert "necesita remuneraciones_cargo" in error["mensaje"]
+    assert "necesita las remuneraciones del cargo" in error["mensaje"]
 
 
 def test_una_constancia_sella_la_movilidad_del_regimen():

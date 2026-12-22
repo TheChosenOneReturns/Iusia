@@ -52,8 +52,12 @@ function resumen(caso: CasoResumenApi): CasoResumen {
     id: caso.id,
     nombre: caso.nombre,
     tramite: caso.tramite,
+    cliente: caso.cliente,
     responsable: caso.responsable,
+    reservado: caso.reservado,
+    permisos: caso.permisos,
     estado: caso.estado,
+    senales: caso.senales,
     versiones: [],
     archivado: caso.archivado,
     version: caso.version,
@@ -61,6 +65,15 @@ function resumen(caso: CasoResumenApi): CasoResumen {
     modificado: caso.modificado,
     snapshot: { fields: {}, stages: etapasDe(caso.etapas as Etapa[], caso.modificado) },
   }
+}
+
+/** Las constancias de cada etapa, con la firma del resultado que respaldan. */
+function sellosDe(resultados: Partial<Record<Etapa, S['ResultadoEntregado']>>) {
+  const sellos: SellosDelCaso = {}
+  for (const [etapa, r] of Object.entries(resultados) as [Etapa, S['ResultadoEntregado']][]) {
+    if (r.constancias?.length) sellos[etapa] = { firma: firma(r), constancias: r.constancias }
+  }
+  return sellos
 }
 
 export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (...args) => fetch(...args)): Repositorio {
@@ -121,15 +134,11 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     const resultados = caso.resultados as Partial<Record<Etapa, S['ResultadoGuardado']>>
     guardados.set(caso.id, new Map(Object.entries(resultados).map(([etapa, r]) => [etapa as Etapa, firma(r!)])))
     const snapshot = unir(caso.borrador, resultados)
-    const sellos: SellosDelCaso = {}
-    for (const [etapa, r] of Object.entries(resultados) as [Etapa, S['ResultadoGuardado']][]) {
-      if (r.constancias?.length) sellos[etapa] = { firma: firma(r), constancias: r.constancias }
-    }
     return {
       ...resumen(caso),
       versiones: [...new Set(Object.values(resultados).map((r) => r!.version_datos))],
       snapshot: { ...snapshot, stages: Object.keys(snapshot.stages).length ? snapshot.stages : etapasDe(caso.etapas as Etapa[], caso.modificado, resultados) },
-      sellos,
+      sellos: sellosDe(resultados),
     }
   }
 
@@ -155,18 +164,26 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     return ids.length ? { ...sellada, constancias: ids } : entrada
   }
 
-  /** Envía los resultados que cambiaron y quita los que ya no están. Cada escritura sube la versión. */
+  /**
+   * Envía los resultados que cambiaron y quita los que ya no están. Cada escritura sube la versión: si una falla, el
+   * error lleva el caso como quedó (`avance`), para que el próximo intento siga desde ahí (E1-06).
+   */
   async function sincronizar(caso: CasoApi, resultados: Partial<Record<Etapa, ResultadoEntrada>>) {
     const previos = guardados.get(caso.id) ?? new Map<Etapa, string>()
     let actual = caso
-    for (const [etapa, entrada] of Object.entries(resultados) as [Etapa, ResultadoEntrada][]) {
-      if (previos.get(etapa) === firma(entrada)) continue
-      const cuerpo = await sellar(actual.id, etapa, entrada)
-      actual = await pedir<CasoApi>('PUT', `/v1/casos/${actual.id}/resultados/${etapa}`, { cuerpo, ifMatch: actual.version })
-    }
-    for (const etapa of previos.keys()) {
-      if (resultados[etapa]) continue
-      actual = await pedir<CasoApi>('DELETE', `/v1/casos/${actual.id}/resultados/${etapa}`, { ifMatch: actual.version })
+    try {
+      for (const [etapa, entrada] of Object.entries(resultados) as [Etapa, ResultadoEntrada][]) {
+        if (previos.get(etapa) === firma(entrada)) continue
+        const cuerpo = await sellar(actual.id, etapa, entrada)
+        actual = await pedir<CasoApi>('PUT', `/v1/casos/${actual.id}/resultados/${etapa}`, { cuerpo, ifMatch: actual.version })
+      }
+      for (const etapa of previos.keys()) {
+        if (resultados[etapa]) continue
+        actual = await pedir<CasoApi>('DELETE', `/v1/casos/${actual.id}/resultados/${etapa}`, { ifMatch: actual.version })
+      }
+    } catch (error) {
+      if (error instanceof CasosError) error.avance = completo(actual)
+      throw error
     }
     return completo(actual)
   }
@@ -273,6 +290,25 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         await pedir('DELETE', `/v1/estudio/invitaciones/${encodeURIComponent(id)}`)
       },
     },
+    clientes: {
+      async listar() {
+        const clientes: S['ClienteResumen'][] = []
+        let cursor: string | null | undefined
+        do {
+          const consulta = new URLSearchParams({ limite: '100', ...(cursor ? { cursor } : {}) })
+          const pagina = await pedir<S['ListaClientes']>('GET', `/v1/clientes?${consulta}`)
+          clientes.push(...pagina.clientes)
+          cursor = pagina.siguiente
+        } while (cursor)
+        return clientes
+      },
+      obtener: (id) => pedir<S['Cliente']>('GET', `/v1/clientes/${encodeURIComponent(id)}`),
+      crear: (datos) => pedir<S['Cliente']>('POST', '/v1/clientes', { cuerpo: datos }),
+      modificar: (id, { cambios, version }) => pedir<S['Cliente']>('PATCH', `/v1/clientes/${encodeURIComponent(id)}`, { cuerpo: cambios, ifMatch: version }),
+      async borrar(id) {
+        await pedir('DELETE', `/v1/clientes/${encodeURIComponent(id)}`)
+      },
+    },
     casos: {
       /** Todos los casos sin archivar, página por página (el filtro y la búsqueda siguen en la pantalla). */
       async listar() {
@@ -299,6 +335,8 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const vigentes: CasoResumen[] = []
         for (const caso of archivados) {
           if (estaVencidoEnPapelera(caso)) {
+            // Lo borra el titular cuando entra; a los demás ya no se les muestra.
+            if (!caso.permisos.borrar) continue
             try {
               await pedir('DELETE', `/v1/casos/${encodeURIComponent(caso.id)}`)
             } catch (error) {
@@ -315,15 +353,22 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       async obtener(id) {
         return completo(await pedir<CasoApi>('GET', `/v1/casos/${encodeURIComponent(id)}`))
       },
-      async crear({ nombre, tramite, snapshot }) {
+      async crear({ nombre, tramite, snapshot, clienteId, reservado }) {
         const { borrador, resultados } = separar(snapshot)
-        const creado = await pedir<CasoApi>('POST', '/v1/casos', { cuerpo: { nombre: nombre.trim(), tramite, borrador } })
+        const cuerpo = { nombre: nombre.trim(), tramite, borrador, ...(reservado ? { reservado } : {}) }
+        const creado = await pedir<CasoApi>('POST', '/v1/casos', { cuerpo: { ...cuerpo, ...(clienteId ? { cliente_id: clienteId } : {}) } })
+          .catch((error: unknown) => {
+            // El cliente se pudo borrar mientras tanto: lo cargado se guarda igual, sin cliente.
+            if (!clienteId || !(error instanceof CasosError) || error.codigo !== 'SOLICITUD_INVALIDA') throw error
+            return pedir<CasoApi>('POST', '/v1/casos', { cuerpo })
+          })
         guardados.set(creado.id, new Map())
         return sincronizar(creado, resultados)
       },
-      async guardar(id, { snapshot, version }) {
+      async guardar(id, { snapshot, version, nombre }) {
         const { borrador, resultados } = separar(snapshot)
-        const modificado = await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo: { borrador }, ifMatch: version })
+        const cuerpo = { borrador, ...(nombre?.trim() ? { nombre: nombre.trim() } : {}) }
+        const modificado = await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo, ifMatch: version })
         return sincronizar(modificado, resultados)
       },
       async guardarBorrador(id, { snapshot, version, nombre }) {
@@ -331,11 +376,62 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const cuerpo = { borrador, ...(nombre?.trim() ? { nombre: nombre.trim() } : {}) }
         return completo(await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo, ifMatch: version }))
       },
+      async modificarFicha(id, { version, ...cambios }) {
+        return completo(await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo: cambios, ifMatch: version }))
+      },
       async archivar(id, archivado) {
         await pedir(archivado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/archivo`)
       },
       async eliminarDefinitivo(id) {
         await pedir('DELETE', `/v1/casos/${encodeURIComponent(id)}`)
+      },
+      async accesos(id) {
+        return pedir<S['AccesosCaso']>('GET', `/v1/casos/${encodeURIComponent(id)}/accesos`)
+      },
+      async darAcceso(id, usuarioId, nivel) {
+        const ruta = `/v1/casos/${encodeURIComponent(id)}/accesos/${encodeURIComponent(usuarioId)}`
+        return pedir<S['AccesosCaso']>(nivel ? 'PUT' : 'DELETE', ruta, nivel ? { cuerpo: { nivel } } : {})
+      },
+      async reservar(id, reservado) {
+        return pedir<S['AccesosCaso']>(reservado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/reserva`)
+      },
+    },
+    tareas: {
+      async pendientes() {
+        const tareas: S['Tarea'][] = []
+        let hoy = ''
+        let cursor: string | null | undefined
+        do {
+          const consulta = new URLSearchParams({ limite: '100', ...(cursor ? { cursor } : {}) })
+          const pagina = await pedir<S['ListaTareas']>('GET', `/v1/tareas?${consulta}`)
+          tareas.push(...pagina.tareas)
+          hoy = pagina.hoy
+          cursor = pagina.siguiente
+        } while (cursor)
+        return { hoy, tareas }
+      },
+      hechas({ responsable, sinResponsable, cursor }) {
+        const consulta = new URLSearchParams({
+          estado: 'hecha', ...(responsable ? { responsable } : {}), ...(sinResponsable ? { sin_responsable: 'true' } : {}), ...(cursor ? { cursor } : {}),
+        })
+        return pedir<S['ListaTareas']>('GET', `/v1/tareas?${consulta}`)
+      },
+      delCaso: (casoId) => pedir<S['TareasDelCaso']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/tareas`),
+      crear: (casoId, datos) => pedir<S['Tarea']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/tareas`, { cuerpo: datos }),
+      modificar: (id, { cambios, version }) => pedir<S['Tarea']>('PATCH', `/v1/tareas/${encodeURIComponent(id)}`, { cuerpo: cambios, ifMatch: version }),
+      completar: (id, hecha) => pedir<S['Tarea']>(hecha ? 'POST' : 'DELETE', `/v1/tareas/${encodeURIComponent(id)}/completada`),
+      async borrar(id) {
+        await pedir('DELETE', `/v1/tareas/${encodeURIComponent(id)}`)
+      },
+    },
+    entregas: {
+      delCaso: (casoId) => pedir<S['EntregasDelCaso']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/entregas`),
+      registrar: (casoId, datos, version) => pedir<S['Entrega']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/entregas`, { cuerpo: datos, ifMatch: version }),
+      async abrir(casoId, entregaId) {
+        const { caso, ...entrega } = await pedir<S['EntregaDetalle']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/entregas/${encodeURIComponent(entregaId)}`)
+        if (!caso) return entrega
+        const { nombre, cliente, estudio, borrador, resultados } = caso
+        return { ...entrega, caso: { nombre, cliente, estudio, snapshot: unir(borrador, resultados), sellos: sellosDe(resultados) } }
       },
     },
     constancias: {

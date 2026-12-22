@@ -21,6 +21,9 @@ function groupThousands(digits: string): string {
   return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
+/** «1 mes», «3 meses»: la cantidad con la palabra que le toca. */
+export const contar = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`
+
 export function formatPesos(amount: string | number): string {
   if (typeof amount === 'string') {
     const trimmed = amount.trim()

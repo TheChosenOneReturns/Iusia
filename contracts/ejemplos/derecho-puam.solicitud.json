@@ -1,0 +1,12 @@
+{
+  "summary": "Varón de 66 años sin servicios cargados y sin decir si cobra otra prestación",
+  "value": {
+    "fecha_evaluacion": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1960-01-15"
+    },
+    "servicios": []
+  }
+}

@@ -14,7 +14,7 @@ info:
     - **Períodos**: `AAAA-MM`. **Fechas**: `AAAA-MM-DD`.
     - Todo cálculo devuelve `trazabilidad`: la lista de pasos con fórmula, norma y fuente. La interfaz la muestra tal cual y no recalcula.
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
-    - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
+    - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio, los clientes y los casos guardados (etiquetas `cuentas`, `estudio`, `clientes` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Ingreso con Google** (`iniciarIngresoGoogle` y `completarIngresoGoogle`): flujo Authorization Code del lado del servidor, con PKCE, `state` y `nonce`. El navegador va y vuelve por redirecciones; al final queda la misma cookie `iusia_sesion` que con la contraseña. `listarMetodosIngreso` dice si el servidor lo tiene configurado.
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
     - **Criterios** (`listarCriterios`): cada decisión de interpretación que la norma deja abierta o que sale de un fallo tiene un identificador estable, su norma y su estado (`validado` por un previsionalista o `pendiente`). Cada resultado de cálculo lista en `criterios` los que usó y, si tiene `advertencias`, avisa ahí los que no están validados.
@@ -37,8 +37,20 @@ tags:
     description: Sesión, ingreso con Google, alta y baja de la cuenta, verificación del correo, contraseña e invitaciones recibidas.
   - name: estudio
     description: El estudio de la sesión, sus integrantes e invitaciones. Un profesional independiente es un estudio de una persona.
+  - name: clientes
+    description: |
+      Las personas que atiende el estudio (T-199). Un cliente puede tener varios casos: cada caso es uno de sus
+      asuntos. El nombre se guarda en claro para poder buscarlo; el CUIL, el teléfono, el correo y la nota, cifrados.
   - name: casos
     description: Casos guardados del estudio, con su borrador y los resultados de cada etapa tal como los devolvió la API.
+  - name: tareas
+    description: |
+      Lo pendiente de cada caso, con su responsable y su vencimiento (T-205). Siguen los permisos del caso (T-202). El
+      título, la nota y el detalle de la fecha se guardan cifrados.
+  - name: entregas
+    description: |
+      Qué se imprimió o descargó de cada caso, quién y cuándo (T-208). Siguen los permisos del caso (T-202). No guardan el
+      archivo: guardan los datos con que se armó, para volver a mostrarlo (T-213).
   - name: constancias
     description: |
       Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
@@ -238,6 +250,7 @@ paths:
       description: |
         Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
         Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
+        Con servicios en dependencia y como autónomo, `promedio_autonomo` informa el segundo promedio (T-218).
         Si no llega ninguno de los dos, responde 422.
 
         Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
@@ -266,7 +279,8 @@ paths:
         Jubilación especial de la Ley 27.675 (`prestacion: jubilacion_ley_27675`, ejemplos
         `jubilacion_ley_27675` y `jubilacion_ley_27675_con_hijos`): el haber es el general, PBU + PC + PAP (art. 25),
         y cambian los requisitos, que se miden a `fecha_solicitud`: 50 años de edad, 20 de servicios y 10 desde
-        `fecha_diagnostico`. La API no pide ni informa cuál es la enfermedad.
+        `fecha_diagnostico`. La API no pide ni informa cuál es la enfermedad. Con un régimen especial suma su suplemento
+        (ejemplo `jubilacion_ley_27675_docente`).
 
         Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
         al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
@@ -315,8 +329,16 @@ paths:
                 $ref: './ejemplos/haber-inicial-docente-prorrateo.solicitud.json'
               docente_con_bonificacion:
                 $ref: './ejemplos/haber-inicial-docente-bonificacion.solicitud.json'
+              docente_por_el_regimen_general:
+                $ref: './ejemplos/haber-inicial-docente-general.solicitud.json'
+              docente_con_diferenciales:
+                $ref: './ejemplos/haber-inicial-docente-diferencial.solicitud.json'
               magistrado_por_cargos:
                 $ref: './ejemplos/haber-inicial-magistrado.solicitud.json'
+              magistrado_prorrata_tempore:
+                $ref: './ejemplos/haber-inicial-magistrado-prorrata.solicitud.json'
+              docente_con_compensacion:
+                $ref: './ejemplos/haber-inicial-docente-compensacion.solicitud.json'
               universitaria_simultanea:
                 $ref: './ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
               zona_austral:
@@ -325,12 +347,22 @@ paths:
                 $ref: './ejemplos/haber-inicial-ley-27675.solicitud.json'
               jubilacion_ley_27675_con_hijos:
                 $ref: './ejemplos/haber-inicial-ley-27675-hijos.solicitud.json'
+              jubilacion_ley_27675_docente:
+                $ref: './ejemplos/haber-inicial-ley-27675-docente.solicitud.json'
+              caja_provincial:
+                $ref: './ejemplos/haber-inicial-caja-provincial.solicitud.json'
+              caja_profesional:
+                $ref: './ejemplos/haber-inicial-caja-profesional.solicitud.json'
               otras_vias:
                 $ref: './ejemplos/haber-inicial-vias.solicitud.json'
               topes_y_reclamos:
                 $ref: './ejemplos/haber-inicial-topes.solicitud.json'
               detalle_promedio:
                 $ref: './ejemplos/haber-inicial-detalle.solicitud.json'
+              servicios_simultaneos:
+                $ref: './ejemplos/haber-inicial-simultaneos.solicitud.json'
+              dos_promedios:
+                $ref: './ejemplos/haber-inicial-dos-promedios.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -378,8 +410,16 @@ paths:
                   $ref: './ejemplos/haber-inicial-docente-prorrateo.resultado.json'
                 docente_con_bonificacion:
                   $ref: './ejemplos/haber-inicial-docente-bonificacion.resultado.json'
+                docente_por_el_regimen_general:
+                  $ref: './ejemplos/haber-inicial-docente-general.resultado.json'
+                docente_con_diferenciales:
+                  $ref: './ejemplos/haber-inicial-docente-diferencial.resultado.json'
                 magistrado_por_cargos:
                   $ref: './ejemplos/haber-inicial-magistrado.resultado.json'
+                magistrado_prorrata_tempore:
+                  $ref: './ejemplos/haber-inicial-magistrado-prorrata.resultado.json'
+                docente_con_compensacion:
+                  $ref: './ejemplos/haber-inicial-docente-compensacion.resultado.json'
                 universitaria_simultanea:
                   $ref: './ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
                 zona_austral:
@@ -388,12 +428,22 @@ paths:
                   $ref: './ejemplos/haber-inicial-ley-27675.resultado.json'
                 jubilacion_ley_27675_con_hijos:
                   $ref: './ejemplos/haber-inicial-ley-27675-hijos.resultado.json'
+                jubilacion_ley_27675_docente:
+                  $ref: './ejemplos/haber-inicial-ley-27675-docente.resultado.json'
+                caja_provincial:
+                  $ref: './ejemplos/haber-inicial-caja-provincial.resultado.json'
+                caja_profesional:
+                  $ref: './ejemplos/haber-inicial-caja-profesional.resultado.json'
                 otras_vias:
                   $ref: './ejemplos/haber-inicial-vias.resultado.json'
                 topes_y_reclamos:
                   $ref: './ejemplos/haber-inicial-topes.resultado.json'
                 detalle_promedio:
                   $ref: './ejemplos/haber-inicial-detalle.resultado.json'
+                servicios_simultaneos:
+                  $ref: './ejemplos/haber-inicial-simultaneos.resultado.json'
+                dos_promedios:
+                  $ref: './ejemplos/haber-inicial-dos-promedios.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -461,6 +511,172 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/conciliacion:
+    post:
+      operationId: conciliarConAnses
+      tags: [calculos]
+      summary: Compara el haber del caso con el detalle del beneficio de ANSES
+      description: |
+        Recibe el caso y lo que dice el detalle del beneficio de ANSES, y devuelve en qué se diferencian (T-190, E2-04).
+        Las diferencias son siempre el valor de Iusia menos el del documento: una positiva es lo que ANSES dejó de pagar.
+
+        - `conceptos`: el haber, la PBU, la PC, la PAP, los años y los promedios, cada uno con el valor informado por el
+          documento y el calculado. Lo que el documento no trae queda en `sin_dato`, a la vista.
+        - `origen_promedio`: el promedio calculado es `reconstruido` con las `remuneraciones` del caso o `simulado`, si la
+          solicitud trae `promedio_actualizado`. El informado es el del documento. Son tres datos distintos y no se
+          reemplazan entre sí.
+        - `meses`: cada mes en las dos cuentas. Si difiere, `causa` dice por qué. La API prueba qué regla distinta da el
+          importe del documento (sin restar el SAC, sin uno de los topes, con una fila repetida) y la informa solo si la
+          cuenta da ese importe. Si ninguna lo da, dice qué dato cambia: la remuneración o el coeficiente.
+        - `explicacion`: la diferencia del haber repartida por causa. Parte de la fórmula de la ley con los datos del
+          documento y los cambia por los del caso de a uno; lo que mueve el haber cada cambio es el importe de su causa.
+          `sin_explicar` es lo que el haber del documento se aparta de esa fórmula con sus propios datos. Las causas más
+          `sin_explicar` suman exactamente `diferencia`. El importe de cada causa depende del orden, que es el de la lista.
+        - `controles_del_documento`: si los datos del documento cierran entre sí. Uno que no cierra suele ser un error de
+          carga o una página que falta.
+
+        Una diferencia de hasta $ 1,00 o el 0,01 % del importe es redondeo y cuenta como coincidencia: el documento puede
+        traer el coeficiente con menos decimales.
+
+        `explicacion` falta si el documento no informa el haber, con un régimen especial (el haber lo fija el cargo) y con
+        una caja profesional (ANSES paga solo su parte). Con `promedio_actualizado` no hay `meses`, porque el caso no tiene
+        remuneraciones para comparar. Si los meses del documento no dan su promedio, la diferencia va entera en la causa
+        `promedio`, con un aviso.
+
+        No lee archivos ni guarda nada: el documento se lee en el navegador y acá llegan solo los valores. ANSES no publica
+        el formato del detalle, así que cada dato es opcional.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConciliacionSolicitud'
+            examples:
+              por_mes:
+                $ref: './ejemplos/conciliacion.solicitud.json'
+              promedio_simulado:
+                $ref: './ejemplos/conciliacion-simulado.solicitud.json'
+      responses:
+        '200':
+          description: Las dos cuentas comparadas y la diferencia repartida por causa.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConciliacionResultado'
+              examples:
+                por_mes:
+                  $ref: './ejemplos/conciliacion.resultado.json'
+                promedio_simulado:
+                  $ref: './ejemplos/conciliacion-simulado.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/encuadre:
+    post:
+      operationId: encuadrarCaso
+      tags: [calculos]
+      summary: En qué régimen encuadra el caso
+      description: |
+        Recibe el caso sin elegir la prestación ni el régimen y calcula cada vía posible con las reglas de
+        `POST /v1/haber-inicial` (T-169):
+        - `general`: la jubilación ordinaria del régimen general y, con servicios diferenciales, los límites de su régimen;
+        - una por cada régimen especial con servicios marcados (`Servicio.regimen_especial`) o con datos en `regimenes`;
+        - `jubilacion_ley_27675`, si viene `fecha_diagnostico` (exige `fecha_solicitud`);
+        - `edad_avanzada` y `puam`.
+
+        Cada vía dice si se cumple, qué requisito falta, su haber y, en `solicitud`, el cuerpo que da el mismo resultado en
+        `POST /v1/haber-inicial`, con toda su trazabilidad. Sin la base de un régimen especial se evalúan sus requisitos y
+        `faltan` dice qué cargar.
+
+        Ninguna norma leída obliga a ANSES a otorgar la vía que más paga: `mayor_haber` informa cuál es, y elegir es del
+        profesional. Cada vía tiene a lo sumo un suplemento especial.
+
+        Con servicios marcados en la universidad y en otro régimen especial a la vez, `integracion` informa el reclamo por
+        los dos haberes (T-187, ejemplo `investigador_y_universitario`). No cambia ninguna vía ni `mayor_haber`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncuadreSolicitud'
+            examples:
+              docente_y_mineria:
+                $ref: './ejemplos/encuadre.solicitud.json'
+              investigador_y_universitario:
+                $ref: './ejemplos/encuadre-dos-regimenes.solicitud.json'
+      responses:
+        '200':
+          description: Las vías posibles, primero las que se cumplen y de mayor a menor haber.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncuadreResultado'
+              examples:
+                docente_y_mineria:
+                  $ref: './ejemplos/encuadre.resultado.json'
+                investigador_y_universitario:
+                  $ref: './ejemplos/encuadre-dos-regimenes.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/derecho:
+    post:
+      operationId: evaluarDerecho
+      tags: [calculos]
+      summary: Evalúa el derecho a jubilarse antes de calcular el primer haber
+      description: |
+        Verifica edad, servicios acreditados (incluyendo años por hijos y compensación 2 × 1 por exceso de edad)
+        y otras vías posibles (edad avanzada, PUAM) a la fecha de evaluación informada, sin depender de las tablas
+        de montos ni de remuneraciones. Funciona incluso con fechas futuras o sin servicios cargados.
+
+        No acredita un derecho: evalúa lo que declara la solicitud. La PUAM depende de condiciones que la API no puede
+        comprobar (residencia, derecho a otra prestación, desempleo, trabajo y la evaluación de ANSES). Cuando es la vía
+        que queda, la respuesta las lista en `a_confirmar` y el `resumen` dice que falta confirmarlas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DerechoSolicitud'
+            examples:
+              con_derecho:
+                $ref: './ejemplos/derecho.solicitud.json'
+              puam_a_confirmar:
+                $ref: './ejemplos/derecho-puam.solicitud.json'
+      responses:
+        '200':
+          description: Veredicto de derecho previsional, requisitos, alternativas y trazabilidad normativa.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DerechoResultado'
+              examples:
+                con_derecho:
+                  $ref: './ejemplos/derecho.resultado.json'
+                puam_a_confirmar:
+                  $ref: './ejemplos/derecho-puam.resultado.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/retiro-invalidez:
     post:
       operationId: calcularRetiroInvalidez
@@ -470,7 +686,8 @@ paths:
         Ley 24.241, arts. 48, 49 y 97. El haber es el 70 % del ingreso base (IB) para el aportante regular
         o el 50 % para el irregular con derecho. El IB es el promedio mensual de las remuneraciones de los
         60 meses previos a la invalidez, con el tope de la base imponible máxima de cada mes y actualizadas
-        con el mismo índice que el haber inicial, tomando la fecha de invalidez como fecha de cese.
+        con el mismo índice que el haber inicial, tomando la fecha de invalidez como fecha de cese. La suma de
+        cada mes, ya actualizada, tampoco pasa la base imponible máxima de la invalidez (Res. SSS 3/2021 art. 4).
         Si llega `ingreso_base`, el cálculo usa ese valor (modo simulación) y no recalcula desde `remuneraciones`.
         Si no llega ninguno de los dos, responde 422. Igual que el haber inicial, responde 200 aunque no se
         cumplan los requisitos y los informa en `requisitos` con `cumple: false`.
@@ -496,6 +713,8 @@ paths:
                 $ref: './ejemplos/retiro-invalidez.solicitud.json'
               con_otra_prestacion:
                 $ref: './ejemplos/retiro-invalidez-bono.solicitud.json'
+              caja_profesional:
+                $ref: './ejemplos/retiro-invalidez-caja-profesional.solicitud.json'
               zona_austral:
                 $ref: './ejemplos/retiro-invalidez-zona-austral.solicitud.json'
               regimen_docente:
@@ -519,6 +738,8 @@ paths:
                   $ref: './ejemplos/retiro-invalidez.resultado.json'
                 con_otra_prestacion:
                   $ref: './ejemplos/retiro-invalidez-bono.resultado.json'
+                caja_profesional:
+                  $ref: './ejemplos/retiro-invalidez-caja-profesional.resultado.json'
                 zona_austral:
                   $ref: './ejemplos/retiro-invalidez-zona-austral.resultado.json'
                 regimen_docente:
@@ -631,8 +852,12 @@ paths:
                 $ref: './ejemplos/pension.solicitud.json'
               en_actividad:
                 $ref: './ejemplos/pension-en-actividad.solicitud.json'
+              dos_trabajos_simultaneos:
+                $ref: './ejemplos/pension-simultaneos.solicitud.json'
               con_bono:
                 $ref: './ejemplos/pension-bono.solicitud.json'
+              jubilado_en_proporcion:
+                $ref: './ejemplos/pension-jubilado-en-proporcion.solicitud.json'
               zona_austral:
                 $ref: './ejemplos/pension-zona-austral.solicitud.json'
               regimen_docente:
@@ -656,8 +881,12 @@ paths:
                   $ref: './ejemplos/pension.resultado.json'
                 en_actividad:
                   $ref: './ejemplos/pension-en-actividad.resultado.json'
+                dos_trabajos_simultaneos:
+                  $ref: './ejemplos/pension-simultaneos.resultado.json'
                 con_bono:
                   $ref: './ejemplos/pension-bono.resultado.json'
+                jubilado_en_proporcion:
+                  $ref: './ejemplos/pension-jubilado-en-proporcion.resultado.json'
                 zona_austral:
                   $ref: './ejemplos/pension-zona-austral.resultado.json'
                 regimen_docente:
@@ -848,6 +1077,8 @@ paths:
                 $ref: './ejemplos/liquidacion-arca.solicitud.json'
               docente:
                 $ref: './ejemplos/liquidacion-docente.solicitud.json'
+              con_tope:
+                $ref: './ejemplos/liquidacion-tope.solicitud.json'
       responses:
         '200':
           description: Liquidación mes a mes y totales.
@@ -877,6 +1108,8 @@ paths:
                   $ref: './ejemplos/liquidacion-arca.resultado.json'
                 docente:
                   $ref: './ejemplos/liquidacion-docente.resultado.json'
+                con_tope:
+                  $ref: './ejemplos/liquidacion-tope.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -901,6 +1134,11 @@ paths:
         `fecha_reclamo`, aguinaldo e intereses a tasa pasiva hasta `fecha_liquidacion`. El comparativo no agrega
         criterios: compone esos cálculos. Compara el haber ordinario: no suma el suplemento del art. 125 bis, el
         bono ni la bonificación por zona austral, y no descuenta subsidios ni pagos reconocidos.
+
+        El bono previsional se informa aparte, en las dos partes (T-221): `bono` en el resultado, con lo que pagó
+        ANSES, y `bono` en cada escenario, con su haber. Si el haber sube, el bono baja, así que cerca del haber
+        mínimo una parte del aumento, o todo, puede no notarse en lo que se cobra. No entra en `diferencia_mensual`
+        ni en `totales`.
 
         Sin `escenarios`, la API propone los que aplican al caso, con el cálculo legal primero:
         - «Cálculo legal»: índice oficial, tope y movilidad legal.
@@ -928,6 +1166,8 @@ paths:
           con `tope_haber_maximo: false` (422).
         - Con `simultaneidad` (Ley 26.508), el escenario no aplica: el adicional depende de los años y no hay una regla
           leída para moverlo con el cargo.
+        - Con la prorrata tempore del magistrado (T-181), tampoco: el régimen general tiene más años y rige una sola
+          movilidad, la general (Res. SSS 10/2020 anexo I pt. 4 g).
         - Sin `cobrado`, la diferencia es contra la movilidad general. ANSES mueve el haber docente con el RIPDOC, así
           que la respuesta avisa que hace falta lo cobrado para el retroactivo.
       requestBody:
@@ -941,6 +1181,10 @@ paths:
                 $ref: './ejemplos/comparativo.solicitud.json'
               docente:
                 $ref: './ejemplos/comparativo-docente.solicitud.json'
+              con_tope:
+                $ref: './ejemplos/comparativo-tope.solicitud.json'
+              con_bono:
+                $ref: './ejemplos/comparativo-bono.solicitud.json'
       responses:
         '200':
           description: Resultado de cada escenario.
@@ -953,6 +1197,10 @@ paths:
                   $ref: './ejemplos/comparativo.resultado.json'
                 docente:
                   $ref: './ejemplos/comparativo-docente.resultado.json'
+                con_tope:
+                  $ref: './ejemplos/comparativo-tope.resultado.json'
+                con_bono:
+                  $ref: './ejemplos/comparativo-bono.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1085,6 +1333,58 @@ paths:
                   $ref: './ejemplos/actualizacion-remuneraciones.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/recibo:
+    post:
+      operationId: leerRecibo
+      tags: [calculos]
+      summary: Arma lo cobrado en un mes con los renglones del recibo de ANSES
+      description: |
+        Recibe los renglones de un recibo tal como figuran (T-148) y dice adónde va cada uno. Si ninguno quedó sin
+        clasificar, `cobrado` es lo que pide `cobrado` en `/v1/liquidacion` y en `/v1/comparativo`.
+
+        El haber ordinario es la suma de la PBU, la PC, la PAP y el complemento al haber mínimo, menos la quita por el
+        haber máximo (Ley 24.463 art. 9). El suplemento del 82 % y los bonos van aparte, y no entran el aguinaldo, la
+        zona austral, las asignaciones, los retroactivos ni los descuentos.
+
+        La clasificación mira la descripción y el signo. No usa `codigo`: ANSES define los conceptos en su página del
+        recibo, pero no publica una lista oficial de códigos. Un concepto que no se reconoce, o que figura con el
+        signo contrario al que define ANSES, queda en `sin_clasificar` con el motivo, y lo resuelve `destino` en una
+        nueva solicitud. La Reparación Histórica también queda para que decida la persona.
+
+        Con `neto`, la respuesta controla la lectura: los cobros menos los descuentos tienen que dar el neto.
+
+        No lee archivos: el documento se lee en el navegador y acá llegan solo los renglones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReciboSolicitud'
+            examples:
+              listo:
+                $ref: './ejemplos/recibo.solicitud.json'
+              para_revisar:
+                $ref: './ejemplos/recibo-para-revisar.solicitud.json'
+      responses:
+        '200':
+          description: Destino de cada concepto y lo cobrado del mes.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReciboResultado'
+              examples:
+                listo:
+                  $ref: './ejemplos/recibo.resultado.json'
+                para_revisar:
+                  $ref: './ejemplos/recibo-para-revisar.resultado.json'
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
@@ -1261,8 +1561,8 @@ paths:
         Para quien ya tiene cuenta: ingresa y acepta con el token del enlace. La cuenta pasa al estudio que invita
         como `integrante` y la respuesta es la `Sesion` con el estudio nuevo; la cookie no cambia.
 
-        Solo si el correo de la cuenta es el invitado y su estudio actual no tiene otros integrantes ni casos
-        (tampoco archivados): así no se mueve ni se pierde nada. Ese estudio, que queda vacío, se borra. Si no se
+        Solo si el correo de la cuenta es el invitado y su estudio actual no tiene otros integrantes, casos (tampoco
+        archivados) ni clientes: así no se mueve ni se pierde nada. Ese estudio, que queda vacío, se borra. Si no se
         cumple, 409 `CONFLICTO` con el motivo. Si la invitación venció, se usó o se canceló, 410 `ENLACE_VENCIDO`.
       security:
         - sesion: []
@@ -1291,7 +1591,7 @@ paths:
         '403':
           $ref: '#/components/responses/SinPermiso'
         '409':
-          description: '`CONFLICTO`: la invitación es para otro correo, o el estudio actual tiene otros integrantes o casos.'
+          description: '`CONFLICTO`: la invitación es para otro correo, o el estudio actual tiene otros integrantes, casos o clientes.'
           content:
             application/json:
               schema:
@@ -1646,8 +1946,8 @@ paths:
           minutos; si no, 403 `REINGRESO_REQUERIDO`.
 
         - Un `integrante` deja sus casos al titular, como cuando el titular lo quita.
-        - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus casos (también los
-          archivados) y sus invitaciones. Si hay otros integrantes, 409 `CONFLICTO`: primero los quita.
+        - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus clientes, sus casos (también
+          los archivados) y sus invitaciones. Si hay otros integrantes, 409 `CONFLICTO`: primero los quita.
 
         Se puede con la suscripción vencida.
       security:
@@ -1768,8 +2068,8 @@ paths:
       tags: [estudio]
       summary: Quita a un integrante del estudio
       description: |
-        Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular y
-        sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+        Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular, se
+        borran sus accesos a los demás, sus tareas pendientes quedan sin responsable y sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
         `vencida`.
       security:
         - sesion: []
@@ -1881,14 +2181,425 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/tareas:
+    get:
+      operationId: listarTareas
+      tags: [tareas]
+      summary: Agenda del estudio
+      description: |
+        Las tareas de los casos que la persona puede ver, sin las de los casos archivados. Una tarea de un caso
+        reservado no le llega a quien no puede ver el caso.
+
+        Las pendientes van por fecha de vencimiento, la más antigua primero, y al final las que no tienen fecha. Las
+        hechas, la última completada primero. `situacion` la calcula el servidor contra `hoy`, la fecha en Argentina.
+        Paginado por cursor, como `listarCasos`.
+
+        Un vencimiento es una tarea con fecha. La fecha la pone una persona y dice de dónde sale: la API no calcula ni
+        sugiere plazos legales.
+      security:
+        - sesion: []
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pendiente, hecha]
+            default: pendiente
+        - name: responsable
+          in: query
+          required: false
+          description: Id de un integrante, para ver solo sus tareas.
+          schema:
+            $ref: '#/components/schemas/Identificador'
+        - name: sin_responsable
+          in: query
+          required: false
+          description: '`true` lista solo las que no tienen responsable. Con `responsable`, 422.'
+          schema:
+            type: boolean
+            default: false
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Una página de tareas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaTareas'
+              examples:
+                pendientes:
+                  $ref: './ejemplos/tareas.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/tareas/{tarea_id}:
+    patch:
+      operationId: modificarTarea
+      tags: [tareas]
+      summary: Cambia o reasigna una tarea
+      description: |
+        Cambia solo los campos que llegan; `null` vacía la nota, el responsable o el vencimiento. Exige `If-Match` con la
+        `version` de la tarea. Hace falta poder editar el caso: si no, 403. No cambia la `version` del caso, así que no
+        choca con quien lo tiene abierto. Con la suscripción vencida, 402.
+
+        Un `vencimiento` distinto del que tenía queda a nombre de quien lo cambia. A quien no puede ver el caso no se le
+        puede asignar: 422.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TareaModificacion'
+            examples:
+              reasignar:
+                $ref: './ejemplos/tarea.modificacion.json'
+      responses:
+        '200':
+          description: Tarea modificada, con la versión nueva.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                reasignada:
+                  $ref: './ejemplos/tarea.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '428':
+          $ref: '#/components/responses/PrecondicionRequerida'
+    delete:
+      operationId: borrarTarea
+      tags: [tareas]
+      summary: Borra una tarea
+      description: |
+        Hace falta poder editar el caso: si no, 403. No se puede deshacer; para dejar constancia de que se hizo, se
+        completa. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+      responses:
+        '204':
+          description: Tarea borrada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/tareas/{tarea_id}/completada:
+    post:
+      operationId: completarTarea
+      tags: [tareas]
+      summary: Marca una tarea como hecha
+      description: |
+        Queda en el caso con quién la completó y cuándo. Lo puede hacer quien edita el caso y también la persona
+        responsable de la tarea, aunque el caso solo lo lea. Completar una que ya estaba hecha no cambia nada. Se puede
+        con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+      responses:
+        '200':
+          description: Tarea hecha.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                hecha:
+                  $ref: './ejemplos/tarea-hecha.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    delete:
+      operationId: reabrirTarea
+      tags: [tareas]
+      summary: Vuelve a dejar pendiente una tarea
+      description: Las mismas personas que pueden completarla. Reabrir una pendiente no cambia nada.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/TareaEnRuta'
+      responses:
+        '200':
+          description: Tarea pendiente.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                pendiente:
+                  $ref: './ejemplos/tarea.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/clientes:
+    get:
+      operationId: listarClientes
+      tags: [clientes]
+      summary: Clientes del estudio
+      description: |
+        Todos los integrantes ven todos los clientes, también si sus casos son reservados; `casos` cuenta solo los que
+        la persona puede ver. Orden alfabético por nombre. Dos personas pueden llamarse igual: el CUIL, si está cargado, las distingue. Los casos de un cliente se piden con
+        `GET /v1/casos?cliente={id}`. Paginado por cursor, como `listarCasos`.
+      security:
+        - sesion: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: |
+            Texto que se busca en el nombre, sin distinguir mayúsculas ni acentos. No busca por CUIL: está cifrado, y en
+            la dirección quedaría a la vista de los registros intermedios. Cada cliente de la lista trae el suyo.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Una página de clientes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaClientes'
+              examples:
+                con_homonimos:
+                  $ref: './ejemplos/clientes.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+    post:
+      operationId: crearCliente
+      tags: [clientes]
+      summary: Crea un cliente
+      description: |
+        Solo el nombre es obligatorio. Un CUIL no se repite en el estudio: si ya lo tiene otro cliente, 409 `CONFLICTO`
+        y no se crea nada. Un nombre repetido se acepta. Con la suscripción vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteCreacion'
+            examples:
+              completo:
+                $ref: './ejemplos/cliente.creacion.json'
+      responses:
+        '201':
+          description: Cliente creado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              description: Ruta del cliente creado, por ejemplo `/v1/clientes/cli_5b8d2f6a91`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+              examples:
+                sin_casos:
+                  $ref: './ejemplos/cliente-nuevo.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/clientes/{cliente_id}:
+    get:
+      operationId: obtenerCliente
+      tags: [clientes]
+      summary: Un cliente, con sus datos de contacto
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/ClienteEnRuta'
+      responses:
+        '200':
+          description: Cliente.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+              examples:
+                con_dos_casos:
+                  $ref: './ejemplos/cliente.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    patch:
+      operationId: modificarCliente
+      tags: [clientes]
+      summary: Cambia los datos de un cliente
+      description: |
+        Cambia solo los campos que llegan; `null` vacía el CUIL, el teléfono, el correo o la nota. Exige `If-Match` con
+        la `version` leída, como `modificarCaso`. Un CUIL que ya tiene otro cliente del estudio responde 409. No cambia
+        la `version` de sus casos. Con la suscripción vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/ClienteEnRuta'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteModificacion'
+            examples:
+              contacto:
+                $ref: './ejemplos/cliente.modificacion.json'
+      responses:
+        '200':
+          description: Cliente modificado, con la versión nueva.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+              examples:
+                con_dos_casos:
+                  $ref: './ejemplos/cliente.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '428':
+          $ref: '#/components/responses/PrecondicionRequerida'
+    delete:
+      operationId: borrarCliente
+      tags: [clientes]
+      summary: Borra un cliente sin borrar sus casos
+      description: |
+        Solo el titular (si no, 403). Borra sus datos y no se puede deshacer. Sus casos, también los archivados, quedan
+        sin cliente, con el borrador, los resultados y las constancias como estaban y la misma `version`.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/ClienteEnRuta'
+      responses:
+        '204':
+          description: Cliente borrado. Sus casos siguen en el estudio.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
   /v1/casos:
     get:
       operationId: listarCasos
       tags: [casos]
       summary: Casos del estudio
       description: |
-        Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta de trabajo, no un
-        permiso. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
+        Los casos del estudio que la persona puede ver: los abiertos y, de los reservados, los que lleva o en los que
+        tiene un acceso. El titular los ve todos. Cada uno trae sus `permisos` (E4-02):
+
+        | | Titular | Quien lo lleva | Con `edicion` | Con `lectura` | Otro integrante | Otro estudio |
+        | --- | --- | --- | --- | --- | --- | --- |
+        | Ver un caso abierto y sus constancias | sí | sí | sí | sí | sí | 404 |
+        | Ver un caso reservado y sus constancias | sí | sí | sí | sí | 404 | 404 |
+        | Editar, guardar resultados, emitir y archivar | sí | sí | sí | 403 | 403 | 404 |
+        | Reservar, dar accesos y cambiar el responsable | sí | sí | 403 | 403 | 403 | 404 |
+        | Borrar un caso archivado | sí | 403 | 403 | 403 | 403 | 404 |
+
+        Un caso que la persona no puede ver responde siempre 404, como si no existiera. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
         Paginado por cursor: si `siguiente` no es `null`, se pide la página que sigue con `cursor=siguiente`.
       security:
         - sesion: []
@@ -1911,10 +2622,23 @@ paths:
           description: Id del integrante responsable.
           schema:
             $ref: '#/components/schemas/Identificador'
+        - name: cliente
+          in: query
+          required: false
+          description: Id de un cliente, para ver solo sus casos. Si no es del estudio, la lista viene vacía.
+          schema:
+            $ref: '#/components/schemas/Identificador'
+        - name: sin_cliente
+          in: query
+          required: false
+          description: Con `true`, solo los casos sin cliente. Junto con `cliente`, 422.
+          schema:
+            type: boolean
+            default: false
         - name: q
           in: query
           required: false
-          description: Texto que se busca en el nombre del caso, sin distinguir mayúsculas ni acentos.
+          description: Texto que se busca en el nombre del caso y en el de su cliente, sin distinguir mayúsculas ni acentos.
           schema:
             type: string
             minLength: 1
@@ -1943,6 +2667,8 @@ paths:
               examples:
                 tres_estados:
                   $ref: './ejemplos/casos.json'
+                integrante:
+                  $ref: './ejemplos/casos-integrante.json'
         '401':
           $ref: '#/components/responses/SinSesion'
         '422':
@@ -1951,7 +2677,9 @@ paths:
       operationId: crearCaso
       tags: [casos]
       summary: Crea un caso
-      description: El responsable es quien lo crea, salvo que llegue `responsable_id`. Con la suscripción vencida, 402.
+      description: |
+        El responsable es quien lo crea, salvo que llegue `responsable_id`. Con `cliente_id`, queda vinculado a ese
+        cliente. Con `reservado: true`, nace reservado. Con la suscripción vencida, 402.
       security:
         - sesion: []
           csrf: []
@@ -2019,8 +2747,13 @@ paths:
     patch:
       operationId: modificarCaso
       tags: [casos]
-      summary: Cambia el nombre, el responsable o el borrador
+      summary: Cambia el nombre, el cliente, el responsable o el borrador
       description: |
+        `cliente_id` vincula el caso a un cliente del estudio (422 si no es de este estudio) y `cliente_id: null` lo
+        desvincula. Ninguno de los dos cambia el borrador, los resultados ni las constancias.
+        Necesita `permisos.editar` y, para `responsable_id`, también `permisos.gestionar`; si no, 403 y el caso no se
+        toca. Quien deja de llevar el caso conserva solo el acceso que se le haya dado; si el responsable nuevo tenía
+        uno, se quita, porque ya puede todo. La respuesta trae los `permisos` que quedaron.
         Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
         cambió después, 409 `CONFLICTO` y el caso no se toca; sin `If-Match`, 428 `PRECONDICION_REQUERIDA`.
         `borrador: null` lo vacía. Con la suscripción vencida, 402.
@@ -2039,6 +2772,8 @@ paths:
             examples:
               borrador:
                 $ref: './ejemplos/caso.modificacion.json'
+              vincular:
+                $ref: './ejemplos/caso.modificacion-cliente.json'
       responses:
         '200':
           description: Caso modificado, con la versión nueva.
@@ -2096,7 +2831,7 @@ paths:
       description: |
         Guarda la solicitud y la respuesta de un cálculo tal como llegaron, y reemplaza el resultado anterior de esa
         etapa. El backend no recalcula. `version_datos` es la de la respuesta del cálculo: si la respuesta trae
-        `version_datos` y no coincide, 422. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
+        `version_datos` y no coincide, 422. Necesita `permisos.editar`. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
         vencida, 402.
       security:
         - sesion: []
@@ -2143,7 +2878,7 @@ paths:
       operationId: borrarResultado
       tags: [casos]
       summary: Quita el resultado de una etapa
-      description: Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Con la suscripción vencida, 402.
+      description: Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Necesita `permisos.editar`. Con la suscripción vencida, 402.
       security:
         - sesion: []
           csrf: []
@@ -2180,7 +2915,7 @@ paths:
       operationId: archivarCaso
       tags: [casos]
       summary: Archiva un caso
-      description: Lo saca de la lista principal sin borrar nada. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
+      description: Lo saca de la lista principal sin borrar nada. Necesita `permisos.archivar`. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
       security:
         - sesion: []
           csrf: []
@@ -2209,7 +2944,7 @@ paths:
       operationId: restaurarCaso
       tags: [casos]
       summary: Restaura un caso archivado
-      description: Lo devuelve a la lista principal. Se puede con la suscripción vencida.
+      description: Lo devuelve a la lista principal. Necesita `permisos.archivar`. Se puede con la suscripción vencida.
       security:
         - sesion: []
           csrf: []
@@ -2228,6 +2963,375 @@ paths:
               examples:
                 calculado:
                   $ref: './ejemplos/caso.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/entregas:
+    get:
+      operationId: listarEntregas
+      tags: [entregas]
+      summary: Entregas registradas de un caso
+      description: |
+        Las 50 más recientes, la última primero. Las ve cualquiera que pueda ver el caso, también si está archivado. No
+        incluye lo que se imprimió antes de que el servidor las registrara. Cada una se abre con `obtenerEntrega`.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Entregas del caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntregasDelCaso'
+              examples:
+                dos_entregas:
+                  $ref: './ejemplos/caso-entregas.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      operationId: registrarEntrega
+      tags: [entregas]
+      summary: Registra que se imprimió o se descargó un documento del caso
+      description: |
+        La interfaz la manda al imprimir o descargar resultados que ya están guardados. No comprueba que el papel haya
+        llegado a nadie: dice quién generó qué y cuándo. Necesita `permisos.emitir`: si no, 403. Un caso sin resultados
+        guardados no tiene qué entregar: 422. Se puede con la suscripción vencida. No cambia la `version` ni el
+        `modificado` del caso.
+
+        El servidor copia, cifrado, lo que el caso tiene guardado en ese momento: el borrador y los resultados. Con esa
+        copia `obtenerEntrega` vuelve a mostrar lo entregado aunque después se recalcule (T-213). Vive lo mismo que el
+        caso y se borra con él. `If-Match` es opcional: si llega y el caso ya cambió, 409, porque la copia no sería lo
+        que se imprimió.
+
+        Repetir la misma entrega (misma persona, alcance, sección, formato, versión y recomendación) dentro de los diez
+        minutos, sin haber vuelto a guardar un resultado, devuelve con 200 la que ya estaba.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/IfMatchOpcional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntregaCreacion'
+            examples:
+              expediente:
+                $ref: './ejemplos/entrega.creacion.json'
+              un_resultado:
+                $ref: './ejemplos/entrega-resultado.creacion.json'
+      responses:
+        '200':
+          description: La misma entrega, registrada hace menos de diez minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrega'
+              examples:
+                expediente:
+                  $ref: './ejemplos/entrega.json'
+        '201':
+          description: Entrega registrada.
+          headers:
+            Location:
+              description: Ruta de la entrega.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrega'
+              examples:
+                expediente:
+                  $ref: './ejemplos/entrega.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}/entregas/{entrega_id}:
+    get:
+      operationId: obtenerEntrega
+      tags: [entregas]
+      summary: Lo que se entregó, tal como estaba
+      description: |
+        La entrega con la copia de lo que el caso tenía guardado al generarla, para volver a mostrar el mismo documento
+        aunque después se haya recalculado (T-213). El backend no recalcula: devuelve lo guardado.
+
+        La abre cualquiera que pueda ver el caso, también si está archivado o con la suscripción vencida. A quien no lo
+        puede ver le responde 404, igual que si no existiera. Una entrega anterior a T-214 no tiene copia:
+        `recuperable` es `false` y `caso` falta.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/EntregaEnRuta'
+      responses:
+        '200':
+          description: La entrega y su copia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntregaDetalle'
+              examples:
+                de_un_calculo_anterior:
+                  $ref: './ejemplos/entrega-detalle.json'
+                sin_copia:
+                  $ref: './ejemplos/entrega-sin-copia.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/tareas:
+    get:
+      operationId: listarTareasDelCaso
+      tags: [tareas]
+      summary: Tareas de un caso, pendientes y hechas
+      description: |
+        Todas, sin paginar: primero las pendientes por fecha y después las hechas, la última completada primero. Las ve
+        cualquiera que pueda ver el caso, también si está archivado.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Tareas del caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TareasDelCaso'
+              examples:
+                con_una_hecha:
+                  $ref: './ejemplos/caso-tareas.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      operationId: crearTarea
+      tags: [tareas]
+      summary: Suma una tarea a un caso
+      description: |
+        Hace falta poder editar el caso: si no, 403. Sin `responsable_id` queda sin responsable, y la agenda la muestra
+        aparte. A quien no puede ver el caso no se le puede asignar: 422. Un caso admite hasta 200 tareas; pasado ese
+        número, 422. Con la suscripción vencida, 402. No cambia la `version` ni el `modificado` del caso.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TareaCreacion'
+            examples:
+              con_vencimiento:
+                $ref: './ejemplos/tarea.creacion.json'
+              revision:
+                $ref: './ejemplos/tarea.creacion-revision.json'
+      responses:
+        '201':
+          description: Tarea creada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tarea'
+              examples:
+                con_vencimiento:
+                  $ref: './ejemplos/tarea.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}/accesos:
+    get:
+      operationId: obtenerAccesos
+      tags: [casos]
+      summary: Quién puede ver y cambiar un caso
+      description: |
+        La reserva del caso, quién lo lleva y los accesos que se dieron. Lo ve cualquiera que pueda ver el caso. El
+        titular del estudio puede todo y no figura en `accesos`.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/accesos/{usuario_id}:
+    put:
+      operationId: darAcceso
+      tags: [casos]
+      summary: Da o cambia el acceso de una persona al caso
+      description: |
+        Solo el titular o quien lleva el caso; si no, 403. `lectura` deja verlo aunque sea reservado; `edicion`, además,
+        editarlo, emitir constancias y archivarlo. En un caso abierto, que ya ven todos, `lectura` no cambia nada hasta que
+        se reserve.
+
+        La persona tiene que ser del estudio, y no el titular ni quien lleva el caso, que ya pueden todo: si no, 422. Se
+        puede con la suscripción vencida. No cambia la `version` ni el `modificado` del caso.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/UsuarioConAccesoEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccesoEntrada'
+            examples:
+              edicion:
+                $ref: './ejemplos/caso-acceso.solicitud.json'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+    delete:
+      operationId: quitarAcceso
+      tags: [casos]
+      summary: Quita el acceso de una persona al caso
+      description: |
+        Rige desde la próxima solicitud de esa persona, aunque tenga el caso abierto. Si ya no puede ver el caso, sus
+        tareas pendientes en él quedan sin responsable. Quitar un acceso que no estaba no
+        cambia nada. Solo el titular o quien lleva el caso. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/UsuarioConAccesoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos/{caso_id}/reserva:
+    post:
+      operationId: reservarCaso
+      tags: [casos]
+      summary: Reserva un caso
+      description: |
+        Desde acá lo ven solo el titular, quien lo lleva y quienes tengan un acceso. Para el resto del estudio responde
+        404, no aparece en `listarCasos` y no suma en `ClienteResumen.casos`, y sus tareas pendientes en el caso quedan
+        sin responsable. Los datos del cliente los siguen viendo
+        todos.
+
+        Solo el titular o quien lleva el caso. Se puede con la suscripción vencida. Reservar uno ya reservado no cambia
+        nada.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                reservado:
+                  $ref: './ejemplos/caso-accesos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    delete:
+      operationId: abrirCaso
+      tags: [casos]
+      summary: Vuelve a abrir un caso reservado a todo el estudio
+      description: |
+        Lo ven todos los integrantes. Los accesos que se dieron quedan como estaban. Solo el titular o quien lleva el
+        caso. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Quién puede ver y cambiar el caso, después del cambio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccesosCaso'
+              examples:
+                abierto:
+                  $ref: './ejemplos/caso-accesos-abierto.json'
         '401':
           $ref: '#/components/responses/SinSesion'
         '403':
@@ -2270,6 +3374,7 @@ paths:
         etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
         constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
 
+        - Necesita `permisos.emitir`; si no, 403.
         - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
         - No cambia la `version` del caso: la constancia se agrega a su cuenta corriente. Para que una etapa
           muestre el resultado, se guarda con `guardarResultado`, citando la constancia en `constancias`.
@@ -2645,7 +3750,7 @@ components:
       schema:
         type: string
     ETag:
-      description: La `version` del caso entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`.
+      description: La `version` del caso o del cliente entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`.
       schema:
         type: string
         pattern: '^"\d+"$'
@@ -2672,10 +3777,35 @@ components:
       schema:
         $ref: '#/components/schemas/Periodo'
 
+    ClienteEnRuta:
+      name: cliente_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
     CasoEnRuta:
       name: caso_id
       in: path
       required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    EntregaEnRuta:
+      name: entrega_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    TareaEnRuta:
+      name: tarea_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    UsuarioConAccesoEnRuta:
+      name: usuario_id
+      in: path
+      required: true
+      description: Id de un integrante del estudio.
       schema:
         $ref: '#/components/schemas/Identificador'
     EtapaEnRuta:
@@ -2701,7 +3831,7 @@ components:
       name: If-Match
       in: header
       required: true
-      description: El `ETag` de la última respuesta del caso, por ejemplo `"4"`.
+      description: El `ETag` de la última respuesta del caso o del cliente, por ejemplo `"4"`.
       schema:
         type: string
         pattern: '^"\d+"$'
@@ -2759,7 +3889,7 @@ components:
             vencida:
               $ref: './ejemplos/error-suscripcion-vencida.json'
     SinPermiso:
-      description: '`SIN_PERMISO` (por ejemplo, un integrante que intenta borrar un caso) o `CSRF_INVALIDO`.'
+      description: '`SIN_PERMISO` (por ejemplo, cambiar un caso que lleva otra persona o borrarlo sin ser el titular) o `CSRF_INVALIDO`.'
       content:
         application/json:
           schema:
@@ -2767,8 +3897,10 @@ components:
           examples:
             sin_permiso:
               $ref: './ejemplos/error-sin-permiso.json'
+            caso_ajeno:
+              $ref: './ejemplos/error-caso-sin-permiso.json'
     NoEncontrado:
-      description: '`NO_ENCONTRADO`: no existe o es de otro estudio; las dos cosas se responden igual.'
+      description: '`NO_ENCONTRADO`: no existe, es de otro estudio o es un caso reservado que la persona no puede ver. Se responde siempre igual.'
       content:
         application/json:
           schema:
@@ -2777,7 +3909,7 @@ components:
             no_encontrado:
               $ref: './ejemplos/error-no-encontrado.json'
     Conflicto:
-      description: '`CONFLICTO`: el caso cambió desde la versión que se leyó, o la operación no corresponde a su estado.'
+      description: '`CONFLICTO`: el caso o el cliente cambió desde la versión que se leyó, la operación no corresponde a su estado, o ya hay un cliente con ese CUIL.'
       content:
         application/json:
           schema:
@@ -3014,6 +4146,13 @@ components:
           type: integer
           minimum: 1
           description: PR que lo marcó validado. Solo con `estado` `validado`.
+        dictamen_url:
+          type: string
+          format: uri
+          description: |
+            Enlace público al dictamen del profesional que lo validó, por ejemplo su comentario en el issue. Solo con
+            `estado` `validado`. El registro no guarda su nombre: quien firma figura en el dictamen. Falta en los
+            resultados guardados antes de T-157.
 
     CriteriosAplicados:
       type: array
@@ -3416,9 +4555,13 @@ components:
         Período de servicios. Los servicios simultáneos del mismo tipo cuentan una sola vez: cada día con
         aportes suma una vez a los años de PC y PAP y al requisito de servicios. Así lo hace el Decreto 679/95,
         que cuenta en meses con aportes (art. 19 ap. 2 y art. 30) y suma las remuneraciones simultáneas
-        dentro de cada mes (art. 24 ap. 3). Un período simultáneo en dependencia y como autónomo cuenta
-        una vez para el requisito y en cada clase para PC y PAP. El reparto entre clases (art. 24 ap. 5 y
-        anexo I) está pendiente de revisión.
+        dentro de cada mes (art. 24 ap. 3).
+
+        Con servicios en dependencia y como autónomo, sucesivos o a la vez, la PC y la PAP siguen la fórmula del
+        anexo III de la Res. SSS 3/2021 (anexo I del Decreto 679/95): los años son los del tiempo total, con cada mes
+        una vez, y el promedio de cada clase pesa según los meses trabajados en ella. Un mes simultáneo pesa en las
+        dos. Si una clase tiene menos de siete meses y ningún importe en `remuneraciones`, no entra en el haber y
+        `advertencias` lo dice.
       properties:
         desde:
           $ref: '#/components/schemas/Fecha'
@@ -3457,6 +4600,35 @@ components:
             tiene que ser de ese régimen (si no, 422). Sin el campo vale la de la solicitud, si es del mismo
             régimen; en construcción y rural, la propia; y si no, `requisitos_diferenciales`. Con dos o más
             actividades, la edad y los servicios se prorratean entre todas (ver `RegimenDiferencial`).
+        regimen_especial:
+          type: string
+          enum: [docente, docente_universitario, investigador, magistrado, servicio_exterior]
+          description: |
+            El régimen especial en el que se prestó el servicio (T-169). De los servicios marcados, con aportes y cada día una
+            sola vez, salen los datos que `RegimenEspecialSolicitud` no declare: años enteros en el régimen, años seguidos
+            (sin un día de interrupción), años frente a alumnos, años en escuelas muy desfavorables y si el último cese
+            fue en el régimen. Lo declarado tiene prioridad. `POST /v1/encuadre` evalúa una vía por cada régimen
+            marcado. En las demás, el servicio cuenta como cualquier otro con aportes.
+            Solo en relación de dependencia, y no va con `regimen_diferencial` ni con `moratoria` (422).
+        frente_a_alumnos:
+          type: boolean
+          default: false
+          description: Servicio frente a alumnos. Solo con `regimen_especial` docente o docente universitario (si no, 422).
+        escuela_desfavorable:
+          type: boolean
+          default: false
+          description: |
+            Escuela muy desfavorable o de educación especial, que cuenta 4 años por cada 3 (Ley 24.016 art. 3). Solo con
+            `regimen_especial: docente` (si no, 422).
+        caja:
+          $ref: '#/components/schemas/Caja'
+        caja_nombre:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: |
+            Nombre de la caja, para mostrarlo y para distinguir dos del mismo tipo: los servicios con el mismo tipo y
+            el mismo nombre son de una sola caja. Solo con una `caja` que no sea `anses` (si no, 422).
         horas_vuelo:
           type: array
           minItems: 1
@@ -3466,6 +4638,61 @@ components:
             art. 3). Son las que certifica la autoridad aeronáutica. Si una categoría viene dos veces, se suman.
           items:
             $ref: '#/components/schemas/HorasVuelo'
+
+    Caja:
+      type: string
+      enum: [anses, provincial, profesional]
+      default: anses
+      description: |
+        Caja en la que se hicieron los aportes del servicio (T-172).
+        - `anses`: la Nación, y las provincias que le transfirieron su régimen. Es la de todo servicio que no diga otra.
+        - `provincial`: una caja provincial o municipal de la reciprocidad (Decreto-Ley 9316/46). Otorga una sola caja,
+          la que tiene más tiempo con aportes, y computa todos los servicios como propios (Ley 24.241 art. 168).
+        - `profesional`: la caja de una profesión, como abogados o médicos. Cada caja paga su parte (Res. SSS 363/81). Solo con
+          `tipo: autonomo` y sin `regimen_diferencial` (si no, 422).
+
+        Con `moratoria`, solo `anses` (si no, 422). Si ningún servicio con aportes es de ANSES, 422. `/v1/moratoria` cuenta los
+        servicios de todas las cajas, sin distinguirlas.
+
+    MesesEnAnses:
+      type: integer
+      minimum: 1
+      maximum: 900
+      description: Meses con aportes en ANSES. Va con `otras_cajas`, y solo con ellas (si no, 422).
+
+    OtrasCajas:
+      type: array
+      minItems: 1
+      maxItems: 5
+      description: |
+        Retiro por invalidez y pensión de un afiliado en actividad, que no reciben servicios (T-175): los meses con aportes en
+        cada caja que no es ANSES. Cada mes va en una sola caja: los simultáneos se cargan en una. Las reglas son las de
+        `Caja`, y la respuesta trae `reciprocidad`:
+        - con una caja provincial o municipal, otorga la de más meses. El retiro suma el requisito "Caja otorgante"; la pensión, que
+          no tiene `requisitos`, lo dice en `advertencias`;
+        - con una caja profesional, ANSES paga su parte: la prestación de referencia del art. 97 por sus meses sobre el total, sin haber
+          mínimo, con el máximo en proporción y sin el suplemento del art. 125 bis, el bono ni `criterios_judiciales` (criterio
+          `PRORRATA_EN_INVALIDEZ_Y_PENSION`). Si con los meses en ANSES ya hay derecho, ANSES paga el haber completo (art. 13): en ese
+          caso no se cargan.
+
+        Con un régimen especial, 422.
+      items:
+        type: object
+        additionalProperties: false
+        required: [caja, meses]
+        properties:
+          caja:
+            type: string
+            enum: [provincial, profesional]
+          nombre:
+            type: string
+            minLength: 1
+            maxLength: 80
+            description: Dos con el mismo tipo y el mismo nombre son una sola caja.
+          meses:
+            type: integer
+            minimum: 1
+            maximum: 900
 
     HorasVuelo:
       type: object
@@ -3525,6 +4752,13 @@ components:
       description: |
         Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
         no cambia (PBU + PC + PAP con los años reales); cambian los requisitos de edad y servicios.
+
+        Esos requisitos son de la jubilación ordinaria del régimen general. En las demás (T-166):
+        - edad avanzada, Ley 27.675 y regímenes especiales, salvo el docente: el servicio cuenta como cualquier otro
+          con aportes. Las normas piden años «en uno o más regímenes» de la reciprocidad (Ley 24.241 art. 34 bis; Ley
+          24.018 art. 9; Ley 22.929 art. 4);
+        - `docente`: si se prorratea, cada régimen entra con su edad y sus años (ver `Regimen`).
+
         Una solicitud puede tener servicios de más de un régimen o de más de una actividad (ver «Más de una
         actividad»). Las reglas de cada actividad, con su norma y su fuente, están en
         `GET /v1/regimenes-diferenciales`.
@@ -3997,6 +5231,501 @@ components:
         criterios:
           $ref: '#/components/schemas/CriteriosAplicados'
 
+    ViaAcceso:
+      type: string
+      enum: [aportes, computo_por_hijos, moratoria, sin_requisitos]
+
+    EncuadreSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, fecha_cese, afiliado, servicios]
+      description: |
+        Los datos de `HaberInicialSolicitud` sin `prestacion`, `regimen` ni `regimen_especial`, con las mismas reglas. Lo
+        propio de cada régimen especial va en `regimenes`.
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        fecha_cese:
+          $ref: '#/components/schemas/Fecha'
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+        afiliado:
+          $ref: '#/components/schemas/Afiliado'
+        servicios:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Servicio'
+        remuneraciones:
+          type: array
+          default: []
+          items:
+            $ref: '#/components/schemas/Remuneracion'
+        promedio_actualizado:
+          $ref: '#/components/schemas/Monto'
+        promedio_autonomo:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        regimenes:
+          type: array
+          default: []
+          maxItems: 5
+          description: Lo cargado de cada régimen especial, uno por régimen (si se repite, 422).
+          items:
+            type: object
+            additionalProperties: false
+            required: [regimen, datos]
+            properties:
+              regimen:
+                type: string
+                enum: [docente, docente_universitario, investigador, magistrado, servicio_exterior]
+              datos:
+                $ref: '#/components/schemas/RegimenEspecialSolicitud'
+                description: |
+                  La base es opcional: sin ella, la vía informa los requisitos y no el haber. Los años que no se declaren
+                  salen de los servicios marcados.
+        requisitos_diferenciales:
+          $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
+        actividad_diferencial:
+          $ref: '#/components/schemas/ActividadDiferencial'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        zona_austral:
+          $ref: '#/components/schemas/ZonaAustral'
+        fecha_solicitud:
+          $ref: '#/components/schemas/Fecha'
+        fecha_diagnostico:
+          $ref: '#/components/schemas/Fecha'
+          description: Agrega la vía de la Ley 27.675. Solo la fecha, nunca cuál es la enfermedad.
+        modo_promedio:
+          type: string
+          enum: [ultimas_120_remuneraciones, ultimos_10_anios_calendario]
+          default: ultimas_120_remuneraciones
+
+    EncuadreResultado:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, meses_con_aportes, clases, vias, no_aplican, resumen, advertencias, version_datos, criterios]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        meses_con_aportes:
+          type: integer
+          minimum: 0
+          description: Cada mes una sola vez, aunque haya servicios simultáneos.
+        clases:
+          type: array
+          description: |
+            Los meses de cada clase de servicio. Un período en dos clases cuenta en las dos: la suma puede pasar de
+            `meses_con_aportes`.
+          items:
+            type: object
+            additionalProperties: false
+            required: [clase, meses]
+            properties:
+              clase:
+                type: string
+                enum: [comun, diferencial, especial]
+              regimen:
+                type: string
+                description: Falta en los comunes. Es un valor de `RegimenDiferencial` o de `Servicio.regimen_especial`.
+              meses:
+                type: integer
+                minimum: 0
+        vias:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ViaEncuadre'
+        no_aplican:
+          type: array
+          description: Los regímenes marcados que no rigen para el alta o el cese del caso, con el motivo.
+          items:
+            type: object
+            additionalProperties: false
+            required: [codigo, motivo]
+            properties:
+              codigo:
+                $ref: '#/components/schemas/CodigoDeVia'
+              motivo:
+                type: string
+        mayor_haber:
+          $ref: '#/components/schemas/CodigoDeVia'
+          description: |
+            La vía que se cumple, tiene su haber calculado, no tiene nada en `a_confirmar` y paga más. Falta si no hay
+            ninguna. No dice que corresponda.
+        integracion:
+          $ref: '#/components/schemas/IntegracionDeRegimenes'
+        resumen:
+          type: string
+          description: El resultado en palabras, para mostrar tal cual.
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+
+    IntegracionDeRegimenes:
+      type: object
+      additionalProperties: false
+      description: |
+        Reclamo posible por los haberes de dos regímenes especiales simultáneos (T-187). Viene si hay servicios marcados a
+        la vez en `docente_universitario` y en otro régimen especial, ambos tienen base, sumarlos mejora la mejor de las
+        dos vías y se cumplen los requisitos, con una excepción. Si el último cese fue fuera de la universidad, el
+        reclamo puede aparecer con una nota aunque la vía universitaria siga sin estar disponible. La integración
+        no modifica `vias` ni `mayor_haber`.
+        Falta con `simultaneidad` o con la prorrata tempore del magistrado. Si hay más de un régimen simultáneo, es el que
+        más paga.
+
+        haber = haber del otro régimen + haber universitario − la deducción del art. 9 ap. 2 de la Ley 24.463 sobre la suma
+        (Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero; CF Mendoza, Sala B, *Chambouleyron*, 05/12/2022). La Ley
+        26.508 art. 1 incs. b e i dice lo contrario, y por eso `en_contra` viene siempre. Es un criterio pendiente
+        (`INTEGRACION_DE_REGIMENES_ESPECIALES`).
+      required: [regimenes, meses_simultaneos, suma, deduccion, haber, diferencia, respaldo, a_favor, en_contra, notas, norma, fuente_url, trazabilidad]
+      properties:
+        regimenes:
+          type: array
+          minItems: 2
+          maxItems: 2
+          description: Primero el otro régimen y después `docente_universitario`.
+          items:
+            type: object
+            additionalProperties: false
+            required: [regimen, haber_regimen]
+            properties:
+              regimen:
+                type: string
+                enum: [docente, docente_universitario, investigador, magistrado, servicio_exterior]
+              haber_regimen:
+                $ref: '#/components/schemas/Monto'
+                description: El de su vía, porcentaje × base con su límite. No tiene PBU, PC ni PAP.
+        meses_simultaneos:
+          type: integer
+          minimum: 1
+          description: Meses con aportes en los dos regímenes a la vez, de los servicios marcados.
+        suma:
+          $ref: '#/components/schemas/Monto'
+          description: Los dos haberes, sin la deducción.
+        deduccion:
+          $ref: '#/components/schemas/Monto'
+          description: 15 % de lo que la suma pasa del haber máximo, o la escala anterior a 03/2009. "0.00" si no lo pasa.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: suma − deduccion.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: haber − el haber de la mejor de esas dos vías. Siempre positiva.
+        respaldo:
+          type: string
+          enum: [camara_federal]
+        a_favor:
+          type: string
+        en_contra:
+          type: string
+        notas:
+          type: array
+          items:
+            type: string
+          description: Lo que cambia en este caso, para mostrar tal cual.
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+
+    CodigoDeVia:
+      type: string
+      enum:
+        - general
+        - docente
+        - docente_universitario
+        - investigador
+        - magistrado
+        - servicio_exterior
+        - jubilacion_ley_27675
+        - edad_avanzada
+        - puam
+
+    ViaEncuadre:
+      type: object
+      additionalProperties: false
+      required: [codigo, prestacion, disponible, requisitos, a_confirmar, faltan, notas, norma, fuente_url]
+      properties:
+        codigo:
+          $ref: '#/components/schemas/CodigoDeVia'
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675, puam]
+        regimen:
+          $ref: '#/components/schemas/Regimen'
+          description: Falta en la PUAM.
+        disponible:
+          type: boolean
+          description: Se cumplen todos los `requisitos`. No incluye lo que va en `a_confirmar`.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            El `haber_inicial` de la vía, también como referencia si no está disponible. Falta si no hay base del régimen
+            especial.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: El `total_mensual` del haber inicial. Falta en la PUAM y si falta `haber`.
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        a_confirmar:
+          type: array
+          description: Lo que la API no puede comprobar (PUAM).
+          items:
+            type: string
+        faltan:
+          type: array
+          description: |
+            Datos del régimen especial sin cargar: su base o, en investigadores, si los últimos 5 años fueron en el país. Un
+            requisito del que falta el dato viene con `cumple: false`.
+          items:
+            type: object
+            additionalProperties: false
+            required: [campo, texto]
+            properties:
+              campo:
+                type: string
+                description: Su nombre en `RegimenEspecialSolicitud`.
+              texto:
+                type: string
+        notas:
+          type: array
+          description: Lo que pesa al elegir, por ejemplo con qué es incompatible.
+          items:
+            type: string
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+        solicitud:
+          $ref: '#/components/schemas/HaberInicialSolicitud'
+          description: |
+            El cuerpo que da este mismo haber en `POST /v1/haber-inicial`. Falta en la PUAM y si no hay base del régimen
+            especial.
+
+    DerechoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [fecha_evaluacion, afiliado]
+      properties:
+        fecha_evaluacion:
+          $ref: '#/components/schemas/Fecha'
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675]
+          default: jubilacion_ordinaria
+        afiliado:
+          $ref: '#/components/schemas/Afiliado'
+        servicios:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servicio'
+          default: []
+        requisitos_diferenciales:
+          $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
+        actividad_diferencial:
+          $ref: '#/components/schemas/ActividadDiferencial'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Lo que la persona declara que cobra por mes de otras jubilaciones, pensiones o retiros. Solo cuenta para la
+            PUAM (Ley 27.260 art. 13 inc. 2):
+            - sin el campo, no se sabe: queda en `a_confirmar`;
+            - con cero, la persona declara que no cobra otra;
+            - con un importe, la PUAM no está disponible. El importe no dice cuántas prestaciones son ni de qué tipo.
+            Tener derecho a otra prestación sin cobrarla también la impide (Decreto 110/2018, anexo II art. 1), así que
+            eso va siempre en `a_confirmar`.
+        fecha_diagnostico:
+          $ref: '#/components/schemas/Fecha'
+
+    ServiciosDerecho:
+      type: object
+      additionalProperties: false
+      required:
+        - anios_con_aportes
+        - meses_con_aportes
+        - anios_pc
+        - anios_pap
+        - anios_por_hijos
+        - anios_por_exceso_edad
+        - anios_acreditados_total
+        - anios_exigidos
+        - anios_faltantes
+        - meses_faltantes
+      properties:
+        anios_con_aportes:
+          type: integer
+          minimum: 0
+        meses_con_aportes:
+          type: integer
+          minimum: 0
+        anios_pc:
+          type: integer
+          minimum: 0
+        anios_pap:
+          type: integer
+          minimum: 0
+        anios_por_hijos:
+          type: integer
+          minimum: 0
+        anios_por_exceso_edad:
+          type: integer
+          minimum: 0
+        anios_acreditados_total:
+          type: integer
+          minimum: 0
+        anios_exigidos:
+          type: integer
+          minimum: 0
+        anios_faltantes:
+          type: integer
+          minimum: 0
+        meses_faltantes:
+          type: integer
+          minimum: 0
+
+    AlternativaDerecho:
+      type: object
+      additionalProperties: false
+      required: [prestacion, disponible, requisitos, a_confirmar, notas, norma, fuente_url]
+      properties:
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, puam]
+        disponible:
+          type: boolean
+          description: |
+            Se cumplen todos los `requisitos`, que son los que la API pudo evaluar. No incluye lo que va en `a_confirmar`.
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        a_confirmar:
+          type: array
+          description: Condiciones que la API no puede comprobar con los datos de la solicitud.
+          items:
+            type: string
+        notas:
+          type: array
+          items:
+            type: string
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
+    DerechoResultado:
+      type: object
+      additionalProperties: false
+      required:
+        - estado_derecho
+        - tiene_derecho
+        - cumple_prestacion
+        - prestacion
+        - via_acceso
+        - resumen
+        - fecha_evaluacion
+        - edad_actual
+        - edad_exigida
+        - anios_faltantes_edad
+        - servicios
+        - requisitos
+        - alternativas
+        - puede_analizar_moratoria
+        - trazabilidad
+        - advertencias
+      properties:
+        estado_derecho:
+          type: string
+          enum: [cumple, solo_alternativa, sin_derecho]
+          description: |
+            Con los requisitos que la API puede evaluar:
+            - `cumple`: se cumplen los de la prestación pedida;
+            - `solo_alternativa`: no se cumplen, y los de `via_recomendada` sí. Si viene `a_confirmar`, esa vía es posible,
+              no confirmada;
+            - `sin_derecho`: no se cumplen los de ninguna vía.
+        tiene_derecho:
+          type: boolean
+          description: |
+            `true` si se cumplen los requisitos evaluados de alguna vía. No es una acreditación: si viene `a_confirmar`,
+            faltan condiciones que pueden impedirla.
+        cumple_prestacion:
+          type: boolean
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675]
+        via_recomendada:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675, puam]
+          description: La prestación pedida si se cumple; si no, la primera alternativa disponible. Falta en `sin_derecho`.
+        a_confirmar:
+          type: array
+          minItems: 1
+          description: |
+            Las condiciones de `via_recomendada` que la API no puede comprobar, iguales a las de su alternativa. Viene solo
+            si hay alguna (hoy, con la PUAM). Con este campo, ningún otro dato de la respuesta alcanza para decir que la
+            persona tiene derecho.
+          items:
+            type: string
+        via_acceso:
+          $ref: '#/components/schemas/ViaAcceso'
+        resumen:
+          type: string
+          description: |
+            El resultado en una frase, para mostrar tal cual. Con `a_confirmar`, dice que la vía está sin confirmar.
+        fecha_evaluacion:
+          $ref: '#/components/schemas/Fecha'
+        edad_actual:
+          type: integer
+          minimum: 0
+        edad_exigida:
+          $ref: '#/components/schemas/Decimal'
+        anios_faltantes_edad:
+          type: integer
+          minimum: 0
+        fecha_cumple_edad:
+          $ref: '#/components/schemas/Fecha'
+        servicios:
+          $ref: '#/components/schemas/ServiciosDerecho'
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        alternativas:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlternativaDerecho'
+        puede_analizar_moratoria:
+          type: boolean
+        regimen_diferencial:
+          $ref: '#/components/schemas/RegimenDiferencialResultado'
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+
     Requisito:
       type: object
       required: [requisito, cumple, detalle]
@@ -4023,12 +5752,17 @@ components:
           type: string
           enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675]
           description: |
-            - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única con un régimen especial o servicios diferenciales.
+            - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única en la que un régimen diferencial baja la edad y los
+              años.
             - `edad_avanzada`: Ley 24.241 art. 34 bis, con la PBU al 70 %.
             - `jubilacion_ley_27675`: jubilación especial para personas con VIH o hepatitis B o C (Ley 27.675 arts. 24
-              a 28; Res. SSS 42/2022). Exige `fecha_solicitud` y `fecha_diagnostico` (si falta una, 422). Con
-              `regimen` distinto de `general` o con servicios diferenciales, 422: la Res. SSS 42/2022 art. 3 la hace
-              compatible con los suplementos especiales, pero la API todavía no los calcula juntos.
+              a 28; Res. SSS 42/2022). Exige `fecha_solicitud` y `fecha_diagnostico` (si falta una, 422). Con un
+              `regimen` especial (T-178) suma el suplemento del régimen, que la Res. SSS 42/2022 art. 3 hace compatible
+              «cuando ello sea procedente». Los requisitos son los de la ley y los del régimen salvo la edad, que reemplaza
+              la de la ley (criterio `LEY_27675_CON_SUPLEMENTO_ESPECIAL`). Si no se cumplen, `alternativas` trae primero
+              la jubilación ordinaria del mismo régimen. Con una caja profesional rige la Res. SSS 363/81 (art. 2).
+            En las dos últimas, los servicios diferenciales cuentan como cualquier otro servicio con aportes (T-166),
+            y una advertencia lo dice.
         criterio_actualizacion:
           type: string
           enum: [oficial, judicial_isbic]
@@ -4051,7 +5785,21 @@ components:
             $ref: '#/components/schemas/Remuneracion'
         promedio_actualizado:
           $ref: '#/components/schemas/Monto'
-          description: Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`.
+          description: |
+            Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`. Vale para todos los
+            servicios o, si además llega `promedio_autonomo`, solo para los de dependencia.
+        promedio_autonomo:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Modo simulación, con servicios en dependencia y como autónomo (T-218): el promedio de las rentas de
+            referencia a valores del cese (Ley 24.241 art. 24 inc. b). Cada promedio se aplica al tiempo de su clase,
+            igual que con la carga mes por mes.
+            - Exige `promedio_actualizado`, que pasa a ser el de dependencia, y servicios con aportes de las dos clases
+              (si no, 422). Sin este campo, `promedio_actualizado` vale para las dos.
+            - Si hay meses trabajados de las dos formas a la vez, los dos promedios tienen que venir con el excedente
+              sobre la base imponible máxima ya descontado (Res. SSS 3/2021 ap. 7). Una advertencia lo recuerda.
+            - En la respuesta, `promedio_actualizado` es el de dependencia y el de autónomo va en `trazabilidad`, igual
+              que con `remuneraciones`.
         regimen:
           $ref: '#/components/schemas/Regimen'
         regimen_especial:
@@ -4138,7 +5886,8 @@ components:
            SSS 10/2020 anexo I pt. 3.c). Ese aporte es el 11 % del art. 11 de la Ley 24.241 más 7 puntos (Ley
            24.018 art. 31, Ley 22.731 art. 7 bis): el límite es el 82 % de la remuneración del cargo.
         3. Suplemento: máx(0, haber del régimen − haber general otorgado). Con `simultaneidad`, el adicional se
-           suma entero.
+           suma entero. Un magistrado sin los años en el cargo lo cobra en proporción (`prorrata_tempore`, ver
+           abajo).
         4. Deducción del art. 9 ap. 2 de la Ley 24.463 sobre el haber total (general otorgado + suplemento), solo
            con suplemento, en docente (Res. SSS 33/2005 art. 8), docente universitario (Res. SSS 33/2009 art. 3)
            e investigador (Res. SSS 41/2005 art. 5):
@@ -4155,7 +5904,11 @@ components:
         régimen y cese, de `regimen_especial`):
         - `docente` (Ley 24.016 art. 3, Res. SSS 33/2005 art. 4): edad 60 (varón) o 57 (mujer); 30 años
           docentes, o 25 con al menos 10 frente a alumnos. Si los años docentes no alcanzan, son 10 o más y hay al
-          menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo).
+          menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo). Si no hay otros
+          servicios, o el prorrateo no alcanza, el exceso sobre los 60 o 57 años compensa los años docentes que
+          faltan, 1 por cada 2 (T-184; Ley 24.016 art. 2, Ley 24.241 art. 19 y considerandos de la Res. SSS
+          98/2006): el requisito es "Servicios docentes" y `trazabilidad` trae "Compensación por exceso de edad".
+          No suple los 10 frente a alumnos. Es un criterio pendiente (`COMPENSACION_DOCENTE_POR_EDAD`).
         - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
           años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
           `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
@@ -4170,7 +5923,18 @@ components:
         - `magistrado` (Ley 24.018 art. 9, Res. SSS 10/2020 anexo I pt. 2): edad 60 (mujer) o 65 (varón), con la
           escala de la Ley 27.546 art. 15 para los varones según el año del cese (60 en 2020, 61 en 2021, 62 en
           2022, 63 en 2023 y 64 en 2024); 30 años de servicios con aportes; 10 años continuos o 15 discontinuos
-          en cargos del Anexo I; último cese en esos cargos.
+          en cargos del Anexo I; último cese en esos cargos. Con menos años en esos cargos, pero alguno, rige la
+          prorrata tempore de la Ley 24.018 art. 10 bis y la Res. SSS 10/2020 anexo I pt. 4 (T-181):
+          - el suplemento del paso 3 se multiplica por la parte del tiempo en cargos del régimen (inc. a);
+          - la edad exigida es el promedio de la del régimen y la del general (65 o 60), ponderado por los años
+            en cada uno (inc. b). Se compara en meses, con la edad exigida redondeada hacia arriba al mes;
+          - con servicios marcados (`Servicio.regimen_especial`), un período en un cargo del régimen y en otro
+            trabajo a la vez cuenta la mitad para cada uno (inc. c). Con los años declarados, los del régimen
+            general son los demás servicios con aportes;
+          - los requisitos son "Edad" (la ponderada), "Servicios con aportes" (30), "Prorrata tempore" en lugar
+            de los años en el cargo, y el último cese.
+          La movilidad es una sola, la del régimen con más años (inc. g): una advertencia lo dice. Es un criterio
+          pendiente (`PRORRATA_TEMPORE_MAGISTRADOS`).
         - `servicio_exterior` (Ley 22.731 art. 3): edad 65 sin distinción de sexo; 30 años de servicios con
           aportes; 15 años continuos o 20 discontinuos como funcionario del Servicio Exterior. Con `cargos`,
           además, designación anterior al 07/04/2020 (Ley 27.546 art. 13); sin ellos se supone y se avisa.
@@ -4198,6 +5962,20 @@ components:
         Con menos de 10 años docentes no hay prorrateo: cuentan como servicios comunes del régimen general (Decreto
         473/92 art. 2 inc. 4), y la respuesta lo advierte.
 
+        Prorrateo docente con servicios diferenciales (T-166). La Res. SSS 98/2006 manda tener en cuenta «los límites de
+        edad y servicios» de cada régimen: cada actividad entra como una clase más, con E_i y N_i su edad y sus años y
+        n_i sus años computados (con la bonificación de los aeronavegantes o el tiempo doble de la Antártida).
+        - Años equivalentes = comunes + docentes × 30 / N + Σ n_i × 30 / N_i. Se exigen 30.
+        - Edad exigida = E_gen − (E_gen − E_doc) × docentes / N − Σ (E_gen − E_i) × n_i / N_i. Si los equivalentes pasan
+          de 30, lo que sobra no entra en la edad: se descuenta como con varias actividades (`RegimenDiferencial`).
+        - Años comunes: los meses con aportes que no son docentes ni diferenciales. Si los docentes y los diferenciales
+          suman un año o más por encima de los servicios con aportes, 422: un período simultáneo cuenta una sola vez.
+        - La construcción entra con los límites de su regla subsidiaria (55 años y 25 de servicios). Las actividades con
+          requisitos sobre todos los servicios (`ley_20475_*` y `ley_20888`) no se prorratean: cuentan como comunes.
+        - El requisito se llama "Prorrateo con los demás servicios". `trazabilidad` suma "Servicios diferenciales" y, si
+          corresponde, "Años que pasan de los exigidos". No viene `regimen_diferencial`.
+        Ningún caso resuelto leído combina las tres clases: criterio `PRORRATEO_DOCENTE_CON_DIFERENCIALES`.
+
     RegimenEspecialSolicitud:
       type: object
       additionalProperties: false
@@ -4209,7 +5987,8 @@ components:
         - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (con `remuneracion_cargo` opcional, la del
           cargo al cese, para el límite) o `cargos`.
         `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios en los dos regímenes docentes, y
-        `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`. `anios_escuelas_desfavorables` va solo en
+        `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`, salvo que haya servicios marcados en el régimen
+        (`Servicio.regimen_especial`): entonces los que falten se cuentan. `anios_escuelas_desfavorables` va solo en
         `docente`.
       properties:
         remuneracion_cargo:
@@ -4235,6 +6014,9 @@ components:
             de la regla del régimen, y cada cargo usado queda en la trazabilidad:
             - `docente`: suma de los cargos y horas asignados al cese, es decir, de las filas cuyo `hasta` cae en el
               mes de `fecha_cese` (Res. SSS 33/2005 art. 7).
+              Si un cargo al cese no llega a 12 meses continuos, la base no cambia, y una advertencia dice cuál tomaría
+              ANSES por la circular PREV-11-51: el cargo inmediato anterior que los tenga (T-184, criterio
+              `DOCENTE_12_MESES_EN_EL_CARGO`).
             - `docente_universitario`: suma de los cargos al cese que suman 60 meses, continuos o discontinuos, entre
               todas sus filas. Un cargo al cese con menos meses no entra en la base, aunque otro sí llegue (Circular GP
               11/11 de ANSES, leída en una copia pública), y la respuesta lo advierte. Si ninguno llega, promedio de
@@ -4498,6 +6280,74 @@ components:
           minLength: 1
           description: Dónde lo dispone la sentencia (considerando o punto resolutivo).
 
+    Reciprocidad:
+      type: object
+      required: [sistema, otorga, cajas, explicacion, norma, fuente_url]
+      description: |
+        Cómo se reparte el beneficio entre las cajas (T-172). Solo viene con servicios con aportes fuera de ANSES. Los dos
+        sistemas rigen hasta que opere el Convenio 49/05 (Res. MTEySS 833/2006) y se excluyen entre sí.
+      properties:
+        sistema:
+          type: string
+          enum: [decreto_ley_9316, resolucion_363, sin_convenio]
+          description: |
+            - `decreto_ley_9316`: hay una caja provincial o municipal. Otorga una sola, y `requisitos` suma "Caja otorgante".
+            - `resolucion_363`: hay una caja profesional y sus años hacen falta. Cada caja paga su parte. `haber_inicial` es
+              la de ANSES, en `prorrata`: la PBU en proporción más la PC y la PAP de los años en ANSES, sin haber mínimo y
+              con el máximo en proporción (criterio `PRORRATA_CAJA_PROFESIONAL`). `anios_computados` trae solo los de
+              ANSES. No vienen el suplemento del art. 125 bis, el bono ni `criterios_judiciales`.
+            - `sin_convenio`: hay una caja profesional y sus servicios no se cuentan, porque los requisitos se cumplen sin
+              ella (art. 13) o porque la prestación no es la jubilación ordinaria del régimen general (art. 1). ANSES paga
+              el haber completo con sus años.
+        otorga:
+          type: string
+          enum: [anses, otra_caja, a_opcion]
+          description: |
+            Quién dicta el beneficio. Con `decreto_ley_9316`, la caja con más tiempo con aportes; con el mismo, `a_opcion`
+            (criterio `CAJA_OTORGANTE_POR_TIEMPO`). Con `resolucion_363`, cualquiera con 10 años o más y, sin ninguna, la de
+            más tiempo (art. 3): ahí solo dice dónde se hace el trámite, y ANSES paga su parte igual.
+        cajas:
+          type: array
+          minItems: 2
+          description: ANSES primero.
+          items:
+            type: object
+            required: [caja, meses, puede_otorgar]
+            properties:
+              caja:
+                $ref: '#/components/schemas/Caja'
+              nombre:
+                type: string
+                description: El `caja_nombre` de sus servicios, si se cargó.
+              meses:
+                type: integer
+                minimum: 0
+                description: |
+                  Meses con aportes en la caja, cada uno una sola vez. Un mes en dos cajas figura en las dos. Con
+                  `decreto_ley_9316`, sin los de la Ley 27.705.
+              puede_otorgar:
+                type: boolean
+        explicacion:
+          type: string
+          description: Texto para mostrar tal cual.
+        prorrata:
+          type: object
+          required: [meses_anses, meses_total, porcentaje]
+          description: Solo con `resolucion_363`.
+          properties:
+            meses_anses:
+              type: integer
+            meses_total:
+              type: integer
+              description: Los de todas las cajas, cada mes una sola vez.
+            porcentaje:
+              $ref: '#/components/schemas/Porcentaje'
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
     HaberInicialResultado:
       type: object
       required:
@@ -4536,6 +6386,8 @@ components:
           $ref: '#/components/schemas/RegimenEspecialResultado'
         regimen_diferencial:
           $ref: '#/components/schemas/RegimenDiferencialResultado'
+        reciprocidad:
+          $ref: '#/components/schemas/Reciprocidad'
         componentes:
           type: object
           required: [pbu, pc, pap]
@@ -4553,10 +6405,10 @@ components:
             pc:
               type: integer
               maximum: 35
-              description: Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP) que usa la PC. Llega hasta 35; si hay más, se descartan primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 ap. 5 d).
+              description: Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP) que usa la PC, con cada mes contado una vez. Llega hasta 35; si hay más, se descartan primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 ap. 5 d).
             pap:
               type: integer
-              description: Años con aportes desde el 01/07/1994, todos. La PAP no tiene tope de años (Decreto 679/95, considerandos y reglamentación del art. 30).
+              description: Años con aportes desde el 01/07/1994, todos, con cada mes contado una vez. La PAP no tiene tope de años (Decreto 679/95, considerandos y reglamentación del art. 30).
             total:
               type: integer
               description: pc + pap. Puede pasar de 35, porque solo la PC tiene tope. No es el cómputo del art. 19, que está en `requisitos`.
@@ -4595,8 +6447,14 @@ components:
           description: |
             Otras prestaciones con los mismos datos, para elegir la vía de acceso. Falta si no hay ninguna.
             - Si no se cumplen los requisitos de la prestación pedida: la prestación por edad avanzada (cuando se pidió
-              la jubilación ordinaria en el régimen general, sin servicios diferenciales) y la PUAM.
+              la jubilación ordinaria en el régimen general) y la PUAM.
+            - Si no se cumplen los de un régimen especial (T-163): primero la jubilación ordinaria del régimen general
+              (`regimen: general`), con los servicios del régimen como comunes y sin el suplemento; después, la edad
+              avanzada, si la ordinaria tampoco se cumple, y la PUAM. Si la ordinaria está disponible, una advertencia lo
+              dice con su haber.
             - Si se pidió la edad avanzada: también la jubilación ordinaria, que no reduce la PBU.
+            - Con servicios diferenciales, la jubilación ordinaria se evalúa con los límites de su régimen y, si no se
+              cumplen, con los del general. Una nota dice cuáles.
             - Si se pidió la de la Ley 27.675 y no se cumple: la jubilación ordinaria, la edad avanzada y la PUAM. Al
               revés no se ofrece, porque la API no sabe si hay un diagnóstico.
             Cada una dice si está disponible con lo que la API puede evaluar; lo demás va en `a_confirmar`.
@@ -4619,9 +6477,9 @@ components:
             Régimen general: los del art. 19 de la Ley 24.241. Con `prestacion: edad_avanzada`, los del art. 34 bis:
             edad, servicios, aportes recientes y, con servicios como autónomo, 5 años de afiliación (ap. 2 c), que
             la API cuenta desde el primer servicio como autónomo cargado. Régimen especial: los propios del régimen
-            (esquema `Regimen`); los generales no se evalúan. Con servicios diferenciales: los del régimen
-            diferencial o, si no se cumplen y sí los del art. 19, los del régimen general
-            (`regimen_diferencial.requisitos_aplicados`).
+            (esquema `Regimen`); los generales no se evalúan. Jubilación ordinaria del régimen general con servicios
+            diferenciales: los del régimen diferencial o, si no se cumplen y sí los del art. 19, los del régimen
+            general (`regimen_diferencial.requisitos_aplicados`).
 
             Con `prestacion: jubilacion_ley_27675`, los del art. 25 de esa ley, a `fecha_solicitud`:
             - "Edad": 50 años, varón o mujer.
@@ -4634,6 +6492,9 @@ components:
             `advertencias` suma lo que la API no puede evaluar: la incompatibilidad con el trabajo en relación de
             dependencia (art. 27), la condición de la hepatitis (art. 24) y los servicios que no valen o que paga otra
             caja (Res. SSS 42/2022 arts. 1 inc. b y 2).
+
+            Con servicios en una caja provincial o municipal se suma "Caja otorgante" en cualquier prestación. No se cumple
+            si otorga esa caja: el haber queda como referencia y no hay `alternativas`.
           items:
             $ref: '#/components/schemas/Requisito'
         trazabilidad:
@@ -4660,8 +6521,14 @@ components:
 
         Cada mes trae los valores que usa el promedio: las remuneraciones del mes sumadas entre empleos, menos el
         SAC informado, con la base imponible máxima del mes desde 02/1994, multiplicadas por el coeficiente de
-        actualización al cese. `actualizada` se redondea al centavo; `suma_actualizada` y `promedio` se calculan con
-        los valores sin redondear y después se redondean, así la suma de la columna puede diferir en centavos.
+        actualización al cese. Desde 02/1994, la remuneración ya actualizada tampoco pasa la base imponible máxima del
+        cese, `tope_al_cese` (Res. SSS 3/2021 art. 4 ap. 4 y 5; antes, Res. SSS 6/2009 art. 14). `actualizada` se
+        redondea al centavo; `suma_actualizada` y `promedio` se calculan con los valores sin redondear y después se
+        redondean, así la suma de la columna puede diferir en centavos.
+
+        En un mes con aportes también como autónomo, si la remuneración actualizada y la renta suman más que
+        `tope_al_cese`, el excedente se descuenta de las dos en proporción (Decreto 679/95 art. 24 ap. 5 c; Res. SSS
+        3/2021 art. 4 ap. 7). El promedio de las rentas usa la parte que les queda.
       properties:
         desde:
           $ref: '#/components/schemas/Periodo'
@@ -4682,6 +6549,22 @@ components:
           type: integer
           minimum: 0
           description: Meses en que se restó el SAC informado.
+        tope_al_cese:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Base imponible máxima del mes en que se adquiere el derecho (el del día siguiente al cese, el mismo que fija
+            el coeficiente): la remuneración ya actualizada no la supera. No alcanza a las anteriores a 02/1994. Falta
+            en los resultados guardados con un motor anterior al 1.5.0, que no aplicaba este tope.
+        meses_con_tope_al_cese:
+          type: integer
+          minimum: 0
+          description: Meses en que rigió `tope_al_cese`. Viene con él.
+        meses_con_excedente:
+          type: integer
+          minimum: 0
+          description: |
+            Meses en que la suma con la renta de autónomo pasó `tope_al_cese` y se descontó el excedente. Viene si algún
+            mes del promedio tiene renta de autónomo.
         suma_actualizada:
           $ref: '#/components/schemas/Monto'
           description: Suma de las remuneraciones actualizadas de los meses computados.
@@ -4730,11 +6613,26 @@ components:
           $ref: '#/components/schemas/Decimal'
           description: |
             Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
-            dé `actualizada` al centavo. Su fórmula está en el paso «Promedio de remuneraciones actualizado» de
-            `trazabilidad`.
+            dé al centavo `actualizada` más `excedente_descontado`, o `actualizada_sin_tope` si vino. Su fórmula está en
+            el paso «Promedio de remuneraciones actualizado» de `trazabilidad`.
+        actualizada_sin_tope:
+          $ref: '#/components/schemas/Monto'
+          description: tomada × coeficiente. Viene solo si superó `DetallePromedio.tope_al_cese`.
+        renta_autonoma:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Renta de referencia del mismo mes como autónomo, a valores del cese. Falta si en el mes no hubo aportes como
+            autónomo.
+        excedente_descontado:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            La parte de la remuneración que se descuenta porque, con `renta_autonoma`, pasa el tope al cese. Falta si no
+            lo pasa.
         actualizada:
           $ref: '#/components/schemas/Monto'
-          description: tomada × coeficiente.
+          description: |
+            tomada × coeficiente o, si lo supera, `DetallePromedio.tope_al_cese`, menos `excedente_descontado`. Es lo
+            que entra en el promedio.
 
     NetoEstimado:
       type: object
@@ -4782,17 +6680,27 @@ components:
       additionalProperties: false
       required: [prestacion, disponible, requisitos, a_confirmar, notas, norma, fuente_url]
       description: |
-        Otra prestación con los mismos datos de la solicitud.
+        Otra prestación con los mismos datos de la solicitud, u otra vía para la misma.
         - `edad_avanzada` y `jubilacion_ordinaria`: el mismo cálculo con la otra prestación (Ley 24.241 arts. 19 y 34
           bis): mismos servicios, promedio, topes y garantías. La edad avanzada paga el 70 % de la PBU.
         - `puam`: Pensión Universal para el Adulto Mayor (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467): el 80 %
           del haber mínimo del alta, redondeado al centavo, con movilidad. No genera pensión. Rige desde julio 2016.
-          La edad se cuenta a `fecha_solicitud` o, sin ella, a `fecha_cese`. La API evalúa la edad y si se declaran
-          otras prestaciones; la residencia, la evaluación socioeconómica y no trabajar van en `a_confirmar`.
+          La edad se cuenta a `fecha_solicitud` o, sin ella, a `fecha_cese`. La API evalúa la edad y lo que se declara en
+          `otras_prestaciones` (sin el campo, no se sabe y va en `a_confirmar`). La residencia, el derecho a otra
+          prestación aunque no se cobre, el desempleo, la evaluación socioeconómica y no trabajar van siempre en
+          `a_confirmar`: `disponible` no las incluye.
       properties:
         prestacion:
           type: string
           enum: [jubilacion_ordinaria, edad_avanzada, puam]
+        regimen:
+          type: string
+          enum: [general]
+          description: |
+            Solo si se pidió un régimen especial y la alternativa es la jubilación ordinaria o la edad avanzada: se calculan
+            por el régimen general. Para el resultado completo, la misma solicitud sin `regimen` ni `regimen_especial` y con
+            esta `prestacion`. Sin el campo, la alternativa es del mismo régimen que la solicitud: así viene la jubilación
+            ordinaria del régimen especial cuando no se cumple la de la Ley 27.675 con ese régimen (T-178).
         disponible:
           type: boolean
           description: Se cumplen todos los `requisitos`. No incluye lo que va en `a_confirmar`.
@@ -4827,8 +6735,12 @@ components:
       additionalProperties: false
       required: [criterio, precedente, norma, haber, diferencia, quita, descripcion]
       description: |
-        Un reclamo posible sobre el haber. Los tres primeros criterios quitan, cada uno, un solo tope que la Corte
-        Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
+        Un reclamo posible sobre el haber inicial, el haber del retiro por invalidez o la pensión del grupo. En las dos
+        últimas (T-160) solo vienen `sin_tope_maximo`, `sin_tope_remuneracion_actualizada` y
+        `sin_tope_servicios_simultaneos`, siempre en el régimen general; los dos últimos, sobre el ingreso base.
+
+        Los criterios `sin_tope_anios_pc`, `sin_tope_pc` y `sin_tope_maximo` quitan,
+        cada uno, un solo tope que la Corte Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
         - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
           CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
           `quita`: la parte de la PC que se pierde.
@@ -4837,12 +6749,23 @@ components:
         - `sin_tope_maximo`: el haber sin el haber máximo (Ley 24.463 art. 9 inc. 3). Según la doctrina de
           *Rapisarda*, es confiscatorio si la quita llega al 15 % (`alcanza_umbral`). `quita`: la parte del haber que
           se pierde.
+        - `sin_tope_remuneracion_actualizada` (T-151): el promedio sin el tope a la remuneración ya actualizada
+          (`DetallePromedio.tope_al_cese`), que agrega una resolución y no está en la ley. El tope de cada mes sigue:
+          es el del art. 25 de la Ley 24.241, que la Corte sostuvo en *Gualtieri* (Fallos 340:411).
+          `respaldo: camara_federal`: CF La Plata, Sala I, *Scataglini* (16/05/2023). `en_contra`: CFSS, Sala II,
+          *Torre* (23/06/2021), lo admite solo si la quita supera el 15 % (`alcanza_umbral`). `quita`: la parte del
+          haber que se pierde. Solo en el régimen general y con `remuneraciones`.
+        - `sin_tope_servicios_simultaneos` (T-154): cada empleo y cada renta de autónomo con su propio tope, sin
+          limitar la suma del mes. La Corte lo confirmó en *Lohle* (15/10/2015) para quien aportó por cada trabajo por
+          separado: si no, esos aportes quedan sin contraprestación. Cada elemento de `remuneraciones` se toma como un
+          trabajo. Viene si en algún mes del promedio hubo más de uno y la suma quedó limitada. `quita`: la parte del
+          haber que se pierde. Solo en el régimen general y con `remuneraciones`.
         El haber sin el tope sigue acotado por los otros: si con eso no cambia, el criterio no viene.
 
-        Los otros dos son la equivalencia del servicio diferencial (T-127): en tareas penosas con N años de servicios
-        (menos de 30), cada año diferencial cuenta como 30 / N años comunes en la PC y la PAP, y no como uno (Ley
-        24.241 art. 156, Ley 18.037 art. 32 y Decreto 8525/68 art. 16 inc. c). Son dos lecturas de la misma regla:
-        se comparan, no se suman.
+        `equivalencia_diferencial` y `equivalencia_diferencial_excedente` son la equivalencia del servicio diferencial
+        (T-127): en tareas penosas con N años de servicios (menos de 30), cada año diferencial cuenta como 30 / N años
+        comunes en la PC y la PAP, y no como uno (Ley 24.241 art. 156, Ley 18.037 art. 32 y Decreto 8525/68 art. 16
+        inc. c). Son dos lecturas de la misma regla: se comparan, no se suman.
         - `equivalencia_diferencial`: todos los años diferenciales. `respaldo: camara_federal`: CFSS, Sala I, *López*
           (16/05/2022), y Sala II, *Nieva* (29/11/2019).
         - `equivalencia_diferencial_excedente`: solo los que pasan de N, que son los últimos trabajados en el régimen.
@@ -4861,6 +6784,8 @@ components:
             - sin_tope_anios_pc
             - sin_tope_pc
             - sin_tope_maximo
+            - sin_tope_remuneracion_actualizada
+            - sin_tope_servicios_simultaneos
             - equivalencia_diferencial
             - equivalencia_diferencial_excedente
         precedente:
@@ -4870,28 +6795,35 @@ components:
           type: string
           enum: [camara_federal, voto_en_disidencia]
           description: |
-            Quién lo sostiene, si no es la Corte Suprema. Solo viene en la equivalencia del servicio diferencial.
+            Quién lo sostiene, si no es la Corte Suprema: en la equivalencia del servicio diferencial y en
+            `sin_tope_remuneracion_actualizada`.
             `voto_en_disidencia`: ningún fallo encontrado lo aplicó por mayoría.
         en_contra:
           type: string
-          description: Fallos que rechazaron el planteo, y si el caso se parece. Solo en la equivalencia.
+          description: |
+            Fallos que rechazaron el planteo o lo admiten con condiciones, y si el caso las cumple. En la equivalencia y
+            en `sin_tope_remuneracion_actualizada`.
         norma:
           type: string
           description: La norma cuyo tope se cuestiona o, en la equivalencia, la que la sostiene.
         haber:
           $ref: '#/components/schemas/Monto'
-          description: Haber inicial sin ese tope o con los años equivalentes.
+          description: |
+            El haber inicial, el del retiro o la pensión del grupo, sin ese tope o con los años equivalentes.
         diferencia:
           $ref: '#/components/schemas/Monto'
-          description: haber − `haber_inicial` del resultado. Siempre positiva.
+          description: |
+            haber − `haber_inicial` del resultado (en la pensión, − `total_pensiones`). Siempre positiva.
         quita:
           $ref: '#/components/schemas/Porcentaje'
           description: |
-            Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (`sin_tope_maximo`). En la
+            Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (los otros tres topes). En la
             equivalencia, qué porcentaje de la PC y la PAP se pierde al contar cada año diferencial como uno.
         alcanza_umbral:
           type: boolean
-          description: Solo en `sin_tope_maximo`. La quita llega al 15 % de *Rapisarda*.
+          description: |
+            En `sin_tope_maximo`, la quita llega al 15 % de *Rapisarda*. En `sin_tope_remuneracion_actualizada`, supera
+            el 15 % que pide *Torre*.
         descripcion:
           type: string
         fuente_url:
@@ -4941,12 +6873,17 @@ components:
           $ref: '#/components/schemas/Monto'
           description: |
             máx(0, haber_regimen − haber general otorgado). "0.00" si el haber general otorgado ya alcanza el del
-            régimen. Con `simultaneidad`, el adicional entero.
+            régimen. Con `simultaneidad`, el adicional entero. Con `prorrata_tempore`, la parte proporcional de
+            `prorrata_tempore.suplemento_pleno`.
         metodo:
           type: string
-          enum: [suplemento, simultaneidad]
+          enum: [suplemento, simultaneidad, prorrata_tempore]
           default: suplemento
-          description: Solo viene con `simultaneidad`. Si falta, el suplemento es el del paso 3 de `Regimen`.
+          description: |
+            Solo viene con `simultaneidad` o con la prorrata tempore del magistrado (T-181). Si falta, el suplemento
+            es el del paso 3 de `Regimen`.
+        prorrata_tempore:
+          $ref: '#/components/schemas/ProrrataTempore'
         limite:
           $ref: '#/components/schemas/Monto'
           description: |
@@ -4973,6 +6910,34 @@ components:
             type: string
             enum: [sin_deduccion, sin_tope_maximo]
 
+    ProrrataTempore:
+      type: object
+      description: |
+        Solo con `metodo: prorrata_tempore` (T-181): un magistrado sin los 10 años continuos o 15 discontinuos en
+        cargos del Anexo I cobra el suplemento en proporción al tiempo en esos cargos (Ley 24.018 art. 10 bis,
+        Res. SSS 10/2020 anexo I pt. 4).
+      required: [anios_regimen, anios_general, porcentaje, suplemento_pleno, edad_exigida]
+      properties:
+        anios_regimen:
+          $ref: '#/components/schemas/Decimal'
+          description: |
+            Años en cargos del régimen, con dos decimales. Con servicios marcados, un período simultáneo con otro
+            trabajo cuenta la mitad (inc. c).
+        anios_general:
+          $ref: '#/components/schemas/Decimal'
+          description: Años de los demás servicios con aportes, con dos decimales.
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: anios_regimen / (anios_regimen + anios_general) × 100, con dos decimales.
+        suplemento_pleno:
+          $ref: '#/components/schemas/Monto'
+          description: El suplemento sin la proporción, máx(0, haber_regimen − haber general otorgado).
+        edad_exigida:
+          $ref: '#/components/schemas/Decimal'
+          description: |
+            Promedio de la edad del régimen y la del régimen general, ponderado por los años en cada uno (inc.
+            b), en años con dos decimales.
+
     SimultaneidadResultado:
       type: object
       description: Solo con `simultaneidad` en la solicitud (Res. SSS 33/2009 anexo art. 1 inc. b).
@@ -4993,7 +6958,7 @@ components:
     RegimenDiferencialResultado:
       type: object
       description: |
-        Solo viene con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
+        Solo viene en la jubilación ordinaria del régimen general con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
         para los `requisitos`; el haber no cambia.
 
         Con dos o más actividades prorrateadas no hay un solo régimen: faltan `regimen`, `edad_regimen` y
@@ -5249,6 +7214,10 @@ components:
             corresponde (422). Con otro, es obligatorio.
         regimen_especial:
           $ref: '#/components/schemas/RegimenEspecialContingencia'
+        meses_anses:
+          $ref: '#/components/schemas/MesesEnAnses'
+        otras_cajas:
+          $ref: '#/components/schemas/OtrasCajas'
 
     RetiroInvalidezResultado:
       type: object
@@ -5326,6 +7295,9 @@ components:
             bonificación por zona austral y el bono, que no integra el haber.
         regimen_especial:
           $ref: '#/components/schemas/RegimenEspecialResultado'
+        reciprocidad:
+          $ref: '#/components/schemas/Reciprocidad'
+          description: Solo con `otras_cajas`. Con una caja profesional, `haber_inicial` es la parte de ANSES.
         requisitos:
           type: array
           description: |
@@ -5338,6 +7310,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Paso'
+        criterios_judiciales:
+          type: array
+          description: |
+            Los topes que se aplicaron a este haber y que la Corte Suprema o una cámara declararon inconstitucionales en
+            un caso concreto, con el haber sin cada uno (T-160). Solo en el régimen general y si cambian el haber; los del
+            ingreso base, solo con `remuneraciones`. No son lo que paga ANSES y no se suman entre sí. Falta si no hay
+            ninguno.
+          items:
+            $ref: '#/components/schemas/CriterioJudicialHaber'
         advertencias:
           type: array
           items:
@@ -5431,6 +7412,18 @@ components:
             de `magistrado` o `servicio_exterior`.
         regimen_especial:
           $ref: '#/components/schemas/RegimenEspecialContingencia'
+        meses_anses:
+          $ref: '#/components/schemas/MesesEnAnses'
+        otras_cajas:
+          $ref: '#/components/schemas/OtrasCajas'
+        porcentaje_anses:
+          $ref: '#/components/schemas/Porcentaje'
+          description: |
+            Jubilado que cobraba una jubilación en proporción con una caja profesional (T-175): el porcentaje que pagaba
+            ANSES, que dice la resolución del beneficio (Res. SSS 363/81 art. 9). `haber` es entonces lo que pagaba ANSES.
+            La pensión sigue el mismo porcentaje (arts. 1 y 8): sin haber mínimo, con el máximo en proporción y sin el
+            suplemento del art. 125 bis ni el bono (criterio `PRORRATA_EN_INVALIDEZ_Y_PENSION`). Mayor que 0 y menor que 100;
+            con `en_actividad` o con un régimen especial, 422.
 
     BeneficiarioPensionSolicitud:
       type: object
@@ -5546,6 +7539,14 @@ components:
           description: |
             Suma de `beneficiarios[].bonificacion_zona_austral.monto`, ya dentro de `total_mensual`. Solo si algún
             beneficiario con derecho informa `zona_austral`.
+        reciprocidad:
+          $ref: '#/components/schemas/Reciprocidad'
+          description: Solo con `causante.otras_cajas`.
+        parte_de_anses:
+          $ref: '#/components/schemas/Porcentaje'
+          description: |
+            Con una caja profesional, el porcentaje que paga ANSES: el de `reciprocidad.prorrata` o el `porcentaje_anses` del
+            jubilado. `haber_base` y la pensión del grupo ya son la parte de ANSES.
         haber_minimo:
           $ref: '#/components/schemas/Monto'
           description: Haber mínimo del período de alta.
@@ -5556,6 +7557,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Paso'
+        criterios_judiciales:
+          type: array
+          description: |
+            Los topes que se aplicaron a la pensión del grupo y que la Corte Suprema o una cámara declararon
+            inconstitucionales en un caso concreto, con la pensión del grupo sin cada uno (T-160). Los del ingreso base,
+            solo con el causante en actividad y con `remuneraciones`; el del haber máximo, también con un jubilado. Solo
+            en el régimen general. No son lo que paga ANSES y no se suman entre sí. Falta si no hay ninguno.
+          items:
+            $ref: '#/components/schemas/CriterioJudicialHaber'
         advertencias:
           type: array
           items:
@@ -6063,6 +8073,127 @@ components:
             El haber de la sentencia sigue la movilidad propia de un régimen especial desde `periodo_alta`, que es el
             mes base. `haber_inicial_judicial` es el haber total del alta.
 
+    QuitaDelTope:
+      type: object
+      additionalProperties: false
+      required: [periodo, base, limite, perdida]
+      description: |
+        Lo que el haber máximo (Ley 24.463 art. 9 inc. 3) le saca al haber de un mes (T-195).
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        base:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            El haber de la sentencia antes del tope, ya con el piso legal y el mínimo garantizado si corresponden. Es el
+            denominador del porcentaje.
+        limite:
+          $ref: '#/components/schemas/Monto'
+          description: El haber máximo del mes.
+        perdida:
+          $ref: '#/components/schemas/Monto'
+          description: '`base` − `limite`, o cero si no lo supera.'
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '`perdida` / `base` × 100. Falta si `base` es cero: no hay sobre qué calcularlo.'
+    TopeEnLaLiquidacion:
+      type: object
+      required: [quita_maxima, supera_umbral, aplicado]
+      description: |
+        El tope del haber máximo en los meses que se pagan. Los prescriptos no cuentan. Los campos opcionales faltan en
+        los resultados guardados antes de T-195.
+      properties:
+        quita_maxima:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Mayor quita mensual que produce el tope. Es `maxima.porcentaje`, o cero si ningún mes lo supera.
+        supera_umbral:
+          type: boolean
+          description: true si la quita llega al 15 % (criterio Rapisarda).
+        aplicado:
+          type: boolean
+          description: true si el tope se descontó en algún mes.
+        meses_con_quita:
+          type: integer
+          minimum: 0
+          description: Meses en que el haber de la sentencia supera el haber máximo.
+        meses_sobre_umbral:
+          type: integer
+          minimum: 0
+          description: |
+            Meses en que la quita llega al 15 %. Es una medición: el tope se aplica o se invalida en todos los meses
+            por igual (ver `tope_declarado_inconstitucional`).
+        maxima:
+          $ref: '#/components/schemas/QuitaDelTope'
+          description: El mes de mayor quita. Falta si ningún mes supera el haber máximo.
+        ultima:
+          $ref: '#/components/schemas/QuitaDelTope'
+          description: |
+            El último mes que se paga, aunque no pierda nada. Falta si todos están prescriptos o si rige la movilidad de
+            un régimen especial, que no lleva este tope.
+    TopeDelHaber:
+      type: object
+      additionalProperties: false
+      required: [tope, componente, situacion]
+      description: |
+        Un tope del haber inicial en una alternativa (T-195). Los importes comparan el haber sin ese tope y con los demás,
+        igual que en `CriterioJudicialHaber`: los efectos de dos topes no se suman.
+        - `anios_pc`: 35 años en la PC (Ley 24.241 art. 24).
+        - `pc`: 0,208 haberes mínimos por año en la PC (Ley 24.241 art. 26 y Res. SSS 3/2021 ap. 8).
+        - `remuneracion_actualizada`: la base imponible máxima del cese sobre cada remuneración ya actualizada.
+        - `servicios_simultaneos`: la base imponible máxima sobre la suma de los trabajos de un mismo mes.
+        - `haber_maximo`: el haber máximo del mes de alta (Ley 24.463 art. 9 inc. 3).
+      properties:
+        tope:
+          type: string
+          enum: [anios_pc, pc, remuneracion_actualizada, servicios_simultaneos, haber_maximo]
+        componente:
+          type: string
+          enum: [pc, haber]
+          description: |
+            Sobre qué se mide la quita: la PC en los dos primeros y el haber inicial en los demás, también en los del
+            promedio.
+        situacion:
+          type: string
+          enum: [aplicado, sin_efecto, invalidado, no_rige]
+          description: |
+            - `aplicado`: baja el haber inicial de la alternativa.
+            - `sin_efecto`: limitó su cuenta, pero sin este tope el haber inicial no sube, porque lo fija otro.
+            - `invalidado`: la alternativa lo saca. Los importes son los que quitaría. Solo en `haber_maximo`.
+            - `no_rige`: no limitó nada o faltan datos para saberlo. No trae importes.
+        base:
+          $ref: '#/components/schemas/Monto'
+          description: El componente sin este tope y con los demás. Es el denominador del porcentaje.
+        limite:
+          $ref: '#/components/schemas/Monto'
+          description: El componente con este tope.
+        perdida:
+          $ref: '#/components/schemas/Monto'
+          description: '`base` − `limite`.'
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '`perdida` / `base` × 100. Falta con `no_rige`; si es porque la PC es cero, `motivo` lo dice.'
+        efecto_en_haber:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Cuánto baja el haber inicial de la alternativa por este tope. Cero con `sin_efecto` y con `invalidado`.
+        alcanza_umbral:
+          type: boolean
+          description: |
+            En `haber_maximo`, la quita llega al 15 % de *Rapisarda*. En `remuneracion_actualizada`, supera el 15 % que
+            pide *Torre* (CFSS, Sala II).
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+          description: |
+            El mes del que sale el límite: el del alta en `pc` y `haber_maximo`, y el de adquisición del derecho en
+            `remuneracion_actualizada`. Falta en `anios_pc`, que es un número fijo de años, y en
+            `servicios_simultaneos`.
+        meses:
+          type: integer
+          minimum: 1
+          description: En los dos topes del promedio, en cuántos meses limitó la cuenta.
+        motivo:
+          type: string
+          description: Por qué no baja el haber inicial. Viene siempre, salvo con `aplicado`.
     MesLiquidacion:
       type: object
       required: [periodo, haber_reajustado, haber_cobrado, diferencia, prescripto, tope_aplicado, coeficiente_interes, interes, total]
@@ -6119,6 +8250,11 @@ components:
           type: boolean
         tope_aplicado:
           type: boolean
+        quita_tope:
+          $ref: '#/components/schemas/QuitaDelTope'
+          description: |
+            Solo en los meses en que el haber de la sentencia supera el haber máximo, también si la sentencia invalidó el
+            tope: `tope_aplicado` dice si se descontó.
         coeficiente_interes:
           $ref: '#/components/schemas/Decimal'
           description: |
@@ -6250,17 +8386,7 @@ components:
             criterio:
               type: string
         tope:
-          type: object
-          required: [quita_maxima, supera_umbral, aplicado]
-          properties:
-            quita_maxima:
-              $ref: '#/components/schemas/Porcentaje'
-              description: Mayor quita mensual que produce el tope.
-            supera_umbral:
-              type: boolean
-              description: true si la quita llega al 15 % (criterio Rapisarda).
-            aplicado:
-              type: boolean
+          $ref: '#/components/schemas/TopeEnLaLiquidacion'
         trazabilidad:
           type: array
           description: |
@@ -6373,8 +8499,8 @@ components:
       type: object
       required: [nombre, descripcion, criterio_actualizacion, tope_haber_maximo, tramos_sentencia, disponible]
       description: |
-        Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
-        `false`, solo `motivo`.
+        Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad`, `advertencias` y
+        `criterios_aplicados`. Con `false`, solo `motivo`.
       properties:
         nombre:
           type: string
@@ -6400,7 +8526,7 @@ components:
           type: string
           description: |
             Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo, o el haber sale de la
-            simultaneidad de la Ley 26.508).
+            simultaneidad de la Ley 26.508 o de la prorrata tempore de la Ley 24.018).
         haber_inicial:
           $ref: '#/components/schemas/Monto'
           description: Haber inicial del escenario; sin el tope del haber máximo si `tope_haber_maximo` es false.
@@ -6425,16 +8551,20 @@ components:
             total:
               $ref: '#/components/schemas/Monto'
         tope:
-          type: object
-          required: [quita_maxima, supera_umbral, aplicado]
-          description: Como `LiquidacionResultado.tope`.
-          properties:
-            quita_maxima:
-              $ref: '#/components/schemas/Porcentaje'
-            supera_umbral:
-              type: boolean
-            aplicado:
-              type: boolean
+          $ref: '#/components/schemas/TopeEnLaLiquidacion'
+          description: |
+            Como `LiquidacionResultado.tope`: la quita de cada mes desde el haber inicial de la alternativa. Si el haber
+            inicial ya sale recortado, esa pérdida no está acá: está en `topes_del_haber`.
+        topes_del_haber:
+          type: array
+          description: |
+            Los cinco topes del haber inicial de la alternativa, siempre en el mismo orden y también los que no
+            recortan, con su motivo (T-195). Falta si el haber sale de un régimen especial o en proporción con una caja
+            profesional, porque no se forma con estos topes, y en los resultados guardados antes.
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/TopeDelHaber'
         trazabilidad:
           type: array
           description: |
@@ -6447,6 +8577,105 @@ components:
           description: Las advertencias de su liquidación.
           items:
             type: string
+        criterios_aplicados:
+          type: array
+          description: |
+            Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial, en su
+            liquidación (T-157) o en su bono (T-221). Uno que no está en ningún escenario se usó solo para lo que pagó
+            ANSES. Falta en los resultados guardados antes.
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^[A-Z][A-Z0-9_]*$'
+        bono:
+          $ref: '#/components/schemas/BonoDelEscenario'
+
+    BonoDelComparativo:
+      type: object
+      required: [total, meses]
+      description: |
+        El bono previsional de los meses que se reclaman (los que no prescribieron), con lo que pagó ANSES (T-221). Es
+        el que corresponde por decreto a quien cobra ese haber; la API no sabe si ANSES lo pagó. Se informa y no se
+        suma: por decreto, el bono no se computa para ningún otro concepto, así que no entra en
+        `diferencia_mensual` ni en `totales`. Va sobre el haber y, si la vía de acceso son los aportes, el suplemento
+        del art. 125 bis, sin la bonificación por zona austral.
+        Falta en estos casos, y en los dos primeros `advertencias` lo dice:
+        - `haber_inicial.otras_prestaciones` trae un importe: el decreto mira la suma de todas y no se conoce el de cada
+          mes;
+        - el haber es una parte en proporción con una caja profesional (`reciprocidad.prorrata`);
+        - ningún mes que se reclama tiene decreto de bono, o ningún escenario se pudo calcular;
+        - en los resultados guardados antes.
+      properties:
+        total:
+          $ref: '#/components/schemas/Monto'
+          description: Suma del bono de `meses`.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Lo que se cobra en `periodo_hasta`: `cobrado_final`, el suplemento y el bono. Falta si el decreto de ese mes
+            todavía no está cargado; `advertencias` lo dice.
+        meses:
+          type: array
+          minItems: 1
+          description: Los meses que se reclaman y tienen decreto de bono, en orden.
+          items:
+            type: object
+            required: [periodo, limite, bono]
+            properties:
+              periodo:
+                $ref: '#/components/schemas/Periodo'
+              limite:
+                $ref: '#/components/schemas/Monto'
+                description: |
+                  Con este haber o más no hay bono: U + B del decreto (ver `BonoPrevisional`), el mayor si hay dos tramos.
+              bono:
+                $ref: '#/components/schemas/BonoPrevisional'
+
+    BonoDelEscenario:
+      type: object
+      required: [total, diferencia, meses]
+      description: |
+        El bono que correspondería con el haber del escenario, en los mismos meses que `ComparativoResultado.bono`
+        (T-221). Viene si viene aquel y el escenario se pudo calcular.
+      properties:
+        total:
+          $ref: '#/components/schemas/Monto'
+          description: Suma del bono de los meses que se reclaman.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            `total` − `ComparativoResultado.bono.total`. Negativa si el haber del escenario es mayor. No está descontada
+            de `totales`: si la sentencia manda descontar lo cobrado por bonos, va en `/v1/liquidacion`
+            (`fallo_abarca_subsidios`).
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: 'Lo que se cobraría en `periodo_hasta`: `haber_final`, el suplemento y el bono.'
+        diferencia_total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            `total_mensual` − `ComparativoResultado.bono.total_mensual`: lo que cambia en lo que se cobra ese mes. Con
+            `total_mensual`, falta si el decreto de ese mes todavía no está cargado.
+        meses:
+          type: array
+          description: |
+            Los meses en que el bono de alguna de las dos partes no es cero. Vacío si las dos pasan el límite siempre.
+          items:
+            type: object
+            required: [periodo, haber_considerado, monto, diferencia, formula]
+            properties:
+              periodo:
+                $ref: '#/components/schemas/Periodo'
+              haber_considerado:
+                $ref: '#/components/schemas/Monto'
+                description: El haber del escenario en ese mes, con el suplemento.
+              monto:
+                $ref: '#/components/schemas/Monto'
+              diferencia:
+                $ref: '#/components/schemas/Monto'
+                description: '`monto` − el bono de ese mes con lo que pagó ANSES.'
+              formula:
+                type: string
+                description: Como `BonoPrevisional.formula`. El decreto es el de ese mes en `ComparativoResultado.bono`.
 
     EscenarioNoAplicable:
       type: object
@@ -6501,6 +8730,8 @@ components:
           type: array
           items:
             type: string
+        bono:
+          $ref: '#/components/schemas/BonoDelComparativo'
         criterios:
           $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
@@ -6644,14 +8875,22 @@ components:
           description: Explicación para mostrar al usuario.
         detalles:
           type: array
+          description: |
+            En un 422 `SOLICITUD_INVALIDA`, los datos que hay que corregir. Falta si el rechazo depende de varios
+            datos a la vez y no hay uno solo para señalar.
           items:
             type: object
             required: [campo, problema]
             properties:
               campo:
                 type: string
+                description: |
+                  Ruta del dato en la solicitud: los nombres del esquema separados por puntos y, en las listas, la
+                  posición desde 0 (`remuneraciones.3.monto`, `regimen_especial.cargos.0.hasta`). Un dato que falta se
+                  nombra con la ruta que tendría. Al emitir o reproducir una constancia, empieza con `solicitud.`.
               problema:
                 type: string
+                description: Qué pasa con ese dato, en español y para mostrar al usuario.
 
     Identificador:
       type: string
@@ -7004,6 +9243,18 @@ components:
         Lo calcula el backend en cada lectura: `borrador` sin resultados; `desactualizado` si algún resultado tiene
         una `version_datos` menor que la de `/v1/salud`; si no, `calculado`. Se compara texto `AAAA-MM`, no montos.
 
+    SenalCaso:
+      type: string
+      enum: [borrador_detenido, en_revision, sin_entregar, entregado]
+      description: |
+        Por qué un caso activo pide atención, o qué se hizo con él. Las calcula el servidor en cada lectura (T-208):
+
+        - `borrador_detenido`: no tiene resultados y no cambia desde hace siete días o más.
+        - `en_revision`: tiene pendiente una tarea de tipo `revision`.
+        - `sin_entregar`: tiene resultados y ninguna entrega registrada después del último. Vuelve si se recalcula. Una
+          entrega anterior al registro del servidor no cuenta.
+        - `entregado`: tiene una entrega registrada en los últimos treinta días, aunque después se haya recalculado.
+
     ObjetoLibre:
       type: object
       additionalProperties: true
@@ -7018,21 +9269,173 @@ components:
         nombre:
           type: string
 
-    CasoResumen:
+    Cuil:
+      type: string
+      pattern: '^\d{11}$'
+      description: CUIL o CUIT, 11 dígitos sin guiones. La API comprueba el dígito verificador; si no coincide, 422.
+
+    ClienteCitado:
       type: object
-      required: [id, nombre, tramite, responsable, estado, archivado, etapas, version, creado, modificado]
+      required: [id, nombre]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
         nombre:
           type: string
-          description: Nombre para reconocer el caso, por ejemplo el del cliente. Es lo único que se guarda sin cifrar.
+
+    ClienteDelCaso:
+      description: El cliente del caso, o `null` si no tiene.
+      oneOf:
+        - $ref: '#/components/schemas/ClienteCitado'
+        - type: 'null'
+
+    ClienteResumen:
+      type: object
+      required: [id, nombre, casos, version, creado, modificado]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+          description: Se guarda en claro para buscarlo. Dos clientes pueden llamarse igual.
+        cuil:
+          $ref: '#/components/schemas/Cuil'
+          description: Falta si no se cargó.
+        casos:
+          type: integer
+          minimum: 0
+          description: Cuántos casos tiene, sin contar los archivados.
+        version:
+          type: integer
+          minimum: 1
+          description: Sube con cada cambio de sus datos. Es la que va en `If-Match`.
+        creado:
+          $ref: '#/components/schemas/Instante'
+        modificado:
+          $ref: '#/components/schemas/Instante'
+
+    Cliente:
+      type: object
+      required: [id, nombre, casos, version, creado, modificado]
+      description: Los datos opcionales faltan si no se cargaron.
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+        cuil:
+          $ref: '#/components/schemas/Cuil'
+        telefono:
+          type: string
+        correo:
+          $ref: '#/components/schemas/Correo'
+        nota:
+          type: string
+        casos:
+          type: integer
+          minimum: 0
+          description: Cuántos casos tiene, sin contar los archivados.
+        version:
+          type: integer
+          minimum: 1
+        creado:
+          $ref: '#/components/schemas/Instante'
+        modificado:
+          $ref: '#/components/schemas/Instante'
+
+    ListaClientes:
+      type: object
+      required: [clientes, siguiente]
+      properties:
+        clientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClienteResumen'
+        siguiente:
+          description: Cursor de la página siguiente, o `null` si no hay más.
+          oneOf:
+            - type: string
+            - type: 'null'
+
+    ClienteCreacion:
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 200
+        cuil:
+          $ref: '#/components/schemas/Cuil'
+        telefono:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Texto libre, tal como lo escribe el estudio.
+        correo:
+          $ref: '#/components/schemas/Correo'
+        nota:
+          type: string
+          minLength: 1
+          maxLength: 1000
+
+    ClienteModificacion:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 200
+        cuil:
+          oneOf:
+            - $ref: '#/components/schemas/Cuil'
+            - type: 'null'
+        telefono:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 60
+        correo:
+          oneOf:
+            - $ref: '#/components/schemas/Correo'
+            - type: 'null'
+        nota:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 1000
+
+    CasoResumen:
+      type: object
+      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, senales, archivado, etapas, version, creado, modificado]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+          description: Nombre para reconocer el caso, por ejemplo el asunto. Se guarda en claro para buscarlo, como el del cliente.
         tramite:
           $ref: '#/components/schemas/Tramite'
+        cliente:
+          $ref: '#/components/schemas/ClienteDelCaso'
         responsable:
           $ref: '#/components/schemas/ResponsableCaso'
+        reservado:
+          type: boolean
+          description: Lo ven solo el titular, quien lo lleva y quienes tengan un acceso.
+        permisos:
+          $ref: '#/components/schemas/PermisosCaso'
         estado:
           $ref: '#/components/schemas/EstadoCaso'
+        senales:
+          type: array
+          uniqueItems: true
+          description: |
+            En el orden del enum. Puede no haber ninguna. Un caso archivado no tiene. Contar los casos de `listarCasos`
+            con una señal da siempre los que la persona puede ver.
+          items:
+            $ref: '#/components/schemas/SenalCaso'
         archivado:
           type: boolean
         etapas:
@@ -7097,7 +9500,7 @@ components:
 
     Caso:
       type: object
-      required: [id, nombre, tramite, responsable, estado, archivado, etapas, version, creado, modificado, borrador, resultados]
+      required: [id, nombre, tramite, cliente, responsable, reservado, permisos, estado, senales, archivado, etapas, version, creado, modificado, borrador, resultados]
       properties:
         id:
           $ref: '#/components/schemas/Identificador'
@@ -7105,10 +9508,25 @@ components:
           type: string
         tramite:
           $ref: '#/components/schemas/Tramite'
+        cliente:
+          $ref: '#/components/schemas/ClienteDelCaso'
         responsable:
           $ref: '#/components/schemas/ResponsableCaso'
+        reservado:
+          type: boolean
+          description: Lo ven solo el titular, quien lo lleva y quienes tengan un acceso.
+        permisos:
+          $ref: '#/components/schemas/PermisosCaso'
         estado:
           $ref: '#/components/schemas/EstadoCaso'
+        senales:
+          type: array
+          uniqueItems: true
+          description: |
+            En el orden del enum. Puede no haber ninguna. Un caso archivado no tiene. Contar los casos de `listarCasos`
+            con una señal da siempre los que la persona puede ver.
+          items:
+            $ref: '#/components/schemas/SenalCaso'
         archivado:
           type: boolean
         etapas:
@@ -7131,6 +9549,454 @@ components:
             - type: 'null'
         resultados:
           $ref: '#/components/schemas/ResultadosCaso'
+
+    PermisosCaso:
+      type: object
+      description: |
+        Qué puede hacer con el caso la persona de la sesión. Los calcula el servidor: la interfaz muestra u oculta
+        acciones con esto y no repite la regla. Ver no figura, porque un caso que no se puede ver no llega.
+      required: [editar, emitir, archivar, gestionar, borrar]
+      properties:
+        editar:
+          type: boolean
+          description: Cambiar el nombre, el cliente y el borrador, y guardar o quitar resultados.
+        emitir:
+          type: boolean
+          description: Emitir constancias.
+        archivar:
+          type: boolean
+          description: Archivarlo y restaurarlo.
+        gestionar:
+          type: boolean
+          description: Reservarlo o abrirlo, dar y quitar accesos y cambiar el responsable.
+        borrar:
+          type: boolean
+          description: Borrarlo una vez archivado. Solo el titular.
+
+    NivelAcceso:
+      type: string
+      enum: [lectura, edicion]
+      description: |
+        `lectura`: ver el caso, sus constancias y sus documentos aunque sea reservado. `edicion`: además, editarlo,
+        emitir constancias y archivarlo.
+
+    AccesoEntrada:
+      type: object
+      additionalProperties: false
+      required: [nivel]
+      properties:
+        nivel:
+          $ref: '#/components/schemas/NivelAcceso'
+
+    AccesoCaso:
+      type: object
+      required: [usuario, nivel, otorgado_por, desde]
+      properties:
+        usuario:
+          $ref: '#/components/schemas/ResponsableCaso'
+        nivel:
+          $ref: '#/components/schemas/NivelAcceso'
+        otorgado_por:
+          description: Quién dio el acceso, o `null` si esa persona ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        desde:
+          $ref: '#/components/schemas/Instante'
+          description: Cuándo se dio o se cambió por última vez.
+
+    AccesosCaso:
+      type: object
+      required: [reservado, responsable, accesos]
+      properties:
+        reservado:
+          type: boolean
+        responsable:
+          $ref: '#/components/schemas/ResponsableCaso'
+        accesos:
+          type: array
+          description: Los accesos que se dieron, por nombre. No incluye al titular ni a quien lleva el caso.
+          items:
+            $ref: '#/components/schemas/AccesoCaso'
+
+    SituacionTarea:
+      type: string
+      enum: [vencida, hoy, proxima, mas_adelante, sin_fecha, hecha]
+      description: |
+        La calcula el servidor con la fecha de hoy en Argentina: `vencida` si la fecha ya pasó, `proxima` si cae en los
+        siete días que siguen a hoy. Una tarea hecha es `hecha`, haya vencido o no.
+
+    OrigenFecha:
+      type: string
+      enum: [estudio, notificacion, turno, expediente]
+      description: |
+        De dónde sale la fecha, según quien la puso: `notificacion` (una cédula, carta documento o aviso recibido),
+        `turno` (un turno o una audiencia), `expediente` (una resolución o providencia) o `estudio` (la eligió el
+        estudio). La API no la comprueba.
+
+    VencimientoEntrada:
+      type: object
+      additionalProperties: false
+      required: [fecha, origen]
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+        origen:
+          $ref: '#/components/schemas/OrigenFecha'
+        detalle:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Por ejemplo, qué se notificó y cuándo. Se guarda cifrado.
+
+    Vencimiento:
+      type: object
+      required: [fecha, origen, puesto_por, puesto_el]
+      description: Una fecha puesta a mano, con su autor y su origen.
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+        origen:
+          $ref: '#/components/schemas/OrigenFecha'
+        detalle:
+          type: string
+          description: Falta si no se cargó.
+        puesto_por:
+          description: Quién puso esta fecha, o `null` si esa persona ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        puesto_el:
+          $ref: '#/components/schemas/Instante'
+
+    TipoTarea:
+      type: string
+      enum: [tarea, revision]
+      description: |
+        `revision` es un pedido de que otra persona mire el cálculo antes de seguir. Se asigna, vence y se completa como
+        cualquier tarea: completarla dice quién lo revisó y cuándo. No bloquea nada ni valida el cálculo. No se cambia
+        después de crearla.
+
+    TareaCreacion:
+      type: object
+      additionalProperties: false
+      required: [titulo]
+      properties:
+        tipo:
+          allOf:
+            - $ref: '#/components/schemas/TipoTarea'
+          default: tarea
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Se guarda cifrado, como la nota.
+        nota:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        responsable_id:
+          $ref: '#/components/schemas/Identificador'
+          description: Un integrante del estudio que pueda ver el caso.
+        vencimiento:
+          $ref: '#/components/schemas/VencimientoEntrada'
+
+    TareaModificacion:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nota:
+          oneOf:
+            - type: string
+              minLength: 1
+              maxLength: 1000
+            - type: 'null'
+        responsable_id:
+          description: '`null` la deja sin responsable.'
+          oneOf:
+            - $ref: '#/components/schemas/Identificador'
+            - type: 'null'
+        vencimiento:
+          description: '`null` le quita la fecha.'
+          oneOf:
+            - $ref: '#/components/schemas/VencimientoEntrada'
+            - type: 'null'
+
+    PermisosTarea:
+      type: object
+      required: [editar, completar]
+      description: Qué puede hacer con la tarea la persona de la sesión, calculado por el servidor.
+      properties:
+        editar:
+          type: boolean
+          description: Cambiarla, reasignarla y borrarla. Es `editar` del caso.
+        completar:
+          type: boolean
+          description: Completarla y reabrirla. También la persona responsable de la tarea.
+
+    Tarea:
+      type: object
+      required: [id, tipo, caso, titulo, responsable, vencimiento, situacion, hecha, permisos, version, creada_por, creada, modificada]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        tipo:
+          $ref: '#/components/schemas/TipoTarea'
+        caso:
+          type: object
+          required: [id, nombre, cliente]
+          properties:
+            id:
+              $ref: '#/components/schemas/Identificador'
+            nombre:
+              type: string
+            cliente:
+              $ref: '#/components/schemas/ClienteDelCaso'
+        titulo:
+          type: string
+        nota:
+          type: string
+          description: Falta si no se cargó.
+        responsable:
+          description: |
+            Quién la tiene que hacer, o `null`. Queda en `null` si la persona responsable deja de poder ver el caso o deja
+            el estudio: una tarea nunca queda a nombre de alguien que no la ve.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        vencimiento:
+          oneOf:
+            - $ref: '#/components/schemas/Vencimiento'
+            - type: 'null'
+        situacion:
+          $ref: '#/components/schemas/SituacionTarea'
+        hecha:
+          description: Quién la completó y cuándo, o `null` si está pendiente.
+          oneOf:
+            - type: object
+              required: [por, cuando]
+              properties:
+                por:
+                  description: '`null` si esa persona ya no tiene cuenta.'
+                  oneOf:
+                    - $ref: '#/components/schemas/ResponsableCaso'
+                    - type: 'null'
+                cuando:
+                  $ref: '#/components/schemas/Instante'
+            - type: 'null'
+        permisos:
+          $ref: '#/components/schemas/PermisosTarea'
+        version:
+          type: integer
+          minimum: 1
+          description: Sube con cada cambio de la tarea. Es la que va en `If-Match`.
+        creada_por:
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        creada:
+          $ref: '#/components/schemas/Instante'
+        modificada:
+          $ref: '#/components/schemas/Instante'
+
+    AlcanceEntrega:
+      type: string
+      enum: [resultado, resumen, expediente, ambos]
+      description: |
+        `resultado` es un solo cálculo o su planilla; `resumen`, la hoja para el cliente; `expediente`, el técnico; y
+        `ambos`, los dos en la misma impresión.
+
+    FormatoEntrega:
+      type: string
+      enum: [pdf, xlsx]
+      description: '`pdf` es lo que se imprime o se guarda como PDF desde el navegador; `xlsx`, la planilla.'
+
+    VersionDelCalculo:
+      type: string
+      pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+      description: |
+        El código que la interfaz imprime en el resumen y en el expediente (E3-07), para saber qué papel es. Identifica,
+        no prueba: para eso está la constancia sellada.
+
+    SeccionDelExpediente:
+      type: string
+      enum: [haber_inicial, retiro_invalidez, pension, comparativo, movilidad, liquidacion]
+      description: |
+        Cada resultado que puede ir en un documento. No es `Etapa`: los dos criterios del haber van dentro de
+        `haber_inicial`, y `comparativo` son los escenarios de `/v1/comparativo`, que viajan en el borrador.
+
+    EntregaCreacion:
+      type: object
+      additionalProperties: false
+      required: [alcance, formato]
+      properties:
+        alcance:
+          $ref: '#/components/schemas/AlcanceEntrega'
+        seccion:
+          $ref: '#/components/schemas/SeccionDelExpediente'
+          description: Qué resultado se entregó. Solo con `alcance` `resultado`; con otro, 422.
+        formato:
+          $ref: '#/components/schemas/FormatoEntrega'
+        version_calculo:
+          $ref: '#/components/schemas/VersionDelCalculo'
+        recomendacion:
+          $ref: '#/components/schemas/RecomendacionDelEstudio'
+          description: |
+            La recomendación, tal como salió impresa. Solo con `alcance` `resumen` o `ambos`; con otro, 422. Va aparte
+            del borrador porque puede no haberse guardado todavía. Si salió sin recomendación, no se manda.
+
+    RecomendacionDelEstudio:
+      type: string
+      minLength: 1
+      maxLength: 600
+      description: Lo que el estudio le escribió al cliente en el resumen. No la calcula Iusia.
+
+    Entrega:
+      type: object
+      required: [id, alcance, formato, por, cuando, vigente, recuperable]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        alcance:
+          $ref: '#/components/schemas/AlcanceEntrega'
+        seccion:
+          $ref: '#/components/schemas/SeccionDelExpediente'
+          description: Qué resultado se entregó. Falta si el alcance es otro o si no se mandó.
+        formato:
+          $ref: '#/components/schemas/FormatoEntrega'
+        version_calculo:
+          $ref: '#/components/schemas/VersionDelCalculo'
+          description: Falta si no se mandó.
+        por:
+          description: Quién la generó, o `null` si ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        cuando:
+          $ref: '#/components/schemas/Instante'
+        vigente:
+          type: boolean
+          description: '`false` si después se guardó otro resultado: lo entregado ya no es lo que dice el caso.'
+        recuperable:
+          type: boolean
+          description: '`true` si `obtenerEntrega` trae la copia de lo entregado. Es `false` en las anteriores a T-214.'
+
+    EntregaDetalle:
+      description: Una entrega con lo que el caso tenía guardado al generarla.
+      allOf:
+        - $ref: '#/components/schemas/Entrega'
+        - type: object
+          properties:
+            recomendacion:
+              $ref: '#/components/schemas/RecomendacionDelEstudio'
+              description: Falta si el documento salió sin recomendación.
+            caso:
+              $ref: '#/components/schemas/CasoEntregado'
+
+    CasoEntregado:
+      type: object
+      description: |
+        El caso como estaba al entregarlo. Los nombres también son los de ese momento. Falta si la entrega no tiene
+        copia.
+      required: [nombre, cliente, estudio, borrador, resultados]
+      properties:
+        nombre:
+          type: string
+        cliente:
+          description: El nombre del cliente, o `null` si el caso no tenía.
+          type: ['string', 'null']
+        estudio:
+          type: string
+          description: El nombre del estudio, como salió en el documento.
+        borrador:
+          oneOf:
+            - $ref: '#/components/schemas/ObjetoLibre'
+            - type: 'null'
+        resultados:
+          $ref: '#/components/schemas/ResultadosEntregados'
+
+    ResultadosEntregados:
+      type: object
+      additionalProperties: false
+      description: Un resultado por etapa, como estaba al entregarlo; las etapas sin resultado no aparecen.
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        comparacion:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        retiro_invalidez:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        pension:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        movilidad:
+          $ref: '#/components/schemas/ResultadoEntregado'
+        liquidacion:
+          $ref: '#/components/schemas/ResultadoEntregado'
+
+    ResultadoEntregado:
+      type: object
+      additionalProperties: false
+      required: [solicitud, resultado, version_datos, calculado]
+      description: |
+        Como `ResultadoGuardado`, sin quién lo guardó: la copia no conserva el nombre de una persona que después dé de
+        baja su cuenta. Quién entregó está en `Entrega.por`.
+      properties:
+        solicitud:
+          $ref: '#/components/schemas/ObjetoLibre'
+        resultado:
+          $ref: '#/components/schemas/ObjetoLibre'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        calculado:
+          $ref: '#/components/schemas/Instante'
+          description: Cuándo se guardó.
+        constancias:
+          type: array
+          description: Las constancias que lo respaldaban. Falta si no tenía.
+          items:
+            $ref: '#/components/schemas/ConstanciaCitada'
+
+    EntregasDelCaso:
+      type: object
+      required: [entregas]
+      properties:
+        entregas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entrega'
+
+    ListaTareas:
+      type: object
+      required: [hoy, tareas, siguiente]
+      properties:
+        hoy:
+          $ref: '#/components/schemas/Fecha'
+          description: La fecha en Argentina con que se calculó `situacion`.
+        tareas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tarea'
+        siguiente:
+          description: Cursor de la página siguiente, o `null` si no hay más.
+          oneOf:
+            - type: string
+            - type: 'null'
+
+    TareasDelCaso:
+      type: object
+      required: [hoy, tareas]
+      properties:
+        hoy:
+          $ref: '#/components/schemas/Fecha'
+        tareas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tarea'
 
     ListaCasos:
       type: object
@@ -7160,6 +10026,13 @@ components:
         responsable_id:
           $ref: '#/components/schemas/Identificador'
           description: Un integrante del estudio. Si falta, quien crea el caso.
+        cliente_id:
+          $ref: '#/components/schemas/Identificador'
+          description: Un cliente del estudio. Si falta, el caso queda sin cliente.
+        reservado:
+          type: boolean
+          default: false
+          description: Con `true`, el caso nace reservado. Por ejemplo, la copia de un caso reservado.
         borrador:
           $ref: '#/components/schemas/ObjetoLibre'
 
@@ -7174,6 +10047,11 @@ components:
           maxLength: 200
         responsable_id:
           $ref: '#/components/schemas/Identificador'
+        cliente_id:
+          description: Un cliente del estudio, o `null` para desvincular el caso.
+          oneOf:
+            - $ref: '#/components/schemas/Identificador'
+            - type: 'null'
         borrador:
           oneOf:
             - $ref: '#/components/schemas/ObjetoLibre'
@@ -7683,6 +10561,557 @@ components:
             $ref: '#/components/schemas/ImporteFechado'
         adicional_titulo:
           $ref: '#/components/schemas/AdicionalTitulo'
+
+    ConciliacionSolicitud:
+      type: object
+      additionalProperties: false
+      required: [haber_inicial, detalle_beneficio]
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/HaberInicialSolicitud'
+          description: |
+            El caso, como en `/v1/haber-inicial`. Para controlar la cuenta de ANSES va con `criterio_actualizacion: oficial`:
+            con `judicial_isbic` la diferencia incluye ese reclamo y la respuesta lo advierte.
+        detalle_beneficio:
+          $ref: '#/components/schemas/DetalleBeneficio'
+
+    DetalleBeneficio:
+      type: object
+      additionalProperties: false
+      description: |
+        Lo que dice el detalle del beneficio de ANSES. Todo es opcional y se compara lo que venga; sin ningún dato, 422.
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        fecha_cese:
+          $ref: '#/components/schemas/Fecha'
+        haber_inicial:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: El haber del alta, ya con los topes. Hace falta para `explicacion`.
+        pbu:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        pc:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        pap:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        anios_pc:
+          type: integer
+          minimum: 0
+          maximum: 70
+          description: Años computados en la PC.
+        anios_pap:
+          type: integer
+          minimum: 0
+          maximum: 70
+          description: Años computados en la PAP.
+        promedio_dependencia:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: Promedio actualizado de las remuneraciones en relación de dependencia.
+        promedio_autonomo:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: Promedio de las rentas de referencia como autónomo.
+        meses:
+          type: array
+          maxItems: 1200
+          description: |
+            Los meses que tomó ANSES. Dos filas del mismo mes y tipo se suman, porque puede haber una por empleo. Una clase
+            de servicio sin ninguna fila no se compara mes por mes.
+          items:
+            $ref: '#/components/schemas/MesDelBeneficio'
+
+    MesDelBeneficio:
+      type: object
+      additionalProperties: false
+      required: [periodo]
+      description: Un renglón del detalle. Hace falta `remuneracion` o `actualizada` (si no hay ninguna, 422).
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        tipo:
+          type: string
+          enum: [dependencia, autonomo]
+          default: dependencia
+        remuneracion:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: La remuneración del mes en su valor de origen o, como autónomo, la renta de referencia.
+        coeficiente:
+          type: string
+          pattern: '^\d+(\.\d+)?$'
+          maxLength: 40
+          description: Coeficiente de actualización, con los decimales que traiga el documento.
+          examples: ['1.019300']
+        actualizada:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Lo que el documento suma en el promedio por ese mes. Sin este dato, la API lo calcula con las reglas de Iusia
+            desde `remuneracion` y `coeficiente`.
+
+    ConciliacionResultado:
+      type: object
+      required:
+        - periodo_alta
+        - estado
+        - origen_promedio
+        - conceptos
+        - controles_del_documento
+        - trazabilidad
+        - advertencias
+        - version_datos
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        estado:
+          type: string
+          enum: [coincide, difiere]
+          description: |
+            `coincide` si no difiere ningún concepto ni ningún mes de los que trae el documento. Lo que quedó en `sin_dato` no
+            se comparó.
+        origen_promedio:
+          type: string
+          enum: [reconstruido, simulado]
+          description: De dónde sale el promedio de Iusia. El que dice el documento va en `conceptos`, como `informado`.
+        conceptos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConceptoConciliado'
+        explicacion:
+          $ref: '#/components/schemas/ExplicacionDeLaDiferencia'
+        resumen_meses:
+          type: object
+          required: [coinciden, difieren, solo_en_el_documento, solo_en_el_caso]
+          description: Cuántos meses hay en cada estado. Viene con `meses`.
+          properties:
+            coinciden:
+              type: integer
+              minimum: 0
+            difieren:
+              type: integer
+              minimum: 0
+            solo_en_el_documento:
+              type: integer
+              minimum: 0
+            solo_en_el_caso:
+              type: integer
+              minimum: 0
+        primera_diferencia:
+          $ref: '#/components/schemas/Periodo'
+          description: El mes más antiguo que no coincide. Falta si coinciden todos.
+        meses:
+          type: array
+          description: |
+            Los meses de las dos cuentas, primero en relación de dependencia y después como autónomo, del más antiguo al más
+            reciente. Falta si el documento no trae meses o si el caso usa un promedio simulado.
+          items:
+            $ref: '#/components/schemas/MesConciliado'
+        controles_del_documento:
+          type: array
+          items:
+            $ref: '#/components/schemas/ControlDelDocumento'
+        trazabilidad:
+          type: array
+          description: Del haber del documento al de Iusia, un paso por causa. Vacía si no hay `explicacion`.
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ConceptoConciliado:
+      type: object
+      required: [concepto, nombre, unidad, estado]
+      properties:
+        concepto:
+          type: string
+          enum:
+            - haber_inicial
+            - pbu
+            - pc
+            - pap
+            - anios_pc
+            - anios_pap
+            - promedio_dependencia
+            - promedio_autonomo
+            - periodo_alta
+            - fecha_cese
+        nombre:
+          type: string
+        unidad:
+          type: string
+          enum: [pesos, anios, periodo, fecha]
+          description: Cómo leer `informado`, `calculado` y `diferencia`, que son texto.
+        informado:
+          type: string
+          description: Lo que dice el documento. Falta si no lo trae.
+        calculado:
+          type: string
+          description: Lo que da Iusia. Falta si el caso no tiene ese dato.
+        diferencia:
+          type: string
+          description: calculado − informado. Solo en pesos y años, si están los dos.
+        estado:
+          type: string
+          enum: [coincide, difiere, sin_dato]
+          description: "`sin_dato`: falta en el documento o en el caso, y no se comparó."
+
+    CausaDeDiferencia:
+      type: string
+      enum:
+        - falta_en_el_documento
+        - fuera_del_promedio
+        - falta_en_la_carga
+        - fila_repetida
+        - sac
+        - tope_mensual
+        - tope_al_cese
+        - servicios_simultaneos
+        - remuneracion
+        - coeficiente
+        - sin_identificar
+        - promedio
+        - anios_pc
+        - anios_pap
+        - pbu
+        - redondeo
+      description: |
+        En un mes:
+        - `falta_en_el_documento`: el caso lo tiene y el documento no lo toma.
+        - `fuera_del_promedio`: el documento lo toma y en el caso está cargado, pero no entra en los meses del promedio.
+        - `falta_en_la_carga`: el documento lo toma y el caso no tiene un importe de ese mes.
+        - `fila_repetida`: con una sola de las filas iguales, las dos cuentas coinciden.
+        - `sac`, `tope_mensual`, `tope_al_cese`, `servicios_simultaneos`: el importe del documento sale sin esa regla.
+        - `remuneracion`: el importe de origen es otro.
+        - `coeficiente`: la remuneración es la misma y cambia el coeficiente.
+        - `sin_identificar`: el documento trae solo el importe actualizado y ninguna regla lo explica.
+
+        En el haber, además: `promedio` (difiere y no se puede repartir por mes), `anios_pc`, `anios_pap`, `pbu` y `redondeo`.
+
+    ExplicacionDeLaDiferencia:
+      type: object
+      required: [haber_informado, haber_calculado, diferencia, causas, sin_explicar, notas]
+      properties:
+        haber_informado:
+          $ref: '#/components/schemas/Monto'
+        haber_calculado:
+          $ref: '#/components/schemas/Monto'
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: haber_calculado − haber_informado.
+        causas:
+          type: array
+          description: En el orden en que se cambió cada dato. Vacía si no hay ninguna.
+          items:
+            type: object
+            required: [causa, nombre, importe, detalle]
+            properties:
+              causa:
+                $ref: '#/components/schemas/CausaDeDiferencia'
+              nombre:
+                type: string
+              tipo:
+                type: string
+                enum: [dependencia, autonomo]
+                description: Viene en las causas que cambian un promedio.
+              importe:
+                $ref: '#/components/schemas/Monto'
+                description: |
+                  Cuánto mueve el haber. Puede ser cero si rige el haber mínimo o el máximo, y negativo si favorece al documento.
+              detalle:
+                type: string
+              periodos:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Periodo'
+        sin_explicar:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que el haber del documento se aparta de la fórmula de la ley con sus propios datos.
+        notas:
+          type: array
+          description: En qué parte del documento está lo que quedó sin explicar.
+          items:
+            type: string
+
+    MesConciliado:
+      type: object
+      required: [periodo, tipo, estado]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        tipo:
+          type: string
+          enum: [dependencia, autonomo]
+        estado:
+          type: string
+          enum: [coincide, difiere, solo_en_el_documento, solo_en_el_caso]
+        causa:
+          $ref: '#/components/schemas/CausaDeDiferencia'
+        detalle:
+          type: string
+          description: La causa en una frase. Viene con `causa`.
+        informado:
+          type: object
+          description: Lo que trae el documento, con las filas del mes sumadas.
+          properties:
+            remuneracion:
+              $ref: '#/components/schemas/Monto'
+            coeficiente:
+              $ref: '#/components/schemas/Decimal'
+            actualizada:
+              $ref: '#/components/schemas/Monto'
+        calculado:
+          type: object
+          description: Los valores de Iusia, los mismos de `MesDelPromedio`.
+          required: [remuneracion, actualizada]
+          properties:
+            remuneracion:
+              $ref: '#/components/schemas/Monto'
+              description: Como está cargada o, como autónomo, la renta de referencia.
+            sac:
+              $ref: '#/components/schemas/Monto'
+            tomada:
+              $ref: '#/components/schemas/Monto'
+              description: Sin el SAC y con la base imponible máxima del mes. Solo en relación de dependencia.
+            coeficiente:
+              $ref: '#/components/schemas/Decimal'
+            actualizada:
+              $ref: '#/components/schemas/Monto'
+              description: Lo que entra en el promedio.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Lo que el mes suma en el promedio de Iusia menos lo que suma en el del documento. Falta si está en una sola cuenta.
+
+    ControlDelDocumento:
+      type: object
+      required: [control, nombre, coincide, detalle]
+      properties:
+        control:
+          type: string
+          enum: [haber, promedio, meses]
+          description: |
+            - `haber`: la PBU más la PC más la PAP, con el mínimo y el máximo del alta, dan el haber.
+            - `promedio`: los meses de una clase de servicio dan su promedio. Puede venir uno por clase.
+            - `meses`: en cada mes, la remuneración por el coeficiente da la actualizada, con los topes o sin ellos.
+        nombre:
+          type: string
+        coincide:
+          type: boolean
+        detalle:
+          type: string
+        periodos:
+          type: array
+          description: Los meses que no cierran.
+          items:
+            $ref: '#/components/schemas/Periodo'
+
+    ReciboSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo, conceptos]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+          description: Mes que paga el recibo.
+        conceptos:
+          type: array
+          minItems: 1
+          maxItems: 60
+          description: |
+            Los renglones del recibo, sin los totales. Un total cargado como concepto se contaría dos veces: si la
+            descripción lo parece («Total haberes», «Neto a cobrar»), queda sin clasificar.
+          items:
+            $ref: '#/components/schemas/ConceptoRecibo'
+        neto:
+          $ref: '#/components/schemas/Monto'
+          description: El neto a cobrar que dice el recibo. Sirve para controlar la lectura.
+
+    ConceptoRecibo:
+      type: object
+      additionalProperties: false
+      required: [descripcion, monto, signo]
+      properties:
+        codigo:
+          type: string
+          minLength: 1
+          maxLength: 12
+          description: El código del renglón, si figura. Vuelve igual; no se usa para clasificar.
+        descripcion:
+          type: string
+          minLength: 1
+          maxLength: 160
+          description: Como figura en el recibo, por ejemplo «P.A.P.» o «Obra social».
+        monto:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: El importe sin signo.
+        signo:
+          $ref: '#/components/schemas/SignoConcepto'
+        destino:
+          $ref: '#/components/schemas/DestinoConcepto'
+          description: |
+            El que elige la persona. Vale sobre el que propone la API. `sin_clasificar` responde 422: para volver a la
+            propuesta, se omite.
+
+    SignoConcepto:
+      type: string
+      enum: [suma, resta]
+      description: '`suma` si aumenta lo que se cobra y `resta` si lo baja (columna de descuentos o importe negativo).'
+
+    DestinoConcepto:
+      type: string
+      enum:
+        - haber_ordinario
+        - suplemento
+        - subsidios
+        - aguinaldo
+        - zona_austral
+        - asignaciones
+        - retroactivos
+        - otros
+        - descuentos
+        - sin_clasificar
+      description: |
+        Adónde va un concepto:
+        - `haber_ordinario`: PBU, PC, PAP, complemento al haber mínimo, edad avanzada, retiro o pensión, menos la quita
+          de la Ley 24.463 art. 9. Es `HaberCobrado.monto`;
+        - `suplemento`: diferencia hasta el 82 % del salario mínimo (Ley 24.241 art. 125 bis). Es
+          `HaberCobrado.suplemento`. ANSES lo llama «Retro Suplemento dinerario»;
+        - `subsidios`: bono extraordinario o ayuda económica previsional. Es `HaberCobrado.subsidios`;
+        - `aguinaldo`, `zona_austral`, `asignaciones` y `retroactivos`: se cobran, pero no son el haber del mes;
+        - `otros`: un cobro que la persona deja afuera. La API no lo propone;
+        - `descuentos`: obra social, moratoria, créditos, entidades o Ganancias. No bajan el haber;
+        - `sin_clasificar`: falta que la persona elija.
+
+    ReciboResultado:
+      type: object
+      required: [periodo, conceptos, totales, a_confirmar, trazabilidad, advertencias, criterios, version_datos]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        conceptos:
+          type: array
+          description: Los de la solicitud, en el mismo orden.
+          items:
+            $ref: '#/components/schemas/ConceptoClasificado'
+        totales:
+          $ref: '#/components/schemas/TotalesRecibo'
+        cobrado:
+          $ref: '#/components/schemas/HaberCobrado'
+          description: |
+            Lo cobrado del mes, listo para `cobrado` en la liquidación. Falta mientras haya un concepto sin clasificar,
+            o si el haber ordinario no da un importe mayor que cero. `suplemento` y `subsidios` vienen solo si el
+            recibo los trae.
+        control_neto:
+          $ref: '#/components/schemas/ControlNeto'
+        a_confirmar:
+          type: array
+          description: |
+            Lo que hay que resolver o mirar antes de usar el resultado, para mostrar tal cual: cada concepto sin
+            clasificar con su motivo, un renglón repetido, un neto que no coincide o que falta. Vacía si no hay nada.
+            Sin `cobrado`, dice por qué.
+          items:
+            type: string
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ConceptoClasificado:
+      type: object
+      required: [descripcion, monto, signo, destino, propuesto, motivo]
+      properties:
+        codigo:
+          type: string
+        descripcion:
+          type: string
+        monto:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        signo:
+          $ref: '#/components/schemas/SignoConcepto'
+        destino:
+          $ref: '#/components/schemas/DestinoConcepto'
+        propuesto:
+          type: boolean
+          description: '`true` si el destino lo propone la API y `false` si llegó en la solicitud.'
+        motivo:
+          type: string
+          description: Por qué va ahí, o qué falta decidir. Para mostrar tal cual.
+        norma:
+          type: string
+          description: Norma del concepto, si tiene una propia.
+
+    TotalesRecibo:
+      type: object
+      description: |
+        La suma de cada destino con su signo. `descuentos` va en positivo. `haber_ordinario` es parcial mientras haya
+        conceptos en `sin_clasificar`: para la liquidación vale `cobrado`.
+      required:
+        - haber_ordinario
+        - suplemento
+        - subsidios
+        - aguinaldo
+        - zona_austral
+        - asignaciones
+        - retroactivos
+        - otros
+        - descuentos
+        - sin_clasificar
+      properties:
+        haber_ordinario:
+          $ref: '#/components/schemas/Monto'
+        suplemento:
+          $ref: '#/components/schemas/Monto'
+        subsidios:
+          $ref: '#/components/schemas/Monto'
+        aguinaldo:
+          $ref: '#/components/schemas/Monto'
+        zona_austral:
+          $ref: '#/components/schemas/Monto'
+        asignaciones:
+          $ref: '#/components/schemas/Monto'
+        retroactivos:
+          $ref: '#/components/schemas/Monto'
+        otros:
+          $ref: '#/components/schemas/Monto'
+        descuentos:
+          $ref: '#/components/schemas/Monto'
+        sin_clasificar:
+          $ref: '#/components/schemas/Monto'
+
+    ControlNeto:
+      type: object
+      description: |
+        Control de la lectura: los importes que suman menos los que restan, contra el neto del recibo. Viene solo si
+        la solicitud trae `neto`. No depende de los destinos.
+      required: [cobros, descuentos, calculado, informado, diferencia, coincide]
+      properties:
+        cobros:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        descuentos:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: Todo lo que resta, también la quita por el haber máximo.
+        calculado:
+          $ref: '#/components/schemas/Monto'
+          description: Cobros menos descuentos.
+        informado:
+          $ref: '#/components/schemas/Monto'
+          description: El `neto` de la solicitud.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: Informado menos calculado.
+        coincide:
+          type: boolean
 
     AdicionalTitulo:
       type: object

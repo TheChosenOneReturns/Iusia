@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from 'react'
-import { AlertCircle } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { AlertCircle, ChevronRight, X } from 'lucide-react'
 
 interface Item {
   id: string
@@ -15,9 +16,8 @@ function collect(form: HTMLElement): Item[] {
 }
 
 /**
- * Resumen de errores de un formulario (DESIGN.md §7.2): nombra cada campo con
- * problema y lleva a él; el mensaje queda junto al campo, sin repetirse. Recibe el foco al validar, como hacía el aviso
- * anterior, así el lector de pantalla lo anuncia.
+ * Resumen flotante de errores de un formulario (DESIGN.md §7.2): aparece abajo a la derecha sin empujar el
+ * formulario, nombra cada campo con problema y lleva a él. Recibe el foco al validar para lectores de pantalla.
  */
 export function ErrorSummary({
   ref,
@@ -28,47 +28,80 @@ export function ErrorSummary({
   title: string
   errors: Record<string, string>
 }) {
-  const own = useRef<HTMLDivElement>(null)
+  const anchorRef = useRef<HTMLSpanElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [items, setItems] = useState<Item[]>([])
+  const [dismissed, setDismissed] = useState(false)
+  const [prevErrors, setPrevErrors] = useState(errors)
+
+  if (prevErrors !== errors) {
+    setPrevErrors(errors)
+    setDismissed(false)
+  }
 
   useLayoutEffect(() => {
-    const form = own.current?.closest('form')
+    const form = anchorRef.current?.closest('form')
     setItems(form ? collect(form) : [])
   }, [errors])
 
   const go = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     const field = document.getElementById(id)
-    field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-    field?.focus({ preventScroll: true })
+    if (!field) return
+    field.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    field.focus({ preventScroll: true })
+    field.setAttribute('data-error-pulse', 'true')
+    window.setTimeout(() => field.removeAttribute('data-error-pulse'), 750)
   }
 
-  return (
+  const panel = dismissed ? null : (
     <div
       ref={(node) => {
-        own.current = node
+        panelRef.current = node
         if (typeof ref === 'function') ref(node)
         else if (ref) ref.current = node
       }}
       tabIndex={-1}
       role="group"
       aria-labelledby={titleId}
-      className="callout-banner is-danger error-summary m-0 scroll-mt-20"
+      className="error-summary error-summary-floating no-print"
     >
-      <p id={titleId} className="m-0 flex items-center gap-2 font-semibold">
-        <AlertCircle aria-hidden="true" size={16} className="shrink-0" />
-        {items.length > 1 ? `${title} (${items.length})` : title}
-      </p>
+      <div className="error-summary-head">
+        <p id={titleId} className="m-0 flex min-w-0 items-center gap-2 font-semibold">
+          <span className="error-summary-badge" aria-hidden="true">
+            <AlertCircle size={15} strokeWidth={2.1} />
+          </span>
+          <span className="truncate">{items.length > 1 ? `${title} (${items.length})` : title}</span>
+        </p>
+        <button
+          type="button"
+          className="error-summary-close"
+          onClick={() => setDismissed(true)}
+          aria-label="Cerrar aviso de errores"
+        >
+          <X aria-hidden="true" size={15} strokeWidth={2} />
+        </button>
+      </div>
       {items.length > 0 && (
-        <ul className="m-0 grid gap-1 ps-6">
+        <ul className="error-summary-list m-0 p-0">
           {items.map(({ id, label }) => (
             <li key={id}>
-              <a href={`#${id}`} onClick={go(id)} className="font-semibold">{label}</a>
+              <a href={`#${id}`} onClick={go(id)} className="error-summary-link">
+                <span>{label}</span>
+                <ChevronRight aria-hidden="true" size={14} strokeWidth={2} />
+              </a>
             </li>
           ))}
         </ul>
       )}
     </div>
+  )
+
+  return (
+    <>
+      <span ref={anchorRef} hidden aria-hidden="true" />
+      {typeof document !== 'undefined' ? createPortal(panel, document.body) : panel}
+    </>
   )
 }

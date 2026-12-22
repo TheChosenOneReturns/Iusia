@@ -42,7 +42,7 @@ from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import get_args
 
-from motor import criterios, formato
+from motor import criterios, formato, nombres
 from motor.computo_diferencial import (
     ANIOS_GENERALES,
     CATEGORIAS_VUELO,
@@ -513,21 +513,15 @@ def _de_tabla(fila: FilaActividad, filas: tuple[FilaActividad, ...]) -> Activida
     """Una actividad de actividades_diferenciales.csv: tareas penosas, con prorrateo."""
     if fila.codigo not in get_args(ActividadDiferencial):
         raise ValueError(f"{fila.codigo} no está en ActividadDiferencial (motor/tipos.py).")
-    hermana = next(
-        (
-            f.codigo
-            for f in filas
-            if f.codigo != fila.codigo and _familia(f.codigo) == _familia(fila.codigo)
-        ),
-        None,
+    con_hermana = any(
+        f.codigo != fila.codigo and _familia(f.codigo) == _familia(fila.codigo) for f in filas
     )
-    modalidad = NOMBRE_MODALIDAD[fila.modalidad]
-    regla_modalidad = f"Servicios del régimen {modalidad}"
-    if hermana is not None:
-        regla_modalidad += f"; los de la otra modalidad van con {hermana}"
+    otra = NOMBRE_MODALIDAD["autonomo" if fila.modalidad == "dependencia" else "dependencia"]
+    regla_modalidad = f"Servicios del régimen {NOMBRE_MODALIDAD[fila.modalidad]}"
+    if con_hermana:
+        regla_modalidad += f"; los prestados {otra} van con la actividad de esa modalidad"
     else:
-        otra = "autonomo" if fila.modalidad == "dependencia" else "dependencia"
-        regla_modalidad += f": los servicios del régimen {NOMBRE_MODALIDAD[otra]} responden 422"
+        regla_modalidad += f": los servicios del régimen {otra} responden 422"
     if fila.sexos is not None:
         otro = "varón" if fila.sexos == ("mujer",) else "mujer"
         regla_sexos = (
@@ -914,7 +908,8 @@ def edad_construccion(sexo: Sexo, cese: date) -> int:
     if cese < INICIO_LEY_26494:
         raise ErrorDeSolicitud(
             "La Ley 26.494 rige para ceses desde el 01/05/2009: antes, los servicios en la "
-            "construcción son comunes (sin regimen_diferencial)."
+            "construcción son comunes.",
+            "fecha_cese",
         )
     if sexo == "varon":
         for hasta, edad in ESCALA_CONSTRUCCION:
@@ -950,7 +945,24 @@ class Limites:
     norma_prorrateo: str
 
 
-def _validar_modalidad(actividad: Actividad, servicios) -> None:
+def ruta_del_servicio(s: SolicitudHaberInicial, servicio: Servicio, dato: str) -> str:
+    """La ruta de un dato de uno de los servicios de la solicitud."""
+    posicion = next(i for i, x in enumerate(s.servicios) if x is servicio)
+    return f"servicios.{posicion}.{dato}"
+
+
+def _ruta_de_la_actividad(
+    s: SolicitudHaberInicial, codigo: ActividadDiferencial, regimen: RegimenDiferencial
+) -> str:
+    """Dónde eligió el usuario la actividad: en el caso o en uno de los servicios."""
+    if s.actividad_diferencial != codigo:
+        for x in s.servicios:
+            if x.actividad_diferencial == codigo and x.regimen_diferencial == regimen:
+                return ruta_del_servicio(s, x, "actividad_diferencial")
+    return "actividad_diferencial"
+
+
+def _validar_modalidad(actividad: Actividad, servicios, pedida: SolicitudHaberInicial) -> None:
     """Los servicios del régimen tienen que ser de la modalidad de la actividad (#94)."""
     if actividad.modalidad == "cualquiera":
         return
@@ -959,91 +971,102 @@ def _validar_modalidad(actividad: Actividad, servicios) -> None:
     if not otros:
         return
     mensaje = (
-        f"La actividad {actividad.codigo} es para servicios "
+        f"La actividad elegida ({actividad.norma}) es para servicios "
         f"{NOMBRE_MODALIDAD[actividad.modalidad]} y hay servicios del régimen "
         f"{NOMBRE_MODALIDAD[otros[0]]}"
     )
     if len(tipos) > 1:
         raise ErrorDeSolicitud(
-            f"{mensaje}: con servicios del régimen en las dos modalidades, la API no decide qué "
-            "requisitos rigen (issue #94)."
+            f"{mensaje}: con servicios del régimen en las dos modalidades, Iusia no decide qué "
+            "requisitos rigen.",
+            None,
         )
-    otra = next(
-        (
-            a.codigo
-            for a in _CATALOGO
-            if _familia(a.codigo) == _familia(actividad.codigo) and a.modalidad == otros[0]
-        ),
-        None,
-    )
+    if any(
+        _familia(a.codigo) == _familia(actividad.codigo) and a.modalidad == otros[0]
+        for a in _CATALOGO
+    ):
+        raise ErrorDeSolicitud(
+            f"{mensaje}: corresponde la actividad de esa modalidad.",
+            _ruta_de_la_actividad(pedida, actividad.codigo, actividad.regimen),
+        )
     raise ErrorDeSolicitud(
-        f"{mensaje}: corresponde {otra}."
-        if otra
-        else f"{mensaje}: esos servicios son comunes (sin regimen_diferencial)."
+        f"{mensaje}: cargalos como servicios comunes.",
+        ruta_del_servicio(pedida, servicios[0], "regimen_diferencial"),
     )
 
 
-def limites_del_regimen(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> Limites:
-    """Edad y años del régimen (E_dif, N_dif), validando la solicitud."""
-    if s.prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
-    if s.regimen != "general":
-        raise ErrorDeSolicitud(
-            "Los servicios diferenciales no se combinan con un régimen especial."
-        )
+def limites_del_regimen(
+    s: SolicitudHaberInicial,
+    regimen: RegimenDiferencial,
+    pedida: SolicitudHaberInicial | None = None,
+) -> Limites:
+    """Edad y años del régimen (E_dif, N_dif), validando la solicitud.
+
+    Con varias actividades, `s` tiene solo los servicios de una y `pedida` es la solicitud entera:
+    de ahí sale la ruta del dato que hay que corregir."""
+    pedida = pedida or s
     marcados = [x for x in s.servicios if x.regimen_diferencial]
-    if any(x.moratoria for x in marcados):
-        raise ErrorDeSolicitud(
-            "Un servicio por moratoria no acredita tareas en un régimen diferencial: sacale "
-            "regimen_diferencial. Los meses regularizados cuentan solo para el mínimo de "
-            f"servicios del régimen general ({NORMA_MORATORIA})."
-        )
+    for x in marcados:
+        if x.moratoria:
+            raise ErrorDeSolicitud(
+                "Un servicio por moratoria no acredita tareas en un régimen diferencial: cargalo "
+                "como servicio común. Los meses regularizados cuentan solo para el mínimo de "
+                f"servicios del régimen general ({NORMA_MORATORIA}).",
+                ruta_del_servicio(pedida, x, "regimen_diferencial"),
+            )
     declarados = s.requisitos_diferenciales
     codigo = s.actividad_diferencial or POR_DEFECTO.get(regimen)
-    if any(x.declaracion_insalubridad for x in s.servicios):
-        if regimen != "tareas_penosas" or any(
-            x.declaracion_insalubridad and x.regimen_diferencial != "tareas_penosas"
-            for x in s.servicios
-        ):
+    for x in s.servicios:
+        if x.declaracion_insalubridad is None:
+            continue
+        declaracion = ruta_del_servicio(pedida, x, "declaracion_insalubridad")
+        if x.regimen_diferencial != "tareas_penosas":
             raise ErrorDeSolicitud(
-                "declaracion_insalubridad solo va en servicios con regimen_diferencial "
-                "tareas_penosas."
+                "La declaración de insalubridad solo va en servicios de tareas penosas.",
+                declaracion,
             )
         if codigo is not None and codigo not in CON_DECLARACION:
             raise ErrorDeSolicitud(
-                f"declaracion_insalubridad va con {' o '.join(CON_DECLARACION)}, o con "
-                f"requisitos_diferenciales: la actividad {codigo} no depende de una declaración "
-                "de insalubridad."
+                "La declaración de insalubridad va con las actividades del Decreto 4257/68 art. 1 "
+                "incs. b y f, o con la edad y los años declarados: la actividad elegida "
+                f"({CATALOGO[codigo].norma}) no depende de ella.",
+                declaracion,
             )
-    if codigo != AERONAVEGANTES and any(x.horas_vuelo for x in s.servicios):
-        raise ErrorDeSolicitud(
-            f"horas_vuelo solo va en servicios con la actividad {AERONAVEGANTES} (aeronavegantes)."
-        )
-    if any(x.horas_vuelo and not x.regimen_diferencial for x in s.servicios):
-        raise ErrorDeSolicitud("horas_vuelo solo va en servicios con regimen_diferencial.")
+    for x in s.servicios:
+        if x.horas_vuelo and (codigo != AERONAVEGANTES or not x.regimen_diferencial):
+            raise ErrorDeSolicitud(
+                "Las horas de vuelo solo van en servicios de aeronavegantes "
+                f"({CATALOGO[AERONAVEGANTES].norma}).",
+                ruta_del_servicio(pedida, x, "horas_vuelo"),
+            )
     if codigo is not None:
         actividad = CATALOGO[codigo]
         if actividad.regimen != regimen:
             raise ErrorDeSolicitud(
-                f"La actividad {codigo} es del régimen {actividad.regimen} y los servicios son "
-                f"del régimen {regimen}."
+                f"La actividad elegida ({actividad.norma}) es del régimen "
+                f"{nombres.regimen(actividad.regimen)} y los servicios son del régimen "
+                f"{nombres.regimen(regimen)}.",
+                "actividad_diferencial",
             )
         if actividad.sexos is not None and s.afiliado.sexo not in actividad.sexos:
             para = "mujeres" if actividad.sexos == ("mujer",) else "varones"
             raise ErrorDeSolicitud(
-                f"La actividad {codigo} es solo para {para} ({actividad.norma})."
+                f"La actividad elegida es solo para {para} ({actividad.norma}).",
+                _ruta_de_la_actividad(pedida, codigo, regimen),
             )
         if declarados is not None:
             if s.actividad_diferencial is None:
                 raise ErrorDeSolicitud(
-                    f"El régimen {regimen} tiene requisitos fijos: "
-                    "requisitos_diferenciales no corresponde."
+                    f"El régimen {nombres.regimen(regimen)} tiene la edad y los años fijos: no se "
+                    "declaran.",
+                    "requisitos_diferenciales",
                 )
             raise ErrorDeSolicitud(
-                "Con actividad_diferencial, la edad y los años salen del catálogo: "
-                "requisitos_diferenciales no corresponde."
+                "Con una actividad del catálogo, la edad y los años salen de su norma: no se "
+                "declaran.",
+                "requisitos_diferenciales",
             )
-        _validar_modalidad(actividad, marcados)
+        _validar_modalidad(actividad, marcados, pedida)
         edad = (
             edad_construccion(s.afiliado.sexo, s.fecha_cese)
             if regimen == "construccion"
@@ -1060,16 +1083,20 @@ def limites_del_regimen(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -
         )
     if declarados is None:
         raise ErrorDeSolicitud(
-            f"El régimen {regimen} exige actividad_diferencial o requisitos_diferenciales."
+            f"El régimen {nombres.regimen(regimen)} exige elegir la actividad o declarar la edad y "
+            "los años que pide.",
+            "actividad_diferencial",
         )
     edad_general = EDAD_GENERAL[s.afiliado.sexo]
     if not 1 <= declarados.edad <= edad_general:
         raise ErrorDeSolicitud(
-            f"La edad del régimen diferencial tiene que estar entre 1 y {edad_general}."
+            f"La edad del régimen diferencial tiene que estar entre 1 y {edad_general}.",
+            "requisitos_diferenciales.edad",
         )
     if not 1 <= declarados.anios_servicios <= ANIOS_GENERALES:
         raise ErrorDeSolicitud(
-            f"Los años del régimen diferencial tienen que estar entre 1 y {ANIOS_GENERALES}."
+            f"Los años del régimen diferencial tienen que estar entre 1 y {ANIOS_GENERALES}.",
+            "requisitos_diferenciales.anios_servicios",
         )
     return Limites(
         None,
@@ -1255,10 +1282,13 @@ class Caso:
 
 
 def aplicar_regimen_diferencial(
-    s: SolicitudHaberInicial, regimen: RegimenDiferencial
+    s: SolicitudHaberInicial,
+    regimen: RegimenDiferencial,
+    pedida: SolicitudHaberInicial | None = None,
 ) -> DiferencialAplicado:
-    """Requisitos de edad y servicios con servicios diferenciales, y su trazabilidad."""
-    limites = limites_del_regimen(s, regimen)
+    """Requisitos de edad y servicios con servicios diferenciales, y su trazabilidad. `pedida` es la
+    solicitud como llegó, si `s` la cambió (ver `limites_del_regimen`)."""
+    limites = limites_del_regimen(s, regimen, pedida)
     con_aportes = [x for x in s.servicios if x.con_aportes]
     todos = unir_periodos([(x.desde, x.hasta) for x in con_aportes])
     en_regimen = unir_periodos([(x.desde, x.hasta) for x in con_aportes if x.regimen_diferencial])

@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, ChevronUp } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { caseStages, useCaseStages, type CaseStage, type StageRecord } from '../../lib/caso/caseStore'
+import { caseStages, useCaseStages, useCaseStore, type CaseStage, type StageRecord } from '../../lib/caso/caseStore'
+import { derechoDesactualizado, useResultadosDesactualizados } from '../../lib/caso/estadoBase'
 import { mainPath, stageInfo, threadStages } from '../../lib/caso/caseThreadRoutes'
 import { formatPeriodo } from '../../lib/format'
 import { ShellLink } from './ShellLink'
@@ -24,6 +25,8 @@ export function CaseThread({ pathname, vigente, actions }: {
   actions?: ReactNode
 }) {
   const stages = useCaseStages()
+  const baseDesactualizada = useResultadosDesactualizados()
+  const derechoViejo = derechoDesactualizado(useCaseStore())
   const [open, setOpen] = useState(false)
   // Momento C (DESIGN.md §9.7): las etapas que se completaron desde el render anterior dibujan su trazo una vez.
   // Al montar no hay llegadas: volver a una pantalla no repite la animación.
@@ -35,7 +38,7 @@ export function CaseThread({ pathname, vigente, actions }: {
     })
   }
   const listId = useId()
-  const visible = threadStages(pathname, stages.haber?.path)
+  const visible = threadStages(pathname, stages)
   const visibleKeys = visible.map(({ stage }) => stage)
   const current = visibleKeys.find((stage) => stageInfo[stage].routes.includes(pathname))
   const listRef = useRef<HTMLOListElement>(null)
@@ -97,7 +100,10 @@ export function CaseThread({ pathname, vigente, actions }: {
             const isCurrent = stage === current
             const state = record ? 'done' : isCurrent ? 'current' : 'pending'
             const target = record?.path ?? (stage === next ? info.path : undefined)
-            const outdated = Boolean(record?.versionDatos && vigente && record.versionDatos < vigente)
+            const dataOutdated = Boolean(record?.versionDatos && vigente && record.versionDatos < vigente)
+            const baseIssue = stage === 'derecho' ? derechoViejo : baseDesactualizada.find((item) => item.etapa === stage)?.motivo
+            const outdated = dataOutdated || Boolean(baseIssue)
+            const outdatedDetail = baseIssue ?? 'los datos oficiales cambiaron, conviene recalcular'
             const content = (
               <>
                 <span className="case-thread-mark" aria-hidden="true">
@@ -106,10 +112,16 @@ export function CaseThread({ pathname, vigente, actions }: {
                 <span className="case-thread-label">{labelOf(stage)}</span>
                 {stage === next && <span className="case-thread-next">Siguiente</span>}
                 {outdated && (
-                  <span className="case-thread-outdated"><AlertTriangle aria-hidden="true" size={11} /> Desactualizado</span>
+                  <span className="case-thread-outdated" title={outdatedDetail}>
+                    <AlertTriangle aria-hidden="true" size={11} /> Desactualizado
+                  </span>
                 )}
                 <span className="sr-only">
-                  {record ? ` (hecha el ${doneDetail(record)}${outdated ? '; los datos oficiales cambiaron, conviene recalcular' : ''})` : isCurrent ? ' (en curso)' : ' (pendiente)'}
+                  {record
+                    ? ` (hecha el ${doneDetail(record)}${outdated ? `; ${outdatedDetail}` : ''})`
+                    : baseIssue
+                      ? ` (desactualizada; ${outdatedDetail})`
+                      : isCurrent ? ' (en curso)' : ' (pendiente)'}
                 </span>
               </>
             )
@@ -123,8 +135,9 @@ export function CaseThread({ pathname, vigente, actions }: {
                 data-arrive={tracked.arrived.includes(stage) || undefined}
                 title={record ? `Hecha el ${doneDetail(record)}` : undefined}
               >
-                {target && !isCurrent ? (
-                  <ShellLink to={target} className="case-thread-link" onClick={() => setOpen(false)}>{content}</ShellLink>
+                {/* Desde una pantalla de apoyo de la misma etapa (comparar regímenes, conciliar) se puede volver a la suya. */}
+                {target && (!isCurrent || target !== pathname) ? (
+                  <ShellLink to={target} className="case-thread-link" aria-current={isCurrent ? 'step' : undefined} onClick={() => setOpen(false)}>{content}</ShellLink>
                 ) : (
                   <span className="case-thread-link" aria-current={isCurrent ? 'step' : undefined}>{content}</span>
                 )}

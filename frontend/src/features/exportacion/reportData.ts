@@ -3,20 +3,26 @@ import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
-import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
+import { criterionLabels, equivalentYears, isEquivalence, supportLabels, viaLabel } from '../haber-inicial/haberLabels'
+import { fundName } from '../caso/serviceFund'
+import { resumenDeCajas } from '../reciprocidad/reciprocidad'
+import { condicionesDeVia, estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
-import { unirCriterios } from '../../lib/criterios'
+import { criteriosDeEscenarios, escenariosDelComparativo, revisionDe, sinRegistro, type Escenario } from '../../lib/criterios'
+import { promedioDeAutonomo } from '../haber-inicial/caseSummaryData'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
+import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
+import { topeLabels } from '../topes/topeLabels'
 
 type DecimalCell = { decimal: string; format: string }
 type Cell = string | number | DecimalCell
 type Trace = components['schemas']['Paso']
 type MovementResult = components['schemas']['MovilidadResultado']
 type LiquidationResult = components['schemas']['LiquidacionResultado']
+type ComparisonResult = components['schemas']['ComparativoResultado']
 type InterestResult = components['schemas']['InteresesResultado']
 type UpdateResult = components['schemas']['ActualizacionResultado']
-type Criteria = components['schemas']['CriteriosAplicados']
 type Claim = components['schemas']['CriterioJudicialHaber']
 
 export type ReportSheet = {
@@ -29,6 +35,21 @@ export type ReportSheet = {
 export type WorkbookReport = {
   filename: string
   sheets: ReportSheet[]
+}
+
+const emision = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
+
+/** De qué caso es la planilla y cuándo se emitió, arriba de cada resumen: suelta, tiene que poder atribuirse (E1-08). */
+export function conCaso(report: WorkbookReport, caso: string | undefined, version?: string): WorkbookReport {
+  return {
+    ...report,
+    sheets: report.sheets.map((sheet) => (/(^|· )Resumen/.test(sheet.name)
+      ? { ...sheet, rows: [
+          ['Caso', caso ?? 'Caso sin guardar'], ['Emitido', emision.format(new Date())],
+          ...(version ? [['Versión del cálculo', version]] : []), ['Moneda', 'Pesos argentinos'], ...sheet.rows,
+        ] }
+      : sheet)),
+  }
 }
 
 const money = (decimal: string): DecimalCell => ({ decimal, format: '"$" #,##0.00' })
@@ -94,26 +115,30 @@ function warningSheets(warnings: string[], name = 'Advertencias'): ReportSheet[]
   }] : []
 }
 
-/** Los criterios de interpretación que usó el cálculo (B-12), con su estado tal como lo informa la API. */
-function criteriaSheets(criterios: Criteria | undefined): ReportSheet[] {
-  return criterios?.length ? [{
+export function criteriaSheets(...escenarios: Escenario[]): ReportSheet[] {
+  const { criterios, faltantes } = criteriosDeEscenarios(...escenarios)
+  if (!criterios.length && !faltantes.length) return []
+  return [{
     name: 'Criterios',
-    headers: ['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente'],
-    widths: [48, 22, 52, 100, 62],
-    rows: criterios.map((criterio) => [
-      criterio.nombre,
-      criterio.estado === 'validado'
-        ? `Validado${criterio.validado ? ` el ${formatIsoDate(criterio.validado)}` : ''}`
-        : 'Sin validar',
-      criterio.norma,
-      criterio.descripcion,
-      criterio.fuente_url ?? '',
-    ]),
-  }] : []
+    headers: ['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente', 'ID', 'Escenario', 'Responsable', 'Fecha informada', 'Consulta', 'PR', 'Observación', 'Dictamen'],
+    widths: [48, 22, 52, 100, 62, 48, 36, 42, 22, 16, 12, 60, 62],
+    rows: [
+      ...criterios.map(c => {
+        const r = revisionDe(c)
+        return [
+          c.nombre, r.validado ? 'Validado' : 'Sin validar', c.norma, c.descripcion,
+          r.fuente ?? 'Sin enlace a la fuente', c.id, c.escenarios.join(' · '), r.responsable,
+          r.fecha ?? '', r.issue ? `#${r.issue}` : '', r.pr ? `#${r.pr}` : '', r.motivo ?? '', r.dictamen ?? '',
+        ]
+      }),
+      ...faltantes.map(nombre => ['', 'Sin registro', '', '', '', '', nombre, '', '', '', '', sinRegistro, '']),
+    ],
+  }]
 }
 
 export function initialReport({ result, criterion, comparison }: InitialCalculation, mock: boolean): WorkbookReport {
   const sheets: ReportSheet[] = []
+  const autonomo = promedioDeAutonomo(result)
   const special = result.regimen_especial
   const differential = result.regimen_diferencial
   if (criterion && comparison?.result) {
@@ -136,13 +161,17 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Período de alta', result.periodo_alta],
         ...(!mock && criterion ? [['Criterio de actualización', criteria[criterion]]] : []),
         ...(comparison?.error ? [['Comparación incompleta', criteria[comparison.criterion] + ' · ' + comparison.error]] : []),
+        ...(!result.requisitos.length || result.requisitos.some((r) => !r.cumple)
+          ? [['Alcance', 'Importe de referencia. La consulta no acredita todos los requisitos.']] : []),
         ['Haber inicial bruto', money(result.haber_inicial)],
+        ...(result.reciprocidad ? [['Servicios en otras cajas', `${resumenDeCajas(result.reciprocidad)}. ${result.reciprocidad.explicacion}`]] : []),
         ...(result.total_mensual ? [['Cobro del mes de alta, con suplemento y bono', money(result.total_mensual)]] : []),
         ['Haber sin topes', money(result.haber_sin_topes)],
         ['Haber mínimo', money(result.haber_minimo)],
         ['Haber máximo', money(result.haber_maximo)],
         ['Tope aplicado', topeNames[result.tope_aplicado]],
-        ['Promedio actualizado', money(result.promedio_actualizado)],
+        [autonomo ? 'Promedio actualizado en dependencia' : 'Promedio actualizado', money(result.promedio_actualizado)],
+        ...(autonomo ? [['Promedio de autónomo', money(autonomo)]] : []),
         ...(result.tasa_sustitucion ? [['Tasa de sustitución', exactPercentage(result.tasa_sustitucion)]] : []),
         ['Años computados', result.anios_computados.total],
         ...(special ? [
@@ -170,6 +199,12 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Prestación Adicional por Permanencia (PAP)', money(result.componentes.pap), result.anios_computados.pap],
         ],
       },
+      ...(result.reciprocidad ? [{
+        name: 'Cajas', headers: ['Caja', 'Meses con aportes', 'Puede otorgar', 'Norma', 'URL de la fuente'], widths: [52, 20, 16, 62, 62],
+        rows: result.reciprocidad.cajas.map(({ caja, nombre, meses, puede_otorgar }) => [
+          fundName(caja, nombre), meses, yes(puede_otorgar), result.reciprocidad!.norma, result.reciprocidad!.fuente_url,
+        ]),
+      }] : []),
       ...(differential?.actividades ? [{
         name: 'Actividades diferenciales',
         headers: ['Actividad', 'Edad exigida', 'Años de servicios exigidos', 'Meses trabajados', 'Meses bonificados', 'Meses computados', 'Años equivalentes'],
@@ -207,13 +242,19 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ] as Cell[][],
       }] : []),
       ...(result.alternativas?.length ? [{
-        name: 'Otras vías', headers: ['Prestación', 'Disponible', 'Haber', 'Requisitos', 'A confirmar', 'Notas', 'Norma', 'URL de la fuente'],
-        widths: [36, 12, 18, 80, 80, 70, 44, 62],
-        rows: result.alternativas.map((via) => [
-          routeLabels[via.prestacion].titulo, yes(via.disponible), via.haber ? money(via.haber) : '',
-          via.requisitos.map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),
-          via.a_confirmar.join(' '), via.notas.join(' '), via.norma, via.fuente_url,
-        ]),
+        name: 'Otras vías', headers: ['Prestación', 'Evaluación', 'Haber de referencia', 'Requisitos evaluados', 'A confirmar', 'Notas', 'Norma', 'URL de la fuente'],
+        widths: [36, 25, 24, 80, 80, 70, 44, 62],
+        rows: result.alternativas.map((via) => {
+          const estado = estadoVia(via)
+          const importe = importeDeVia(via)
+          return [
+            viaLabel(via).titulo,
+            estado === 'pendiente' ? 'A confirmar' : estado === 'evaluada' ? 'Cumple lo evaluado' : 'Faltan requisitos',
+            importe ? money(importe) : '',
+            requisitosDeVia(via).map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),
+            condicionesDeVia(via).join(' '), via.notas.join(' '), via.norma, via.fuente_url,
+          ]
+        }),
       }] : []),
       ...(result.criterios_judiciales?.length ? [{
         name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Respaldo', 'En contra', 'Norma', 'Haber del reclamo', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Años para la PC y la PAP', 'Descripción', 'URL de la fuente'],
@@ -233,7 +274,10 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
       }] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(
+        [criterion ? criteria[criterion] : 'Principal', result],
+        [comparison ? criteria[comparison.criterion] : 'Alternativa', comparison?.result],
+      ),
       ...sheets,
     ],
   }
@@ -297,7 +341,7 @@ export function movementReport(legal: MovementResult | undefined, judicial: Move
         ])),
       },
       ...regimeSheets(judicial?.meses ?? []),
-      ...criteriaSheets(unirCriterios(legal?.criterios, judicial?.criterios)),
+      ...criteriaSheets(...scenarios),
     ],
   }
 }
@@ -316,25 +360,52 @@ const optionalLiquidationColumns = [
   ['pago_reconocido', 'Pago reconocido descontado'],
 ] as const satisfies readonly (readonly [keyof LiquidationMonth, string])[]
 
-function liquidationMonths(months: LiquidationMonth[]): ReportSheet {
+/** El mes, la base y la pérdida de una quita del haber máximo (T-197). Sin quita no agrega filas al resumen. */
+function quitaRows(titulo: string, quita?: LiquidationResult['tope']['maxima']) {
+  if (!quita) return []
+  return [
+    [`${titulo} · mes`, quita.periodo],
+    [`${titulo} · haber antes del tope`, money(quita.base)],
+    [`${titulo} · haber máximo`, money(quita.limite)],
+    [`${titulo} · pérdida`, money(quita.perdida)],
+    ...(quita.porcentaje ? [[`${titulo} · quita`, percentage(quita.porcentaje)]] : []),
+  ]
+}
+
+function liquidationMonths(months: LiquidationMonth[], serieCobros?: ResumenSerieCobros): ReportSheet {
   const optional = optionalLiquidationColumns.filter(([key]) => months.some((month) => month[key] !== undefined))
   // T-73: el aporte al INSSJP va después del total, solo si se pidió descontarlo.
   const aporte = months.some((month) => month.aporte_inssjp !== undefined)
+  const conOrigen = Boolean(serieCobros)
+  // T-197: lo que el haber máximo le saca a cada mes, solo si algún mes lo pasa.
+  const conQuita = months.some((month) => month.quita_tope !== undefined)
   return {
     name: 'Detalle mensual',
     headers: [
-      'Período', 'Percibido', ...optional.map(([, header]) => header), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
+      'Período', 'Percibido', ...(conOrigen ? ['Origen del cobro'] : []), ...optional.map(([, header]) => header),
+      ...(conQuita ? ['Haber antes del tope', 'Haber máximo', 'Pérdida por el tope', 'Quita'] : []), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
       'Intereses', 'Total', ...(aporte ? ['Aporte al INSSJP'] : []), 'Prescripto', 'Tope aplicado',
     ],
-    widths: [15, 21, ...optional.map(() => 24), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
-    rows: months.map((month) => [
-      month.periodo, money(month.haber_cobrado),
-      ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
-      money(month.haber_reajustado), money(month.diferencia),
-      decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
-      ...(aporte ? [month.aporte_inssjp === undefined ? '' : money(month.aporte_inssjp)] : []),
-      yes(month.prescripto), yes(month.tope_aplicado),
-    ]),
+    widths: [15, 21, ...(conOrigen ? [28] : []), ...optional.map(() => 24), ...(conQuita ? [22, 20, 21, 12] : []), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
+    rows: months.map((month) => {
+      const origen = serieCobros?.porPeriodo[month.periodo]
+      const textoOrigen = origen
+        ? (origen.detalle && origen.detalle !== origen.etiqueta ? `${origen.etiqueta} · ${origen.detalle}` : origen.etiqueta)
+        : 'Sin origen registrado'
+      return [
+        month.periodo, money(month.haber_cobrado), ...(conOrigen ? [textoOrigen] : []),
+        ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
+        ...(conQuita
+          ? month.quita_tope
+            ? [money(month.quita_tope.base), money(month.quita_tope.limite), money(month.quita_tope.perdida), month.quita_tope.porcentaje ? percentage(month.quita_tope.porcentaje) : '']
+            : ['', '', '', '']
+          : []),
+        money(month.haber_reajustado), money(month.diferencia),
+        decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
+        ...(aporte ? [month.aporte_inssjp === undefined ? '' : money(month.aporte_inssjp)] : []),
+        yes(month.prescripto), yes(month.tope_aplicado),
+      ]
+    }),
   }
 }
 
@@ -357,7 +428,11 @@ function paymentsOnAccountSheet(imputacion: NonNullable<LiquidationResult['imput
   }
 }
 
-export function liquidationReport(result: LiquidationResult, mock: boolean): WorkbookReport {
+export function liquidationReport(
+  result: LiquidationResult,
+  mock: boolean,
+  serieCobros?: ResumenSerieCobros,
+): WorkbookReport {
   return {
     filename: 'iusia-liquidacion.xlsx',
     sheets: [
@@ -372,18 +447,117 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ...(result.totales.saldo ? [['Saldo a cobrar', money(result.totales.saldo)]] : []),
         ...(result.totales.aporte_inssjp ? [['Aporte al INSSJP', money(result.totales.aporte_inssjp)]] : []),
         ...(result.totales.neto ? [['Neto a cobrar', money(result.totales.neto)]] : []),
+        ...(serieCobros
+          ? [['Origen de la serie de cobros', `${serieCobros.etiqueta} (${serieCobros.descripcion})`]]
+          : []),
+        ...(serieCobros && serieCobros.huecos.length > 0
+          ? [['Períodos faltantes en cobros', serieCobros.huecos.join(' · ')]]
+          : []),
         ['Primer período vigente', result.prescripcion.periodo_desde],
         ['Criterio de prescripción', result.prescripcion.criterio],
         ['Tope aplicado', yes(result.tope.aplicado)],
         ['Quita máxima', percentage(result.tope.quita_maxima)],
         ['La quita alcanza el umbral', yes(result.tope.supera_umbral)],
+        ...quitaRows('Mayor quita', result.tope.maxima),
+        ...quitaRows('Último mes', result.tope.maxima && result.tope.ultima),
+        ...(result.tope.maxima
+          ? [
+              ['Meses con quita', result.tope.meses_con_quita ?? ''],
+              ['Meses que llegan al 15 %', result.tope.meses_sobre_umbral ?? ''],
+            ]
+          : []),
       ], mock),
-      liquidationMonths(result.meses),
+      liquidationMonths(result.meses, serieCobros),
       ...regimeSheets(result.meses.map((month) => ({ ...month, haber: month.haber_reajustado }))),
       ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(['Liquidación', result]),
+    ],
+  }
+}
+
+const situaciones = { aplicado: 'Aplicado', sin_efecto: 'Sin efecto', invalidado: 'Invalidado', no_rige: 'No rige' } as const
+
+/** Los escenarios comparados (E3-07): cada importe, tal como lo informa la API. */
+export function comparisonReport(result: ComparisonResult, mock: boolean, serieCobros?: ResumenSerieCobros): WorkbookReport {
+  const disponibles = result.escenarios.filter(({ disponible }) => disponible)
+  const topes = disponibles.flatMap(({ nombre, topes_del_haber }) => (topes_del_haber ?? []).map((tope) => [
+    nombre, topeLabels[tope.tope].nombre, situaciones[tope.situacion],
+    ...[tope.base, tope.limite, tope.perdida].map((monto) => (monto ? money(monto) : '')),
+    tope.porcentaje ? percentage(tope.porcentaje) : '', tope.efecto_en_haber ? money(tope.efecto_en_haber) : '', tope.motivo ?? '',
+  ]))
+  const opcional = (monto?: string) => (monto ? money(monto) : '')
+  const { bono } = result
+  const conBono = disponibles.filter((escenario) => bono && escenario.bono)
+  return {
+    filename: `iusia-escenarios-${result.periodo_hasta}.xlsx`,
+    sheets: [
+      summary('Comparación de escenarios', result.version_datos, [
+        ['Período de alta', result.periodo_alta],
+        ['Último mes comparado', result.periodo_hasta],
+        ['Reclamo administrativo', formatIsoDate(result.fecha_reclamo)],
+        ['Fecha de liquidación', formatIsoDate(result.fecha_liquidacion)],
+        ['Lo que pagó ANSES en el último mes', money(result.cobrado_final)],
+        ['Origen de lo cobrado', result.cobrado === 'estimado'
+          ? `Estimado con «${result.escenarios[0]?.nombre ?? 'Cálculo legal'}»`
+          : serieCobros ? `${serieCobros.etiqueta} (${serieCobros.descripcion})` : 'Informado'],
+        ['Escenario de mayor retroactivo', result.mayor_total ?? 'Ninguno'],
+        ['Alcance', 'El mayor importe no es una recomendación profesional.'],
+      ], mock),
+      {
+        name: 'Escenarios',
+        headers: ['Escenario', 'Qué cambia', 'Haber inicial', `Haber en ${result.periodo_hasta}`, 'Diferencia por mes', 'Diferencia', 'Capital', 'Intereses',
+          'Retroactivo', 'Mayor quita del tope', 'Mes de la mayor quita', 'Pérdida ese mes', 'Observación'],
+        widths: [38, 70, 18, 20, 20, 13, 20, 20, 20, 20, 22, 18, 60],
+        rows: [
+          ...result.escenarios.map((e) => [
+            e.nombre, e.descripcion,
+            ...[e.haber_inicial, e.haber_final, e.diferencia_mensual].map((monto) => (monto ? money(monto) : '')),
+            e.diferencia_porcentual ? percentage(e.diferencia_porcentual) : '',
+            ...[e.totales?.capital, e.totales?.intereses, e.totales?.total].map((monto) => (monto ? money(monto) : '')),
+            e.tope ? percentage(e.tope.quita_maxima) : '', e.tope?.maxima?.periodo ?? '', e.tope?.maxima ? money(e.tope.maxima.perdida) : '',
+            e.disponible ? (e.tope?.maxima && !e.tope.aplicado ? 'La sentencia invalida el tope: la quita no se descuenta' : '') : `No se pudo calcular. ${e.motivo ?? ''}`,
+          ]),
+          ...result.no_aplican.map(({ nombre, motivo }) => [nombre, '', '', '', '', '', '', '', '', '', '', '', `No se compara. ${motivo}`]),
+        ],
+      },
+      ...(topes.length > 0 ? [{
+        name: 'Topes del haber', headers: ['Escenario', 'Tope', 'Situación', 'Sin el tope', 'Con el tope', 'Pérdida', 'Quita', 'Baja el haber en', 'Motivo'],
+        widths: [38, 32, 14, 18, 18, 18, 12, 18, 90], rows: topes,
+      }] : []),
+      ...(bono && conBono.length > 0 ? [{
+        name: 'Bono',
+        headers: ['Escenario', 'Bono de los meses reclamados', 'Cambio del bono', `Se cobra en ${result.periodo_hasta}, con el bono`, 'Cambio en lo que se cobra', 'Cambio del haber', 'Observación'],
+        widths: [38, 22, 20, 24, 22, 20, 70],
+        rows: [
+          ['Lo que pagó ANSES', money(bono.total), '', opcional(bono.total_mensual), '', '', 'El que corresponde por decreto con ese haber. No entra en la diferencia ni en el retroactivo.'],
+          ...conBono.map(({ nombre, diferencia_mensual, bono: propio }) => [
+            nombre, money(propio!.total), money(propio!.diferencia), opcional(propio!.total_mensual), opcional(propio!.diferencia_total_mensual), opcional(diferencia_mensual), '',
+          ]),
+        ],
+      }, {
+        name: 'Bono por mes', headers: ['Parte', 'Mes', 'Haber considerado', 'Bono', 'Cambio del bono', 'Máximo del decreto', 'No hay bono desde', 'Cuenta', 'Norma', 'Fuente'],
+        widths: [38, 11, 20, 18, 18, 18, 18, 90, 40, 60],
+        rows: [
+          ...bono.meses.map(({ periodo, limite, bono: mes }) => [
+            'Lo que pagó ANSES', periodo, money(mes.haber_considerado!), money(mes.monto), '', money(mes.maximo), money(limite), mes.formula, mes.norma, mes.fuente_url,
+          ]),
+          ...conBono.flatMap(({ nombre, bono: propio }) => propio!.meses.map((mes) => {
+            const decreto = bono.meses.find(({ periodo }) => periodo === mes.periodo)
+            return [nombre, mes.periodo, money(mes.haber_considerado), money(mes.monto), money(mes.diferencia), opcional(decreto?.bono.maximo), opcional(decreto?.limite), mes.formula, decreto?.bono.norma ?? '', decreto?.bono.fuente_url ?? '']
+          })),
+        ],
+      }] : []),
+      {
+        ...traceSheet([]), headers: ['Escenario', ...traceSheet([]).headers], widths: [38, ...traceSheet([]).widths],
+        rows: [
+          ...disponibles.flatMap(({ nombre, trazabilidad }) => traceSheet(trazabilidad ?? []).rows.map((row) => [nombre, ...row])),
+          ...traceSheet(result.trazabilidad).rows.map((row) => ['Lo que pagó ANSES', ...row]),
+        ],
+      },
+      ...warningSheets(result.advertencias),
+      ...criteriaSheets(...(escenariosDelComparativo(result) ?? [['Comparación', result] satisfies Escenario])),
     ],
   }
 }
@@ -414,7 +588,7 @@ export function interestReport(result: InterestResult, mock: boolean): WorkbookR
       },
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(['Intereses', result]),
     ],
   }
 }
@@ -446,7 +620,7 @@ export function updateReport(result: UpdateResult, mock: boolean): WorkbookRepor
       },
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(['Actualización', result]),
     ],
   }
 }

@@ -34,10 +34,19 @@ export const pensionDraftSchema = z.object({
       situacion: z.literal('jubilado'), haber: contractMoney,
       /** Solo viaja si es `true` (contrato T-44); en actividad la API lo rechaza, así que ahí no existe. */
       accedio_sin_moratoria: z.boolean().optional().transform((value) => value || undefined),
+      /** Si cobraba en proporción con una caja profesional (contrato T-175). Vacío no viaja. */
+      porcentaje_anses: z.string().trim().optional()
+        .refine((value) => !value || (/^\d+(?:[.,]\d{1,2})?$/.test(value) && Number(value.replace(',', '.')) > 0 && Number(value.replace(',', '.')) < 100),
+          'Ingresá un porcentaje mayor que 0 y menor que 100.')
+        .transform((value) => value ? value.replace(',', '.') : undefined),
     }),
     z.object({ situacion: z.literal('en_actividad'), income: incomeBaseSchema }),
   ]).transform((value) => value.situacion === 'jubilado'
-    ? { situacion: value.situacion, haber: value.haber, ...(value.accedio_sin_moratoria ? { accedio_sin_moratoria: true } : {}) }
+    ? {
+      situacion: value.situacion, haber: value.haber,
+      ...(value.accedio_sin_moratoria ? { accedio_sin_moratoria: true } : {}),
+      ...(value.porcentaje_anses ? { porcentaje_anses: value.porcentaje_anses } : {}),
+    }
     : { situacion: value.situacion, ...value.income }),
   beneficiarios: z.array(beneficiary).min(1, 'Agregá al menos un beneficiario.')
     .max(20, 'Podés cargar hasta 20 beneficiarios.')
@@ -65,12 +74,16 @@ export const emptyBeneficiary: Omit<BeneficiaryDraft, 'id'> = {
 
 /** Ejemplo del contrato que Prism devuelve para la solicitud (sin él, el primero). */
 export function pensionExample(body: {
-  causante: ContingencyFields & { accedio_sin_moratoria?: boolean }
+  causante: ContingencyFields & { accedio_sin_moratoria?: boolean; remuneraciones?: { periodo: string }[]; porcentaje_anses?: string }
   beneficiarios: { zona_austral?: string }[]
 }) {
   const regimen = contingencyExample(body.causante)
   if (regimen) return regimen
   if (body.beneficiarios.some(({ zona_austral }) => zona_austral)) return 'zona_austral'
+  if (body.causante.porcentaje_anses) return 'jubilado_en_proporcion'
   if (body.causante.accedio_sin_moratoria) return 'con_bono'
+  // Más de un trabajo en el mismo mes: el ejemplo de «Lohle» (T-160).
+  const periodos = body.causante.remuneraciones?.map(({ periodo }) => periodo) ?? []
+  if (new Set(periodos).size < periodos.length) return 'dos_trabajos_simultaneos'
   return undefined
 }

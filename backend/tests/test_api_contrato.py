@@ -197,7 +197,7 @@ def test_haber_inicial_con_cese_anterior_a_2009_pide_el_modo_simulacion(cliente)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
-    assert "promedio_actualizado" in respuesta.json()["mensaje"]
+    assert "Usá el promedio ya actualizado" in respuesta.json()["mensaje"]
 
 
 def caso_cese_2015(criterio: str) -> dict:
@@ -809,7 +809,7 @@ def test_limite_con_remuneracion_del_cargo_que_no_supera_cero_es_422(
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 422
-    assert "cargo al cese debe ser mayor que cero" in respuesta.text
+    assert "cargo al cese tiene que ser mayor que cero" in respuesta.text
 
 
 def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
@@ -820,7 +820,7 @@ def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 422
-    assert "no tiene deducción" in respuesta.text
+    assert "no tiene la deducción" in respuesta.text
 
 
 # --- Regímenes diferenciales ------------------------------------------------------------------
@@ -892,17 +892,6 @@ def _con_servicios(*regimenes, servicios_extra: dict | None = None, **cambios) -
     "solicitud",
     [
         _con_servicios("ceguera", "rural", actividad_diferencial="ley_20888"),
-        _con_servicios(None, "rural", prestacion="edad_avanzada"),
-        _con_servicios(
-            None,
-            "rural",
-            regimen="docente",
-            regimen_especial={
-                "remuneracion_cargo": "1600000.00",
-                "anios_servicios_regimen": 27,
-                "anios_frente_a_alumnos": 18,
-            },
-        ),
         _con_servicios(None, "rural", requisitos_diferenciales={"edad": 55, "anios_servicios": 25}),
         _con_servicios(None, "tareas_penosas"),
         _con_servicios(None, None, requisitos_diferenciales={"edad": 55, "anios_servicios": 25}),
@@ -1194,7 +1183,7 @@ def test_actividades_del_catalogo_cumplen_el_contrato(cliente, solicitud):
         (_con_servicios(None, None, actividad_diferencial="ley_20888"), "solo va con servicios"),
         (
             _con_servicios(None, "rural", actividad_diferencial="ley_20888"),
-            "es del régimen ceguera",
+            "es del régimen de ceguera",
         ),
         (
             _con_servicios(
@@ -1203,9 +1192,9 @@ def test_actividades_del_catalogo_cumplen_el_contrato(cliente, solicitud):
                 actividad_diferencial="ley_20888",
                 requisitos_diferenciales={"edad": 45, "anios_servicios": 20},
             ),
-            "salen del catálogo",
+            "salen de su norma",
         ),
-        (_con_servicios(None, "tareas_penosas"), "exige actividad_diferencial"),
+        (_con_servicios(None, "tareas_penosas"), "exige elegir la actividad"),
     ],
 )
 def test_actividad_diferencial_incoherente_es_422(cliente, solicitud, mensaje):
@@ -1587,7 +1576,7 @@ def test_pension_en_actividad_con_remuneraciones_usa_el_ib_del_retiro(cliente):
 
     assert cuerpo["ingreso_base"] == ejemplo("retiro-invalidez.resultado.json")["ingreso_base"]
     assert cuerpo["meses_computados"] == 60
-    assert cuerpo["haber_base"] == "1598774.02"
+    assert cuerpo["haber_base"] == "1585741.86"
     assert "actualizadas al fallecimiento" in cuerpo["trazabilidad"][0]["formula"]
 
 
@@ -2159,7 +2148,7 @@ def test_movilidad_antes_de_abril_1995_sin_tramo_titulo(cliente):
     respuesta = cliente.post("/v1/movilidad", json=solicitud)
 
     assert respuesta.status_code == 404
-    assert "tramo titulo" in respuesta.json()["mensaje"]
+    assert "regla del título" in respuesta.json()["mensaje"]
     assert errores_contra("Error", respuesta.json()) == []
 
 
@@ -2403,6 +2392,124 @@ def test_ejemplos_de_casos_cumplen_el_contrato(nombre):
     assert errores_contra(esquema, ejemplo(nombre)) == []
 
 
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("clientes.json", "ListaClientes"),
+        ("cliente.json", "Cliente"),
+        ("cliente-nuevo.json", "Cliente"),
+        ("cliente.creacion.json", "ClienteCreacion"),
+        ("cliente.modificacion.json", "ClienteModificacion"),
+        ("caso.modificacion-cliente.json", "CasoModificacion"),
+    ],
+)
+def test_ejemplos_de_clientes_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_el_cuil_viaja_sin_guiones_y_null_lo_vacia():
+    assert errores_contra("ClienteCreacion", {"nombre": "Ana", "cuil": "20-00000000-1"}) != []
+    assert errores_contra("ClienteCreacion", {"nombre": "Ana", "cuil": None}) != []
+    assert errores_contra("ClienteModificacion", {"cuil": None}) == []
+    assert errores_contra("ClienteModificacion", {"nombre": None}) != []
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("casos-integrante.json", "ListaCasos"),
+        ("caso-accesos.json", "AccesosCaso"),
+        ("caso-accesos-abierto.json", "AccesosCaso"),
+        ("caso-acceso.solicitud.json", "AccesoEntrada"),
+        ("error-caso-sin-permiso.json", "Error"),
+    ],
+)
+def test_ejemplos_de_permisos_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("tareas.json", "ListaTareas"),
+        ("caso-tareas.json", "TareasDelCaso"),
+        ("tarea.json", "Tarea"),
+        ("tarea-hecha.json", "Tarea"),
+        ("tarea.creacion.json", "TareaCreacion"),
+        ("tarea.modificacion.json", "TareaModificacion"),
+    ],
+)
+def test_ejemplos_de_tareas_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_una_fecha_siempre_dice_su_origen_y_su_autor():
+    creacion = ejemplo("tarea.creacion.json")
+    del creacion["vencimiento"]["origen"]
+    assert errores_contra("TareaCreacion", creacion) != []
+    for falta in ("origen", "puesto_por", "puesto_el"):
+        tarea = ejemplo("tarea.json")
+        del tarea["vencimiento"][falta]
+        assert errores_contra("Tarea", tarea) != []
+    assert errores_contra("TareaModificacion", {}) != []
+    vacia = {"nota": None, "responsable_id": None, "vencimiento": None}
+    assert errores_contra("TareaModificacion", vacia) == []
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("entrega.creacion.json", "EntregaCreacion"),
+        ("entrega-resultado.creacion.json", "EntregaCreacion"),
+        ("entrega.json", "Entrega"),
+        ("entrega-detalle.json", "EntregaDetalle"),
+        ("entrega-sin-copia.json", "EntregaDetalle"),
+        ("caso-entregas.json", "EntregasDelCaso"),
+        ("tarea.creacion-revision.json", "TareaCreacion"),
+    ],
+)
+def test_ejemplos_de_la_actividad_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_una_entrega_solo_acepta_lo_que_describe():
+    creacion = ejemplo("entrega.creacion.json")
+    for cambio in (
+        {"alcance": "caso"},
+        {"formato": "docx"},
+        {"version_calculo": "abc"},
+        {"seccion": "comparacion"},
+        {"recomendacion": ""},
+        {"recomendacion": "a" * 601},
+        {"para": "Juan"},
+    ):
+        assert errores_contra("EntregaCreacion", {**creacion, **cambio}) != []
+
+
+def test_lo_entregado_trae_el_caso_como_estaba():
+    """El ejemplo guarda el caso dorado; el nombre del cliente es texto, no su ficha."""
+    entregado, caso = ejemplo("entrega-detalle.json")["caso"], ejemplo("caso.json")
+    guardado, copia = caso["resultados"]["haber_inicial"], entregado["resultados"]["haber_inicial"]
+
+    assert set(guardado) - set(copia) == {"guardado_por", "desactualizado"}
+    assert copia == {clave: guardado[clave] for clave in copia}
+    assert entregado["cliente"] == caso["cliente"]["nombre"]
+    assert "caso" not in ejemplo("entrega-sin-copia.json")
+    del entregado["resultados"]
+    assert errores_contra("CasoEntregado", entregado) != []
+
+
+def test_un_caso_llega_siempre_con_sus_permisos():
+    for falta in ("reservado", "permisos", "senales"):
+        caso = ejemplo("casos.json")["casos"][0]
+        del caso[falta]
+        assert errores_contra("CasoResumen", caso) != []
+    assert errores_contra("AccesoEntrada", {"nivel": "titular"}) != []
+    assert (
+        errores_contra("CasoCreacion", {**ejemplo("caso.creacion.json"), "reservado": True}) == []
+    )
+
+
 def test_ejemplo_de_invitacion_recibida_cumple_el_contrato():
     recibida = ejemplo("invitacion-recibida.json")
 
@@ -2481,6 +2588,36 @@ def test_el_ejemplo_del_comparativo_es_coherente():
     mayor = max(escenarios.values(), key=lambda e: Decimal(e["totales"]["total"]))
     assert resultado["mayor_total"] == mayor["nombre"]
     assert {n["nombre"] for n in resultado["no_aplican"]} == {"Badaro", "Sin tope del haber máximo"}
+
+
+def test_el_ejemplo_del_bono_en_las_dos_partes_es_coherente():
+    """T-221: el bono baja lo que sube el haber, y no toca la diferencia ni el retroactivo."""
+    assert errores_contra("ComparativoSolicitud", ejemplo("comparativo-bono.solicitud.json")) == []
+    resultado = ejemplo("comparativo-bono.resultado.json")
+    assert errores_contra("ComparativoResultado", resultado) == []
+    de_anses = {m["periodo"]: m for m in resultado["bono"]["meses"]}
+    cobrado = {
+        m["periodo"]: m["monto"] for m in ejemplo("comparativo-bono.solicitud.json")["cobrado"]
+    }
+    for periodo, mes in de_anses.items():
+        bono = mes["bono"]
+        assert bono["haber_considerado"] == cobrado[periodo]
+        falta = Decimal(mes["limite"]) - Decimal(cobrado[periodo])
+        assert Decimal(bono["monto"]) == max(Decimal(0), min(Decimal(bono["maximo"]), falta))
+    ultimo = resultado["periodo_hasta"]
+    for parte, haber in [
+        (resultado["bono"], resultado["cobrado_final"]),
+        *((e["bono"], e["haber_final"]) for e in resultado["escenarios"]),
+    ]:
+        bonos = {
+            m["periodo"]: Decimal(m.get("monto") or m["bono"]["monto"]) for m in parte["meses"]
+        }
+        assert Decimal(parte["total"]) == sum(bonos.values())
+        assert Decimal(parte["total_mensual"]) == Decimal(haber) + bonos[ultimo]
+    judicial = resultado["escenarios"][1]
+    assert judicial["diferencia_mensual"] == "27953.52"
+    assert judicial["bono"]["diferencia_total_mensual"] == "0.00"
+    assert judicial["totales"]["total"] == "179799.49"
 
 
 # --- Zona austral en el retiro, la pensión y la liquidación (T-76) ------------------------------

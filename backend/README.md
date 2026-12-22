@@ -38,10 +38,13 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | `POST /v1/movilidad` | Fórmula legal de cada período desde 1995-04 (Ley 24.463, sin ajustes hasta 2004-08 y los aumentos de 2004 a 2008). Tramos de sentencia: `badaro` entre 2002-01 y 2006-12 (índice de salarios, pauta de ANSES); `ley_27426` y `dnu_274_2024` se recalculan con IPC y RIPTE fuera de su vigencia; las fórmulas que dependen de la recaudación o de decretos (24.463, 26.417, 27.609, decretos 2020) responden 404 fuera de su vigencia Cada mes con decreto informa el bono, y con `treinta_anios_efectivos`, el suplemento; ninguno entra en la cadena. |
 | `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. `isbic` de 1988-01 a 2015-08 (solo los meses definitivos; los provisorios hasta 2016-09 no se publican). `remuneraciones` (T-92): el índice combinado del haber inicial, de 1970-01 al último mes de la última disposición (hoy 2027-02), sin los valores anuales de 1950 a 1969; también sirve en `POST /v1/actualizacion`. Aceptan `desde` y `hasta`. `salarios_indec`: 404 hasta cargarla |
 | `POST /v1/liquidacion` | Completo: diferencias mes a mes con la movilidad legal o la de la sentencia, aguinaldo, prescripción bienal, tope del haber máximo con el umbral del 15 % e intereses a tasa pasiva del BCRA. Meses cobrados desde 2004-09 (primer haber máximo de la cadena); `fecha_liquidacion` hasta el último día cargado de la tasa, que empieza en abril 1995 |
+| `POST /v1/recibo` | Completo: clasifica los renglones de un recibo de ANSES por descripción y signo (`motor/recibo.py`), arma lo cobrado del mes para la liquidación y controla contra el neto. Lo que no reconoce queda sin clasificar. No lee archivos |
 
-| Sesión, cuentas, estudio y casos (`/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…`, `/v1/casos…`) | Completos (T-34): cookie `iusia_sesion` con CSRF, verificación del correo, recuperación, invitaciones, casos con `If-Match` y resultados por etapa cifrados en reposo. Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-36). La suscripción la cambia una persona con `python -m scripts.suscripcion` |
+| Sesión, cuentas, estudio, clientes y casos (`/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…`, `/v1/clientes…`, `/v1/casos…`) | Completos (T-34): cookie `iusia_sesion` con CSRF, verificación del correo, recuperación, invitaciones, casos con `If-Match` y resultados por etapa cifrados en reposo. Permisos por caso, con reserva y accesos por persona (T-203): la regla está una sola vez, en `api/permisos.py`. Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-36). La suscripción la cambia una persona con `python -m scripts.suscripcion` |
 
 Los errores siguen el esquema `Error` del contrato: 422 `SOLICITUD_INVALIDA` (esquema o datos incoherentes) y 404 `SIN_DATOS` (faltan tablas oficiales).
+
+Un 422 dice en `detalles` qué dato corregir, con su ruta en la solicitud (`servicios.2.hasta`). En el motor, `ErrorDeSolicitud(mensaje, campo)` pide siempre el campo: `None` solo si el rechazo depende de varios datos. El mensaje nombra los datos como lo diría un abogado, sin claves de la API. Si un cálculo trabaja con una parte de la solicitud, `dentro_de("causante")` o `ubicar(...)` completan la ruta. Los errores de formato se traducen en `api/problemas.py`. `tests/test_rechazos.py` y `tests/test_rechazos_en_el_codigo.py` lo controlan: un rechazo nuevo suma su caso en el primero.
 
 ## Verificación
 
@@ -70,6 +73,8 @@ Las reglas están en `tablas/frescura.py`: los montos y el bono de ANSES tienen 
 
 ## Producción
 
+**Para publicar Iusia entera, con https, frontend y copias: [`docs/guia-despliegue.md`](../docs/guia-despliegue.md) y `sh despliegue/publicar.sh`.** Lo que sigue es la imagen de la API sola.
+
 La imagen está en `backend/Dockerfile`: Python 3.12 slim, usuario sin privilegios, la base en el volumen `/datos` y un healthcheck sobre `/v1/salud`.
 
 ```bash
@@ -82,7 +87,10 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 - **Mismo origen:** el proxy (Caddy, nginx o el balanceador) sirve el frontend y pasa `/v1` al backend. Así la cookie `iusia_sesion` (`Secure`, `SameSite=Lax`, ruta `/v1`) no necesita CORS.
 - **TLS en el proxy:** la cookie es `Secure`. uvicorn toma `X-Forwarded-Proto` solo de las IP de `FORWARDED_ALLOW_IPS`; con otra IP la sesión no funciona.
 - **Un solo proceso:** la base es SQLite y el límite de intentos vive en memoria.
-- **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo fuera del servidor.
+- **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo y su ficha (`.json`) fuera del servidor. `python -m scripts.respaldo --cada 60 --conservar 30` hace una por hora: deja todas las de los últimos dos días y una por día de los últimos 30.
+- **La base al arrancar:** en producción se crea y se migra al arrancar. Si no se puede, el servicio no arranca.
+- **El correo:** STARTTLS comprueba el certificado del servidor. `python -m scripts.probar_correo <dirección>` manda uno de prueba y, si falla, dice qué variable revisar.
+- **Que las copias sirvan:** `python -m scripts.restaurar <copia>` ensaya la restauración en una carpeta temporal y sale con 1 si algo no cierra; no toca la base. Con `--definitiva` y el servicio detenido, la pone en `IUSIA_BASE_DATOS`. `python -m scripts.respaldo --controlar <carpeta> --horas 24` sale con 1 si la última copia es vieja, para un cron. Los pasos, los responsables y qué revisar después están en [`docs/plan-maestro/restauracion-e4-07.md`](../docs/plan-maestro/restauracion-e4-07.md).
 - **Constancias:** `docker exec <contenedor> python -m scripts.verificar_cadena` recorre la cadena de cada estudio y sale con 1 si una constancia no cierra (orden, enlace, huella, firma o contenido). Al emitir, el servidor también guarda el manifiesto de cada huella de datos (`manifiestos_datos`): con él, comparar o reproducir constancias dice qué tablas cambiaron.
 - **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva: las tablas se leen al arrancar, así que cada PR de datos mergeado (el del job `datos` o una resolución cargada a mano) pide construir la imagen y reiniciar el contenedor. Con un mes de montos nuevo, los resultados guardados con la versión anterior pasan a desactualizados.
 
@@ -97,11 +105,11 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
-| `IUSIA_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos, separados por coma (frontend local de antigravity) |
+| `IUSIA_CORS_ORIGINS` | `http://localhost:5173`; en producción, ninguno | Orígenes permitidos, separados por coma (frontend local de antigravity). En producción el frontend sale del mismo dominio y no hace falta |
 | `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informan `/v1/salud` y cada cálculo (`version_datos`) |
 | `IUSIA_ENTORNO` | `desarrollo` (`produccion` en la imagen de Docker) | Con `produccion`, exige al arrancar `IUSIA_CLAVE_DATOS`, `IUSIA_SMTP_HOST` y un `IUSIA_URL_FRONTEND` con `https://` |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |
-| `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |
+| `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos y los datos de los clientes. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |
 | `IUSIA_URL_FRONTEND` | El primer origen de CORS | Base de los enlaces de los correos (`/verificar`, `/recuperar`, `/invitacion`) y de la página de verificación de las constancias (`/verificacion/{codigo}`) |
 | `IUSIA_CLAVE_FIRMA` | En desarrollo, `var/clave-firma.dev`, generada la primera vez | Semilla Ed25519 (32 bytes en base64url) que firma las constancias de cálculo; su clave pública sale en `/v1/constancias/clave-publica`. Obligatoria en producción. Para generar una: `python -c "from persistencia.sellos import generar_clave_firma; print(generar_clave_firma())"`. Cambiarla invalida los códigos de verificación ya impresos |
 | `IUSIA_COMMIT` | Ninguno (`null`) | Commit del código que corre. Lo fija la imagen (`--build-arg IUSIA_COMMIT=…`) y queda en cada constancia y en `/v1/datos/manifiesto` |

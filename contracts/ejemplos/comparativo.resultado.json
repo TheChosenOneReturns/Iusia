@@ -26,7 +26,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "706811.90",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -111,9 +120,55 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
-        "diferencia_porcentual": "0.00"
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
+        ],
+        "diferencia_porcentual": "0.00",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.030,10) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.106,29) no supera el haber máximo ($ 31.495,73)."
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "706811.90",
+          "diferencia_total_mensual": "0.00",
+          "meses": []
+        }
       },
       {
         "nombre": "ISBIC hasta 02/2009",
@@ -133,7 +188,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "776830.14",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -218,9 +282,56 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
-        "diferencia_porcentual": "9.91"
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "ISBIC_HASTA_FEBRERO_2009",
+          "PAP_DESDE_JULIO_1994",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
+        ],
+        "diferencia_porcentual": "9.91",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.329,44) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.854,64) no supera el haber máximo ($ 31.495,73)."
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "776830.14",
+          "diferencia_total_mensual": "70018.24",
+          "meses": []
+        }
       },
       {
         "nombre": "ISBIC y Ley 27.426 en 2020",
@@ -246,7 +357,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "852401.17",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -347,9 +467,58 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
-        "diferencia_porcentual": "20.60"
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "FORMULA_FUERA_DE_VIGENCIA",
+          "INTERES_DESDE_FIN_DE_MES",
+          "ISBIC_HASTA_FEBRERO_2009",
+          "PAP_DESDE_JULIO_1994",
+          "PISO_LEGAL_DE_LA_SENTENCIA",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
+        ],
+        "diferencia_porcentual": "20.60",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.329,44) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.854,64) no supera el haber máximo ($ 31.495,73)."
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "852401.17",
+          "diferencia_total_mensual": "145589.27",
+          "meses": []
+        }
       },
       {
         "nombre": "ISBIC y Ley 27.426 hasta 06/2024",
@@ -375,7 +544,16 @@
         "tope": {
           "quita_maxima": "0.00",
           "supera_umbral": false,
-          "aplicado": false
+          "aplicado": false,
+          "meses_con_quita": 0,
+          "meses_sobre_umbral": 0,
+          "ultima": {
+            "periodo": "2026-11",
+            "base": "794643.82",
+            "limite": "2988765.82",
+            "perdida": "0.00",
+            "porcentaje": "0.00"
+          }
         },
         "trazabilidad": [
           {
@@ -476,9 +654,58 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
-        "diferencia_porcentual": "12.43"
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "FORMULA_FUERA_DE_VIGENCIA",
+          "INTERES_DESDE_FIN_DE_MES",
+          "ISBIC_HASTA_FEBRERO_2009",
+          "PAP_DESDE_JULIO_1994",
+          "PISO_LEGAL_DE_LA_SENTENCIA",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
+        ],
+        "diferencia_porcentual": "12.43",
+        "topes_del_haber": [
+          {
+            "tope": "anios_pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC computa 14 años: el tope es de 35."
+          },
+          {
+            "tope": "pc",
+            "componente": "pc",
+            "situacion": "no_rige",
+            "motivo": "La PC ($ 2.329,44) no supera 0,208 haberes mínimos por año ($ 12.518,86)."
+          },
+          {
+            "tope": "remuneracion_actualizada",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "Ninguna remuneración actualizada supera la base imponible máxima del cese ($ 48.598,08)."
+          },
+          {
+            "tope": "servicios_simultaneos",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "En ningún mes la suma de los trabajos superó la base imponible máxima."
+          },
+          {
+            "tope": "haber_maximo",
+            "componente": "haber",
+            "situacion": "no_rige",
+            "motivo": "El haber ($ 7.854,64) no supera el haber máximo ($ 31.495,73)."
+          }
+        ],
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "794643.82",
+          "diferencia_total_mensual": "87831.92",
+          "meses": []
+        }
       }
     ],
     "no_aplican": [
@@ -506,6 +733,408 @@
     ],
     "version_datos": "2026-12",
     "mayor_total": "ISBIC y Ley 27.426 en 2020",
+    "bono": {
+      "total": "0.00",
+      "total_mensual": "706811.90",
+      "meses": [
+        {
+          "periodo": "2024-03",
+          "limite": "204445.30",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "213949.62",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 134.445,30 + $ 70.000,00 − $ 213.949,62)) = $ 0,00",
+            "norma": "Decreto 177/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/395000-399999/396821/norma.htm"
+          }
+        },
+        {
+          "periodo": "2024-04",
+          "limite": "241283.31",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "272571.82",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 171.283,31 + $ 70.000,00 − $ 272.571,82)) = $ 0,00",
+            "norma": "Decreto 268/2024 arts. 1, 3 y 4 (arts. 3 y 4 según el Decreto 282/2024)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/304987/20240321"
+          }
+        },
+        {
+          "periodo": "2024-05",
+          "limite": "260141.60",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "302581.98",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 190.141,60 + $ 70.000,00 − $ 302.581,98)) = $ 0,00",
+            "norma": "Decreto 340/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/306097/20240422"
+          }
+        },
+        {
+          "periodo": "2024-06",
+          "limite": "276931.10",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "329299.97",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 206.931,10 + $ 70.000,00 − $ 329.299,97)) = $ 0,00",
+            "norma": "Decreto 440/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/307947/20240522"
+          }
+        },
+        {
+          "periodo": "2024-07",
+          "limite": "285580.82",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "343064.71",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 215.580,82 + $ 70.000,00 − $ 343.064,71)) = $ 0,00",
+            "norma": "Decreto 552/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/309808/20240701"
+          }
+        },
+        {
+          "periodo": "2024-08",
+          "limite": "295454.42",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "358777.07",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 225.454,42 + $ 70.000,00 − $ 358.777,07)) = $ 0,00",
+            "norma": "Decreto 667/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/311251/20240725"
+          }
+        },
+        {
+          "periodo": "2024-09",
+          "limite": "304540.23",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "373235.79",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 234.540,23 + $ 70.000,00 − $ 373.235,79)) = $ 0,00",
+            "norma": "Decreto 783/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/313137/20240902"
+          }
+        },
+        {
+          "periodo": "2024-10",
+          "limite": "314320.56",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "388799.72",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 244.320,56 + $ 70.000,00 − $ 388.799,72)) = $ 0,00",
+            "norma": "Decreto 861/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/314802/20240930"
+          }
+        },
+        {
+          "periodo": "2024-11",
+          "limite": "322798.48",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "402291.07",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 252.798,48 + $ 70.000,00 − $ 402.291,07)) = $ 0,00",
+            "norma": "Decreto 965/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/316279/20241031"
+          }
+        },
+        {
+          "periodo": "2024-12",
+          "limite": "329598.76",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "413112.70",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 259.598,76 + $ 70.000,00 − $ 413.112,70)) = $ 0,00",
+            "norma": "Decreto 1050/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/317500/20241129"
+          }
+        },
+        {
+          "periodo": "2025-01",
+          "limite": "335907.01",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "423151.34",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 265.907,01 + $ 70.000,00 − $ 423.151,34)) = $ 0,00",
+            "norma": "Decreto 1133/2024 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/318934/20241230"
+          }
+        },
+        {
+          "periodo": "2025-02",
+          "limite": "343086.50",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "434576.43",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 273.086,50 + $ 70.000,00 − $ 434.576,43)) = $ 0,00",
+            "norma": "Decreto 47/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/320364/20250131"
+          }
+        },
+        {
+          "periodo": "2025-03",
+          "limite": "349121.71",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "444180.57",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 279.121,71 + $ 70.000,00 − $ 444.180,57)) = $ 0,00",
+            "norma": "Decreto 145/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/322098/20250305"
+          }
+        },
+        {
+          "periodo": "2025-04",
+          "limite": "355820.63",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "454840.90",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 285.820,63 + $ 70.000,00 − $ 454.840,90)) = $ 0,00",
+            "norma": "Decreto 231/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/322943/20250326"
+          }
+        },
+        {
+          "periodo": "2025-05",
+          "limite": "366481.74",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "471806.47",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 296.481,74 + $ 70.000,00 − $ 471.806,47)) = $ 0,00",
+            "norma": "Decreto 298/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/324731/20250505"
+          }
+        },
+        {
+          "periodo": "2025-06",
+          "limite": "374723.93",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "484922.69",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 304.723,93 + $ 70.000,00 − $ 484.922,69)) = $ 0,00",
+            "norma": "Decreto 367/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/326186/20250530"
+          }
+        },
+        {
+          "periodo": "2025-07",
+          "limite": "379294.79",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "492196.53",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 309.294,79 + $ 70.000,00 − $ 492.196,53)) = $ 0,00",
+            "norma": "Decreto 444/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/327656/20250701"
+          }
+        },
+        {
+          "periodo": "2025-08",
+          "limite": "384305.37",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "500170.11",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 314.305,37 + $ 70.000,00 − $ 500.170,11)) = $ 0,00",
+            "norma": "Decreto 523/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/329062/20250731"
+          }
+        },
+        {
+          "periodo": "2025-09",
+          "limite": "390277.17",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "509673.34",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 320.277,17 + $ 70.000,00 − $ 509.673,34)) = $ 0,00",
+            "norma": "Decreto 613/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/330456/20250828"
+          }
+        },
+        {
+          "periodo": "2025-10",
+          "limite": "396298.38",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "519255.20",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 326.298,38 + $ 70.000,00 − $ 519.255,20)) = $ 0,00",
+            "norma": "Decreto 700/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/332122/20251001"
+          }
+        },
+        {
+          "periodo": "2025-11",
+          "limite": "403085.39",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "530055.71",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 333.085,39 + $ 70.000,00 − $ 530.055,71)) = $ 0,00",
+            "norma": "Decreto 771/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/333487/20251028"
+          }
+        },
+        {
+          "periodo": "2025-12",
+          "limite": "410879.59",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "542459.01",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 340.879,59 + $ 70.000,00 − $ 542.459,01)) = $ 0,00",
+            "norma": "Decreto 848/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/335297/20251201"
+          }
+        },
+        {
+          "periodo": "2026-01",
+          "limite": "419299.32",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "555857.75",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 349.299,32 + $ 70.000,00 − $ 555.857,75)) = $ 0,00",
+            "norma": "Decreto 918/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/336691/20251224"
+          }
+        },
+        {
+          "periodo": "2026-02",
+          "limite": "429254.35",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "571699.70",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 359.254,35 + $ 70.000,00 − $ 571.699,70)) = $ 0,00",
+            "norma": "Decreto 65/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337899/20260129"
+          }
+        },
+        {
+          "periodo": "2026-03",
+          "limite": "439600.88",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "588164.65",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 369.600,88 + $ 70.000,00 − $ 588.164,65)) = $ 0,00",
+            "norma": "Decreto 109/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338748/20260226"
+          }
+        },
+        {
+          "periodo": "2026-04",
+          "limite": "450319.31",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "605221.42",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 380.319,31 + $ 70.000,00 − $ 605.221,42)) = $ 0,00",
+            "norma": "Decreto 213/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/340059/20260330"
+          }
+        },
+        {
+          "periodo": "2026-05",
+          "limite": "463174.10",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "625677.90",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 393.174,10 + $ 70.000,00 − $ 625.677,90)) = $ 0,00",
+            "norma": "Decreto 292/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/341273/20260429"
+          }
+        },
+        {
+          "periodo": "2026-06",
+          "limite": "473317.99",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "641820.39",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 403.317,99 + $ 70.000,00 − $ 641.820,39)) = $ 0,00",
+            "norma": "Decreto 399/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/342525/20260529"
+          }
+        },
+        {
+          "periodo": "2026-07",
+          "limite": "481989.33",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "655619.53",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 411.989,33 + $ 70.000,00 − $ 655.619,53)) = $ 0,00",
+            "norma": "Decreto 532/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/343508/20260625"
+          }
+        },
+        {
+          "periodo": "2026-08",
+          "limite": "489775.93",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "668010.74",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 419.775,93 + $ 70.000,00 − $ 668.010,74)) = $ 0,00",
+            "norma": "Decreto 686/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/345137/20260730"
+          }
+        },
+        {
+          "periodo": "2026-09",
+          "limite": "498633.20",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "682105.77",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 428.633,20 + $ 70.000,00 − $ 682.105,77)) = $ 0,00",
+            "norma": "Decreto 824/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/346555/20260831"
+          }
+        },
+        {
+          "periodo": "2026-10",
+          "limite": "505748.51",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "693428.73",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 435.748,51 + $ 70.000,00 − $ 693.428,73)) = $ 0,00",
+            "norma": "Decreto 1108/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/348024/20260928"
+          }
+        },
+        {
+          "periodo": "2026-11",
+          "limite": "514158.46",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "706811.90",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 706.811,90)) = $ 0,00",
+            "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+          }
+        }
+      ]
+    },
     "criterios": [
       {
         "id": "PAP_DESDE_JULIO_1994",
@@ -522,6 +1151,7 @@
         "descripcion": "Con el criterio judicial, las remuneraciones hasta 02/2009 se actualizan con el índice de salarios básicos de la industria y la construcción (personal no calificado) y desde ahí con los índices oficiales.",
         "norma": "CSJN, Elliff y Blanco",
         "estado": "pendiente",
+        "fuente_url": "https://repositorio.mpd.gov.ar/documentos/Elliff%20Alberto%20Jos%C3%A9%20c.%20Anses%20s.%20reajustes%20varios.pdf",
         "issue": 15
       },
       {
@@ -530,6 +1160,7 @@
         "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
         "norma": "Ley 27.426 art. 1 · DNU 274/2024, aplicados por sentencia",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27426-305214/texto",
         "issue": 15
       },
       {
@@ -546,6 +1177,7 @@
         "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
         "norma": "Ley 23.041 (sueldo anual complementario)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
         "issue": 15
       },
       {
@@ -554,6 +1186,7 @@
         "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
         "norma": "Ley 18.037 art. 82",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
         "issue": 15
       },
       {
@@ -570,6 +1203,7 @@
         "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
         "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
         "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
         "issue": 15
       }
     ]

@@ -25,7 +25,7 @@ const CAPAS = {
 const GARANTIAS = [
   { icono: ScrollText, texto: 'Cada monto con su norma y su fuente' },
   { icono: ShieldCheck, texto: 'Constancia firmada que el juzgado puede comprobar' },
-  { icono: FileLock2, texto: 'Tu Historia Laboral no sale de tu equipo' },
+  { icono: FileLock2, texto: 'El PDF de ANSES se lee en tu equipo' },
 ] as const
 
 /**

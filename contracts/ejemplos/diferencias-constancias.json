@@ -7,29 +7,29 @@
       "codigo_verificacion": "Q7M2X9K4P1RD-75YENHSC",
       "secuencia": 2,
       "creada": "2026-12-06T12:05:00-03:00",
-      "version_motor": "1.4.0",
+      "version_motor": "1.17.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
       "huella_solicitud": "sha256:410faa046efdd4f13ba76ecfc5992190c4fb6cf56a79c942108cedfa442d8e8d",
-      "huella_respuesta": "sha256:f58997418b0812df17aed6875ac00fec164e64079b88cce02b0fd88e081f99e1"
+      "huella_respuesta": "sha256:dc7710b160a555769cf4d8bf7d2baae540859109b33c0d6b82d0779b01d9c48c"
     },
     "b": {
       "id": "cst_w8n3c5j6t2hv",
       "codigo_verificacion": "W8N3C5J6T2HV-FFZ3CRWJ",
       "secuencia": 3,
       "creada": "2026-12-06T12:18:00-03:00",
-      "version_motor": "1.4.0",
+      "version_motor": "1.17.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
       "huella_solicitud": "sha256:8c6286484e1a2ffd52bb55a70b194829a1ca749adfa9faf79a79e55bba26fb95",
-      "huella_respuesta": "sha256:383fb8addc456f053bddddfa53315792f95b69b19eb0632fc10ced0c4278a20b"
+      "huella_respuesta": "sha256:04489ddf302d7b8489bee74e9be015251ee136ba358246e6878042ba46b7cb6c"
     },
     "motor": {
       "igual": true,
-      "antes": "1.4.0",
-      "despues": "1.4.0"
+      "antes": "1.17.0",
+      "despues": "1.17.0"
     },
     "datos": {
       "igual": true,

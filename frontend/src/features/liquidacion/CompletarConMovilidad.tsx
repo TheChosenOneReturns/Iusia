@@ -9,7 +9,11 @@ import { CaseInput, secondaryButton } from '../caso/CaseFields'
 import { importeDePlanilla } from '../../lib/readCsvRows'
 import type { PaymentInput } from './liquidationDraft'
 
-type HaberCalculado = { result?: { haber_inicial?: string } } | undefined
+type HaberCalculado = {
+  criterion?: 'oficial' | 'judicial_isbic'
+  result?: { haber_inicial?: string }
+  comparison?: { criterion?: 'oficial' | 'judicial_isbic'; result?: { haber_inicial?: string } }
+} | undefined
 
 /**
  * Completar los haberes percibidos con la movilidad legal (T-66): con el haber que otorgó ANSES al alta, la API
@@ -24,10 +28,15 @@ export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existente
   disabled?: boolean
   /** En un régimen especial, por qué lo cobrado no sale de la movilidad general (T-126). */
   aviso?: string
-  onAgregar: (rows: PaymentInput[]) => number
+  onAgregar: (rows: PaymentInput[], versionDatos: string) => number
 }) {
   const [calculado] = useCaseField<HaberCalculado>('haber.calculo', undefined)
-  const sugerido = calculado?.result?.haber_inicial ?? ''
+  // Si el haber principal se calculó con ISBIC y existe la comparación oficial, lo que pagó ANSES es el oficial.
+  const sugerido = (
+    calculado?.criterion === 'judicial_isbic' && calculado.comparison?.criterion === 'oficial'
+      ? calculado.comparison.result?.haber_inicial
+      : calculado?.result?.haber_inicial
+  ) ?? ''
   const [haber, setHaber] = useState(sugerido)
   const [error, setError] = useState('')
   const [estado, setEstado] = useState('')
@@ -43,7 +52,7 @@ export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existente
       }
       const meses = [{ periodo: data.periodo_base, monto: data.haber_base }, ...data.meses.map(({ periodo, haber: monto }) => ({ periodo, monto }))]
       const nuevos = meses.filter(({ periodo }) => !existentes.has(periodo))
-      const agregados = nuevos.length > 0 ? onAgregar(nuevos) : 0
+      const agregados = nuevos.length > 0 ? onAgregar(nuevos, data.version_datos) : 0
       setEstado(agregados === 0
         ? 'Los meses de ese período ya estaban cargados: no se agregó nada.'
         : `Se agregaron ${agregados} ${agregados === 1 ? 'haber' : 'haberes'}, de ${formatPeriodo(nuevos[0].periodo)} a ${formatPeriodo(nuevos[nuevos.length - 1].periodo)}, con la movilidad legal que informó la API. Revisalos si algún mes se cobró distinto.`)

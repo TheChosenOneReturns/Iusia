@@ -112,7 +112,9 @@ def test_cada_mes_resta_el_sac_y_toma_el_tope(cliente):
     # Con 12 decimales, multiplicar las columnas da la actualizada al centavo.
     for mes in (m for m in meses.values() if m["computa"]):
         producto = Decimal(mes["tomada"]) * Decimal(mes["coeficiente"])
-        assert abs(producto - Decimal(mes["actualizada"])) <= Decimal("0.005")
+        # Si pasó el tope del cese, el producto es `actualizada_sin_tope` (T-151).
+        producto_de = mes.get("actualizada_sin_tope", mes["actualizada"])
+        assert abs(producto - Decimal(producto_de)) <= Decimal("0.005")
 
 
 def test_suma_los_empleos_del_mismo_mes(cliente):

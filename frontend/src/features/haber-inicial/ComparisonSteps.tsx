@@ -25,26 +25,44 @@ export function ComparisonSteps({ primary, alternate, primaryCriterion, alternat
   alternateCriterion: Criterion
 }) {
   const [view, setView] = useState<'primary' | 'alternate'>('primary')
+  const [soloCambian, setSoloCambian] = useState(false)
   const byName = new Map(alternate.trazabilidad.map((step) => [step.paso, step]))
   const names = [...primary.trazabilidad.map(({ paso }) => paso), ...alternate.trazabilidad.map(({ paso }) => paso).filter((paso) => !primary.trazabilidad.some((step) => step.paso === paso))]
   const primaryByName = new Map(primary.trazabilidad.map((step) => [step.paso, step]))
   const differing = names.filter((name) => showValue(primaryByName.get(name)) !== showValue(byName.get(name))).length
+  const visibleNames = soloCambian
+    ? names.filter((name) => showValue(primaryByName.get(name)) !== showValue(byName.get(name)))
+    : names
   const judicial = (criterion: Criterion) => criterion === 'judicial_isbic'
 
   return (
     <div className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold text-slate-900">Paso a paso</h3>
-        <p role="status" className="m-0 text-xs text-slate-600">
-          {differing === 0 ? 'Todos los pasos dan lo mismo con los dos criterios.' : `${differing} de ${names.length} pasos cambian con el criterio.`}
-        </p>
-        <div role="group" aria-label="Criterio que se muestra" className="segmented-group comparison-switch">
-          <button type="button" className="segmented-btn" aria-pressed={view === 'primary'} onClick={() => setView('primary')}>
-            {criteria[primaryCriterion]}
-          </button>
-          <button type="button" className="segmented-btn" aria-pressed={view === 'alternate'} onClick={() => setView('alternate')}>
-            {criteria[alternateCriterion]}
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="m-0 text-sm font-semibold text-slate-900">Paso a paso</h3>
+          <p role="status" className="m-0 text-xs text-slate-600">
+            {differing === 0 ? 'Todos los pasos dan lo mismo con los dos criterios.' : `${differing} de ${names.length} pasos cambian con el criterio.`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {differing > 0 && differing < names.length && (
+            <button
+              type="button"
+              className="wizard-filter-pill"
+              aria-pressed={soloCambian}
+              onClick={() => setSoloCambian((v) => !v)}
+            >
+              Solo los que cambian ({differing})
+            </button>
+          )}
+          <div role="group" aria-label="Criterio que se muestra" className="segmented-group comparison-switch">
+            <button type="button" className="segmented-btn" aria-pressed={view === 'primary'} onClick={() => setView('primary')}>
+              {criteria[primaryCriterion]}
+            </button>
+            <button type="button" className="segmented-btn" aria-pressed={view === 'alternate'} onClick={() => setView('alternate')}>
+              {criteria[alternateCriterion]}
+            </button>
+          </div>
         </div>
       </div>
       <div className="data-table-wrap print-scroll" role="region" aria-label="Pasos de los dos criterios" tabIndex={0}>
@@ -58,7 +76,7 @@ export function ComparisonSteps({ primary, alternate, primaryCriterion, alternat
             </tr>
           </thead>
           <tbody>
-            {names.map((name) => {
+            {visibleNames.map((name) => {
               const left = primaryByName.get(name)
               const right = byName.get(name)
               const changes = showValue(left) !== showValue(right)

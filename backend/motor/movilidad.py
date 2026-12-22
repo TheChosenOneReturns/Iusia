@@ -51,7 +51,7 @@ from motor.movilidad_especial import (
     RegimenMovil,
     validar_regimen_especial,
 )
-from motor.tipos import ErrorDeSolicitud, texto_decimal, texto_monto
+from motor.tipos import ErrorDeSolicitud, dentro_de, texto_decimal, texto_monto
 from motor.zona_austral import bonificacion_zona_austral
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
@@ -125,7 +125,8 @@ def formula_legal(periodo: str) -> str:
     raise DatosFaltantes(
         f"La movilidad anterior a abril 1995 (Ley 18.037, Ley 24.241 y criterios Chocobar y "
         f"Sánchez) no está cargada; {periodo} queda fuera de las tablas. Si la sentencia fija la "
-        "regla de ese período, cargala como tramo titulo, con sus ajustes, su norma y su fuente."
+        "regla de ese período, cargala como una regla del título, con sus ajustes, su norma y su "
+        "fuente."
     )
 
 
@@ -253,53 +254,76 @@ class ResultadoMovilidad:
         return resultado
 
 
+def _formula_de(tramo: Tramo) -> str:
+    return LEYES.get(tramo.formula, "movilidad legal")
+
+
 def _validar_titulo(tramo: Tramo) -> None:
-    nombre = f"El tramo titulo {tramo.desde} a {tramo.hasta}"
+    nombre = f"El tramo con la regla del título, de {tramo.desde} a {tramo.hasta},"
     if tramo.formula != "titulo":
-        if tramo.ajustes or tramo.norma or tramo.fuente:
-            raise ErrorDeSolicitud(
-                f"ajustes, norma y fuente van solo en un tramo titulo; el de {tramo.desde} es "
-                f"{tramo.formula}."
-            )
+        for campo in ("ajustes", "norma", "fuente"):
+            if getattr(tramo, campo):
+                raise ErrorDeSolicitud(
+                    "Los ajustes, la norma y la fuente van solo en un tramo con la regla del "
+                    f"título; el de {tramo.desde} lleva otra fórmula ({_formula_de(tramo)}).",
+                    campo,
+                )
         return
     if not tramo.norma.strip() or not tramo.fuente.strip():
-        raise ErrorDeSolicitud(f"{nombre} necesita la norma y la fuente de la regla.")
+        raise ErrorDeSolicitud(
+            f"{nombre} necesita la norma y la fuente de la regla.",
+            "fuente" if tramo.norma.strip() else "norma",
+        )
     vistos = set()
-    for periodo, porcentaje in tramo.ajustes:
+    for i, (periodo, porcentaje) in enumerate(tramo.ajustes):
         if not tramo.desde <= periodo <= tramo.hasta:
-            raise ErrorDeSolicitud(f"{nombre} tiene un ajuste en {periodo}, fuera del tramo.")
+            raise ErrorDeSolicitud(
+                f"{nombre} tiene un ajuste en {periodo}, fuera del tramo.", f"ajustes.{i}.periodo"
+            )
         if periodo in vistos:
-            raise ErrorDeSolicitud(f"{nombre} repite el ajuste de {periodo}.")
+            raise ErrorDeSolicitud(
+                f"{nombre} repite el ajuste de {periodo}.", f"ajustes.{i}.periodo"
+            )
         if porcentaje < 0:
-            raise ErrorDeSolicitud(f"{nombre}: el ajuste de {periodo} no puede ser negativo.")
+            raise ErrorDeSolicitud(
+                f"{nombre} tiene un ajuste negativo en {periodo}.", f"ajustes.{i}.porcentaje"
+            )
         vistos.add(periodo)
 
 
+def _validar_tramo(tramo: Tramo) -> None:
+    if tramo.hasta < tramo.desde:
+        raise ErrorDeSolicitud(f"El tramo {tramo.desde} a {tramo.hasta} está invertido.", "hasta")
+    if tramo.indice_badaro and tramo.formula != "badaro":
+        raise ErrorDeSolicitud(
+            f"El índice de Badaro va solo en un tramo con Badaro; el de {tramo.desde} lleva otra "
+            f"fórmula ({_formula_de(tramo)}).",
+            "indice_badaro",
+        )
+    if tramo.indice_badaro and tramo.indice_badaro not in INDICES_BADARO:
+        raise ErrorDeSolicitud(
+            f"Índice de Badaro desconocido: {tramo.indice_badaro!r}.", "indice_badaro"
+        )
+    _validar_titulo(tramo)
+    if tramo.formula == "badaro" and not INICIO_BADARO <= tramo.desde <= tramo.hasta <= FIN_BADARO:
+        raise ErrorDeSolicitud(
+            f"Badaro rige de {INICIO_BADARO} a {FIN_BADARO}; el tramo {tramo.desde} a "
+            f"{tramo.hasta} queda afuera.",
+            "hasta" if INICIO_BADARO <= tramo.desde <= FIN_BADARO else "desde",
+        )
+
+
 def _validar_tramos(tramos: tuple[Tramo, ...]) -> None:
-    ordenados = sorted(tramos, key=lambda t: t.desde)
-    for tramo in ordenados:
-        if tramo.hasta < tramo.desde:
-            raise ErrorDeSolicitud(f"El tramo {tramo.desde} a {tramo.hasta} está invertido.")
-        if tramo.indice_badaro and tramo.formula != "badaro":
-            raise ErrorDeSolicitud(
-                f"indice_badaro va solo en un tramo badaro; el de {tramo.desde} es {tramo.formula}."
-            )
-        if tramo.indice_badaro and tramo.indice_badaro not in INDICES_BADARO:
-            raise ErrorDeSolicitud(f"indice_badaro desconocido: {tramo.indice_badaro!r}.")
-        _validar_titulo(tramo)
-        if (
-            tramo.formula == "badaro"
-            and not INICIO_BADARO <= tramo.desde <= tramo.hasta <= FIN_BADARO
-        ):
-            raise ErrorDeSolicitud(
-                f"Badaro rige de {INICIO_BADARO} a {FIN_BADARO}; el tramo {tramo.desde} a "
-                f"{tramo.hasta} queda afuera."
-            )
-    for anterior, siguiente in zip(ordenados, ordenados[1:], strict=False):
+    ordenados = sorted(enumerate(tramos), key=lambda fila: fila[1].desde)
+    for i, tramo in ordenados:
+        with dentro_de(f"tramos_sentencia.{i}"):
+            _validar_tramo(tramo)
+    for (_, anterior), (i, siguiente) in zip(ordenados, ordenados[1:], strict=False):
         if siguiente.desde <= anterior.hasta:
             raise ErrorDeSolicitud(
                 f"Los tramos {anterior.desde}-{anterior.hasta} y {siguiente.desde}-"
-                f"{siguiente.hasta} se superponen."
+                f"{siguiente.hasta} se superponen.",
+                f"tramos_sentencia.{i}.desde",
             )
 
 
@@ -472,7 +496,7 @@ def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) ->
         raise DatosFaltantes(str(falta)) from None
     raise DatosFaltantes(
         f"{LEYES[formula]} no se puede recalcular fuera de su vigencia ({periodo}): depende de la "
-        "recaudación de ANSES o de decisiones discrecionales. Usá ley_27426 o dnu_274_2024."
+        "recaudación de ANSES o de decisiones discrecionales. Usá la Ley 27.426 o el DNU 274/2024."
     )
 
 
@@ -539,13 +563,15 @@ def calcular_movilidad(
         raise DatosFaltantes("Falta el haber mínimo de cada mes para el mínimo garantizado.")
     if periodo_hasta < periodo_base:
         raise ErrorDeSolicitud(
-            f"periodo_hasta ({periodo_hasta}) es anterior a periodo_base ({periodo_base})."
+            f"El último mes ({periodo_hasta}) es anterior al mes base ({periodo_base}).",
+            "periodo_hasta",
         )
     _validar_tramos(tramos_sentencia)
     if regimen_especial is not None and tramos_sentencia:
         raise ErrorDeSolicitud(
-            "regimen_especial no va con tramos_sentencia: el haber del régimen sigue la "
-            "remuneración del cargo, no la movilidad general que reemplazan los tramos."
+            "Los tramos de la sentencia no van con un régimen especial: el haber del régimen sigue "
+            "la remuneración del cargo, no la movilidad general que reemplazan los tramos.",
+            "tramos_sentencia",
         )
     historica = historica or cargar_movilidad_historica()
     series = series or cargar_series()
@@ -556,7 +582,8 @@ def calcular_movilidad(
 
     regimen = None
     if regimen_especial is not None:
-        validar_regimen_especial(regimen_especial, periodo_base, periodo_hasta)
+        with dentro_de("regimen_especial", salvo=("periodo_base",)):
+            validar_regimen_especial(regimen_especial, periodo_base, periodo_hasta)
         primero = sumar_meses(periodo_base, 1)
         maximos = (
             haberes_maximos(primero, periodo_hasta, montos, historica)

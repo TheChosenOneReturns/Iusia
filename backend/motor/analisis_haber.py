@@ -4,7 +4,7 @@ reclamos.
 - Vías de acceso (`alternativas`): si no se cumplen los requisitos de la prestación pedida, las
   otras con los mismos datos: la prestación por edad avanzada (Ley 24.241 art. 34 bis) y la PUAM
   (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467). Con la edad avanzada pedida, también la
-  jubilación ordinaria.
+  jubilación ordinaria. Sin los de un régimen especial, la ordinaria del régimen general (T-163).
 - Neto estimado: el total del mes menos el aporte al INSSJP (Ley 19.032 art. 8 inc. a: 3 % hasta
   el haber mínimo y 6 % sobre lo que lo excede), sobre el haber y la bonificación por zona
   austral, la misma base que la liquidación (T-74 y T-77). Un beneficio del SIPA paga el inc. a;
@@ -20,11 +20,10 @@ reclamos.
 """
 
 from dataclasses import dataclass
-from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from motor import criterios, formato
+from motor import criterios, formato, puam
 from motor.equivalencia_diferencial import (
     NORMA_EQUIVALENCIA,
     AniosEquivalentes,
@@ -39,21 +38,47 @@ from motor.pagos_a_cuenta import (
     TASA_HASTA_MINIMO,
     aporte,
 )
-from motor.servicios import edad_cumplida
-from motor.tipos import Paso, Requisito, SolicitudHaberInicial, texto_decimal, texto_monto
+from motor.tipos import (
+    Paso,
+    Regimen,
+    Requisito,
+    ResultadoHaberInicial,
+    SolicitudHaberInicial,
+    texto_decimal,
+    texto_monto,
+)
+from motor.topes import UMBRAL_RAPISARDA
 
 PORCENTAJE = Decimal("0.01")
-PROPORCION_PUAM = Decimal("0.80")
-EDAD_PUAM = 65
-INICIO_PUAM = "2016-07"
-"""La Ley 27.260 se publicó en el Boletín Oficial el 22/07/2016."""
 HABERES_MINIMOS_GANANCIAS = 8
-UMBRAL_RAPISARDA = Decimal(15)
 
-NORMA_PUAM = "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467)"
-FUENTE_URL_PUAM = "https://biblioteca.arca.gob.ar/dcp/LEY_C_027260_2016_06_29"
 NORMA_EDAD_AVANZADA = "Ley 24.241 art. 34 bis"
 NORMA_ORDINARIA = "Ley 24.241 arts. 17, 19 y 20"
+NORMA_PASE_AL_GENERAL: dict[Regimen, str] = {
+    "docente": "Decreto 473/92 art. 2 inc. 3",
+    "docente_universitario": "Res. SSS 33/2009 anexo art. 1 inc. a ap. 1",
+}
+"""La norma que manda al régimen general a quien no reúne los requisitos del especial. Los otros
+regímenes no tienen una propia: rige la Ley 24.241, que pide 30 años en uno o más regímenes."""
+NOTA_SIN_SUPLEMENTO = (
+    "Los servicios del régimen especial cuentan como comunes y no hay suplemento{norma}."
+)
+NOTA_LIMITES_DIFERENCIALES = (
+    "La edad y los años son los del régimen diferencial de los servicios cargados."
+)
+NOTA_DIFERENCIALES_COMUNES = (
+    "Los servicios diferenciales cuentan como comunes: no se cumplen los requisitos de su régimen."
+)
+NOTA_ART_10_BIS = (
+    "A quien no reúne los años en el cargo, la Ley 24.018 art. 10 bis le reconoce la diferencia "
+    "con el haber del régimen, en proporción a ese tiempo. Iusia la calcula si se cumplen los "
+    "demás requisitos del régimen; este importe no la incluye."
+)
+NOTA_REMUNERACIONES_SIMULTANEAS = (
+    "El promedio sale de las remuneraciones o del importe cargados. Si no incluyen las del cargo "
+    "simultáneo, hay que sumarlas: se excluyen solo para pagar la prestación por simultaneidad "
+    "(Res. SSS 33/2009 anexo art. 1 inc. b)."
+)
 FUENTE_URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
 FUENTE_URL_GANANCIAS = (
     "https://www.arca.gob.ar/gananciasYBienes/ganancias/personas-humanas-sucesiones-indivisas/"
@@ -69,6 +94,11 @@ FUENTE_URL_ARGENTO = (
     "https://aldiaargentina.microjuris.com/2013/06/18/el-art-26-de-la-ley-24241-es-inconstitucional-"
     "dado-que-produce-una-merma-en-el-haber-previsional-que-resulta-confiscatoria/"
 )
+FUENTE_URL_LOHLE = (
+    "https://repositorio.mpd.gov.ar/documentos/"
+    "Lohle%2C%20Mar%C3%ADa%20Teresa%20In%C3%A9s%20c.%20ANSES.pdf"
+)
+FUENTE_URL_SCATAGLINI = "https://ar.vlex.com/vid/scataglini-pedro-antonio-c-931709968"
 FUENTE_URL_LOPEZ = "https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967"
 FUENTE_URL_VON_DIEZELSKI = "https://portaldeabogados.com/foros/viewtopic.php?p=724493"
 EN_CONTRA_DE_LA_EQUIVALENCIA = (
@@ -186,6 +216,8 @@ class Alternativa:
     notas: tuple[str, ...]
     norma: str
     fuente_url: str
+    regimen: Regimen | None = None
+    """`general` si se pidió un régimen especial y esta vía va por el general (T-163)."""
 
     @property
     def disponible(self) -> bool:
@@ -193,7 +225,10 @@ class Alternativa:
 
     def a_contrato(self) -> dict:
         """Esquema AlternativaPrestacion de contracts/openapi.yaml."""
-        datos: dict = {"prestacion": self.prestacion, "disponible": self.disponible}
+        datos: dict = {"prestacion": self.prestacion}
+        if self.regimen is not None:
+            datos["regimen"] = self.regimen
+        datos["disponible"] = self.disponible
         if self.haber is not None:
             datos["haber"] = texto_monto(self.haber)
         return datos | {
@@ -208,84 +243,62 @@ class Alternativa:
         }
 
 
-def _fecha_puam(s: SolicitudHaberInicial) -> date:
-    return s.fecha_solicitud or s.fecha_cese
-
-
 def alternativa_puam(s: SolicitudHaberInicial, haber_minimo: Decimal) -> Alternativa:
-    """PUAM: 80 % del haber mínimo del alta (Ley 27.260 art. 14), con la edad y otros beneficios.
+    """PUAM: 80 % del haber mínimo del alta (Ley 27.260 art. 14), con los controles de `puam`.
 
     Con el haber mínimo de $ 444.158,46, la PUAM es de $ 355.326,77.
     """
-    al = _fecha_puam(s)
-    edad = edad_cumplida(s.afiliado.fecha_nacimiento, al)
-    requisitos = [
-        Requisito(
-            "Edad",
-            edad >= EDAD_PUAM,
-            f"{edad} años al {formato.fecha(al)}; se exigen {EDAD_PUAM} (Ley 27.260 art. 13).",
-        ),
-    ]
-    if s.otras_prestaciones > 0:
-        requisitos.append(
-            Requisito(
-                "Sin otra jubilación, pensión o retiro",
-                False,
-                f"Declara otras prestaciones por {formato.pesos(s.otras_prestaciones)}. Si cobra "
-                "una "
-                "sola, puede optar por la PUAM (Ley 27.260 art. 13 inc. 4).",
-            )
-        )
-    else:
-        requisitos.append(
-            Requisito(
-                "Sin otra jubilación, pensión o retiro",
-                True,
-                "No declara otras jubilaciones, pensiones ni retiros (Ley 27.260 art. 13 inc. 3).",
-            )
-        )
-    haber = None
-    if s.periodo_alta < INICIO_PUAM:
-        requisitos.append(
-            Requisito(
-                "Vigencia",
-                False,
-                "La PUAM rige desde la Ley 27.260, publicada el 22/07/2016: el alta es anterior.",
-            )
-        )
-    else:
-        haber = formato.redondear(PROPORCION_PUAM * haber_minimo)
+    vigente = s.periodo_alta >= puam.INICIO_PUAM
+    control = puam.controlar(
+        s.afiliado.fecha_nacimiento,
+        s.fecha_solicitud or s.fecha_cese,
+        s.otras_prestaciones,
+        vigente=vigente,
+        que="el alta",
+    )
     return Alternativa(
         prestacion="puam",
-        requisitos=tuple(requisitos),
-        haber=haber,
-        a_confirmar=(
-            "Residencia: nativos y por opción, sin plazo; naturalizados, 10 años de residencia "
-            "legal "
-            "antes de la solicitud; extranjeros, 20 años, de los cuales 10 inmediatamente "
-            "anteriores "
-            "(art. 13 inc. 2). Hay que mantener la residencia en el país (inc. 5).",
-            "No cobrar la prestación por desempleo y pasar la evaluación socioeconómica y "
-            "patrimonial "
-            "de ANSES (art. 13).",
-            "No trabajar en relación de dependencia ni por cuenta propia, salvo el monotributo "
-            "social "
-            "(art. 16, texto según la Ley 27.467).",
-        ),
+        requisitos=control.requisitos,
+        haber=formato.redondear(puam.PROPORCION_PUAM * haber_minimo) if vigente else None,
+        a_confirmar=control.a_confirmar,
         notas=(
             f"Es el 80 % del haber mínimo ({formato.pesos(haber_minimo)}) y se actualiza con la "
             "movilidad (art. 14): menos que cualquier jubilación, que garantiza el haber mínimo.",
             "No genera derecho a pensión: es personalísima (art. 15 inc. a).",
         ),
-        norma=NORMA_PUAM,
-        fuente_url=FUENTE_URL_PUAM,
+        norma=puam.NORMA_PUAM,
+        fuente_url=puam.FUENTE_URL_PUAM,
+    )
+
+
+def _notas_del_pase(s: SolicitudHaberInicial) -> tuple[str, ...]:
+    """Qué cambia al pasar de un régimen especial al general."""
+    norma = NORMA_PASE_AL_GENERAL.get(s.regimen)
+    notas = [NOTA_SIN_SUPLEMENTO.format(norma=f" ({norma})" if norma else "")]
+    if s.regimen == "magistrado":
+        notas.append(NOTA_ART_10_BIS)
+    if s.regimen_especial is not None and s.regimen_especial.simultaneidad is not None:
+        notas.append(NOTA_REMUNERACIONES_SIMULTANEAS)
+    return tuple(notas)
+
+
+def aviso_cumple_el_general(haber: Decimal) -> str:
+    return (
+        "Con los mismos servicios se cumplen los requisitos del régimen general: el haber de esa "
+        f"vía es de {formato.pesos(haber)}, sin el suplemento del régimen especial."
     )
 
 
 def alternativa_calculada(
-    prestacion: str, requisitos: tuple[Requisito, ...], haber: Decimal
+    prestacion: str,
+    resultado: ResultadoHaberInicial,
+    desde_especial: SolicitudHaberInicial | None = None,
 ) -> Alternativa:
-    """Edad avanzada o jubilación ordinaria, calculadas con la misma solicitud."""
+    """Edad avanzada o jubilación ordinaria: el `resultado` de la misma solicitud con esa vía.
+
+    `desde_especial` es la solicitud de un régimen especial que no se cumple: la vía va por el
+    régimen general y lo dice.
+    """
     if prestacion == "edad_avanzada":
         notas = (
             "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
@@ -297,14 +310,22 @@ def alternativa_calculada(
     else:
         notas = ("La PBU entra completa y el haber genera derecho a pensión.",)
         norma = NORMA_ORDINARIA
+    if (diferencial := resultado.regimen_diferencial) is not None:
+        propio = diferencial.requisitos_aplicados == "regimen_diferencial"
+        notas = (NOTA_LIMITES_DIFERENCIALES if propio else NOTA_DIFERENCIALES_COMUNES, *notas)
+    if desde_especial is not None:
+        notas = (*_notas_del_pase(desde_especial), *notas)
+        if pase := NORMA_PASE_AL_GENERAL.get(desde_especial.regimen):
+            norma = f"{norma} · {pase}"
     return Alternativa(
         prestacion=prestacion,
-        requisitos=requisitos,
-        haber=haber,
+        requisitos=resultado.requisitos,
+        haber=resultado.haber_inicial,
         a_confirmar=(),
         notas=notas,
         norma=norma,
         fuente_url=FUENTE_URL_LEY_24241,
+        regimen="general" if desde_especial is not None else None,
     )
 
 
@@ -398,6 +419,67 @@ def sin_tope_de_la_pc(
             "superaba el 70 %. Se plantea caso por caso."
         ),
         fuente_url=FUENTE_URL_ARGENTO,
+    )
+
+
+def sin_tope_al_cese(
+    haber: Decimal,
+    haber_actual: Decimal,
+    meses: int,
+    base: Decimal,
+    norma: str,
+    del_momento: str = "del cese",
+) -> CriterioJudicial:
+    """El haber sin el tope a la remuneración ya actualizada; queda el de cada mes (art. 25)."""
+    quita = porcentaje(haber - haber_actual, haber)
+    supera = quita > UMBRAL_RAPISARDA
+    cuantos = "1 mes" if meses == 1 else f"{meses} meses"
+    return CriterioJudicial(
+        criterio="sin_tope_remuneracion_actualizada",
+        precedente="CF La Plata, Sala I, «Scataglini, Pedro Antonio c/ ANSES» (16/05/2023)",
+        norma=norma,
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=quita,
+        descripcion=(
+            f"En {cuantos}, la remuneración actualizada se limitó a la base imponible máxima "
+            f"{del_momento} ({formato.pesos(base)}), y eso le quita el {_coma(quita)} % al haber. "
+            "La Cámara Federal de La Plata declaró inconstitucional ese tope porque lo agrega una "
+            "resolución y no está en la ley. Se plantea caso por caso."
+        ),
+        fuente_url=FUENTE_URL_SCATAGLINI,
+        alcanza_umbral=supera,
+        respaldo="camara_federal",
+        en_contra=(
+            "CFSS, Sala II, «Torre, Félix c/ ANSES» (23/06/2021): solo es inconstitucional si la "
+            f"quita sobre el haber supera el 15 %. Esta {'lo supera' if supera else 'no lo supera'}"
+            ". El tope de cada mes (Ley 24.241 art. 25) es otro, y la Corte lo sostuvo en "
+            "«Gualtieri» (Fallos 340:411)."
+        ),
+    )
+
+
+def sin_tope_a_la_suma(
+    haber: Decimal, haber_actual: Decimal, meses: int, norma: str
+) -> CriterioJudicial:
+    """«Lohle»: cada empleo y cada renta de autónomo con su propio tope, sin el de la suma."""
+    quita = porcentaje(haber - haber_actual, haber)
+    cuantos = "1 mes" if meses == 1 else f"{meses} meses"
+    return CriterioJudicial(
+        criterio="sin_tope_servicios_simultaneos",
+        precedente="CSJN, «Lohle, María Teresa Inés c/ ANSES» (15/10/2015)",
+        norma=norma,
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=quita,
+        descripcion=(
+            f"En {cuantos} hubo más de un trabajo a la vez y la suma se limitó a la base imponible "
+            f"máxima, lo que le quita el {_coma(quita)} % al haber. La Corte confirmó que ese "
+            "límite no vale si se aportó por cada trabajo por separado: esos aportes quedarían sin "
+            "ninguna contraprestación. Acá cada remuneración y cada renta tiene su propio tope. "
+            "Hay que acreditar los aportes de cada una, y se plantea caso por caso."
+        ),
+        fuente_url=FUENTE_URL_LOHLE,
     )
 
 

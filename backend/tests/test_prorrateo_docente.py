@@ -37,7 +37,11 @@ from tablas import cargar_montos
 from tests.contrato import ejemplo, errores_contra
 
 CESE = date(2026, 10, 31)
-DORADOS = ("haber-inicial-docente-prorrateo", "haber-inicial-docente-bonificacion")
+DORADOS = (
+    "haber-inicial-docente-prorrateo",
+    "haber-inicial-docente-bonificacion",
+    "haber-inicial-docente-compensacion",
+)
 
 
 @pytest.fixture(scope="module")
@@ -107,13 +111,13 @@ def test_los_dorados_salen_exactos(cliente, nombre):
 @pytest.mark.parametrize(
     ("regimen", "datos", "mensaje"),
     [
-        ("docente", {"anios_escuelas_desfavorables": 16}, "no puede superar"),
+        ("docente", {"anios_escuelas_desfavorables": 16}, "no pueden superar"),
         ("docente", {"anios_escuelas_desfavorables": -1}, None),
         ("docente", {"anios_escuelas_desfavorables": 2.5}, None),
         (
             "docente_universitario",
             {"anios_escuelas_desfavorables": 3, "ultimo_cese_en_regimen": True},
-            "solo va con el régimen docente",
+            "solo van con el régimen docente",
         ),
     ],
 )
@@ -131,7 +135,9 @@ def test_anios_en_escuelas_desfavorables_incoherentes(cliente, regimen, datos, m
 
 
 def test_el_motor_tambien_rechaza_mas_anios_desfavorables_que_docentes(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="no puede superar a anios_servicios_regimen"):
+    with pytest.raises(
+        ErrorDeSolicitud, match="no pueden superar los años de servicios en el régimen"
+    ):
         calcular_haber_inicial(caso(15, 14, desfavorables=16), noviembre)
 
 
@@ -279,11 +285,69 @@ def test_el_exceso_de_edad_compensa_sobre_la_edad_prorrateada(
     assert pasos(resultado).get(PASO_COMPENSACION) == compensados
 
 
-def test_sin_prorrateo_no_hay_compensacion(noviembre):
-    """El caso de siempre: 24 años docentes y 70 de edad no cumple. Ver la sección 6.1."""
-    resultado = calcular_haber_inicial(caso(24, 0, nacimiento=date(1956, 1, 1)), noviembre)
+# --- Compensación sin prorrateo (T-185) -------------------------------------------------------
 
-    assert cumple(resultado) == {"Edad": True, "Servicios docentes": False}
+
+@pytest.mark.parametrize(
+    ("docentes", "nacimiento", "compensados", "alcanza"),
+    [
+        (24, date(1967, 10, 31), "1", True),  # 59 años justos: 2 sobre los 57
+        (24, date(1967, 11, 1), None, False),  # 58 años y 11 meses
+        (23, date(1965, 10, 31), "2", True),  # 61 años: 4 compensan 2
+        (23, date(1966, 10, 31), "1", False),  # 60 años: 3 compensan 1 y faltan 2
+        (24, date(1956, 1, 1), "1", True),  # no compensa más de lo que falta
+        (25, date(1956, 1, 1), None, True),  # ya cumple: no hay nada que compensar
+    ],
+)
+def test_sin_otros_servicios_la_edad_compensa_los_anios_docentes(
+    noviembre, docentes, nacimiento, compensados, alcanza
+):
+    with criterios.registrar() as usados:
+        resultado = calcular_haber_inicial(caso(docentes, 0, nacimiento=nacimiento), noviembre)
+
+    assert cumple(resultado) == {"Edad": True, "Servicios docentes": alcanza}
+    assert pasos(resultado).get(PASO_COMPENSACION) == compensados
+    assert (criterios.COMPENSACION_DOCENTE_POR_EDAD in usados) is (compensados is not None)
+
+
+def test_la_compensacion_no_suple_los_10_anios_frente_a_alumnos(noviembre):
+    """Con 9 frente a alumnos se exigen 30: 4 años de edad compensan 2 y faltan 5."""
+    resultado = calcular_haber_inicial(
+        caso(25, 0, frente=9, nacimiento=date(1965, 10, 31)), noviembre
+    )
+
+    assert cumple(resultado)["Servicios docentes"] is False
+    assert "más 2 por exceso de edad" in detalle(resultado, "Servicios docentes")
+
+
+def test_con_menos_de_10_anios_docentes_no_compensa(noviembre):
+    resultado = calcular_haber_inicial(caso(9, 0, nacimiento=date(1950, 1, 1)), noviembre)
+
+    assert PASO_COMPENSACION not in pasos(resultado)
+
+
+def test_si_el_prorrateo_no_alcanza_prueba_con_la_compensacion(noviembre):
+    """Varón de 62 con 24 docentes y 1 común: 1 + 24 × 30 / 25 = 29 años y 9 meses, y sobre la edad
+    prorrateada (60 años y 2 meses) no hay 2 años. Sobre los 60 docentes sí: 24 + 1 = 25."""
+    resultado = calcular_haber_inicial(
+        caso(24, 1, sexo="varon", nacimiento=date(1964, 10, 31)), noviembre
+    )
+
+    assert cumple(resultado) == {"Edad": True, "Servicios docentes": True}
+    assert PASO_EQUIVALENTES not in pasos(resultado)
+    assert AVISO_PRORRATEO not in resultado.advertencias
+
+
+def test_si_el_prorrateo_alcanza_no_se_usa_la_compensacion(noviembre):
+    """El mismo caso con 2 comunes: 30,8 años equivalentes. Sigue por el prorrateo, como antes."""
+    with criterios.registrar() as usados:
+        resultado = calcular_haber_inicial(
+            caso(24, 2, sexo="varon", nacimiento=date(1964, 10, 31)), noviembre
+        )
+
+    assert cumple(resultado)[REQUISITO_PRORRATEO] is True
+    assert criterios.COMPENSACION_DOCENTE_POR_EDAD not in usados
+    assert criterios.PRORRATEO_DOCENTE_MIXTO in usados
 
 
 # --- Bonificación de 4 por 3 ------------------------------------------------------------------

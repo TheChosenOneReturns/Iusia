@@ -203,7 +203,7 @@
     ],
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
-      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b).",
+      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso la ley no da el adicional (Ley 26.508 art. 1 inc. b), y el encuadre muestra el reclamo por los dos haberes.",
       "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «Simultaneidad universitaria: 2,7333 % del 82 % por año»."
     ],
     "version_datos": "2026-12",
@@ -223,6 +223,7 @@
         "descripcion": "El adicional por servicios simultáneos es el 2,7333 % del 82 % del mejor cargo por cada año, con tope en el 82 %, como dice la letra de la ley.",
         "norma": "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26508-157398/texto",
         "issue": 88
       }
     ]

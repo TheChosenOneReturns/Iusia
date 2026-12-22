@@ -102,8 +102,9 @@ def ceder_al_titular(con: sqlite3.Connection, usuario_id: str) -> None:
 
 
 def borrar_estudio_vacio(con: sqlite3.Connection, estudio_id: str) -> None:
-    """Borra un estudio sin integrantes: sus casos (con sus resultados) e invitaciones."""
+    """Borra un estudio sin integrantes: sus casos (con sus resultados), clientes e invitaciones."""
     con.execute("DELETE FROM casos WHERE estudio_id = ?", (estudio_id,))
+    con.execute("DELETE FROM clientes WHERE estudio_id = ?", (estudio_id,))
     con.execute("DELETE FROM estudios WHERE id = ?", (estudio_id,))
 
 

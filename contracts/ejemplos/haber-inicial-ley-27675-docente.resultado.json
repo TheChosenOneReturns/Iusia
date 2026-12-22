@@ -1,0 +1,201 @@
+{
+  "summary": "Dorado: el haber general más el suplemento hasta el 82 % del cargo, sin la edad docente",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "1312000.00",
+    "haber_sin_topes": "1312000.00",
+    "tope_aplicado": "ninguno",
+    "regimen_especial": {
+      "regimen": "docente",
+      "porcentaje": "82",
+      "base": "1600000.00",
+      "haber_regimen": "1312000.00",
+      "haber_general": "671182.22",
+      "suplemento": "640817.78",
+      "deduccion": "0.00",
+      "escala_deduccion": "res_sss_6_2009"
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "0.00",
+      "pap": "468000.00"
+    },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 26,
+      "total": 26
+    },
+    "promedio_actualizado": "1200000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 312,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.312.000,00) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "1312000.00",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.312.000,00)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "1312000.00",
+    "tasa_sustitucion": "109.33",
+    "neto_estimado": {
+      "total_mensual": "1312000.00",
+      "base_aporte": "1312000.00",
+      "aporte_inssjp": "65395.25",
+      "neto": "1246604.75",
+      "formula": "$ 1.312.000,00 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 867.841,54 = $ 65.395,25",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "52 años al 31/10/2026; se exigen 50 al pedirla (Ley 27.675 art. 25 inc. a)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "26 años; se exigen 20 (inc. b)."
+      },
+      {
+        "requisito": "Antigüedad del diagnóstico",
+        "cumple": true,
+        "detalle": "12 años al 31/10/2026; se exigen 10 al pedirla (inc. c)."
+      },
+      {
+        "requisito": "Servicios docentes",
+        "cumple": true,
+        "detalle": "26 años, 26 frente a alumnos; se exigen 30, o 25 con al menos 10 frente a alumnos."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "1200000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "26",
+        "unidad": "anios",
+        "formula": "0 años antes del 01/07/1994 (PC, hasta 35) + 26 años desde esa fecha (PAP, sin tope)",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Sin años computables en este tramo",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "468000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 26 años × $ 1.200.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber del régimen general",
+        "valor": "671182.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Remuneración del cargo al cese",
+        "valor": "1600000.00",
+        "unidad": "pesos",
+        "formula": "Suma de cargos y horas al cese, informada por el usuario",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber del régimen especial",
+        "valor": "1312000.00",
+        "unidad": "pesos",
+        "formula": "82 % × $ 1.600.000,00",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "640817.78",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 1.312.000,00 − $ 671.182,22)",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "1312000.00",
+        "unidad": "pesos",
+        "formula": "Haber del régimen general + suplemento",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "15 % × máx(0; $ 1.312.000,00 − $ 2.988.765,82)",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "1312000.00",
+        "unidad": "pesos",
+        "formula": "$ 1.312.000,00 − $ 0,00",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Régimen especial: la remuneración del cargo fue informada por el usuario.",
+      "La jubilación de la Ley 27.675 es incompatible con el trabajo en relación de dependencia (art. 27).",
+      "Si el diagnóstico es hepatitis B o C, además tiene que condicionar la vida o generar un impedimento (Ley 27.675 art. 24), según los criterios de la Res. 3298/2023 del Ministerio de Salud. Iusia no lo evalúa ni pide cuál es la enfermedad.",
+      "Para los 20 años no valen los servicios por declaración jurada (Res. SSS 42/2022 art. 1 inc. b): no los cargues. Si el beneficio lo otorga otra caja de la reciprocidad, ANSES paga solo su parte, sin la garantía del haber mínimo (art. 2).",
+      "La Res. SSS 42/2022 art. 3 hace compatible esta jubilación con el suplemento del régimen especial «cuando ello sea procedente», sin decir con qué requisitos. Iusia exige los del régimen salvo la edad, que reemplaza la de la Ley 27.675.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «La Ley 27.675 con el suplemento de un régimen especial»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "LEY_27675_CON_SUPLEMENTO_ESPECIAL",
+        "nombre": "La Ley 27.675 con el suplemento de un régimen especial",
+        "descripcion": "Con la jubilación de la Ley 27.675 y un régimen especial, el suplemento del régimen es procedente con los requisitos de la ley y los del régimen salvo la edad. La norma lo hace compatible «cuando ello sea procedente», sin decir con qué requisitos: exigir también la edad del régimen lo dejaría sin efecto, porque quien la tiene se jubila por el régimen.",
+        "norma": "Res. SSS 42/2022 art. 3 · Ley 27.675 art. 25",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto",
+        "issue": 15
+      }
+    ]
+  }
+}

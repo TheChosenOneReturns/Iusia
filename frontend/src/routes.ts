@@ -7,8 +7,11 @@ import { lazy } from 'react'
  */
 const loaders = {
   '/': () => import('./features/landing/LandingPage'),
+  '/derecho': () => import('./features/derecho/DerechoPage'),
+  '/encuadre': () => import('./features/encuadre/EncuadrePage'),
   '/caso': () => import('./features/caso/CasoPage'),
   '/haber-inicial': () => import('./features/haber-inicial/HaberInicialPage'),
+  '/conciliacion': () => import('./features/conciliacion/ConciliacionPage'),
   '/retiro-invalidez': () => import('./features/prestaciones/RetiroPage'),
   '/pension': () => import('./features/prestaciones/PensionPage'),
   '/movilidad': () => import('./features/movilidad/MovilidadPage'),
@@ -16,8 +19,11 @@ const loaders = {
   '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
   '/ingresar': () => import('./features/acceso/AccesoPages'),
   '/casos': () => import('./features/casos/CasosPages'),
+  '/clientes': () => import('./features/clientes/ClientesPages'),
+  '/agenda': () => import('./features/agenda/AgendaPage'),
   '/cuenta': () => import('./features/cuenta/CuentaPage'),
   '/entrega': () => import('./features/exportacion/EntregaPage'),
+  '/entregas': () => import('./features/exportacion/EntregadaPage'),
   '/verificacion': () => import('./features/verificacion/VerificacionPage'),
   '/indices': () => import('./features/indices/IndicesPage'),
   '/comparativo': () => import('./features/comparativo/ComparativoPage'),
@@ -26,8 +32,11 @@ const loaders = {
 
 // La landing exporta su pantalla por defecto: la carga diferida no necesita envoltorio y el paquete principal suma menos.
 export const LandingPage = lazy(loaders['/'])
+export const DerechoPage = lazy(() => loaders['/derecho']().then((m) => ({ default: m.DerechoPage })))
+export const EncuadrePage = lazy(() => loaders['/encuadre']().then((m) => ({ default: m.EncuadrePage })))
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
 export const HaberInicialPage = lazy(() => loaders['/haber-inicial']().then((m) => ({ default: m.HaberInicialPage })))
+export const ConciliacionPage = lazy(() => loaders['/conciliacion']().then((m) => ({ default: m.ConciliacionPage })))
 export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => ({ default: m.RetiroPage })))
 export const PensionPage = lazy(() => loaders['/pension']().then((m) => ({ default: m.PensionPage })))
 export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ default: m.MovilidadPage })))
@@ -40,13 +49,33 @@ export const InvitacionPage = lazy(() => loaders['/ingresar']().then((m) => ({ d
 export const IngresoGooglePage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresoGooglePage })))
 export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
+export const ClientesPage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientesPage })))
+export const ClientePage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientePage })))
+export const AgendaPage = lazy(() => loaders['/agenda']().then((m) => ({ default: m.AgendaPage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
 export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
+export const EntregadaPage = lazy(() => loaders['/entregas']().then((m) => ({ default: m.EntregadaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 export const VerificacionPage = lazy(() => loaders['/verificacion']().then((m) => ({ default: m.VerificacionPage })))
 export const IndicesPage = lazy(() => loaders['/indices']().then((m) => ({ default: m.IndicesPage })))
 export const ComparativoPage = lazy(() => loaders['/comparativo']().then((m) => ({ default: m.ComparativoPage })))
 export const CalculadorasPage = lazy(() => loaders['/calculadoras']().then((m) => ({ default: m.CalculadorasPage })))
+
+/** Los diálogos que cuidan el caso (conflicto y salida, E1-06): se precargan, porque hacen falta justo sin conexión. */
+const dialogosDelCaso = () => import('./features/casos/DialogosDelCaso')
+export const DialogosDelCaso = lazy(() => dialogosDelCaso().then((m) => ({ default: m.DialogosDelCaso })))
+
+/** Volver a ingresar cuando la sesión venció: se precarga, porque aparece encima de lo que se está cargando. */
+const reingreso = () => import('./lib/casos/ReauthDialog')
+export const ReauthDialog = lazy(() => reingreso().then((m) => ({ default: m.ReauthDialog })))
+
+/** Guardar, al pie del caso: aparte del paquete principal, con su lugar reservado mientras llega. */
+const guardarCasoAlPie = () => import('./features/casos/SaveCase')
+export const SaveCase = lazy(() => guardarCasoAlPie().then((m) => ({ default: m.SaveCase })))
+
+/** Ctrl+K: se precarga con el resto, así abre sin espera. */
+const paleta = () => import('./components/layout/CommandPalette')
+export const CommandPalette = lazy(() => paleta().then((m) => ({ default: m.CommandPalette })))
 
 const routeAliases: Record<string, keyof typeof loaders> = {
   '/crear-cuenta': '/ingresar',
@@ -59,11 +88,8 @@ const routeAliases: Record<string, keyof typeof loaders> = {
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */
 export function preloadRoute(path: string) {
   const clean = path.split(/[?#]/)[0]
-  const key = clean.startsWith('/casos/')
-    ? '/casos'
-    : clean.startsWith('/verificacion/')
-      ? '/verificacion'
-      : (routeAliases[clean] ?? (clean as keyof typeof loaders))
+  const conId = /\/entregas(?=\/)/.exec(clean)?.[0] ?? /^\/(casos|clientes|verificacion)(?=\/)/.exec(clean)?.[0]
+  const key = conId ?? routeAliases[clean] ?? clean
   const loader = loaders[key as keyof typeof loaders]
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
 }
@@ -75,4 +101,8 @@ export function preloadAllRoutes() {
   Object.entries(loaders).forEach(([route, loader]) => {
     if (!publicRoutes.has(route)) void loader().catch(() => undefined)
   })
+  void dialogosDelCaso().catch(() => undefined)
+  void reingreso().catch(() => undefined)
+  void guardarCasoAlPie().catch(() => undefined)
+  void paleta().catch(() => undefined)
 }

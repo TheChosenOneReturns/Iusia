@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { ChevronDown, Trash2, X } from 'lucide-react'
+import { MonthInput } from './MonthInput'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 
 export interface LedgerRow {
@@ -12,11 +13,14 @@ export interface LedgerRow {
   /** Montos cobrados aparte del haber, cada uno en su columna opcional (liquidación, contrato T-46). */
   suplemento?: string
   subsidios?: string
+  /** Lo que el detalle del beneficio trae de cada mes, además de la remuneración (conciliación, contrato T-190). */
+  coeficiente?: string
+  actualizada?: string
 }
 
 /** Columna opcional de importe: `head` encabeza la columna y `label` nombra el campo de cada fila. */
 export interface LedgerAmountColumn {
-  key: 'suplemento' | 'subsidios'
+  key: 'suplemento' | 'subsidios' | 'coeficiente' | 'actualizada'
   head: string
   label: string
 }
@@ -53,6 +57,8 @@ export function MonthlyLedger({
   hint,
   typeOptions,
   amountColumns = [],
+  amountOptional = false,
+  rowNote,
   onEdit,
   onRemove,
   onRemoveAll,
@@ -67,6 +73,10 @@ export function MonthlyLedger({
   typeOptions?: Record<string, string>
   /** Importes opcionales de cada mes, aparte de `monto`: vacíos significan que no se cobró nada aparte. */
   amountColumns?: readonly LedgerAmountColumn[]
+  /** `monto` puede faltar si el mes trae otro importe. */
+  amountOptional?: boolean
+  /** Vacía, la fila no lleva nota. */
+  rowNote?: (index: number) => string
   onEdit: (id: number, change: Partial<Omit<LedgerRow, 'id'>>) => void
   onRemove: (id: number) => void
   onRemoveAll: () => void
@@ -116,7 +126,7 @@ export function MonthlyLedger({
       <div className="payment-ledger-head" aria-hidden="true">
         <span>#</span>
         <span>Período</span>
-        <span>Importe</span>
+        <span>{amountOptional ? text.amount : 'Importe'}</span>
         {typeOptions && <span>Tipo</span>}
         {amountColumns.map(({ key, head }) => <span key={key} className="payment-ledger-head-amount">{head}</span>)}
         <span />
@@ -128,49 +138,55 @@ export function MonthlyLedger({
           const periodError = errorOf(index, 'periodo')
           const amountError = errorOf(index, 'monto')
           const typeError = errorOf(index, 'tipo')
+          const tipoValido = typeOptions && row.tipo && Object.hasOwn(typeOptions, row.tipo)
           const errorId = `${idPrefix}-fila-${row.id}-error`
+          const nota = rowNote?.(index)
           const extraErrors = amountColumns.map(({ key }) => errorOf(index, key))
           const message = [periodError, amountError, typeError, ...extraErrors].filter(Boolean).join(' ')
           return (
             <li key={row.id}>
               <div role="group" aria-label={`${text.group} ${n}`} className="payment-ledger-row" data-invalid={message ? '' : undefined}>
                 <span className="payment-ledger-index tabular-amount" aria-hidden="true">{n}</span>
-                <input
+                <MonthInput
                   id={`${idPrefix}-periodo-${row.id}`}
-                  type="month"
+                  label={`${text.period} ${n}`}
+                  ariaLabel={`${text.period} ${n}`}
                   required
-                  aria-label={`${text.period} ${n}`}
-                  aria-invalid={Boolean(periodError)}
-                  aria-describedby={periodError ? errorId : undefined}
+                  ariaInvalid={Boolean(periodError)}
+                  ariaDescribedBy={periodError ? errorId : undefined}
                   value={row.periodo}
-                  onChange={(event) => onEdit(row.id, { periodo: event.target.value })}
+                  onChange={(periodo) => onEdit(row.id, { periodo })}
                   className={`${control} tabular-amount`}
                 />
                 <input
                   id={`${idPrefix}-monto-${row.id}`}
                   inputMode="decimal"
-                  required
+                  required={!amountOptional}
                   autoComplete="off"
                   aria-label={`${text.amount} ${n}`}
                   aria-invalid={Boolean(amountError)}
                   aria-describedby={[amountError && errorId, hint && hintId].filter(Boolean).join(' ') || undefined}
-                  value={row.monto}
+                  value={row.monto ?? ''}
                   onChange={(event) => onEdit(row.id, { monto: event.target.value })}
                   className={`${control} tabular-amount text-end`}
                 />
                 {typeOptions && (
-                  <select
-                    id={`${idPrefix}-tipo-${row.id}`}
-                    required
-                    aria-label={`${text.type ?? 'Tipo'} ${n}`}
-                    aria-invalid={Boolean(typeError)}
-                    aria-describedby={typeError ? errorId : undefined}
-                    value={row.tipo ?? ''}
-                    onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
-                    className={`${control} payment-ledger-type`}
-                  >
-                    {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                  </select>
+                  <div className="campo-desplegable payment-ledger-type">
+                    <select
+                      id={`${idPrefix}-tipo-${row.id}`}
+                      required
+                      aria-label={`${text.type ?? 'Tipo'} ${n}`}
+                      aria-invalid={Boolean(typeError)}
+                      aria-describedby={typeError ? errorId : undefined}
+                      value={tipoValido ? row.tipo : ''}
+                      onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
+                      className={control}
+                    >
+                      {!tipoValido && <option value="">Elegí el tipo</option>}
+                      {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                    </select>
+                    <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+                  </div>
                 )}
                 {amountColumns.map(({ key, head, label }, column) => (
                   <div key={key} className="payment-ledger-extra" data-column={column}>
@@ -199,6 +215,7 @@ export function MonthlyLedger({
                     </button>
                   </p>
                 )}
+                {nota && <p className="payment-ledger-note">{nota}</p>}
                 {message && <p id={errorId} className="payment-ledger-error">{message}</p>}
               </div>
             </li>

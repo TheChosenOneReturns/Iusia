@@ -1,0 +1,42 @@
+{
+  "summary": "Una vigente, otra de antes de volver a calcular y una sin copia",
+  "value": {
+    "entregas": [
+      {
+        "id": "ent_5k2q8v1m3x",
+        "alcance": "expediente",
+        "formato": "pdf",
+        "version_calculo": "7KQ2-M9XD",
+        "por": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "cuando": "2026-12-22T11:05:00-03:00",
+        "vigente": true,
+        "recuperable": true
+      },
+      {
+        "id": "ent_2c7r4t9w6b",
+        "alcance": "resultado",
+        "seccion": "haber_inicial",
+        "formato": "xlsx",
+        "por": {
+          "id": "usr_9c3t7w1p",
+          "nombre": "Tomás Ficticio"
+        },
+        "cuando": "2026-12-01T16:20:00-03:00",
+        "vigente": false,
+        "recuperable": true
+      },
+      {
+        "id": "ent_8n4d1h6j0s",
+        "alcance": "resumen",
+        "formato": "pdf",
+        "por": null,
+        "cuando": "2026-11-20T09:15:00-03:00",
+        "vigente": false,
+        "recuperable": false
+      }
+    ]
+  }
+}

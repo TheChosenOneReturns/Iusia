@@ -1,0 +1,133 @@
+{
+  "summary": "Dos pendientes y una hecha",
+  "value": {
+    "hoy": "2026-12-22",
+    "tareas": [
+      {
+        "id": "tar_3n8w5k2v7q",
+        "tipo": "tarea",
+        "caso": {
+          "id": "caso_7f3a9c2e41",
+          "nombre": "Pérez Ficticio, Juan",
+          "cliente": {
+            "id": "cli_5b8d2f6a91",
+            "nombre": "Pérez Ficticio, Juan"
+          }
+        },
+        "titulo": "Contestar la vista de ANSES",
+        "responsable": {
+          "id": "usr_9c3t7w1p",
+          "nombre": "Tomás Ficticio"
+        },
+        "vencimiento": {
+          "fecha": "2026-12-18",
+          "origen": "notificacion",
+          "detalle": "Notificación en Mi ANSES del 03/12/2026",
+          "puesto_por": {
+            "id": "usr_4f8k2m9q",
+            "nombre": "Laura Ficticia"
+          },
+          "puesto_el": "2026-12-03T10:20:00-03:00"
+        },
+        "situacion": "vencida",
+        "hecha": null,
+        "permisos": {
+          "editar": true,
+          "completar": true
+        },
+        "version": 1,
+        "creada_por": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "creada": "2026-12-03T10:20:00-03:00",
+        "modificada": "2026-12-03T10:20:00-03:00"
+      },
+      {
+        "id": "tar_8p2r6t9y1b",
+        "tipo": "tarea",
+        "caso": {
+          "id": "caso_7f3a9c2e41",
+          "nombre": "Pérez Ficticio, Juan",
+          "cliente": {
+            "id": "cli_5b8d2f6a91",
+            "nombre": "Pérez Ficticio, Juan"
+          }
+        },
+        "titulo": "Presentar el reclamo administrativo",
+        "nota": "Adjuntar el expediente técnico y la constancia.",
+        "responsable": {
+          "id": "usr_6r2y8u4a",
+          "nombre": "Sofía Ficticia"
+        },
+        "vencimiento": {
+          "fecha": "2026-12-28",
+          "origen": "estudio",
+          "puesto_por": {
+            "id": "usr_4f8k2m9q",
+            "nombre": "Laura Ficticia"
+          },
+          "puesto_el": "2026-12-22T09:40:00-03:00"
+        },
+        "situacion": "proxima",
+        "hecha": null,
+        "permisos": {
+          "editar": true,
+          "completar": true
+        },
+        "version": 2,
+        "creada_por": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "creada": "2026-12-22T09:40:00-03:00",
+        "modificada": "2026-12-22T09:55:00-03:00"
+      },
+      {
+        "id": "tar_1z4b7n2m5k",
+        "tipo": "tarea",
+        "caso": {
+          "id": "caso_7f3a9c2e41",
+          "nombre": "Pérez Ficticio, Juan",
+          "cliente": {
+            "id": "cli_5b8d2f6a91",
+            "nombre": "Pérez Ficticio, Juan"
+          }
+        },
+        "titulo": "Pedir la Historia Laboral",
+        "responsable": {
+          "id": "usr_9c3t7w1p",
+          "nombre": "Tomás Ficticio"
+        },
+        "vencimiento": {
+          "fecha": "2026-12-02",
+          "origen": "estudio",
+          "puesto_por": {
+            "id": "usr_4f8k2m9q",
+            "nombre": "Laura Ficticia"
+          },
+          "puesto_el": "2026-11-28T10:30:00-03:00"
+        },
+        "situacion": "hecha",
+        "hecha": {
+          "por": {
+            "id": "usr_9c3t7w1p",
+            "nombre": "Tomás Ficticio"
+          },
+          "cuando": "2026-12-01T18:40:00-03:00"
+        },
+        "permisos": {
+          "editar": true,
+          "completar": true
+        },
+        "version": 2,
+        "creada_por": {
+          "id": "usr_4f8k2m9q",
+          "nombre": "Laura Ficticia"
+        },
+        "creada": "2026-11-28T10:30:00-03:00",
+        "modificada": "2026-12-01T18:40:00-03:00"
+      }
+    ]
+  }
+}

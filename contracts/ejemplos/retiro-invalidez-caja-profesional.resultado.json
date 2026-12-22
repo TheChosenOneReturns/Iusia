@@ -1,0 +1,132 @@
+{
+  "summary": "Dorado: ANSES paga el 62,50 % de la prestación de referencia, sin bono ni suplemento",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_invalidez": "2026-09-30",
+    "condicion_aportante": "regular",
+    "ingreso_base": "2265345.52",
+    "meses_computados": 60,
+    "porcentaje_aplicado": "70",
+    "haber_inicial": "991088.66",
+    "haber_sin_topes": "991088.66",
+    "tope_aplicado": "ninguno",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "total_mensual": "991088.66",
+    "reciprocidad": {
+      "sistema": "resolucion_363",
+      "otorga": "a_opcion",
+      "cajas": [
+        {
+          "caja": "anses",
+          "meses": 240,
+          "puede_otorgar": true
+        },
+        {
+          "caja": "profesional",
+          "nombre": "Caja de Abogados",
+          "meses": 144,
+          "puede_otorgar": true
+        }
+      ],
+      "explicacion": "Cada caja paga su parte. La de ANSES es el 62,50 % de su haber: 20 años de un total de 32 años. El trámite se puede iniciar en ANSES o en la caja profesional «Caja de Abogados».",
+      "norma": "Res. SSS 363/81 arts. 3, 5 y 7",
+      "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto",
+      "prorrata": {
+        "meses_anses": 240,
+        "meses_total": 384,
+        "porcentaje": "62.50"
+      }
+    },
+    "requisitos": [
+      {
+        "requisito": "Incapacidad",
+        "cumple": true,
+        "detalle": "70 % de incapacidad; se exige 66 % o más."
+      },
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "51 años a la invalidez; no alcanzó los 65 de la jubilación ordinaria (varón)."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Ingreso base (IB)",
+        "valor": "2265345.52",
+        "unidad": "pesos",
+        "formula": "Promedio de 60 remuneraciones de 2021-10 a 2026-09, con tope mensual (1 mes topeado por la base imponible máxima) y actualizadas a la invalidez; en 1 mes lo actualizado se limitó a la base imponible máxima de la fecha de la invalidez ($ 4.769.631,49); sin ese tope, $ 2.283.962,89; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
+        "norma": "Ley 24.241 arts. 97 y 9 · Ley 27.609 art. 4 · Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
+        "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+      },
+      {
+        "paso": "Porcentaje del ingreso base",
+        "valor": "70",
+        "unidad": "porcentaje",
+        "formula": "Aportante regular: 70 % (irregular con derecho: 50 %)",
+        "norma": "Ley 24.241 art. 97",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber del retiro por invalidez",
+        "valor": "1585741.86",
+        "unidad": "pesos",
+        "formula": "0,70 × $ 2.265.345,52",
+        "norma": "Ley 24.241 arts. 48 y 97"
+      },
+      {
+        "paso": "Caja otorgante",
+        "valor": "a opción del afiliado",
+        "unidad": "texto",
+        "formula": "Cada caja paga su parte. La de ANSES es el 62,50 % de su haber: 20 años de un total de 32 años. El trámite se puede iniciar en ANSES o en la caja profesional «Caja de Abogados».",
+        "norma": "Res. SSS 363/81 arts. 3, 5 y 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto"
+      },
+      {
+        "paso": "Proporción a cargo de ANSES",
+        "valor": "62.50",
+        "unidad": "porcentaje",
+        "formula": "240 meses / 384 meses (los de ANSES sobre el total, cada mes una vez)",
+        "norma": "Res. SSS 363/81 arts. 5 y 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto"
+      },
+      {
+        "paso": "Parte de ANSES",
+        "valor": "991088.66",
+        "unidad": "pesos",
+        "formula": "$ 1.585.741,86 × 240 meses / 384 meses",
+        "norma": "Res. SSS 363/81 arts. 3, 5 y 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto"
+      },
+      {
+        "paso": "Haber inicial (parte de ANSES)",
+        "valor": "991088.66",
+        "unidad": "pesos",
+        "formula": "mín($ 2.988.765,82 × 240 meses / 384 meses; $ 991.088,66); el haber mínimo no rige",
+        "norma": "Res. SSS 363/81 arts. 5 y 7 · Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      }
+    ],
+    "advertencias": [
+      "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios.",
+      "El haber es solo la parte de ANSES. Falta la de la otra caja, que la calcula con su propia ley. No incluye el bono ni el suplemento del 82 % del SMVM, y no se evalúan reclamos: ninguna norma leída dice cómo van en un haber en proporción.",
+      "Si con los aportes en ANSES ya tiene derecho, ANSES paga el haber completo por su cuenta (Res. SSS 363/81 art. 13): en ese caso no cargues la otra caja.",
+      "El convenio exige cancelar la matrícula profesional en todo el país (Res. SSS 363/81 art. 11) y alcanza a las cajas adheridas (art. 1): confirmá que la caja lo esté.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Parte de ANSES en la invalidez y la pensión»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PRORRATA_EN_INVALIDEZ_Y_PENSION",
+        "nombre": "Parte de ANSES en la invalidez y la pensión",
+        "descripcion": "Con una caja profesional, en el retiro por invalidez y en la pensión de un afiliado en actividad, ANSES paga la proporción de sus meses sobre el total, aunque no lleguen a los años de la jubilación ordinaria. El art. 7 inc. a) habla de la antigüedad necesaria para la jubilación ordinaria: leído al pie de la letra, con menos de 30 años cada caja pagaría su parte de 30. La pensión de un jubilado que cobraba en proporción sigue el mismo porcentaje.",
+        "norma": "Res. SSS 363/81 arts. 1 y 7",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto",
+        "issue": 15
+      }
+    ]
+  }
+}

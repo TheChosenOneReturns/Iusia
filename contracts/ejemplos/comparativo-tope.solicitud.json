@@ -1,0 +1,128 @@
+{
+  "summary": "Cese en noviembre 2019 con dos trabajos en cada uno de los últimos 12 meses y 45 años de servicios. Datos ficticios; reclamo el 31/03/2026 y liquidación al 30/11/2026, sin cobrado ni escenarios.",
+  "value": {
+    "haber_inicial": {
+      "periodo_alta": "2019-12",
+      "fecha_cese": "2019-11-30",
+      "prestacion": "jubilacion_ordinaria",
+      "afiliado": {
+        "sexo": "varon",
+        "fecha_nacimiento": "1952-04-10"
+      },
+      "servicios": [
+        {
+          "desde": "1974-07-01",
+          "hasta": "1994-06-30",
+          "tipo": "dependencia",
+          "con_aportes": true
+        },
+        {
+          "desde": "1994-07-01",
+          "hasta": "2019-11-30",
+          "tipo": "dependencia",
+          "con_aportes": true
+        }
+      ],
+      "remuneraciones": [
+        {
+          "periodo": "2018-12",
+          "monto": "110000.00"
+        },
+        {
+          "periodo": "2018-12",
+          "monto": "20000.00"
+        },
+        {
+          "periodo": "2019-01",
+          "monto": "112000.00"
+        },
+        {
+          "periodo": "2019-01",
+          "monto": "20000.00"
+        },
+        {
+          "periodo": "2019-02",
+          "monto": "115000.00"
+        },
+        {
+          "periodo": "2019-02",
+          "monto": "21000.00"
+        },
+        {
+          "periodo": "2019-03",
+          "monto": "120000.00"
+        },
+        {
+          "periodo": "2019-03",
+          "monto": "22000.00"
+        },
+        {
+          "periodo": "2019-04",
+          "monto": "125000.00"
+        },
+        {
+          "periodo": "2019-04",
+          "monto": "22000.00"
+        },
+        {
+          "periodo": "2019-05",
+          "monto": "130000.00"
+        },
+        {
+          "periodo": "2019-05",
+          "monto": "23000.00"
+        },
+        {
+          "periodo": "2019-06",
+          "monto": "132000.00"
+        },
+        {
+          "periodo": "2019-06",
+          "monto": "23000.00"
+        },
+        {
+          "periodo": "2019-07",
+          "monto": "135000.00"
+        },
+        {
+          "periodo": "2019-07",
+          "monto": "24000.00"
+        },
+        {
+          "periodo": "2019-08",
+          "monto": "140000.00"
+        },
+        {
+          "periodo": "2019-08",
+          "monto": "25000.00"
+        },
+        {
+          "periodo": "2019-09",
+          "monto": "150000.00"
+        },
+        {
+          "periodo": "2019-09",
+          "monto": "26000.00"
+        },
+        {
+          "periodo": "2019-10",
+          "monto": "155000.00"
+        },
+        {
+          "periodo": "2019-10",
+          "monto": "27000.00"
+        },
+        {
+          "periodo": "2019-11",
+          "monto": "160000.00"
+        },
+        {
+          "periodo": "2019-11",
+          "monto": "28000.00"
+        }
+      ]
+    },
+    "fecha_reclamo": "2026-03-31",
+    "fecha_liquidacion": "2026-11-30"
+  }
+}

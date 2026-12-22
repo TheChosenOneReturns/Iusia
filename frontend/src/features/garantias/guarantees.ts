@@ -12,8 +12,13 @@ export type MonthlyGuarantees = {
 }
 
 /** «con suplemento y bono», «con suplemento, bono y zona austral»: lo que suma el total del mes. */
-export function monthlyConcepts({ bonificacion_zona_austral, total_zona_austral }: MonthlyGuarantees) {
-  return bonificacion_zona_austral || total_zona_austral ? 'con suplemento, bono y zona austral' : 'con suplemento y bono'
+/** Qué suma el cobro del mes, según lo que trae la respuesta: la parte de ANSES de una prorrata no trae suplemento ni bono. */
+export function monthlyConcepts({ suplemento_smvm, bono_previsional, bonificacion_zona_austral, total_zona_austral }: MonthlyGuarantees) {
+  const partes = [
+    suplemento_smvm && 'suplemento', bono_previsional && 'bono', (bonificacion_zona_austral || total_zona_austral) && 'zona austral',
+  ].filter((parte): parte is string => Boolean(parte))
+  if (!partes.length) return 'sin suplemento ni bono'
+  return 'con ' + (partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`)
 }
 
 /** ¿La respuesta trae algo del cobro del mes, además del haber? */

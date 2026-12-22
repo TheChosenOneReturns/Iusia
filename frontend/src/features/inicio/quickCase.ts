@@ -38,6 +38,7 @@ export function loadIntoWizard(store: CaseStore | null, request: CaseRequest) {
     'carga.remuneraciones': [],
     'carga.modo': request.promedio_actualizado ? 'simulacion' : 'mensual',
     'carga.promedio': request.promedio_actualizado ?? '',
+    'carga.promedio_autonomo': request.promedio_autonomo ?? '',
     'carga.solicitud': undefined,
   })
 }

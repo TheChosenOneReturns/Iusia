@@ -18,6 +18,9 @@
     "test:e2e": "playwright test",
     "test:e2e:integration": "playwright test --config playwright.integration.config.ts",
     "test:e2e:sitio": "playwright test --config playwright.sitio.config.ts",
+    "test:piloto": "playwright test --config playwright.piloto.config.ts",
+    "test:clientes": "playwright test --config playwright.clientes.config.ts",
+    "test:publicado": "playwright test --config playwright.publicado.config.ts",
     "generate:api": "openapi-typescript ../contracts/openapi.yaml --default-non-nullable false -o src/api/schema.d.ts",
     "mock:api": "npx --yes @stoplight/prism-cli@5 mock ../contracts/openapi.yaml --port 4010 --cors"
   },

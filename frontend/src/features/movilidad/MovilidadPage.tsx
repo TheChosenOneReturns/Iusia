@@ -3,24 +3,48 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
+import { paseDeBase, useTraspasos } from '../traspasos/registro'
+import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import {
+  borradorMovilidadTieneDatos,
+  firmaPropuestaMovilidad,
+  mismoMonto,
+  movilidadCoincideConPropuesta,
+  propuestaMovilidadDesdeCaso,
+  propuestaMovilidadDesdeHandoff,
+  resumenBorradorMovilidad,
+  useResultadosDesactualizados,
+  type MovilidadHandoff,
+  type OrigenBase,
+  type PropuestaMovilidad,
+} from '../../lib/caso/baseDelCaso'
+import { AvisoResultadosDesactualizados, OrigenDeBase, PropuestaDeBase } from '../../components/ui/PropuestaDeBase'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { NextStep } from '../../components/ui/NextStep'
 import type { MovementResult } from './movementDraft'
 import type { components } from '../../api/schema'
 import { handOffInterval, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput, CaseSelect } from '../caso/CaseFields'
+import { ayudas } from '../caso/ayudas'
 import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { regimeLabels } from '../caso/specialRegime'
 import { CourtIntervals } from './CourtIntervals'
 import { MobilityResults } from './MobilityResults'
+import { ResumenExcepciones } from './ResumenExcepciones'
+import { resumenExcepcionesMovilidad } from './excepcionesCalculo'
+import { siguienteMes } from './tramosTimeline'
+import { registrarCambioSupuesto, restaurarVersionSupuesto, type VersionSupuestos } from './versionesSupuestos'
+import { useSession } from '../../lib/casos/session'
 import { cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo, type RegimenMovilDraft } from './regimenMovil'
 import { RegimenMovilFields } from './RegimenMovilFields'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import { compareMovement, movementSchema, type MovementComparison } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { isNoData } from '../../lib/apiErrors'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { useLocation } from 'react-router'
@@ -39,19 +63,18 @@ type Draft = {
   minimo_garantizado?: boolean
   /** Ni uno guardado antes de T-126: sin el campo, la movilidad es la general. */
   especial?: RegimenMovilDraft
+  /** E1-05: procedencia de la base y período cargados. Solo para trazabilidad de pantalla; no viaja a la API. */
+  origen?: OrigenBase
 }
 
-function CalculationError({ label, error }: { label: string; error: ContractError }) {
+const camposPropios = ['haber', 'periodo_base', 'periodo_hasta', 'zona_austral', 'tramos_sentencia', 'regimen_especial']
+const nombresPropios = { haber: 'Haber de partida', periodo_hasta: 'Período final' }
+
+function CalculationError({ label, error, onCorregir }: { label: string; error: ContractError; onCorregir: (campo: string, problema: string) => void }) {
   return (
     <div>
-      <p className="m-0 font-semibold">{label} · {error.mensaje}</p>
-      {!!error.detalles?.length && (
-        <ul className="m-0 mt-1 ps-5">
-          {error.detalles.map(({ campo, problema }, index) => (
-            <li key={index}>{campo} · {problema}</li>
-          ))}
-        </ul>
-      )}
+      <p className="m-0 font-semibold">{label} · {mensajeLegible(error.mensaje)}</p>
+      <DatosRechazados error={error} nombres={nombresPropios} puedeCorregir={camposPropios} onCorregir={onCorregir} />
       <CodigoSolicitud error={error} />
     </div>
   )
@@ -59,22 +82,66 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
 
 /** El legal puede faltar: antes de abril 1995 no hay movilidad legal cargada y solo calcula la sentencia (T-46). */
 type SavedMovement = { legal?: MovementResult; judicial?: MovementResult }
-type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; zona_austral?: string; regimen_especial?: RegimenMovilDraft; origen?: string; anclar?: string }
+
+function aplicarPropuestaMovilidad(current: Draft, propuesta: PropuestaMovilidad): Draft {
+  const regimen = propuesta.regimen_especial ?? regimenMovilVacio
+  return {
+    ...current,
+    haber: propuesta.haber,
+    periodo_base: propuesta.periodo_base,
+    treinta_anios_efectivos: propuesta.treinta_anios_efectivos ?? current.treinta_anios_efectivos,
+    zona_austral: propuesta.zona_austral ?? current.zona_austral,
+    especial: regimen,
+    origen: { ...propuesta.origen, modificado: undefined },
+  }
+}
+
+type SupuestosMovilidad = Pick<Draft, 'tramos_sentencia' | 'treinta_anios_efectivos' | 'minimo_garantizado' | 'zona_austral' | 'especial'>
+
+const CLAVES_SUPUESTOS_MOVILIDAD: readonly (keyof SupuestosMovilidad)[] = [
+  'tramos_sentencia', 'treinta_anios_efectivos', 'minimo_garantizado', 'zona_austral', 'especial',
+]
+
+function supuestosDeMovilidad(draft: Draft): SupuestosMovilidad {
+  return {
+    tramos_sentencia: draft.tramos_sentencia ?? [],
+    treinta_anios_efectivos: draft.treinta_anios_efectivos ?? false,
+    minimo_garantizado: draft.minimo_garantizado ?? false,
+    zona_austral: draft.zona_austral ?? '',
+    especial: draft.especial ?? regimenMovilVacio,
+  }
+}
+
+const ETIQUETAS_SUPUESTOS_MOVILIDAD: Record<keyof SupuestosMovilidad, string> = {
+  tramos_sentencia: 'Tramos de sentencia',
+  treinta_anios_efectivos: 'Suplemento 82 % SMVM',
+  minimo_garantizado: 'Haber mínimo garantizado',
+  zona_austral: 'Zona austral',
+  especial: 'Movilidad de régimen especial',
+}
 
 export function MovilidadPage() {
   const { state, key: locationKey } = useLocation()
-  const handoff = state as Handoff | null
+  const store = useCaseStore()
+  const session = useSession()
+  const autor = session.sesion?.usuario.nombre ?? 'Sesión actual'
+  const { registrar: anotar, registros } = useTraspasos()
+  const handoff = state as MovilidadHandoff | null
+  const propuestaHandoff = propuestaMovilidadDesdeHandoff(handoff)
   // Borrador y resultado viven en el caso: volver a Movilidad los encuentra como quedaron (DESIGN.md §3.2).
   const [draft, setDraft] = useCaseField<Draft>('movilidad.borrador', () => ({
-    haber: handoff?.haber ?? '',
-    periodo_base: handoff?.periodo_base ?? '',
+    haber: '',
+    periodo_base: '',
     periodo_hasta: '',
     tramos_sentencia: [],
-    treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
-    zona_austral: handoff?.zona_austral ?? '',
+    treinta_anios_efectivos: false,
+    zona_austral: '',
     minimo_garantizado: false,
-    especial: handoff?.regimen_especial ?? regimenMovilVacio,
+    especial: regimenMovilVacio,
   }))
+  const [versiones, setVersiones] = useCaseField<VersionSupuestos<SupuestosMovilidad>[]>('movilidad.versiones', () => [])
+  const [avisoRestauracion, setAvisoRestauracion] = useState('')
+  const rondaNueva = useRef(true)
   const [serie, setSerie] = useSerieDelCargo()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [saved, setSaved] = useCaseField<SavedMovement | undefined>('movilidad.resultado', undefined)
@@ -82,29 +149,27 @@ export function MovilidadPage() {
   const [, setSolicitud] = useCaseField<MovementComparison | undefined>('movilidad.solicitud', undefined)
   const markStage = useMarkStage()
   const appliedHandoff = useRef<string | null>(null)
+  const [descartada, setDescartada] = useState<string>()
+  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'movilidad' || item.etapa === 'liquidacion')
 
-  // Un traspaso nuevo (desde el haber, el retiro o la pensión) reemplaza el haber y el período del borrador.
+  const propuestaCaso = propuestaMovilidadDesdeCaso(store)
+  const propuesta = propuestaHandoff ?? propuestaCaso
+  const firmaPropuesta = propuesta ? firmaPropuestaMovilidad(propuesta) : undefined
+  const tieneDatos = borradorMovilidadTieneDatos(draft)
+  const coincide = propuesta ? movilidadCoincideConPropuesta(draft, propuesta) : true
+  const mostrarPropuesta = Boolean(propuesta && !coincide && descartada !== firmaPropuesta)
+  const hayPropuestaDescartada = Boolean(propuesta && !coincide && descartada === firmaPropuesta)
+
+  // Un traspaso nuevo (desde el haber, el retiro o la pensión) se aplica directo solo si Movilidad está vacía.
+  // Si ya hay datos cargados, no sobrescribe en silencio: muestra la tarjeta PropuestaDeBase.
   useEffect(() => {
-    if (!handoff?.haber || appliedHandoff.current === locationKey) return
+    if (!propuestaHandoff || appliedHandoff.current === locationKey) return
     appliedHandoff.current = locationKey
-    // Un haber que no es de un régimen especial vuelve a la movilidad general (T-126).
-    const regimen = handoff.regimen_especial ?? regimenMovilVacio
-    setDraft((current) => (
-      current.haber === handoff.haber && current.periodo_base === (handoff.periodo_base ?? current.periodo_base)
-        && current.treinta_anios_efectivos === (handoff.treinta_anios_efectivos ?? current.treinta_anios_efectivos)
-        && (current.zona_austral ?? '') === (handoff.zona_austral ?? current.zona_austral ?? '')
-        && JSON.stringify(current.especial ?? regimenMovilVacio) === JSON.stringify(regimen)
-        ? current
-        : {
-            ...current,
-            haber: handoff.haber ?? current.haber,
-            periodo_base: handoff.periodo_base ?? current.periodo_base,
-            treinta_anios_efectivos: handoff.treinta_anios_efectivos ?? current.treinta_anios_efectivos,
-            zona_austral: handoff.zona_austral ?? current.zona_austral,
-            especial: regimen,
-          }
-    ))
-  }, [handoff, locationKey, setDraft])
+    setDescartada(undefined)
+    if (tieneDatos) return
+    setDraft((current) => aplicarPropuestaMovilidad(current, propuestaHandoff))
+    anotar(paseDeBase(propuestaHandoff))
+  }, [propuestaHandoff, locationKey, setDraft, tieneDatos, anotar])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
@@ -115,6 +180,7 @@ export function MovilidadPage() {
       if (!shown) return
       setSaved({ legal: legal.data, judicial: judicial?.data })
       setSolicitud(body)
+      rondaNueva.current = true
       markStage('movilidad', '/movilidad', shown.version_datos)
     },
   })
@@ -128,17 +194,81 @@ export function MovilidadPage() {
   const especial = draft.especial ?? regimenMovilVacio
   const errorLegal = especial.regimen ? 'Con la movilidad general' : 'Criterio legal'
   const errorJudicial = especial.regimen ? 'Con la movilidad del régimen' : 'Con tramos de sentencia'
+  const excepciones = useMemo(
+    () => resumenExcepcionesMovilidad(draft, { serieCargoCount: serie.length, versiones }),
+    [draft, serie.length, versiones],
+  )
+  const ventanaTramos = useMemo(
+    () => ({
+      desde: draft.periodo_base ? siguienteMes(draft.periodo_base) : undefined,
+      hasta: draft.periodo_hasta || undefined,
+    }),
+    [draft.periodo_base, draft.periodo_hasta],
+  )
 
   useEffect(() => {
     if (Object.keys(errors).length > 0) validation.current?.focus()
   }, [errors])
 
   function edit(change: Partial<Draft>) {
-    setDraft((previous) => ({ ...previous, ...change }))
+    const claveSupuesto = CLAVES_SUPUESTOS_MOVILIDAD.find((clave) => clave in change)
+    if (claveSupuesto) {
+      const anterior = supuestosDeMovilidad(draft)
+      const actual = supuestosDeMovilidad({ ...draft, ...change })
+      const siguientes = registrarCambioSupuesto(versiones, {
+        clave: claveSupuesto,
+        resumenCambio: `Antes de cambiar «${ETIQUETAS_SUPUESTOS_MOVILIDAD[claveSupuesto]}»`,
+        anterior,
+        actual,
+        autor,
+        nuevaRonda: rondaNueva.current,
+      })
+      if (siguientes !== versiones) {
+        setVersiones(siguientes)
+        rondaNueva.current = false
+        setAvisoRestauracion('')
+      }
+    }
+    setDraft((previous) => {
+      const next = { ...previous, ...change }
+      if (previous.origen && ('haber' in change || 'periodo_base' in change)) {
+        const modificado = !mismoMonto(next.haber, previous.origen.haber) || next.periodo_base !== previous.origen.periodo
+        next.origen = { ...previous.origen, modificado: modificado || undefined }
+      }
+      return next
+    })
     setErrors({})
     calculation.reset()
     setSaved(undefined)
   }
+
+  function restaurarVersion(id: number) {
+    const restaurada = restaurarVersionSupuesto(versiones, id, { actual: supuestosDeMovilidad(draft), autor })
+    if (!restaurada) return
+    setVersiones(restaurada.historial)
+    setDraft((previous) => ({ ...previous, ...restaurada.datos }))
+    setAvisoRestauracion('Se restauró la versión previa de los supuestos. El haber de partida y los períodos se conservaron.')
+    rondaNueva.current = true
+    setErrors({})
+    calculation.reset()
+    setSaved(undefined)
+  }
+
+  function aplicarPropuesta() {
+    if (!propuesta) return
+    setDraft((current) => aplicarPropuestaMovilidad(current, propuesta))
+    anotar(paseDeBase(propuesta))
+    setErrors({})
+    setDescartada(undefined)
+    calculation.reset()
+    setSaved(undefined)
+  }
+
+  function cancelarPropuesta() {
+    if (firmaPropuesta) setDescartada(firmaPropuesta)
+  }
+
+  const corregir = (campo: string, problema: string) => setErrors({ [campo]: problema })
 
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -163,28 +293,54 @@ export function MovilidadPage() {
         Proyectá un haber mes a mes y compará la movilidad legal con los tramos de una sentencia o con la remuneración del cargo.
       </PageHeader>
 
+      <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/movilidad" />
+      <ResumenDeDatos registros={registros} destino="movilidad" origen={draft.origen}
+        haber={draft.haber} periodo={draft.periodo_base} />
+
+      {mostrarPropuesta && propuesta && (
+        <PropuestaDeBase
+          origen={propuesta.origen}
+          tieneDatosPrevios={tieneDatos}
+          resumenActual={resumenBorradorMovilidad(draft)}
+          detalleExtra={[
+            propuesta.treinta_anios_efectivos ? '30 años de aportes efectivos' : '',
+            propuesta.zona_austral ? `zona ${zonasAustrales[propuesta.zona_austral as ZonaAustral]}` : '',
+            propuesta.regimen_especial?.regimen ? `régimen ${regimeLabels[propuesta.regimen_especial.regimen].toLowerCase()}` : '',
+          ].filter(Boolean).join(' · ')}
+          onAplicar={aplicarPropuesta}
+          onCancelar={cancelarPropuesta}
+        />
+      )}
+
       <form method="post" onSubmit={calculate} noValidate aria-labelledby="movilidad-parametros"
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
-        {handoff?.haber && handoff.periodo_base && (
-          <p className="handoff-note m-0">
-            Cargamos el {handoff.origen ?? 'haber inicial'} de <strong className="tabular-amount">{formatPesos(handoff.haber)}</strong> con alta en{' '}
-            <strong className="tabular-amount">{formatPeriodo(handoff.periodo_base)}</strong>
-            {handoff.treinta_anios_efectivos && ', con 30 años de aportes efectivos'}
-            {handoff.zona_austral && `, con residencia en ${zonasAustrales[handoff.zona_austral as ZonaAustral]}`}
-            {handoff.regimen_especial?.regimen && `, del régimen ${regimeLabels[handoff.regimen_especial.regimen].toLowerCase()}`}. Elegí hasta qué período proyectarlo
-            {handoff.regimen_especial?.regimen && ' y cargá la remuneración del cargo de cada mes en que cambió'}.
-          </p>
-        )}
+        <OrigenDeBase
+          modificado={draft.origen?.modificado}
+          etiquetaOrigen={draft.origen?.etiqueta}
+          hayPropuestaDescartada={hayPropuestaDescartada}
+          onVerPropuesta={() => setDescartada(undefined)}
+        >
+          {draft.origen && (
+            <>
+              Cargamos el {draft.origen.etiqueta} de <strong className="tabular-amount">{formatPesos(draft.origen.haber)}</strong> con alta en{' '}
+              <strong className="tabular-amount">{formatPeriodo(draft.origen.periodo)}</strong>
+              {draft.origen.treintaAnios && ', con 30 años de aportes efectivos'}
+              {draft.origen.zonaAustral && `, con residencia en ${zonasAustrales[draft.origen.zonaAustral as ZonaAustral]}`}
+              {draft.origen.regimen && `, del régimen ${regimeLabels[draft.origen.regimen as keyof typeof regimeLabels].toLowerCase()}`}. Elegí hasta qué período proyectarlo
+              {draft.origen.regimen && ' y cargá la remuneración del cargo de cada mes en que cambió'}.
+            </>
+          )}
+        </OrigenDeBase>
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors}
             title={errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de calcular'} />
         )}
         <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-3">
-          <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber}
+          <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber} ayuda={ayudas.haberMovilidad}
             hint="Importe en pesos, sin separador de miles." error={errors.haber} onChange={(haber) => edit({ haber })} />
-          <CaseInput id="movilidad-base" label="Período base" type="month" required value={draft.periodo_base}
+          <CaseInput id="movilidad-base" label="Período base" type="month" required value={draft.periodo_base} ayuda={ayudas.periodoBase}
             hint="Mes al que pertenece el haber." error={errors.periodo_base}
             onChange={(periodo_base) => edit({ periodo_base })} />
           <CaseInput id="movilidad-hasta" label="Período final" type="month" required value={draft.periodo_hasta}
@@ -232,18 +388,26 @@ export function MovilidadPage() {
 
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."
+          ventana={ventanaTramos}
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
+
+        <ResumenExcepciones
+          resumen={excepciones}
+          versiones={versiones}
+          onRestaurarVersion={restaurarVersion}
+          avisoRestauracion={avisoRestauracion}
+        />
 
         <div role="status" className={!(legalError || courtError) ? 'sr-only' : isNoData(legalError, courtError) ? 'no-data-region' : 'callout-banner is-danger'}>
           {isNoData(legalError, courtError) ? (
             <NoDataNotice suggestion="Revisá el período base y el final, o los tramos y fórmulas de la sentencia.">
-              {legalError && <CalculationError label={errorLegal} error={legalError} />}
-              {courtError && <CalculationError label={errorJudicial} error={courtError} />}
+              {legalError && <CalculationError label={errorLegal} error={legalError} onCorregir={corregir} />}
+              {courtError && <CalculationError label={errorJudicial} error={courtError} onCorregir={corregir} />}
             </NoDataNotice>
           ) : (
             <>
-              {legalError && <CalculationError label={errorLegal} error={legalError} />}
-              {courtError && <CalculationError label={errorJudicial} error={courtError} />}
+              {legalError && <CalculationError label={errorLegal} error={legalError} onCorregir={corregir} />}
+              {courtError && <CalculationError label={errorJudicial} error={courtError} onCorregir={corregir} />}
             </>
           )}
         </div>
@@ -257,13 +421,18 @@ export function MovilidadPage() {
 
       {base && (
         <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle} previous={previousScenarios}
+          excepciones={excepciones}
           anchorPeriod={handoff?.anclar}
           next={(
             <NextStep to="/liquidacion" label="Liquidar la sentencia"
               state={{
+                versionDatos: base.version_datos,
                 haber_inicial_judicial: base.haber_base,
                 periodo_alta: base.periodo_base,
+                periodo_hasta: base.periodo_final,
                 tramos_sentencia: draft.tramos_sentencia.map(handOffInterval),
+                zona_austral: draft.zona_austral || undefined,
+                minimo_garantizado: draft.minimo_garantizado || undefined,
                 regimen_especial: especial.regimen ? especial : undefined,
               }}
               hint={especial.regimen
