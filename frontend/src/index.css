@@ -16617,5 +16617,6 @@ html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60
 
 @media print {
   .agenda-controles, .agenda-resumen .casos-accion { display: none; }
+  .tareas-hechas::details-content { content-visibility: visible; block-size: auto; }
   .tarea { break-inside: avoid; }
 }

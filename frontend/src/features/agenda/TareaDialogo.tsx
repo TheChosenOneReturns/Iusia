@@ -57,6 +57,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
   const campoFecha = useRef<HTMLInputElement>(null)
   const eligeCaso = !fijo
   const nueva = !tarea
+  const actual = tarea?.responsable
 
   useEffect(() => {
     if (!eligeCaso) return
@@ -74,7 +75,9 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
     conSesion((repo) => Promise.all([repo.casos.accesos(casoId), repo.estudio.integrantes()])).then(
       ([{ reservado, responsable: lleva, accesos }, integrantes]) => {
         if (!vigente) return
-        const lista = integrantes.filter(({ id, rol }) => !reservado || rol === 'titular' || id === lleva.id || accesos.some(({ usuario }) => usuario.id === id))
+        const lista: Citado[] = integrantes.filter(({ id, rol }) => !reservado || rol === 'titular' || id === lleva.id || accesos.some(({ usuario }) => usuario.id === id))
+        // Una tarea hecha conserva a su responsable aunque ya no vea el caso.
+        if (actual && !lista.some(({ id }) => id === actual.id)) lista.push(actual)
         setPersonas({ de: casoId, lista, reservado })
         // Una tarea nueva es, en principio, de quien lleva el caso. Se puede cambiar o dejar sin nadie.
         if (nueva) setResponsable(lleva.id)
@@ -82,7 +85,7 @@ export function TareaDialogo({ tarea, caso, hoy, onListo, onConflicto, onClose }
       (problem: unknown) => { if (vigente) setError(problem instanceof Error ? problem.message : 'No pudimos traer a las personas del estudio.') },
     )
     return () => { vigente = false }
-  }, [conSesion, casoId, nueva])
+  }, [conSesion, casoId, nueva, actual])
 
   const listas = personas?.de === casoId ? personas : undefined
 

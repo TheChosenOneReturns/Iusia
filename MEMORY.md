@@ -27,6 +27,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t207-frontend-agenda · agenda, tareas y vencimientos en pantalla (T-207, #533, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-205 (#534) y T-206 (#535): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/agenda-e4-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0700-E4-04.md).
+- **Decisión:** `/agenda` agrupa por la `situacion` que manda la API (DESIGN.md §11.19). La portada del caso suma «Tareas y vencimientos», e Inicio avisa lo vencido y lo de hoy junto a la fecha.
+- **Decisión:** cada fecha muestra quién la puso, cuándo y su origen. Sin origen no se guarda, y la pantalla dice que Iusia no calcula plazos.
+- **Decisión:** al completar, la fila queda tachada en su lugar y se puede desmarcar.
+- **Paquete principal:** 496,3 kB. El diálogo de reingreso pasó a `lib/casos/ReauthDialog.tsx`, que se precarga.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 977 unitarias, 13 nuevas. Piloto: 20 de 20.
+  - En Chrome: 100 de 100 con Prism, 77 de 77 contra FastAPI y 4 de 4 con cuentas reales. En el recorrido nuevo, tres personas asignan, completan, reservan el caso y siguen después de una sesión vencida.
+  - Capturas de 1440 a 360 px, en claro y oscuro, sin desborde ni errores en la consola.
+- **No verificado:** con un estudio real.
+- **Pendiente para la otra parte:** revisar el PR. Dentro de un diálogo modal, la fecha va con el campo del navegador: el calendario de `DateInput` se dibuja afuera y queda detrás.
 ### 2026-12-22 · claude/t206-backend-agenda · servidor de las tareas y la agenda (T-206, #533)
 
 - **Decisión:** `api/tareas.py` tiene las siete operaciones. La tarea sigue los permisos de su caso (`api/permisos.py`) y no cambia su versión: completar una no choca con el caso abierto en otra pantalla.

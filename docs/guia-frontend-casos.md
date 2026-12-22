@@ -98,6 +98,19 @@ Un caso lo ve todo el estudio, salvo que sea reservado. Lo cambian quien lo llev
 - **La copia de un caso reservado** se crea con `reservado: true`; si no, la vería todo el estudio.
 - Al cambiar el responsable de un caso reservado, quien lo llevaba deja de verlo si no tiene un acceso. La respuesta de ese `PATCH` igual trae el caso, con los `permisos` que le quedaron.
 
+### Tareas y vencimientos (T-206, E4-04)
+
+Una tarea es de un caso y sigue sus permisos. Con fecha, es un vencimiento.
+
+- `GET /v1/tareas` es la agenda: por defecto, lo pendiente de los casos activos, por fecha y al final lo que no la tiene. `estado=hecha` trae lo hecho, de lo último a lo primero. Filtros: `responsable` o `sin_responsable=true`, no los dos.
+- `GET /v1/casos/{id}/tareas` trae todas las del caso, sin páginas.
+- **`situacion`** dice el grupo y sale del día de Argentina, que viene en `hoy`. No compararlo con el reloj del equipo.
+- **La fecha viaja entera:** `vencimiento` lleva `fecha` y `origen`, y opcionalmente `detalle`. La respuesta suma `puesto_por` y `puesto_el`. Mandar el mismo vencimiento no cambia su autor.
+- `PATCH /v1/tareas/{id}` exige `If-Match` con la `version` de la tarea: 409 si otra persona la cambió. `null` vacía la nota, el responsable o el vencimiento.
+- `POST` y `DELETE /v1/tareas/{id}/completada` no llevan versión y se pueden repetir. Alcanza con `permisos.completar`, que también tiene la persona responsable.
+- **El responsable tiene que poder ver el caso;** si no, 422 con el motivo. Si deja de verlo, la tarea pendiente queda con `responsable: null`.
+- Las tareas no cambian la `version` ni la fecha de modificación del caso.
+
 ### Concurrencia
 
 Cada respuesta de un caso trae `version` y el encabezado `ETag` (`"4"`). `PATCH` exige `If-Match: "4"`:
