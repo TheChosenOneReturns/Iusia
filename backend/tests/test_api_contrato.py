@@ -2593,7 +2593,7 @@ def test_el_ejemplo_del_comparativo_es_coherente():
 def test_el_ejemplo_del_bono_en_las_dos_partes_es_coherente():
     """T-221: el bono baja lo que sube el haber, y no toca la diferencia ni el retroactivo."""
     assert errores_contra("ComparativoSolicitud", ejemplo("comparativo-bono.solicitud.json")) == []
-    resultado = ejemplo("comparativo-bono.resultado.json", con_bono=True)
+    resultado = ejemplo("comparativo-bono.resultado.json")
     assert errores_contra("ComparativoResultado", resultado) == []
     de_anses = {m["periodo"]: m for m in resultado["bono"]["meses"]}
     cobrado = {

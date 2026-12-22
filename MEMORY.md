@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t222-backend-bono-comparativo · el motor calcula el bono de las dos partes (T-222, #557)
+
+- **Decisión:** `motor/bono_comparado.py` usa las mismas garantías del haber inicial y de la movilidad, mes por mes, con el haber cobrado y con el que da la liquidación de cada escenario.
+- **Decisión:** el derecho al suplemento del 82 % del SMVM sale de la vía de acceso, también en un alta anterior a 2018: `ResultadoHaberInicial.con_suplemento`, que la respuesta del haber no trae.
+- **Decisión:** un mes posterior al último decreto cargado no se toma como un mes sin bono: queda afuera y se avisa.
+- **Decisión:** `VERSION_MOTOR` no cambia: el comparativo no se sella y ningún importe que ya existía cambia.
+- **Verificación:** 3.554 pruebas y ruff. En 400 comparativos al azar, todo lo que ya informaba la respuesta es igual al motor de `main`. En 44 de 896 escenarios el haber cambia y lo que se cobra, no.
+- **Pendiente para la otra parte:** la pantalla de T-223 puede llamar al backend real.
+
 ### 2026-12-22 · claude/t221-contrato-bono-comparativo · el bono en las dos partes de la comparación (T-221, #557)
 
 - **Contexto:** observación B48 de la matriz del Plan maestro. El comparativo compara el haber ordinario y no decía nada del bono, que baja cuando el haber sube.

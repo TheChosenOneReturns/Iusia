@@ -32,6 +32,7 @@ from motor.derecho import evaluar_derecho
 from motor.encuadre import encuadrar
 from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
+from motor.garantias import garantias_del_alta
 from motor.haber_inicial import modelo_del_haber
 from motor.herramientas import actualizar_importes, calcular_intereses
 from motor.liquidacion import liquidar_sentencia
@@ -453,10 +454,24 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
             version_datos=_version_datos(request),
         )
 
+    def garantias(haber, periodo, con_suplemento):
+        return garantias_del_alta(
+            haber,
+            periodo,
+            montos_del_mes(
+                periodo, tabla, estado.montos_historicos, estado.montos_anteriores
+            ).haber_minimo,
+            estado.smvm.vigente(periodo),
+            estado.bonos.de(periodo),
+            aplica=con_suplemento,
+        )
+
     calculadora = Calculadora(
         haber_inicial=haber,
         movilidad_legal=movilidad,
         liquidar=liquidar,
+        garantias=garantias,
+        ultimo_bono=estado.bonos.ultimo_periodo,
         ultimo_periodo=tabla.ultimo_periodo,
         ultima_fecha_tasa=estado.tasa_pasiva.ultima_fecha,
         version_datos=_version_datos(request),
