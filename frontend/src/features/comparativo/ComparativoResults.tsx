@@ -92,8 +92,8 @@ function Fila({
 /** El régimen del caso y el haber calculado: de ahí salen los importes que Liquidación necesita para moverlo (T-126). */
 type Caso = { regimen?: SpecialRegime; calculo?: InitialCalculation }
 
-function Detalle({ resultado, escenario, caso, desactualizado }: {
-  resultado: ComparativoResultado; escenario: EscenarioComparado; caso: Caso; desactualizado: boolean
+function Detalle({ resultado, escenario, caso, conPase }: {
+  resultado: ComparativoResultado; escenario: EscenarioComparado; caso: Caso; conPase: boolean
 }) {
   const pase = paseALiquidacion(resultado, escenario, caso)
   if (!escenario.disponible || !pase) return null
@@ -150,7 +150,7 @@ function Detalle({ resultado, escenario, caso, desactualizado }: {
             </p>
           )}
         <StepTraceList steps={escenario.trazabilidad ?? []} />
-        {!desactualizado && (
+        {conPase && (
           <div className="no-print flex flex-wrap items-center gap-3">
             <ShellLink to="/liquidacion" state={{ ...pase, versionDatos: resultado.version_datos, escenario: escenario.nombre }} className="inicio-primario">
               Liquidar este escenario <ArrowRight aria-hidden="true" size={16} />
@@ -178,16 +178,19 @@ export function ComparativoResults({
   caso = {},
   serieCobros,
   desactualizado = false,
+  embedded = false,
   onPersonalizarPropuesta,
 }: {
   resultado: ComparativoResultado
   caso?: Caso
   serieCobros?: ResumenSerieCobros
   desactualizado?: boolean
+  /** Dentro del expediente para imprimir: sin foco ni pases a Liquidación. */
+  embedded?: boolean
   onPersonalizarPropuesta?: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [resultado])
+  useEffect(() => { if (!embedded) heading.current?.focus() }, [resultado, embedded])
   const disponibles = resultado.escenarios.filter((e) => e.disponible)
   const mayor = resultado.escenarios.find((e) => e.nombre === resultado.mayor_total)
   const mayorTotal = Math.max(0, ...disponibles.map((e) => Number(e.totales!.total)))
@@ -329,7 +332,7 @@ export function ComparativoResults({
 
       <section aria-labelledby="comparativo-detalles" className="grid gap-3">
         <h2 id="comparativo-detalles" className="surface-heading m-0">Detalle y trazabilidad de cada escenario</h2>
-        {resultado.escenarios.map((escenario) => <Detalle key={escenario.nombre} resultado={resultado} escenario={escenario} caso={caso} desactualizado={desactualizado} />)}
+        {resultado.escenarios.map((escenario) => <Detalle key={escenario.nombre} resultado={resultado} escenario={escenario} caso={caso} conPase={!desactualizado && !embedded} />)}
       </section>
 
       {resultado.advertencias.length > 0 && (

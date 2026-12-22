@@ -114,7 +114,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
               <FolderOutput aria-hidden="true" size={16} />
               <span className="grid text-start">
                 <span>Entregar el expediente</span>
-                <small>Todo el caso, con portada e índice</small>
+                <small>Con el resumen para el cliente</small>
               </span>
             </button>
           )}

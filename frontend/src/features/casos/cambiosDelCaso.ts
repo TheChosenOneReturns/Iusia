@@ -42,6 +42,7 @@ const SECCIONES: { titulo: string; es: (clave: string) => boolean }[] = [
   { titulo: 'Movilidad', es: (c) => c.startsWith('movilidad.') || c === claveDeResultado('movilidad') },
   { titulo: 'Liquidación', es: (c) => c.startsWith('liquidacion.') || c === claveDeResultado('liquidacion') },
   { titulo: 'Comparativo de escenarios', es: (c) => c.startsWith('comparativo.') },
+  { titulo: 'Entrega', es: (c) => c.startsWith('entrega.') },
   { titulo: 'Calculadoras', es: (c) => c.startsWith('calculadoras.') },
   { titulo: 'Otros datos', es: () => true },
 ]
@@ -56,6 +57,7 @@ const CAMPOS: Record<string, string> = {
   'carga.comparar': 'Comparar criterios',
   'retiro.ingreso': 'Ingreso base',
   'pension.ingreso': 'Ingreso base',
+  'entrega.recomendacion': 'Recomendación para el cliente',
 }
 
 const VALORES: Record<string, string> = {
