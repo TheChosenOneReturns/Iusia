@@ -15,6 +15,7 @@ from pathlib import Path
 
 from api.clientes import indice_del_cuil, lugar_de_los_datos
 from api.config import Configuracion
+from api.entregas import lugar_de_la_copia
 from api.sesion import clave_de_datos, ruta_clave_de_desarrollo
 from api.tareas import lugar_de_la_tarea
 from persistencia import Almacen, Cifrador
@@ -25,8 +26,9 @@ from persistencia.constancias import lugar_del_contenido
 def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int, int, int]:
     """Devuelve cuántos borradores, resultados, clientes y tareas se volvieron a cifrar.
 
-    Los resultados incluyen el contenido de las constancias. Sus huellas y su firma no cambian: se
-    calculan sobre la solicitud y la respuesta, no sobre el texto cifrado.
+    Los resultados incluyen el contenido de las constancias y las copias de lo entregado. Las
+    huellas y la firma no cambian: se calculan sobre la solicitud y la respuesta, no sobre el texto
+    cifrado.
     """
     with almacen.transaccion() as con:
         borradores = con.execute(
@@ -57,6 +59,16 @@ def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int
                 "UPDATE constancias_contenido SET contenido = ? WHERE constancia_id = ?",
                 (nuevo.cifrar(valor, lugar), fila["constancia_id"]),
             )
+        copias = con.execute(
+            "SELECT id, caso_id, copia FROM entregas WHERE copia IS NOT NULL"
+        ).fetchall()
+        for fila in copias:
+            lugar = lugar_de_la_copia(fila["caso_id"], fila["id"])
+            valor = actual.descifrar(fila["copia"], lugar)
+            con.execute(
+                "UPDATE entregas SET copia = ? WHERE id = ?",
+                (nuevo.cifrar(valor, lugar, comprimir=True), fila["id"]),
+            )
         clientes = con.execute(
             "SELECT id, estudio_id, datos FROM clientes WHERE datos IS NOT NULL"
         ).fetchall()
@@ -79,7 +91,8 @@ def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int
                 "UPDATE tareas SET contenido = ? WHERE id = ?",
                 (nuevo.cifrar(valor, lugar), fila["id"]),
             )
-    return len(borradores), len(resultados) + len(contenidos), len(clientes), len(tareas)
+    calculos = len(resultados) + len(contenidos) + len(copias)
+    return len(borradores), calculos, len(clientes), len(tareas)
 
 
 def main() -> None:

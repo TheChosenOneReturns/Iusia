@@ -120,6 +120,9 @@ Una tarea es de un caso y sigue sus permisos. Con fecha, es un vencimiento.
   - No esperar la respuesta para imprimir: el documento sale igual.
 - `GET /v1/casos/{id}/entregas` trae las 50 últimas. `vigente` en `false` quiere decir que después se guardó otro resultado.
 - Las entregas no cambian la `version` del caso.
+- **Abrir lo entregado** (T-214): `GET /v1/casos/{id}/entregas/{entrega_id}` trae el caso como estaba al entregarlo, con la misma forma de `borrador` y `resultados`. `recuperable` en `false` es una entrega de antes, sin copia: se muestra, pero no se abre.
+- Al registrar, mandar `If-Match` con la versión del caso, después de guardar el borrador pendiente. Un 409 dice que lo impreso ya no es lo guardado: el documento salió, pero no quedó anotado.
+- `recomendacion` va aparte del borrador, tal como salió impresa. `seccion` dice qué resultado se entregó y va solo con `alcance` `resultado`.
 
 ### Concurrencia
 

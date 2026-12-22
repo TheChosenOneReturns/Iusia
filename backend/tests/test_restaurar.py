@@ -110,7 +110,7 @@ def test_un_ensayo_revisa_todo_y_no_cambia_nada(copia, config, monkeypatch, caps
     assert revisados == {
         "Archivo": 1,
         "Base y esquema": 1,
-        "Casos y resultados": 2,  # un borrador y un resultado
+        "Casos y resultados": 3,  # un borrador, un resultado y la copia de una entrega
         "Permisos": 3,  # dos casos y un acceso
         "Clientes y tareas": 2,
         "Constancias": 1,
@@ -170,6 +170,11 @@ DE_OTRO_ESTUDIO = "(SELECT id FROM usuarios WHERE nombre = 'Ana Ajena')"
             alterar("UPDATE resultados SET contenido = zeroblob(60)"),
             "Casos y resultados",
             ":resultado:",
+        ),
+        (
+            alterar("UPDATE entregas SET copia = zeroblob(60)"),
+            "Casos y resultados",
+            ":entrega:",
         ),
         (
             alterar("UPDATE resultados SET constancias = '[\"cst_falta\"]'"),

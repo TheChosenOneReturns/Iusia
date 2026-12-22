@@ -11,12 +11,15 @@ import hashlib
 import hmac
 import json
 import os
+import zlib
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 FORMATO = b"\x01"
 """Primer byte de cada valor cifrado. Permite cambiar de algoritmo o de clave sin ambigüedad."""
+COMPRIMIDO = b"\x02"
+"""Lo mismo, con el JSON comprimido antes de cifrar: para lo que se guarda muchas veces (T-214)."""
 
 
 class ClaveInvalida(ValueError):
@@ -47,17 +50,20 @@ class Cifrador:
         mensaje = json.dumps([lugar, valor]).encode()
         return hmac.new(self._clave_indices, mensaje, hashlib.sha256).hexdigest()
 
-    def cifrar(self, valor: object, lugar: str) -> bytes:
+    def cifrar(self, valor: object, lugar: str, *, comprimir: bool = False) -> bytes:
         nonce = os.urandom(12)
         texto = json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode()
-        return FORMATO + nonce + self._aes.encrypt(nonce, texto, lugar.encode())
+        if comprimir:
+            texto = zlib.compress(texto)
+        formato = COMPRIMIDO if comprimir else FORMATO
+        return formato + nonce + self._aes.encrypt(nonce, texto, lugar.encode())
 
     def descifrar(self, cifrado: bytes, lugar: str) -> object:
-        if cifrado[:1] != FORMATO:
+        if cifrado[:1] not in (FORMATO, COMPRIMIDO):
             raise ValueError("Formato de cifrado desconocido.")
         nonce, datos = cifrado[1:13], cifrado[13:]
         try:
             texto = self._aes.decrypt(nonce, datos, lugar.encode())
         except InvalidTag as error:
             raise ValueError(f"No se pudo descifrar {lugar}: clave o lugar incorrectos.") from error
-        return json.loads(texto)
+        return json.loads(zlib.decompress(texto) if cifrado[:1] == COMPRIMIDO else texto)

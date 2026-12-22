@@ -244,6 +244,13 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
     );
     CREATE INDEX entregas_caso ON entregas(caso_id, cuando)
     """,
+    # 10 · Lo que se entregó (T-214, #545): qué resultado y una copia cifrada del caso como estaba.
+    # Las entregas de antes quedan sin copia: no se sabe con qué se armaron.
+    """
+    ALTER TABLE entregas ADD COLUMN seccion TEXT CHECK (seccion IN (
+        'haber_inicial', 'retiro_invalidez', 'pension', 'comparativo', 'movilidad', 'liquidacion'));
+    ALTER TABLE entregas ADD COLUMN copia BLOB
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 
