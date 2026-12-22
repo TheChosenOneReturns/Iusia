@@ -31,7 +31,7 @@ Reglas:
 
 - **Contexto:** E4-04 del Plan maestro, a pedido del humano. Sigue a los permisos por caso (#532).
 - **Contratos:** cambio aditivo en v1, con la etiqueta `tareas`.
-  - `GET /v1/tareas` (`listarTareas`), con filtros por responsable (o `ninguno`) y por estado.
+  - `GET /v1/tareas` (`listarTareas`), con los filtros `responsable`, `sin_responsable` y `estado`.
   - `GET` y `POST /v1/casos/{caso_id}/tareas`, `PATCH` y `DELETE /v1/tareas/{tarea_id}`, y `POST` y `DELETE …/completada`.
   - Ejemplos `tareas`, `tarea*` y `caso-tareas`, con su control en Prism.
 - **Decisión:** un vencimiento es una tarea con fecha. Toda tarea es de un caso.
