@@ -1,6 +1,7 @@
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { criteria } from '../caso/caseLabels'
 import { percentText } from '../haber-inicial/haberLabels'
+import { cambioContandoElBono, subeOBaja } from '../comparativo/importes'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { beneficiaryLabels } from '../prestaciones/pensionDraft'
 import { sinPerdida } from '../topes/topeLabels'
@@ -27,6 +28,8 @@ export interface ResumenCliente {
     hasta: string
     referencia: string
     filas: { nombre: string; haber: string; total: string; mayor: boolean }[]
+    /** Con el escenario que más paga, si el bono cambia lo que se cobraría por mes (T-223). */
+    conElBono?: string
     sinCalcular: number
   }
   advertencias: string[]
@@ -159,6 +162,8 @@ function alternativas({ comparativo: c }: CaseFile): ResumenCliente['alternativa
   if (!c) return undefined
   const disponibles = c.escenarios.filter(({ disponible }) => disponible)
   const pagado = `${formatPesos(c.cobrado_final)} en ${formatPeriodo(c.periodo_hasta)}`
+  const mayor = disponibles.find(({ nombre }) => nombre === c.mayor_total)
+  const cambio = mayor && cambioContandoElBono(mayor)
   return {
     hasta: formatPeriodo(c.periodo_hasta),
     referencia: c.cobrado === 'estimado'
@@ -167,6 +172,9 @@ function alternativas({ comparativo: c }: CaseFile): ResumenCliente['alternativa
     filas: disponibles.map(({ nombre, haber_final, totales }) => ({
       nombre, haber: haber_final!, total: totales!.total, mayor: nombre === c.mayor_total,
     })),
+    conElBono: cambio === undefined
+      ? undefined
+      : `Con «${mayor!.nombre}», el haber ${subeOBaja(mayor!.diferencia_mensual!, 'no cambia')} por mes, pero ${mayor!.diferencia_mensual!.startsWith('-') ? 'sube' : 'baja'} lo que se suma aparte, como el bono. En total, lo que cobra por mes ${subeOBaja(cambio, 'queda igual')}.`,
     sinCalcular: c.escenarios.length - disponibles.length,
   }
 }
@@ -228,7 +236,7 @@ export function renglonesDe(resumen: ResumenCliente, nota: string) {
   return renglones(advertencias, 115) + (advertencias.length ? 2 : 0) + (nota ? renglones([nota]) + 1.5 : 0)
     + renglones(principal?.notas ?? []) + (principal?.partes.length ? 2 : 0) + (porMes ? 4 : 0)
     + (otros.length ? otros.length * 1.25 + 1.5 : 0) + (aplicado.length ? aplicado.length + 1.5 : 0)
-    + (alternativas ? alternativas.filas.length * 1.25 + 5 : 0)
+    + (alternativas ? alternativas.filas.length * 1.25 + 5 + (alternativas.conElBono ? 2 : 0) : 0)
 }
 
 /**

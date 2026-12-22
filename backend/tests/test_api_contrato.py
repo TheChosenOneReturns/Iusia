@@ -2590,6 +2590,36 @@ def test_el_ejemplo_del_comparativo_es_coherente():
     assert {n["nombre"] for n in resultado["no_aplican"]} == {"Badaro", "Sin tope del haber máximo"}
 
 
+def test_el_ejemplo_del_bono_en_las_dos_partes_es_coherente():
+    """T-221: el bono baja lo que sube el haber, y no toca la diferencia ni el retroactivo."""
+    assert errores_contra("ComparativoSolicitud", ejemplo("comparativo-bono.solicitud.json")) == []
+    resultado = ejemplo("comparativo-bono.resultado.json")
+    assert errores_contra("ComparativoResultado", resultado) == []
+    de_anses = {m["periodo"]: m for m in resultado["bono"]["meses"]}
+    cobrado = {
+        m["periodo"]: m["monto"] for m in ejemplo("comparativo-bono.solicitud.json")["cobrado"]
+    }
+    for periodo, mes in de_anses.items():
+        bono = mes["bono"]
+        assert bono["haber_considerado"] == cobrado[periodo]
+        falta = Decimal(mes["limite"]) - Decimal(cobrado[periodo])
+        assert Decimal(bono["monto"]) == max(Decimal(0), min(Decimal(bono["maximo"]), falta))
+    ultimo = resultado["periodo_hasta"]
+    for parte, haber in [
+        (resultado["bono"], resultado["cobrado_final"]),
+        *((e["bono"], e["haber_final"]) for e in resultado["escenarios"]),
+    ]:
+        bonos = {
+            m["periodo"]: Decimal(m.get("monto") or m["bono"]["monto"]) for m in parte["meses"]
+        }
+        assert Decimal(parte["total"]) == sum(bonos.values())
+        assert Decimal(parte["total_mensual"]) == Decimal(haber) + bonos[ultimo]
+    judicial = resultado["escenarios"][1]
+    assert judicial["diferencia_mensual"] == "27953.52"
+    assert judicial["bono"]["diferencia_total_mensual"] == "0.00"
+    assert judicial["totales"]["total"] == "179799.49"
+
+
 # --- Zona austral en el retiro, la pensión y la liquidación (T-76) ------------------------------
 
 

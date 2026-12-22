@@ -12,6 +12,9 @@ Para cada uno se calcula el haber inicial y se liquida la sentencia contra lo qu
 las mismas reglas de /v1/liquidacion: piso legal, tope, prescripción bienal, aguinaldo e
 intereses a tasa pasiva. El comparativo no agrega criterios propios: solo compone esos cálculos.
 
+Compara el haber ordinario. El bono previsional se informa aparte, con lo cobrado y con el haber de
+cada escenario, y no entra en la diferencia ni en el retroactivo (motor/bono_comparado.py).
+
 Sin `cobrado`, lo que pagó ANSES se estima con el primer escenario (el cálculo legal en la
 propuesta): su haber inicial con los topes y la movilidad legal de cada mes. Así el escenario
 legal da diferencia cero y los demás muestran cuánto se reclamaría.
@@ -24,6 +27,14 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
+from motor.bono_comparado import (
+    BonoDelEscenario,
+    BonoDeUnaParte,
+    GarantiasDelMes,
+    aviso_sin_cargar,
+    bono_de_una_parte,
+    motivo_sin_bono,
+)
 from motor.liquidacion import ResultadoLiquidacion, SolicitudLiquidacion
 from motor.movilidad import FIN_BADARO, ResultadoMovilidad, Tramo
 from motor.movilidad_especial import NORMAS, MovilidadRegimenEspecial
@@ -114,6 +125,9 @@ class Calculadora:
     haber_inicial: Callable[[SolicitudHaberInicial], ResultadoHaberInicial]
     movilidad_legal: Callable[[Decimal, str, str], ResultadoMovilidad]
     liquidar: Callable[[SolicitudLiquidacion], ResultadoLiquidacion]
+    garantias: GarantiasDelMes
+    ultimo_bono: str
+    """Último mes con el decreto del bono cargado."""
     ultimo_periodo: str
     """Último mes con movilidad cargada."""
     ultima_fecha_tasa: date
@@ -148,7 +162,10 @@ class EscenarioComparado:
     trazabilidad: tuple[Paso, ...] = ()
     advertencias: tuple[str, ...] = ()
     criterios_aplicados: frozenset[str] = frozenset()
-    """Los criterios de interpretación de su haber inicial y de su liquidación."""
+    """Los criterios de interpretación de su haber inicial, de su liquidación y de su bono."""
+    reclamados: tuple[tuple[str, Decimal], ...] = ()
+    """(período, haber a pagar) de cada mes que se reclama, para el bono."""
+    bono: BonoDelEscenario | None = None
 
     def a_contrato(self) -> dict:
         e = self.escenario
@@ -183,6 +200,8 @@ class EscenarioComparado:
             datos["diferencia_porcentual"] = texto_decimal(self.diferencia_porcentual)
         if self.topes_del_haber is not None:
             datos["topes_del_haber"] = [t.a_contrato() for t in self.topes_del_haber]
+        if self.bono is not None:
+            datos["bono"] = self.bono.a_contrato()
         return datos
 
 
@@ -200,6 +219,8 @@ class ResultadoComparativo:
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
     version_datos: str
+    bono_cobrado: BonoDeUnaParte | None = None
+    """El bono que corresponde con lo que pagó ANSES en los meses que se reclaman."""
 
     def a_contrato(self) -> dict:
         datos = {
@@ -217,6 +238,8 @@ class ResultadoComparativo:
         }
         if self.mayor_total is not None:
             datos["mayor_total"] = self.mayor_total
+        if self.bono_cobrado is not None:
+            datos["bono"] = self.bono_cobrado.a_contrato()
         return datos
 
 
@@ -645,7 +668,47 @@ def _comparar(
         trazabilidad=tuple(_pasos_del_haber(resultado, e)) + liquidacion.trazabilidad,
         advertencias=liquidacion.advertencias,
         criterios_aplicados=aplicados[e.criterio_actualizacion] | usados,
+        reclamados=tuple(
+            (m.periodo, m.haber_reajustado) for m in liquidacion.meses if not m.prescripto
+        ),
     )
+
+
+def _con_bono(
+    comparados: list[EscenarioComparado],
+    s: SolicitudHaberInicial,
+    haberes: dict,
+    cobrado: dict[str, Decimal],
+    calc: Calculadora,
+) -> tuple[list[EscenarioComparado], BonoDeUnaParte | None, str | None]:
+    """Suma a cada escenario el bono de los meses que se reclaman. También devuelve el de lo que
+    pagó ANSES y, si no se puede comparar o falta cargar algún mes, el aviso."""
+    primero = next((c for c in comparados if c.reclamados), None)
+    if primero is None:
+        return comparados, None, None
+    # El derecho al suplemento sale de los servicios: es el mismo con los dos criterios.
+    resultado = haberes[primero.escenario.criterio_actualizacion]
+    motivo = motivo_sin_bono(s, resultado)
+    if motivo is not None:
+        return comparados, None, motivo
+
+    def parte(de_cada_mes: dict[str, Decimal]) -> BonoDeUnaParte:
+        return bono_de_una_parte(
+            de_cada_mes, resultado.con_suplemento, calc.garantias, calc.ultimo_bono
+        )
+
+    de_anses = parte({p: cobrado[p] for p, _ in primero.reclamados})
+    aviso = aviso_sin_cargar(calc.ultimo_bono) if max(cobrado) > calc.ultimo_bono else None
+    if not de_anses.meses:
+        return comparados, None, aviso
+    con_bono = []
+    for c in comparados:
+        if c.disponible:
+            with criterios.registrar() as usados:
+                bono = BonoDelEscenario(parte(dict(c.reclamados)), de_anses)
+            c = replace(c, bono=bono, criterios_aplicados=c.criterios_aplicados | usados)
+        con_bono.append(c)
+    return con_bono, de_anses, aviso
 
 
 def _sin_tope(mejor: EscenarioComparado) -> Escenario:
@@ -756,6 +819,9 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
                 )
             )
 
+    comparados, bono_cobrado, sin_bono = _con_bono(
+        comparados, s.haber_inicial, haberes, cobrado, calc
+    )
     mayor = max(disponibles, key=lambda c: c.total, default=None)
     mayor_total = mayor.escenario.nombre if mayor is not None and mayor.total > 0 else None
 
@@ -764,6 +830,8 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
     pasos = [_paso_cobrado(s, base, cobrado, alta, hasta)]
     del_regimen = next((e for e in escenarios if e.movilidad_regimen_especial), None)
     advertencias = _advertencias(s, base, haberes, fecha_liquidacion, del_regimen)
+    if sin_bono is not None:
+        advertencias.append(sin_bono)
     return ResultadoComparativo(
         periodo_alta=alta,
         periodo_hasta=hasta,
@@ -777,6 +845,7 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
         trazabilidad=tuple(pasos),
         advertencias=tuple(advertencias),
         version_datos=calc.version_datos,
+        bono_cobrado=bono_cobrado,
     )
 
 

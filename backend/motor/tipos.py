@@ -640,6 +640,9 @@ class ResultadoHaberInicial:
     topes: "TopesDelHaber | None" = None
     """Para medir cada tope en el comparativo (T-196). La respuesta del haber no los trae. Falta en
     un régimen especial y en un haber en proporción."""
+    con_suplemento: bool = False
+    """Tiene derecho al suplemento del art. 125 bis, aunque el alta sea anterior a 2018: para los
+    meses que siguen, en el comparativo (T-222). La respuesta del haber no lo trae."""
 
     @property
     def cumple_requisitos(self) -> bool:

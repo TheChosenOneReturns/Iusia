@@ -2,12 +2,10 @@ import { useMemo, useState } from 'react'
 import { StackedComparisonChart, type ComparisonBarRow } from '../../components/ui/charts/StackedComparisonChart'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import type { ComparativoResultado } from './comparativoDraft'
+import { conSigno, porcentaje } from './importes'
 
 type ViewMode = 'retroactivo' | 'haber'
 
-const esCero = (valor: string) => !/[1-9]/.test(valor)
-const conSigno = (monto: string) => (monto.startsWith('-') || esCero(monto) ? formatPesos(monto) : `+${formatPesos(monto)}`)
-const porcentaje = (valor: string) => `${valor.startsWith('-') || esCero(valor) ? '' : '+'}${valor.replace('.', ',')} %`
 
 export function ComparativoChart({ resultado }: { resultado: ComparativoResultado }) {
   const [view, setView] = useState<ViewMode>('retroactivo')

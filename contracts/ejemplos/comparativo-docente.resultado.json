@@ -125,7 +125,14 @@
           "PAP_DESDE_JULIO_1994",
           "TASA_PASIVA_BCRA"
         ],
-        "diferencia_porcentual": "0.00"
+        "diferencia_porcentual": "0.00",
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "1614808.80",
+          "diferencia_total_mensual": "0.00",
+          "meses": []
+        }
       },
       {
         "nombre": "Movilidad del régimen especial",
@@ -269,7 +276,14 @@
           "SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL",
           "TASA_PASIVA_BCRA"
         ],
-        "diferencia_porcentual": "-1.49"
+        "diferencia_porcentual": "-1.49",
+        "bono": {
+          "total": "0.00",
+          "diferencia": "0.00",
+          "total_mensual": "1590800.00",
+          "diferencia_total_mensual": "-24008.80",
+          "meses": []
+        }
       }
     ],
     "no_aplican": [
@@ -312,6 +326,204 @@
     ],
     "version_datos": "2026-12",
     "mayor_total": "Movilidad del régimen especial",
+    "bono": {
+      "total": "0.00",
+      "total_mensual": "1614808.80",
+      "meses": [
+        {
+          "periodo": "2025-06",
+          "limite": "374723.93",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1148000.00",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 304.723,93 + $ 70.000,00 − $ 1.148.000,00)) = $ 0,00",
+            "norma": "Decreto 367/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/326186/20250530"
+          }
+        },
+        {
+          "periodo": "2025-07",
+          "limite": "379294.79",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1165220.00",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 309.294,79 + $ 70.000,00 − $ 1.165.220,00)) = $ 0,00",
+            "norma": "Decreto 444/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/327656/20250701"
+          }
+        },
+        {
+          "periodo": "2025-08",
+          "limite": "384305.37",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1184096.56",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 314.305,37 + $ 70.000,00 − $ 1.184.096,56)) = $ 0,00",
+            "norma": "Decreto 523/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/329062/20250731"
+          }
+        },
+        {
+          "periodo": "2025-09",
+          "limite": "390277.17",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1206594.39",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 320.277,17 + $ 70.000,00 − $ 1.206.594,39)) = $ 0,00",
+            "norma": "Decreto 613/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/330456/20250828"
+          }
+        },
+        {
+          "periodo": "2025-10",
+          "limite": "396298.38",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1229278.36",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 326.298,38 + $ 70.000,00 − $ 1.229.278,36)) = $ 0,00",
+            "norma": "Decreto 700/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/332122/20251001"
+          }
+        },
+        {
+          "periodo": "2025-11",
+          "limite": "403085.39",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1254847.35",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 333.085,39 + $ 70.000,00 − $ 1.254.847,35)) = $ 0,00",
+            "norma": "Decreto 771/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/333487/20251028"
+          }
+        },
+        {
+          "periodo": "2025-12",
+          "limite": "410879.59",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1284210.78",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 340.879,59 + $ 70.000,00 − $ 1.284.210,78)) = $ 0,00",
+            "norma": "Decreto 848/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/335297/20251201"
+          }
+        },
+        {
+          "periodo": "2026-01",
+          "limite": "419299.32",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1315930.79",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 349.299,32 + $ 70.000,00 − $ 1.315.930,79)) = $ 0,00",
+            "norma": "Decreto 918/2025 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/336691/20251224"
+          }
+        },
+        {
+          "periodo": "2026-02",
+          "limite": "429254.35",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1353434.82",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 359.254,35 + $ 70.000,00 − $ 1.353.434,82)) = $ 0,00",
+            "norma": "Decreto 65/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337899/20260129"
+          }
+        },
+        {
+          "periodo": "2026-03",
+          "limite": "439600.88",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1392413.74",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 369.600,88 + $ 70.000,00 − $ 1.392.413,74)) = $ 0,00",
+            "norma": "Decreto 109/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338748/20260226"
+          }
+        },
+        {
+          "periodo": "2026-04",
+          "limite": "450319.31",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1432793.74",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 380.319,31 + $ 70.000,00 − $ 1.432.793,74)) = $ 0,00",
+            "norma": "Decreto 213/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/340059/20260330"
+          }
+        },
+        {
+          "periodo": "2026-05",
+          "limite": "463174.10",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1481222.17",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 393.174,10 + $ 70.000,00 − $ 1.481.222,17)) = $ 0,00",
+            "norma": "Decreto 292/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/341273/20260429"
+          }
+        },
+        {
+          "periodo": "2026-06",
+          "limite": "473317.99",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1519437.70",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 403.317,99 + $ 70.000,00 − $ 1.519.437,70)) = $ 0,00",
+            "norma": "Decreto 399/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/342525/20260529"
+          }
+        },
+        {
+          "periodo": "2026-07",
+          "limite": "481989.33",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1552105.61",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 411.989,33 + $ 70.000,00 − $ 1.552.105,61)) = $ 0,00",
+            "norma": "Decreto 532/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/343508/20260625"
+          }
+        },
+        {
+          "periodo": "2026-08",
+          "limite": "489775.93",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1581440.41",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 419.775,93 + $ 70.000,00 − $ 1.581.440,41)) = $ 0,00",
+            "norma": "Decreto 686/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/345137/20260730"
+          }
+        },
+        {
+          "periodo": "2026-09",
+          "limite": "498633.20",
+          "bono": {
+            "monto": "0.00",
+            "haber_considerado": "1614808.80",
+            "maximo": "70000.00",
+            "formula": "máx(0; mín($ 70.000,00; $ 428.633,20 + $ 70.000,00 − $ 1.614.808,80)) = $ 0,00",
+            "norma": "Decreto 824/2026 arts. 1, 3 y 4",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/346555/20260831"
+          }
+        }
+      ]
+    },
     "criterios": [
       {
         "id": "PAP_DESDE_JULIO_1994",

@@ -1195,6 +1195,7 @@ def calcular_haber_inicial(
         alternativas=alternativas,
         criterios_judiciales=judiciales,
         topes=medidos,
+        con_suplemento=via == "aportes",
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,

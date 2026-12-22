@@ -1069,6 +1069,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - el veredicto: el escenario que más paga, su retroactivo con intereses y su diferencia por mes, en pesos y en %, tal como llegan;
   - la tabla: una fila por escenario con el nombre, qué cambia, el haber inicial, el del último mes, la diferencia y el retroactivo, con una barra que solo ubica el total de la API en proporción al mayor. El de mayor retroactivo lleva su pill y el borde del módulo. Un escenario sin datos ocupa su fila con el motivo;
   - «No se comparan»: los escenarios que no aplican al caso, con el motivo;
+  - el bono en las dos partes (§21.1bi);
   - el detalle de cada escenario, plegado: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
 - El frontend no resta ni compara importes: el mayor, las diferencias y los porcentajes vienen de la API.
 
@@ -2175,6 +2176,14 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Es opcional y dice qué pasa si queda vacío.** Un caso guardado con un solo promedio sigue dando lo mismo.
 - **Un dato escondido no viaja.** Si los servicios cambian, el importe queda en el borrador, pero la solicitud no lo lleva.
 - **En el resultado, el promedio grande es el de dependencia** y el detalle dice cuánto es el de autónomo. Donde se muestra un porcentaje del promedio, se aclara de cuál. Vale también para la carga mes por mes.
+
+### 21.1bi El bono en las dos partes (T-223, B48)
+
+- **Una sección propia, después de «Topes y quitas»:** el bono con lo que pagó ANSES en la primera fila y, debajo, con cada escenario. Nunca se suma a la diferencia ni al retroactivo.
+- **Cero se dice con palabras:** «Sin cambios», y al lado lo que cambia solo el haber. Un «$ 0,00» suelto parece un dato que falta.
+- **El veredicto lo dice si cambia la decisión:** «Contando el bono, lo que se cobra por mes no cambia». Aparece solo cuando el cambio es distinto del que ya está escrito.
+- **Sin bono que comparar, una frase** en lugar de una tabla de ceros. En el detalle de un escenario, lo mismo si ningún mes cambia.
+- **En la hoja del cliente,** una oración debajo de las alternativas, solo para la de mayor importe.
 
 ### 21.2 Pendiente
 

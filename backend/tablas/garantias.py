@@ -94,6 +94,11 @@ class TablaBonos:
         """Bono del mes, o None si ese mes no tiene decreto cargado."""
         return self._por_periodo.get(periodo)
 
+    @property
+    def ultimo_periodo(self) -> str:
+        """Hasta acá, un mes sin fila es un mes sin bono; después, uno sin cargar."""
+        return self._filas[-1].periodo
+
     def __iter__(self):
         return iter(self._filas)
 
