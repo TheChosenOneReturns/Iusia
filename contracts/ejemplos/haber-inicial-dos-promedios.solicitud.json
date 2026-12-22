@@ -1,0 +1,26 @@
+{
+  "summary": "Ficticio: simulación con el promedio en dependencia y el de autónomo",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1961-04-12"
+    },
+    "servicios": [
+      {
+        "desde": "1990-07-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia"
+      },
+      {
+        "desde": "2024-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "autonomo"
+      }
+    ],
+    "promedio_actualizado": "3567017.00",
+    "promedio_autonomo": "1411159.49"
+  }
+}
