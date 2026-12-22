@@ -51,8 +51,8 @@ La columna de la derecha es para quien observa. No se lee en voz alta.
 | 5 | B | «Entregá el resumen para el cliente en PDF». | La hoja tiene los dos importes y un código de versión. **Anotar el código.** |
 | 6 | B | «Listo, avisá que terminaste». | La tarea queda hecha, a su nombre. |
 | 7 | A | «¿Qué se le entregó a Juan, quién y cuándo?». | Lo encuentra en el caso, con el mismo código del paso 5. |
-| 8 | A | «Mostrame ese mismo informe». | Los mismos importes y el mismo código que el PDF de B. |
-| 9 | C | «Buscá el caso de Juan». Después, pegar la dirección del caso, copiada de la pantalla de A. | No lo encuentra en Casos, en Agenda ni en la ficha. Con la dirección dice «No encontramos ese caso». |
+| 8 | A | «Mostrame ese mismo informe». | Lo abre desde la portada, en **Entregas**, sin armarlo de nuevo. Los mismos importes y el mismo código que el PDF de B. |
+| 9 | C | «Buscá el caso de Juan». Después, pegar la dirección del caso y el enlace de la entrega, copiados de la pantalla de A. | No lo encuentra en Casos, en Agenda ni en la ficha. Con cualquiera de las dos direcciones dice «No encontramos ese caso». |
 | 10 | A | «B ya no trabaja en este caso». | Le quita el acceso. B deja de verlo; la entrega sigue a su nombre. |
 
 Para terminar, preguntarles a A y a B por separado: ¿qué fue lo más difícil?, ¿qué esperabas encontrar y no estaba?, ¿le mandarías esa hoja a un cliente?
@@ -92,7 +92,7 @@ Con dos personas no se sacan porcentajes. Sirve para encontrar dónde se traban.
 
 `frontend/tests/piloto/estudio-completo.clientes.ts` hace este recorrido desde la pantalla, en Chrome, con cuatro cuentas: A, B, C y una de otro estudio. El 22 de diciembre de 2026 pasó completo. **Sus tiempos (de 0,4 a 5 segundos por paso) no dicen cuánto tarda una persona.**
 
-Además de lo de arriba, comprueba que C y la persona del otro estudio reciben «no encontrado» en el caso, sus accesos, constancias, tareas, entregas y PDF. Y que verificar la constancia, que es público, no muestra el cliente, el caso, los importes ni quién lo hizo.
+El paso 8 se rehízo cuando se pudo abrir lo entregado ([E4-03](entregas-e4-03.md)). Además de lo de arriba, comprueba que C y la persona del otro estudio reciben «no encontrado» en el caso, sus accesos, constancias, tareas, entregas y PDF. Y que verificar la constancia, que es público, no muestra el cliente, el caso, los importes ni quién lo hizo.
 
 Al mirar las pantallas del ensayo aparecieron tres problemas, corregidos en el mismo PR:
 

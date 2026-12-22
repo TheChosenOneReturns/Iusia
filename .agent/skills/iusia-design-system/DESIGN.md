@@ -2150,6 +2150,16 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **`CopiarEnlace`** confirma en el botón y con un aviso, que dice quién lo puede abrir. Si el navegador no deja copiar, explica cómo.
 - **Un enlace con `#` tiene que sobrevivir al ingreso** (`RequireSession` lo lleva en `volver`).
 
+### 21.1bf El haber en la consulta de derecho (T-216, B25)
+
+- **Dos preguntas, en orden:** si puede jubilarse (el veredicto) y cuánto cobraría (`EstimacionDelHaber`, debajo). El importe va en una tarjeta clara y sin el golpe del mazo: es una estimación, no el resultado.
+- **Lo calcula la operación del paso siguiente.** `prepararEstimacion` arma la solicitud con `prepareCase`, la función de la carga. Una prueba compara los dos importes contra el motor. No sumar otra manera de armarla.
+- **No se guarda.** Se pide de nuevo si cambia un dato, así no puede quedar viejo.
+- **Nunca un importe sin derecho.** Si el cálculo no confirma los requisitos, se dice cuál y no se muestra el número.
+- **Lo que falta se pide ahí** y queda en el caso. Sin base, el campo explica qué es; con un importe, invita a probar con otro.
+- **`altaDespuesDe`** es la única regla para proponer el período de alta desde un cese: el mes del día siguiente.
+- **El tono `ink` de `StatusPill` es para fondos oscuros.** En una tarjeta clara no se lee. Y los avisos plegados llevan `avisos-plegados`, que los abre en papel.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

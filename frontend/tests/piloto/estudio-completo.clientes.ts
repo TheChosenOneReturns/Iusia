@@ -151,17 +151,13 @@ test('un caso pasa de una persona a otra hasta la entrega, y quien no tiene acce
     await expect(laura.getByText(`La hizo ${BRUNO.nombre}`, { exact: false })).toBeVisible()
   })
 
-  await paso('8. Abre el mismo informe, con los mismos importes', async () => {
-    await laura.getByRole('button', { name: /Ver resultado/ }).click()
-    await laura.waitForURL((url) => !url.pathname.startsWith('/casos'))
-    await laura.getByRole('button', { name: 'Entregar', exact: true }).click()
-    await laura.getByRole('button', { name: 'Entregar el expediente' }).click()
-    const panel = laura.getByRole('dialog', { name: 'Entregar' })
-    await panel.getByRole('radio', { name: 'Resumen para el cliente' }).check()
-    await panel.getByRole('button', { name: 'Ver el resumen para imprimir' }).click()
-    await expect(laura.getByText(new RegExp(`Versión del cálculo: ${version}`)).first()).toBeVisible()
-    await expect(laura.getByRole('main')).toContainText(haber)
-    await expect(laura.getByRole('main')).toContainText(movido)
+  const enlace = await paso('8. Abre el mismo informe, con los mismos importes', async () => {
+    await laura.getByRole('region', { name: 'Entregas' }).getByRole('link', { name: /^Abrir Resumen para el cliente/ }).click()
+    await expect(laura.getByRole('heading', { level: 1, name: /^Lo entregado el / })).toBeVisible()
+    await expect(laura.getByText(new RegExp(`Lo generó ${BRUNO.nombre}`))).toContainText(version)
+    const hoja = laura.locator('.hoja-resumen')
+    for (const dato of [version, haber, movido, r.nombre]) await expect(hoja).toContainText(dato)
+    return new URL(laura.url()).pathname
   })
 
   await paso('9. Sin acceso no hay nada: ni en las listas ni con la dirección', async () => {
@@ -170,12 +166,16 @@ test('un caso pasa de una persona a otra hasta la entrega, y quien no tiene acce
     for (const [page, cuenta] of [[elena, ELENA], [ana, ANA]] as const) {
       await page.goto(`${WEB}/casos/${id}`)
       await expect(page.getByRole('alert'), cuenta.nombre).toContainText('No encontramos ese caso')
+      // El enlace a lo entregado tampoco abre, ni dice de quién era.
+      await page.goto(`${WEB}${enlace}`)
+      await expect(page.getByRole('alert'), cuenta.nombre).toContainText('No encontramos ese caso')
+      await expect(page.getByText(CLIENTE)).toHaveCount(0)
       await page.goto(`${WEB}/casos`)
       await expect(page.getByText(r.nombre)).toHaveCount(0)
       await page.goto(`${WEB}/agenda`)
       await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible()
       await expect(page.getByText(TAREA)).toHaveCount(0)
-      const rutas = ['', '/accesos', '/constancias', '/tareas', '/entregas', `/constancias/${constancias[0].id}`, `/constancias/${constancias[0].id}/documento?formato=pdf`]
+      const rutas = ['', '/accesos', '/constancias', '/tareas', '/entregas', enlace.replace(`/casos/${id}`, ''), `/constancias/${constancias[0].id}`, `/constancias/${constancias[0].id}/documento?formato=pdf`]
       for (const ruta of rutas) await expect(pedir(page, `/v1/casos/${id}${ruta}`), `${cuenta.nombre} ${ruta}`).rejects.toThrow(/NO_ENCONTRADO/)
     }
     // La ficha del cliente es del estudio: Elena la ve sin el caso reservado, y Ana no la ve.

@@ -27,6 +27,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t216-estimacion-en-derecho · el haber estimado en la consulta de derecho (T-216, #549, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Es B25 de la matriz del plan. Sin cambios de contrato ni de motor.
+- **Decisión:** si se cumple una vía, `/derecho` muestra el haber que da `POST /v1/haber-inicial` con los datos evaluados. `features/derecho/estimacion.ts` arma la solicitud con `prepareCase`, la función de la carga, así el importe es el del paso siguiente.
+- **Decisión:** no se guarda con el caso: se pide de nuevo si cambia un dato. Sin la base, el promedio se escribe ahí mismo y queda en la carga.
+- **Arreglo:** al pasar al cálculo con un cese el último día del mes, proponía el alta en ese mismo mes. Ahora propone el siguiente (`altaDespuesDe`), como dice la ayuda del campo.
+- **Piloto (E4-08):** los pasos 8 y 9 del guion y del ensayo usan el enlace a lo entregado.
+- **Matriz:** `docs/plan-maestro/revision-matriz.md` dice cómo está cada una de las 65 observaciones.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 1.035 unitarias: dos fallaron por tiempo con todo a la vez y pasan solas. e2e: 104 con Prism y 82 con FastAPI. Piloto, 20 de 20, y 8 recorridos de estudio.
+  - Contra el motor, el importe de la consulta es el del paso siguiente, con remuneraciones, con un promedio escrito y con edad avanzada. En 700 casos al azar, los 317 que cumplen en la consulta cumplen también en el cálculo.
+  - Ocho errores puestos a propósito, los ocho detectados. Mirado a 1280 y 390 px, en claro y oscuro, y en PDF.
+- **No verificado:** con un caso real.
+- **Pendiente para la otra parte:** para proponer un alta desde un cese, usar `altaDespuesDe`.
+
 ### 2026-12-22 · humano/t215-frontend-entregas · abrir lo que se entregó (T-215, #545, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-213 (#546) y T-214 (#547): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/entregas-e4-03.md).

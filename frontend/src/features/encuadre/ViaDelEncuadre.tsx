@@ -37,7 +37,7 @@ function Detalle({ via }: { via: Via }) {
         <ul className="m-0 grid list-disc gap-1 ps-5 text-sm text-slate-700">{via.notas.map((nota) => <li key={nota}>{nota}</li>)}</ul>
       )}
       {via.a_confirmar.length > 0 && (
-        <details className="text-sm text-slate-700">
+        <details className="avisos-plegados text-sm text-slate-700">
           <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-slate-900">Qué hay que confirmar ante ANSES</summary>
           <ul className="m-0 grid list-disc gap-1 ps-5">{via.a_confirmar.map((condicion) => <li key={condicion}>{condicion}</li>)}</ul>
         </details>

@@ -31,7 +31,7 @@ La primera etapa tiene mayor detalle. Las demás son hipótesis de alcance. Se p
 
 ## De dónde salen las prioridades
 
-La [matriz del relevamiento](matriz-2026-12-18.csv) conserva 49 puntos de [Blu Web](https://www.bluecorp.com.ar/web-app.html) y 16 de la [oferta comercial relevada](https://www.bluecorp.com.ar/precios). En los 49 puntos hubo 8 cubiertos, 25 parciales, 15 ausentes y 1 sin verificar. Es una comparación con lo publicado y con la copia de Iusia observada el 18 de diciembre. No mide uso real, paridad porcentual ni disponibilidad en producción. La columna «Tarea guía» remite al primer trabajo relacionado. Puede haber más de una entrega por observación. El estado y la prioridad del CSV son históricos.
+La [matriz del relevamiento](matriz-2026-12-18.csv) conserva 49 puntos de [Blu Web](https://www.bluecorp.com.ar/web-app.html) y 16 de la [oferta comercial relevada](https://www.bluecorp.com.ar/precios). En los 49 puntos hubo 8 cubiertos, 25 parciales, 15 ausentes y 1 sin verificar. Es una comparación con lo publicado y con la copia de Iusia observada el 18 de diciembre. No mide uso real, paridad porcentual ni disponibilidad en producción. La columna «Tarea guía» remite al primer trabajo relacionado. Puede haber más de una entrega por observación. El estado y la prioridad del CSV son históricos: [qué queda de la matriz](revision-matriz.md) dice cómo está cada observación hoy.
 
 ## Decisiones en reserva
 
