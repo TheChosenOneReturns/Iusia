@@ -12,6 +12,14 @@
       "id": "usr_4f8k2m9q",
       "nombre": "Laura Ficticia"
     },
+    "reservado": false,
+    "permisos": {
+      "editar": true,
+      "emitir": true,
+      "archivar": true,
+      "gestionar": true,
+      "borrar": true
+    },
     "estado": "calculado",
     "archivado": false,
     "etapas": [

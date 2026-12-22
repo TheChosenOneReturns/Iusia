@@ -176,6 +176,12 @@ jobs:
           curl -sf -X DELETE "$base/v1/clientes/cli_5b8d2f6a91" -H "$C" -H "$X" -o /dev/null -w '%{http_code}' | grep -qx 204
           curl -sf "$base/v1/casos?cliente=cli_5b8d2f6a91" -H "$C" | jq -e '[.casos[].cliente.nombre] == [null, "Pérez Ficticio, Juan", null]'
           sesion PATCH /v1/casos/caso_7f3a9c2e41 caso.modificacion-cliente.json -H 'If-Match: "4"' | jq -e '.cliente.id == "cli_5b8d2f6a91"'
+          # T-202: permisos por caso.
+          curl -sf "$base/v1/casos" -H "$C" | jq -e 'all(.casos[]; .reservado == false and .permisos.editar and .permisos.borrar)'
+          curl -sf "$base/v1/casos" -H "$C" -H 'Prefer: example=integrante' | jq -e '[.casos[] | [.reservado, .permisos.editar, .permisos.gestionar]] == [[true, true, true], [false, false, false], [true, true, false]]'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/accesos" -H "$C" | jq -e '.reservado and .accesos[0].nivel == "edicion"'
+          sesion PUT /v1/casos/caso_7f3a9c2e41/accesos/usr_6r2y8u4a caso-acceso.solicitud.json | jq -e '.accesos[0].usuario.id == "usr_6r2y8u4a"'
+          curl -sf -X DELETE "$base/v1/casos/caso_7f3a9c2e41/reserva" -H "$C" -H "$X" | jq -e '.reservado == false'
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).

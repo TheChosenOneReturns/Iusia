@@ -116,6 +116,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `usuario.json`, `cuenta.modificacion.json`, `cambio-contrasena.solicitud.json`, `baja.solicitud.json` | Forma | Nombre, contraseña y baja de la cuenta (T-35) |
 | `metodos-ingreso.json`, `sesion-google.json`, `cambio-contrasena-sin-actual.solicitud.json`, `baja-sin-contrasena.solicitud.json` | Forma | Ingreso con Google y cuentas sin contraseña (T-88): crear la primera contraseña y confirmar la baja con el correo |
 | `estudio*.json`, `invitacion*.json` | Forma | Estudio de dos personas, sus integrantes y una invitación pendiente, también leída con su token |
+| `casos-integrante.json`, `caso-acceso*.json`, `error-caso-sin-permiso.json` | Forma | Permisos por caso (T-202): lo que ve un integrante, los accesos de un caso reservado y el 403 de un caso que lleva otra persona |
 | `clientes.json`, `cliente*.json` | Forma | Clientes del estudio (T-199), con dos homónimos que se distinguen por el CUIL. Los CUIL son de DNI 0, que no existe. `caso.modificacion-cliente.json` vincula un caso |
 | `casos.json`, `caso*.json` | Forma | Un caso en cada estado. `caso.json` y `caso-resultado.solicitud.json` guardan la solicitud y la respuesta del caso dorado de haber inicial tal cual |
 | `indice-ripte.json`, `liquidacion.*.json` | Ilustrativo | Solo la forma; los números son de muestra hasta que existan las tablas del BCRA y las series completas |

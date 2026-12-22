@@ -1,0 +1,7 @@
+{
+  "summary": "Un integrante intenta cambiar un caso que lleva otra persona",
+  "value": {
+    "codigo": "SIN_PERMISO",
+    "mensaje": "Este caso lo lleva Laura Ficticia: podés verlo, pero no cambiarlo."
+  }
+}

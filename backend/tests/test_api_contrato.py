@@ -2414,6 +2414,31 @@ def test_el_cuil_viaja_sin_guiones_y_null_lo_vacia():
     assert errores_contra("ClienteModificacion", {"nombre": None}) != []
 
 
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("casos-integrante.json", "ListaCasos"),
+        ("caso-accesos.json", "AccesosCaso"),
+        ("caso-accesos-abierto.json", "AccesosCaso"),
+        ("caso-acceso.solicitud.json", "AccesoEntrada"),
+        ("error-caso-sin-permiso.json", "Error"),
+    ],
+)
+def test_ejemplos_de_permisos_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_un_caso_llega_siempre_con_sus_permisos():
+    for falta in ("reservado", "permisos"):
+        caso = ejemplo("casos.json")["casos"][0]
+        del caso[falta]
+        assert errores_contra("CasoResumen", caso) != []
+    assert errores_contra("AccesoEntrada", {"nivel": "titular"}) != []
+    assert (
+        errores_contra("CasoCreacion", {**ejemplo("caso.creacion.json"), "reservado": True}) == []
+    )
+
+
 def test_ejemplo_de_invitacion_recibida_cumple_el_contrato():
     recibida = ejemplo("invitacion-recibida.json")
 

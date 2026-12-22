@@ -163,7 +163,7 @@ SELECT_CASO = """
 """
 
 
-def _resumen(fila: sqlite3.Row, vigente: str) -> dict:
+def _resumen(ctx: Contexto, fila: sqlite3.Row, vigente: str) -> dict:
     guardadas = set((fila["etapas_guardadas"] or "").split(",")) - {""}
     if not guardadas:
         estado = "borrador"
@@ -179,6 +179,12 @@ def _resumen(fila: sqlite3.Row, vigente: str) -> dict:
         if fila["cliente_id"]
         else None,
         "responsable": {"id": fila["responsable_id"], "nombre": fila["responsable_nombre"]},
+        # T-203 (#529): todavía no hay reserva ni accesos. Es lo que hoy puede cualquiera.
+        "reservado": False,
+        "permisos": {
+            **dict.fromkeys(("editar", "emitir", "archivar", "gestionar"), True),
+            "borrar": ctx.es_titular,
+        },
         "estado": estado,
         "archivado": bool(fila["archivado"]),
         "etapas": [e for e in ETAPAS if e in guardadas],
@@ -197,7 +203,7 @@ def _buscar(con: sqlite3.Connection, ctx: Contexto, caso_id: str) -> sqlite3.Row
     return fila
 
 
-def _completo(srv: Servicios, con: sqlite3.Connection, fila: sqlite3.Row) -> dict:
+def _completo(srv: Servicios, con: sqlite3.Connection, ctx: Contexto, fila: sqlite3.Row) -> dict:
     vigente = srv.config.version_datos
     caso_id = fila["id"]
     borrador = (
@@ -223,13 +229,13 @@ def _completo(srv: Servicios, con: sqlite3.Connection, fila: sqlite3.Row) -> dic
         }
         if r["constancias"]:
             resultados[r["etapa"]]["constancias"] = citadas(srv, con, r["constancias"])
-    return {**_resumen(fila, vigente), "borrador": borrador, "resultados": resultados}
+    return {**_resumen(ctx, fila, vigente), "borrador": borrador, "resultados": resultados}
 
 
 def _respuesta(
     srv: Servicios, con: sqlite3.Connection, ctx: Contexto, caso_id: str, estado: int = 200
 ) -> JSONResponse:
-    caso = _completo(srv, con, _buscar(con, ctx, caso_id))
+    caso = _completo(srv, con, ctx, _buscar(con, ctx, caso_id))
     encabezados = {"ETag": f'"{caso["version"]}"'}
     if estado == 201:
         encabezados["Location"] = f"/v1/casos/{caso_id}"
@@ -343,7 +349,7 @@ def listar_casos(
         ).fetchall()
     pagina = filas[:limite]
     siguiente = _cursor(pagina[-1]) if len(filas) > limite else None
-    return {"casos": [_resumen(f, vigente) for f in pagina], "siguiente": siguiente}
+    return {"casos": [_resumen(ctx, f, vigente) for f in pagina], "siguiente": siguiente}
 
 
 def _cursor(fila: sqlite3.Row) -> str:

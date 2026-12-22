@@ -1,0 +1,24 @@
+{
+  "summary": "Un caso reservado que lleva Tomás, con un acceso de edición",
+  "value": {
+    "reservado": true,
+    "responsable": {
+      "id": "usr_9c3t7w1p",
+      "nombre": "Tomás Ficticio"
+    },
+    "accesos": [
+      {
+        "usuario": {
+          "id": "usr_6r2y8u4a",
+          "nombre": "Sofía Ficticia"
+        },
+        "nivel": "edicion",
+        "otorgado_por": {
+          "id": "usr_9c3t7w1p",
+          "nombre": "Tomás Ficticio"
+        },
+        "desde": "2026-12-22T09:30:00-03:00"
+      }
+    ]
+  }
+}
