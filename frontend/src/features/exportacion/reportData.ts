@@ -1,5 +1,6 @@
 import type { components } from '../../api/schema'
 import { formatIsoDate } from '../../lib/format'
+import type { Insumo } from '../../lib/valoresOficiales'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
@@ -109,6 +110,23 @@ function traceSheet(steps: Trace[], name = 'Trazabilidad'): ReportSheet {
   }
 }
 
+/** Un renglón por valor de las tablas oficiales, con el paso o el mes que lo usó (B-12). */
+function officialValuesSheets(uses: { nombre: string; insumos?: Insumo[] }[], name = 'Valores oficiales'): ReportSheet[] {
+  const rows = uses.flatMap(({ nombre, insumos = [] }) => insumos.flatMap(({ concepto, unidad, norma, fuente, fuente_url, valores }) =>
+    valores.map((v): Cell[] => [
+      nombre, concepto, v.desde, v.hasta ?? v.desde,
+      unidad === 'pesos' ? money(v.valor) : unidad === 'porcentaje' ? percentage(v.valor) : decimalCell(v.valor),
+      v.norma ?? norma ?? '', fuente ?? '', v.fuente_url ?? fuente_url ?? '',
+    ])))
+  return rows.length > 0 ? [{
+    name, headers: ['Paso', 'Dato', 'Desde', 'Hasta', 'Valor', 'Norma', 'Fuente', 'URL de la fuente'],
+    widths: [38, 32, 13, 13, 22, 52, 48, 62], rows,
+  }] : []
+}
+
+export const stepValuesSheets = (steps: Trace[], name?: string) =>
+  officialValuesSheets(steps.map(({ paso, insumos }) => ({ nombre: paso, insumos })), name)
+
 function warningSheets(warnings: string[], name = 'Advertencias'): ReportSheet[] {
   return warnings.length > 0 ? [{
     name, headers: ['Advertencia del motor'], widths: [100], rows: warnings.map((warning) => [warning]),
@@ -152,6 +170,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Tope aplicado', topeNames[result.tope_aplicado], topeNames[alternative.tope_aplicado]],
       ],
     }, traceSheet(alternative.trazabilidad, 'Trazabilidad alternativa'),
+    ...stepValuesSheets(alternative.trazabilidad, 'Valores · alternativa'),
     ...warningSheets(alternative.advertencias, 'Advertencias alternativa'))
   }
   return {
@@ -273,6 +292,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         rows: result.requisitos.map(({ requisito, cumple, detalle }) => [requisito, yes(cumple), detalle]),
       }] : []),
       traceSheet(result.trazabilidad),
+      ...stepValuesSheets(result.trazabilidad),
       ...warningSheets(result.advertencias),
       ...criteriaSheets(
         [criterion ? criteria[criterion] : 'Principal', result],
@@ -341,6 +361,7 @@ export function movementReport(legal: MovementResult | undefined, judicial: Move
         ])),
       },
       ...regimeSheets(judicial?.meses ?? []),
+      ...officialValuesSheets(scenarios.flatMap(([, result]) => result.meses.map(({ periodo, insumos }) => ({ nombre: `Movilidad de ${periodo}`, insumos })))),
       ...criteriaSheets(...scenarios),
     ],
   }
@@ -471,6 +492,7 @@ export function liquidationReport(
       ...regimeSheets(result.meses.map((month) => ({ ...month, haber: month.haber_reajustado }))),
       ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
       traceSheet(result.trazabilidad),
+      ...stepValuesSheets(result.trazabilidad),
       ...warningSheets(result.advertencias),
       ...criteriaSheets(['Liquidación', result]),
     ],
@@ -587,6 +609,7 @@ export function interestReport(result: InterestResult, mock: boolean): WorkbookR
         ],
       },
       traceSheet(result.trazabilidad),
+      ...stepValuesSheets(result.trazabilidad),
       ...warningSheets(result.advertencias),
       ...criteriaSheets(['Intereses', result]),
     ],
@@ -619,6 +642,7 @@ export function updateReport(result: UpdateResult, mock: boolean): WorkbookRepor
         ],
       },
       traceSheet(result.trazabilidad),
+      ...stepValuesSheets(result.trazabilidad),
       ...warningSheets(result.advertencias),
       ...criteriaSheets(['Actualización', result]),
     ],

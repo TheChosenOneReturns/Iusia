@@ -1929,6 +1929,96 @@ a.case-thread-link:hover {
   background: var(--surface-recessed);
 }
 
+/* ── Los valores oficiales que usó un paso (B-12, T-230) ──────────
+   Debajo de la norma: cada dato con su origen y sus valores, en una grilla o, si cada valor tiene su norma, en renglones. */
+
+.valores-oficiales {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px dashed var(--color-slate-300);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.valores-oficiales-titulo {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-slate-700);
+}
+
+.valor-oficial {
+  display: grid;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.valor-oficial-dato {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.625rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.valor-oficial-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0 1.25rem;
+  margin: 0;
+}
+
+.valor-oficial-lista > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  min-inline-size: 0;
+  padding-block: 0.1875rem;
+  border-block-end: 1px solid var(--color-slate-200);
+}
+
+.valor-oficial-lista dt { color: var(--color-slate-600); }
+.valor-oficial-lista dd { margin: 0; }
+
+.valor-oficial-lista[data-con-norma] { grid-template-columns: minmax(0, 1fr); }
+
+.valor-oficial-lista[data-con-norma] > div {
+  display: grid;
+  grid-template-columns: 11rem 9rem minmax(0, 1fr);
+}
+
+.valor-oficial-lista[data-con-norma] dd:first-of-type { text-align: end; }
+
+@container (max-width: 34rem) {
+  .valor-oficial-lista[data-con-norma] > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .valor-oficial-lista[data-con-norma] dd:nth-of-type(2) { grid-column: 1 / -1; }
+}
+
+.valor-oficial-mas {
+  justify-self: start;
+  min-block-size: 1.75rem;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 0.375rem;
+  background: var(--surface-paper);
+  font-weight: 600;
+  color: var(--color-slate-700);
+  cursor: pointer;
+}
+
+.valor-oficial-mas:hover { color: var(--color-slate-950); }
+
+.trace-body:has(.valores-oficiales) { container-type: inline-size; }
+
+@media print {
+  .valores-oficiales { gap: 0.25rem; padding-block-start: 0.25rem; font-size: 0.625rem; line-height: 1.4; }
+  .valor-oficial { gap: 0; }
+  .valor-oficial-papel { margin: 0; overflow-wrap: anywhere; }
+}
+
 /* ── Comprobar el archivo de una constancia (B-13, T-120) ─────────
    Debajo del veredicto: el campo para subir el PDF o el Excel y la respuesta con su huella. */
 

@@ -2185,6 +2185,15 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Sin bono que comparar, una frase** en lugar de una tabla de ceros. En el detalle de un escenario, lo mismo si ningún mes cambia.
 - **En la hoja del cliente,** una oración debajo de las alternativas, solo para la de mayor importe.
 
+### 21.1bj Los valores oficiales de cada paso (T-230, B-12)
+
+- **Debajo de la norma del paso,** cada dato con su origen y sus valores (`ValoresOficiales`, dentro de `StepTraceList`). Una pantalla nueva que muestre pasos no tiene que hacer nada.
+- **La norma, una sola vez si es la misma para todos;** si cada valor tiene la suya, va al lado, con su enlace. Con norma propia son renglones; sin ella, una grilla.
+- **Doce a la vista y el resto a pedido.** En papel van todos, en un solo párrafo: una liquidación larga usa cientos, y así no suman nodos.
+- **El valor va con todos sus decimales** (`lib/valoresOficiales.ts`): es para rehacer la cuenta, no para leerlo de corrido.
+- **En la movilidad,** los índices de un ajuste recalculado van en el detalle del mes.
+- **`StepTraceList` tiene su propio archivo.** Con `MoneyDisplay` en el mismo, viajaba en el paquete principal.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

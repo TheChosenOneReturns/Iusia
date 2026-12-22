@@ -1,6 +1,7 @@
 import { ExternalLink, Gavel } from 'lucide-react'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
+import { StepTraceList } from '../../components/ui/StepTraceList'
+import { MoneyDisplay, NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { formatPesos } from '../../lib/format'
 import { regimeLabels } from '../caso/specialRegime'
 import type { EncuadreResultado } from './encuadreDraft'

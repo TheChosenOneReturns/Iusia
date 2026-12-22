@@ -1,4 +1,6 @@
+import type { components } from '../../api/schema'
 import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { importe, lapso } from '../../lib/valoresOficiales'
 
 /**
  * Presentación de las diferencias entre constancias (contrato T-61, DESIGN.md §11.4). Solo da forma a lo que manda
@@ -246,3 +248,27 @@ export const cambioDeTabla = {
   quitada: 'Ya no se usa',
   modificada: 'Otra versión',
 } as const
+
+type PasoConValores = components['schemas']['Paso'] | null
+const VALORES_NOMBRADOS = 4
+
+/**
+ * Qué valores oficiales cambian entre las dos versiones de un paso (B-12). Una constancia sellada antes de que se
+ * informaran no los tiene: eso no es un cambio del cálculo, y se dice así.
+ */
+export function cambiosDeValores(antes: PasoConValores, despues: PasoConValores, rotulos: { a: string; b: string }) {
+  const [a, b] = [antes, despues].map((paso) => new Map((paso?.insumos ?? []).flatMap((insumo) =>
+    insumo.valores.map((v): [string, string] => [`${insumo.concepto} de ${lapso(v)}`, importe(v.valor, insumo.unidad)]))))
+  if (a.size === 0) return `«${rotulos.a}» no informa los valores oficiales que usó: es de una versión anterior.`
+  if (b.size === 0) return `«${rotulos.b}» no informa los valores oficiales que usó: es de una versión anterior.`
+  const lista = (nombres: string[]) => nombres.slice(0, VALORES_NOMBRADOS).join('; ')
+    + (nombres.length > VALORES_NOMBRADOS ? `; y ${nombres.length - VALORES_NOMBRADOS} más` : '')
+  const cambian = [...a].filter(([clave, valor]) => b.has(clave) && b.get(clave) !== valor).map(([clave, valor]) => `${clave}: ${valor} → ${b.get(clave)}`)
+  const partes: [string, string[]][] = [
+    ['Valores oficiales que cambian', cambian],
+    [`Solo en «${rotulos.a}»`, [...a.keys()].filter((clave) => !b.has(clave))],
+    [`Solo en «${rotulos.b}»`, [...b.keys()].filter((clave) => !a.has(clave))],
+  ]
+  return partes.filter(([, nombres]) => nombres.length > 0).map(([titulo, nombres]) => `${titulo}: ${lista(nombres)}.`).join(' ')
+    || 'Cambia la norma o la fuente de los valores oficiales.'
+}

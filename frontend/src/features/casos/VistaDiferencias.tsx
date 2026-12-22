@@ -3,7 +3,7 @@ import type { components } from '../../api/schema'
 import { StatusPill, type StatusTone } from '../../components/ui/StatusPill'
 import { formatPeriodo } from '../../lib/format'
 import {
-  cambioDeTabla, claveDe, formatDiferencia, formatDiferenciaDePaso, formatValor, formatValorDePaso, nombreDeRuta, tipoDeCambio,
+  cambioDeTabla, cambiosDeValores, claveDe, formatDiferencia, formatDiferenciaDePaso, formatValor, formatValorDePaso, nombreDeRuta, tipoDeCambio,
 } from './diferencias'
 
 type S = components['schemas']
@@ -107,6 +107,7 @@ function Pasos({ pasos, iguales, rotulos }: { pasos: S['CambioPaso'][]; iguales:
             const unidad = (paso.despues ?? paso.antes)?.unidad ?? 'texto'
             const formula = paso.campos.includes('formula')
             const norma = paso.campos.includes('norma')
+            const valores = paso.tipo === 'cambiado' && paso.campos.includes('insumos') ? cambiosDeValores(paso.antes, paso.despues, rotulos) : undefined
             return (
               <li key={`${paso.paso}-${indice}`}>
                 <div className="diferencias-paso-cabecera">
@@ -124,6 +125,7 @@ function Pasos({ pasos, iguales, rotulos }: { pasos: S['CambioPaso'][]; iguales:
                     {norma && <><dt>Norma · {rotulos.a}</dt><dd>{paso.antes?.norma}</dd><dt>Norma · {rotulos.b}</dt><dd>{paso.despues?.norma}</dd></>}
                   </dl>
                 )}
+                {valores && <p className="m-0 text-sm text-slate-700">{valores}</p>}
                 {paso.tipo !== 'cambiado' && (
                   <p className="m-0 text-sm text-slate-700">{(paso.despues ?? paso.antes)?.formula} · {(paso.despues ?? paso.antes)?.norma}</p>
                 )}
