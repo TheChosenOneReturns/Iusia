@@ -30,6 +30,9 @@ import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
 import { ResumenExcepciones } from '../movilidad/ResumenExcepciones'
 import { resumenExcepcionesComparativo } from '../movilidad/excepcionesCalculo'
 import { siguienteMes } from '../movilidad/tramosTimeline'
+import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { conVigencia } from '../exportacion/expediente'
+import { comparisonReport } from '../exportacion/reportData'
 import { registrarCambioSupuesto, restaurarVersionSupuesto, type VersionSupuestos } from '../movilidad/versionesSupuestos'
 import { useSession } from '../../lib/casos/session'
 import { ComparativoResults } from './ComparativoResults'
@@ -389,7 +392,15 @@ export function ComparativoPage() {
 
   return (
     <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
-      <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello">
+      <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello"
+        actions={resultado && !comparacion.isPending
+          ? (
+            <ExportToolbar buildReport={() => conVigencia(
+              comparisonReport(resultado, apiEnv.mode === 'mock', serieComparada),
+              motivoDesactualizado ? { etapa: 'comparacion', titulo: 'Comparar escenarios', ruta: '/comparativo', motivo: motivoDesactualizado } : undefined,
+            )} />
+          )
+          : undefined}>
         Qué paga cada criterio y cada fallo para el mismo caso: el haber de hoy, la diferencia con lo que paga ANSES y el
         retroactivo con intereses de cada escenario.
       </PageHeader>

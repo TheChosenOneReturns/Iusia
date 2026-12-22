@@ -27,6 +27,22 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t198-informe-cliente · resumen para el cliente y expediente técnico (T-198, #523, pedido por el humano)
+
+- **Contexto:** E3-07 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sin cambios de contrato ni de motor. [Qué hace](docs/plan-maestro/informe-e3-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0404-E3-07.md).
+- **Decisión:** `/entrega` tiene dos documentos, `?documento=resumen` y el expediente de siempre, o los dos juntos (DESIGN.md §16.4 y §21.1ay). `resumenCliente.ts` elige y nombra lo que ya vino de la API; no calcula.
+- **Decisión:** los dos llevan la versión del cálculo (`versionDelCalculo.ts`), que sale de las solicitudes y los resultados. Identifica un cálculo; no reemplaza a la constancia.
+- **Decisión:** el expediente suma los escenarios comparados, los parámetros de cada solicitud y las remuneraciones del promedio mes por mes. La planilla del caso, lo mismo. Comparar escenarios tiene «Entregar».
+- **Decisión:** `entrega.recomendacion` es texto del estudio. Va en el borrador del caso y no viaja a ningún cálculo.
+- **Decisión:** la fecha de un diagnóstico (Ley 27.675) no se imprime entre los parámetros.
+- **Arreglo, para todo lo que se imprime:** el lugar de la barra y el alto mínimo del marco dejaban un blanco arriba y, a veces, una hoja vacía al final.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 939 unitarias, 27 nuevas: diez casos comprueban que cada importe, fecha y advertencia del resumen esté en el expediente.
+  - En Chrome, 77 de 77 recorridos con FastAPI y 96 de 97 con Prism: `calculadoras.spec.ts` venció con el servidor recién arrancado y pasa al repetirla.
+  - Los PDF de nueve casos armados con los ejemplos: el resumen da una hoja en todos, también con ocho escenarios, 600 caracteres de recomendación y 14 advertencias. Capturas a 1440, 768 y 390 px, en claro y oscuro, sin desborde ni errores.
+- **No verificado:** con una persona que lea el resumen sin saber del tema, ni con un caso real.
+- **Aviso:** el paquete principal quedó en 499,82 kB. Dos archivos que solo difieren en mayúsculas rompen los tipos en Windows: el componente es `HojaDelCliente.tsx` y los datos, `resumenCliente.ts`.
+- **Pendiente para la otra parte:** revisar el PR. Siguen E3-08, los escritos, y E3-02 y E3-06, que necesitan una definición profesional.
 ### 2026-12-21 · humano/t197-pantallas-topes · topes y quitas en el comparativo y en Liquidación (T-197, #519, pedido por el humano)
 
 - **Contexto:** E3-04 del Plan maestro. Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-195 (#520) y T-196 (#521): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/topes-e3-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-22-0148-E3-04.md).

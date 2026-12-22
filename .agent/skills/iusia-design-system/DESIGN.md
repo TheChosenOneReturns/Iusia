@@ -620,7 +620,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/moratoria` | Moratoria | `moratoria` | §11.8 |
 | `/movilidad` | Movilidad | `movilidad` | §11.9 |
 | `/liquidacion` | Liquidación de sentencias | `liquidacion` | §11.10 |
-| `/entrega` | Expediente para imprimir | `carga` | §11.11 y §16 |
+| `/entrega` | Resumen para el cliente y expediente técnico, para imprimir | `carga` | §11.11 y §16 |
 | `/cuenta` | Cuenta | `cuenta` | §11.12 |
 | `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
 | `/indices` | Índices oficiales | `indices` | §11.14 |
@@ -1013,8 +1013,9 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.11 Entrega del expediente
 
-- **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
-- **`/entrega`:** el expediente para imprimir (§16).
+- **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado, el resumen para el cliente o el expediente técnico) y la vista previa de la portada. El resumen es solo PDF.
+- **`/entrega`:** lo que se imprime (§16). Arriba se elige «Resumen para el cliente», «Expediente técnico» o «Los dos», con la versión del cálculo. La elección va en la dirección (`?documento=resumen` o `ambos`).
+- **«Recomendación del estudio»** se escribe ahí, sale solo en el resumen y se guarda con el caso (`entrega.recomendacion`).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
 - Bajo el título de cada hoja, el código de su constancia, su QR y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
 - **Un resultado suelto** («Imprimir / Guardar PDF», o el panel con alcance «Este resultado»), desde el 2026-12-14: arriba, bajo el título, el mismo bloque de la constancia con su QR (`ConstanciaImpresa`, `.solo-impresion`). Va en haber inicial, retiro, pensión, movilidad y liquidación.
@@ -1422,16 +1423,33 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 
 1. **Portada:** la marca, «Expediente previsional», el nombre del caso (o «Caso sin guardar»), la fecha de emisión (`es-AR`, larga), la versión de datos y la banda de guilloché.
 2. **Índice** de los resultados.
-3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta.
+3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta. También los escenarios comparados. Al final de cada una, los **parámetros del cálculo**: todo lo que se mandó, también lo que no cambió el resultado. En el haber, además, las remuneraciones del promedio mes por mes.
 4. **Foliado:** «Hoja n de m» abajo a la derecha de cada hoja (`@page` con `counter(page)` y `counter(pages)`).
 5. **QR de cada constancia** (`CodigoQr`), con la dirección de verificación: en SVG para que se imprima nítido, de 22 mm en papel (un módulo pasa del medio milímetro), corrección de errores M y dos módulos de margen. Siempre oscuro sobre blanco, también en el tema oscuro y con colores forzados, porque hay lectores que no leen el invertido.
+
+6. **Versión del cálculo** en la portada y abajo a la izquierda de cada hoja: la misma del resumen.
+7. **La fecha de un diagnóstico no se imprime** en los parámetros: dice que se informó.
 
 ### 16.3 Excel
 
 - **Cada resumen empieza con el caso, la fecha de emisión y la moneda** (`conCaso`): una planilla suelta tiene que poder atribuirse.
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
+- El libro del caso suma los escenarios comparados, una hoja «Parámetros» y la versión del cálculo en cada resumen.
 - Los montos que exceden la precisión de Excel viajan como texto.
 - El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
+
+### 16.4 El resumen para el cliente (E3-07, T-198)
+
+Una hoja A4 para quien no sabe de cálculo previsional (`HojaDelCliente`, `resumenCliente.ts`).
+
+- **Elige y nombra, no calcula:** cada importe, fecha y advertencia es el texto de la API. Una prueba comprueba, con diez casos, que todos estén en el expediente técnico.
+- **Un importe principal.** Con liquidación, lo que se cobra: el neto, el saldo o el total, en ese orden, y el título lo dice. Sin ella, el primer haber, el retiro, la pensión o la movilidad.
+- **Solo lo que cambia el resultado:** los ajustes activos y la quita del haber máximo. El resto está en los parámetros del expediente.
+- **El mayor importe no es la recomendación.** La tabla marca «(mayor importe)» y abajo dice quién decide. La recomendación es otro bloque, con el filete azul, y sale solo si el estudio la escribió.
+- **Todas las advertencias, enteras.** Los criterios sin validar van contados en una línea: sus nombres y normas están en el expediente.
+- **La versión del cálculo** (`KQYS-QAS1`) sale de las solicitudes y los resultados (`versionDelCalculo`). Es la misma en los dos documentos y en la planilla, y no cambia al reabrir el caso. No es la constancia: identifica, no prueba.
+- **Siempre una hoja.** Según cuánto haya para decir baja la letra (`data-densidad="compacta"`), nunca de 8 puntos, y si ni así entra, las advertencias van corridas (`"corrida"`). No se saca ninguna.
+- **Palabras del cliente:** «lo que cobró», «en mano», «PAMI». Sin siglas de componentes.
 
 ---
 
@@ -2016,6 +2034,19 @@ Sobre el contrato T-195. Las piezas están en `features/topes/` y las usan el co
 - **Con el tope aplicado no se dice «Rige el piso legal»,** aunque los dos importes coincidan: lo que rige es el haber máximo.
 - **Sin base no hay porcentaje:** se muestra la pérdida sola o el motivo de la API.
 - **Un resultado guardado antes de T-195** se ve como siempre, sin la sección: la pantalla no completa lo que no vino.
+
+### 21.1ay Resumen para el cliente y expediente técnico (E3-07, T-198)
+
+Lo que lleva cada documento está en §16.2 y §16.4. Las piezas están en `features/exportacion/`.
+
+- **Un selector en `/entrega`** y no dos pantallas: los dos salen de los mismos resultados en memoria y se cambia de uno a otro sin recalcular.
+- **La hoja se ve en pantalla como sale en papel:** el ancho de lectura de un A4, centrada. En el teléfono ocupa todo el ancho y las alternativas conservan sus tres columnas.
+- **La recomendación se escribe al lado de la hoja** y aparece en ella mientras se escribe.
+- **Comparar escenarios tiene «Entregar»,** como los demás resultados. Sin comparación, el botón no está.
+- **`embedded`** en un resultado significa que está dentro del expediente: no toma el foco ni ofrece pasar a otra pantalla.
+- **Los parámetros son una tabla por lista** (servicios, pagos, tramos) y pares de nombre y valor para el resto. Un dato vacío no se imprime.
+- **El signo y su importe van en el mismo renglón,** también dentro de un texto.
+- **Al imprimir, el marco no ocupa lugar:** ni el alto de la barra ni el mínimo de la pantalla. Vale para todas las pantallas.
 
 ### 21.2 Pendiente
 
