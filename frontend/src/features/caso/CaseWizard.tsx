@@ -383,6 +383,7 @@ export function CaseWizard({
   const [servicesOpen, setServicesOpen] = useState(false)
   const [serviceFilter, setServiceFilter] = useState<'todos' | 'con_aportes' | 'sin_aportes' | 'especiales'>('todos')
   const [paysOpen, setPaysOpen] = useState(false)
+  const [, setVistaCalculadoras] = useCaseField('calculadoras.vista', 'intereses')
   const [payFilter, setPayFilter] = useState('')
   const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
   const revisable = solicitudRevisable(savedRequest)
@@ -1323,6 +1324,14 @@ export function CaseWizard({
               )}
               {control && (control.rentasPendientes.length > 0 || control.remuneracionesPendientes.length > 0) && (
                 <ControlDeServicios control={control} />
+              )}
+              {payRows.some(({ periodo, tipo }) => tipo !== 'autonomo' && /^\d{4}-\d{2}$/.test(periodo) && periodo < '1992-01') && (
+                <p className="callout-banner m-0 text-sm">
+                  Las remuneraciones anteriores a 1992 van en pesos: A 10.000 de entonces son $ 1.{' '}
+                  <ShellLink to="/calculadoras" className="text-link font-semibold" onClick={() => setVistaCalculadoras('monedas')}>
+                    Pasá los importes a pesos en Calculadoras
+                  </ShellLink>
+                </p>
               )}
               <PlanillaInput id="csv-remuneraciones" label="Elegir un archivo CSV de remuneraciones"
                 columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
