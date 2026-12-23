@@ -1,3 +1,4 @@
+import '../../../styles/palacio.css'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { adornosPermitidos, useAdornos } from '../../../lib/movimiento'
 import { piezasDeLaObra, type Pieza } from './dibujo'

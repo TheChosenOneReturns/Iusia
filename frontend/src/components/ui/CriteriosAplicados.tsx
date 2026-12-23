@@ -1,3 +1,4 @@
+import '../../styles/resultados.css'
 import { BadgeCheck, ChevronDown, CircleDashed, ExternalLink, Scale } from 'lucide-react'
 import { useId } from 'react'
 import { criteriosDeEscenarios, revisionDe, sinRegistro, type Criterio, type Escenario } from '../../lib/criterios'

@@ -1,0 +1,124 @@
+/* Base: lo que vale para cualquier elemento, el foco, el desplazamiento y la hoja impresa. */
+
+/* Lo que recibe el foco o un enlace queda a la vista, entre la barra de arriba y el pie del caso (E1-08). */
+html {
+  scroll-padding-block: 5.5rem 1.5rem;
+}
+
+::selection {
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--surface-canvas);
+  color: var(--color-slate-950);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(a:any-link, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Los títulos que reciben foco por código (al llegar a una pantalla o a un
+   resultado) no son interactivos: no muestran contorno. Los controles
+   conservan su foco visible. */
+:is(h1, h2, h3, p)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Las acciones del wizard van al final del formulario, también en móvil (E1-08): fijas, quedaban detrás del pie del
+   caso y tapaban media pantalla. */
+@media (max-width: 39.99rem) {
+  /* Las barras fijas de abajo no tapan lo que recibe el foco. */
+  html {
+    scroll-padding-block-end: calc(9rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm 12mm 14mm;
+
+    /* Foliado del expediente (DESIGN.md §16.2): «Hoja n de m» al pie de cada hoja. */
+    @bottom-right {
+      content: "Hoja " counter(page) " de " counter(pages);
+      font: 500 8pt "IBM Plex Sans", system-ui, sans-serif;
+      color: #414868;
+    }
+  }
+
+  @page iusia-wide {
+    size: A4 landscape;
+    margin: 10mm 10mm 12mm;
+
+    @bottom-right {
+      content: "Hoja " counter(page) " de " counter(pages);
+      font: 500 8pt "IBM Plex Sans", system-ui, sans-serif;
+      color: #414868;
+    }
+  }
+
+  body {
+    background: #fff;
+  }
+
+  figure,
+  tr {
+    break-inside: avoid;
+  }
+
+  :where(h1, h2, h3) {
+    break-after: avoid;
+  }
+}
+
+/* La barra de desplazamiento ocupa su lugar desde el principio: cuando el contenido crece, nada cambia de ancho
+   (sin eso, el hilo del caso pasaba a dos líneas al aparecer la barra: CLS). */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Durante una transición entre pantallas el ancho no puede cambiar: si aparece la barra a mitad de camino (la
+   pantalla nueva carga contenido), Chromium corta la transición. Donde el gutter ya reserva el lugar, no cambia
+   nada; donde no (algunos modos de emulación), la barra queda fija mientras dura. */
+:root[data-nav-direction] {
+  overflow-y: scroll;
+}
+
+body {
+  background-image: var(--grano-papel);
+  background-size: 128px 128px;
+}
+
+@media print {
+  body { background-image: none; }
+}
+summary::marker { color: var(--tone-accent-accent); }

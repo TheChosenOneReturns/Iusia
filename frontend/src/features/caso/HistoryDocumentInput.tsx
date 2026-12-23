@@ -1,3 +1,4 @@
+import '../../styles/documentos.css'
 import {
   AlertTriangle,
   ChevronDown,

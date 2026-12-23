@@ -1,3 +1,4 @@
+import '../../styles/resultados.css'
 import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
 import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
 import { resultadosDesactualizadosPorBase } from '../../lib/caso/estadoBase'

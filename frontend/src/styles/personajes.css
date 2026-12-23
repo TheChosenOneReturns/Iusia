@@ -1,0 +1,541 @@
+/* Personajes grabados de los estados vacíos, de espera y de éxito (`StateIllustration` y `PersonajeGrabado`). */
+
+.state-art {
+  flex: none;
+  overflow: visible;
+  color: var(--tone-accent-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-art * {
+    animation: none !important;
+  }
+}
+
+.calculating-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* ══ Personajes grabados animados (PersonajeGrabado) ═══════════════════════════════════════════════════════════════ */
+
+.personaje-grabado {
+  flex: none;
+  overflow: visible;
+  display: block;
+  --pg-badge-bg: var(--surface-paper);
+  --pg-aviso: light-dark(#d97706, #fbbf24);
+  --pg-conexion: light-dark(#be123c, #fda4af);
+  transition: scale var(--dur-base) var(--ease-out);
+}
+
+.personaje-grabado.is-on-ink {
+  --pg-badge-bg: var(--ink-night, #170f36);
+  --pg-aviso: #fbbf24;
+  --pg-conexion: #fda4af;
+}
+
+.personaje-grabado.is-rol-letrado { color: light-dark(#6d28d9, #c4b5fd); }
+.personaje-grabado.is-rol-previsionalista { color: light-dark(#047857, #5eead4); }
+.personaje-grabado.is-rol-perito { color: light-dark(#0f766e, #67e8f9); }
+.personaje-grabado.is-rol-consultante { color: light-dark(#4338ca, #a5b4fc); }
+
+.personaje-grabado.is-rol-letrado.is-on-ink { color: #c4b5fd; }
+.personaje-grabado.is-rol-previsionalista.is-on-ink { color: #5eead4; }
+.personaje-grabado.is-rol-perito.is-on-ink { color: #67e8f9; }
+.personaje-grabado.is-rol-consultante.is-on-ink { color: #a5b4fc; }
+
+.personaje-grabado.is-estado-aviso {
+  --pg-insignia-color: var(--pg-aviso);
+}
+
+.personaje-grabado.is-estado-conexion {
+  --pg-insignia-color: var(--pg-conexion);
+}
+
+.pg-sombra {
+  opacity: 0.14;
+  transform-box: view-box;
+  transform-origin: 120px 235px;
+}
+
+.pg-aura {
+  opacity: 0.72;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.pg-onda {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+}
+
+.pg-escena {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+}
+
+.pg-aro-ext {
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-dasharray: 102 102;
+  stroke-dashoffset: 0;
+}
+
+.pg-aro-int {
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-opacity: 0.52;
+  stroke-dasharray: 102 102;
+  stroke-dashoffset: 0;
+}
+
+.pg-perlas {
+  transform-box: view-box;
+  transform-origin: 120px 120px;
+}
+
+.pg-perlas-trazo {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.88;
+}
+
+.pg-orbita-luz {
+  stroke: var(--pg-insignia-color, currentColor);
+  stroke-width: 3.1;
+  stroke-dasharray: 24 78;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+
+.pg-fondo {
+  stroke: currentColor;
+  stroke-width: 0.9;
+  opacity: 0.28;
+}
+
+.pg-traje {
+  transform-box: view-box;
+  transform-origin: 120px 190px;
+}
+
+.pg-cabeza {
+  transform-box: view-box;
+  transform-origin: 120px 142px;
+}
+
+.pg-traje-rayado,
+.pg-cabeza-rayado,
+.pg-pelo {
+  stroke: currentColor;
+  stroke-width: 0.98;
+  opacity: 0.88;
+}
+
+.pg-traje-contorno,
+.pg-cabeza-contorno,
+.pg-anteojos {
+  stroke: currentColor;
+  stroke-width: 1.95;
+  stroke-dasharray: 102 102;
+  stroke-dashoffset: 0;
+}
+
+.pg-brillo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pg-destello {
+  opacity: 0.22;
+  transform-box: view-box;
+}
+
+.pg-destello-1 { transform-origin: 24px 34px; }
+.pg-destello-2 { transform-origin: 216px 42px; }
+.pg-destello-3 { transform-origin: 28px 198px; }
+
+.pg-insignia {
+  color: var(--pg-insignia-color, currentColor);
+  transform-box: view-box;
+  transform-origin: 192px 192px;
+  transition: scale var(--dur-base) var(--ease-out);
+}
+
+.pg-insignia-pulso {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 192px 192px;
+}
+
+.pg-insignia-fondo {
+  fill: var(--pg-badge-bg, var(--surface-paper));
+  stroke: none;
+}
+
+.pg-insignia-aro {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.15;
+  stroke-dasharray: 102 102;
+  stroke-dashoffset: 0;
+}
+
+.pg-insignia-icono {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.05;
+}
+
+.pg-tilde-trazo {
+  stroke-width: 2.85;
+  stroke-dasharray: 102 102;
+  stroke-dashoffset: 0;
+}
+
+.pg-balanza-brazo {
+  transform-box: view-box;
+  transform-origin: 192px 184px;
+}
+
+.pg-reloj-cuerpo {
+  transform-box: view-box;
+  transform-origin: 192px 192px;
+}
+
+.pg-reloj-arena {
+  fill: currentColor;
+  fill-opacity: 0.28;
+  stroke-width: 1.45;
+}
+
+.pg-lupa-cuerpo {
+  transform-box: view-box;
+  transform-origin: 189px 189px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:hover {
+    scale: 1.05;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:hover .pg-aura {
+    opacity: 1;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:hover .pg-insignia {
+    scale: 1.1;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-escena {
+    animation: pg-escena-flota 3.4s ease-in-out infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-sombra {
+    animation: pg-sombra-flota 3.4s ease-in-out infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-aro-ext {
+    stroke-dashoffset: 102;
+    animation: pg-trazo-dibuja 760ms var(--ease-out) 40ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-aro-int {
+    stroke-dashoffset: -102;
+    animation: pg-trazo-inverso 760ms var(--ease-out) 140ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-perlas {
+    animation: pg-gira 18s linear infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado.is-estado-calculando .pg-perlas {
+    animation-duration: 6s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-orbita-luz {
+    opacity: 0.94;
+    animation: pg-orbita 3.2s linear infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado.is-estado-calculando .pg-orbita-luz {
+    animation-duration: 1.15s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:is(.is-estado-exito, .is-estado-busqueda) .pg-orbita-luz {
+    animation-duration: 2.2s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-fondo {
+    clip-path: inset(0 100% 0 0);
+    animation: pg-fondo-barre 680ms var(--ease-out) 160ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-traje {
+    animation: pg-traje-sube 640ms var(--ease-out) 160ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-traje-contorno {
+    stroke-dashoffset: 102;
+    animation: pg-trazo-dibuja 780ms var(--ease-out) 180ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-traje-rayado {
+    animation: pg-rayado-entra 560ms var(--ease-out) 360ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-cabeza {
+    animation:
+      pg-cabeza-entra 620ms var(--ease-out) 260ms both,
+      pg-cabeza-inclina 4.2s ease-in-out 900ms infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado.is-estado-calculando .pg-cabeza {
+    animation:
+      pg-cabeza-entra 620ms var(--ease-out) 260ms both,
+      pg-cabeza-calcula 2.4s ease-in-out 900ms infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-cabeza-contorno {
+    stroke-dashoffset: 102;
+    animation: pg-trazo-dibuja 760ms var(--ease-out) 300ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado :is(.pg-cabeza-rayado, .pg-pelo) {
+    animation: pg-rayado-entra 560ms var(--ease-out) 440ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-anteojos {
+    stroke-dashoffset: 102;
+    animation: pg-trazo-dibuja 620ms var(--ease-out) 520ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-brillo {
+    animation: pg-brillo-pasa 3.6s var(--ease-in-out) 400ms infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-onda-1 {
+    animation: pg-onda-sale 3.2s var(--ease-out) infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-onda-2 {
+    animation: pg-onda-sale 3.2s var(--ease-out) 1.6s infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:is(.is-estado-calculando, .is-estado-exito) .pg-onda-1 {
+    animation-duration: 1.9s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:is(.is-estado-calculando, .is-estado-exito) .pg-onda-2 {
+    animation-duration: 1.9s;
+    animation-delay: 0.95s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-destello-1 {
+    animation: pg-destello 2.8s ease-in-out 0.1s infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-destello-2 {
+    animation: pg-destello 3.2s ease-in-out 1.0s infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-destello-3 {
+    animation: pg-destello 3.0s ease-in-out 1.9s infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-insignia {
+    animation: pg-insignia-entra 580ms cubic-bezier(0.22, 1.35, 0.36, 1) 440ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-insignia-aro {
+    stroke-dashoffset: 102;
+    animation: pg-trazo-dibuja 620ms var(--ease-out) 480ms both;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-insignia-pulso {
+    animation: pg-insignia-pulso 2.4s var(--ease-out) 850ms infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado:is(.is-estado-calculando, .is-estado-aviso, .is-estado-conexion) .pg-insignia-pulso {
+    animation-duration: 1.5s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-tilde-trazo {
+    stroke-dashoffset: 102;
+    animation: pg-tilde-ciclo 3.4s var(--ease-out) 620ms infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-balanza-brazo {
+    animation: pg-balanza 1.6s ease-in-out infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-reloj-cuerpo {
+    animation: pg-reloj-gira 3.8s cubic-bezier(0.45, 0.05, 0.25, 1) 400ms infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-lupa-cuerpo {
+    animation: pg-lupa-busca 2.4s ease-in-out infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-enchufe-chispa {
+    animation: pg-chispa 1.1s ease-in-out infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .personaje-grabado .pg-folio-cuerpo {
+    animation: pg-folio-pulso 3.0s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personaje-grabado,
+  .personaje-grabado * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .personaje-grabado :is(.pg-onda, .pg-brillo, .pg-orbita-luz, .pg-insignia-pulso) {
+    display: none;
+  }
+}
+
+:root[data-movimiento="liviano"] .personaje-grabado :is(.pg-onda, .pg-brillo, .pg-orbita-luz, .pg-insignia-pulso) {
+  display: none;
+}
+
+@keyframes pg-escena-flota {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5.5px); }
+}
+
+@keyframes pg-sombra-flota {
+  0%, 100% { transform: scaleX(1); opacity: 0.16; }
+  50% { transform: scaleX(0.84); opacity: 0.08; }
+}
+
+@keyframes pg-trazo-dibuja {
+  from { stroke-dashoffset: 102; opacity: 0.25; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes pg-trazo-inverso {
+  from { stroke-dashoffset: -102; opacity: 0.2; }
+  to { stroke-dashoffset: 0; opacity: 0.52; }
+}
+
+@keyframes pg-rayado-entra {
+  from { opacity: 0; }
+  to { opacity: 0.86; }
+}
+
+@keyframes pg-fondo-barre {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.05; }
+  to { clip-path: inset(0 0 0 0); opacity: 0.24; }
+}
+
+@keyframes pg-traje-sube {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pg-cabeza-entra {
+  from { opacity: 0; scale: 0.93; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes pg-cabeza-inclina {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(2.8deg) translateY(-1.5px); }
+  75% { transform: rotate(-2.4deg) translateY(-1px); }
+}
+
+@keyframes pg-cabeza-calcula {
+  0%, 100% { transform: rotate(-3.2deg) translateY(-1px); }
+  50% { transform: rotate(3.2deg) translateY(-2px); }
+}
+
+@keyframes pg-gira {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pg-orbita {
+  from { stroke-dashoffset: 102; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes pg-brillo-pasa {
+  0%, 42% { transform: translateX(0) skewX(-20deg); opacity: 0; }
+  52% { opacity: 0.92; }
+  78% { transform: translateX(460px) skewX(-20deg); opacity: 0; }
+  100% { transform: translateX(460px) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes pg-onda-sale {
+  0% { transform: scale(0.98); opacity: 0.52; }
+  75% { transform: scale(1.17); opacity: 0; }
+  100% { transform: scale(1.17); opacity: 0; }
+}
+
+@keyframes pg-destello {
+  0%, 100% { transform: scale(0.3) rotate(0deg); opacity: 0.16; }
+  45% { transform: scale(1.22) rotate(45deg); opacity: 0.95; }
+  70% { transform: scale(0.5) rotate(75deg); opacity: 0.3; }
+}
+
+@keyframes pg-insignia-entra {
+  0% { opacity: 0; transform: scale(0.45); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pg-insignia-pulso {
+  0% { transform: scale(1); opacity: 0.65; }
+  75% { transform: scale(1.38); opacity: 0; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+
+@keyframes pg-tilde-ciclo {
+  0% { stroke-dashoffset: 102; opacity: 0.3; }
+  18%, 74% { stroke-dashoffset: 0; opacity: 1; }
+  88% { stroke-dashoffset: 0; opacity: 0.35; }
+  100% { stroke-dashoffset: 102; opacity: 0.3; }
+}
+
+@keyframes pg-balanza {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes pg-reloj-gira {
+  0%, 36% { transform: rotate(0deg); }
+  48%, 86% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pg-lupa-busca {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-3.5px, -2.5px) rotate(-8deg); }
+  55% { transform: translate(3px, -1.5px) rotate(6deg); }
+  80% { transform: translate(1.5px, 2.5px) rotate(-3deg); }
+}
+
+@keyframes pg-chispa {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.2; transform: scale(0.85); }
+}
+
+@keyframes pg-folio-pulso {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.4px); }
+}

@@ -1,3 +1,4 @@
+import '../../styles/resultados.css'
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { useState } from 'react'
 import type { components } from '../../api/schema'

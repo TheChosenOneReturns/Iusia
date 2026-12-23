@@ -1,3 +1,4 @@
+import '../../styles/haber.css'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 

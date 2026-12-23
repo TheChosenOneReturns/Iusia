@@ -1,3 +1,4 @@
+import '../../styles/acceso.css'
 import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, Scale, ShieldCheck, TrendingUp, User, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'

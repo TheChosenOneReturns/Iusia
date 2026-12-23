@@ -1,0 +1,506 @@
+/* Marca: el sello, el nombre, el mazo, el retrato de la persona, las viñetas y el filete (DESIGN.md §3). */
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+}
+
+.brand-mark {
+  color: var(--brand-on);
+}
+
+@media (forced-colors: active) {
+  .brand-mark {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}
+
+/* ── La marca: la «I» de ius como columna, dentro del sello (§3.2) */
+.marca {
+  display: block;
+  overflow: visible;
+}
+
+.marca-sello { fill: var(--brand); }
+.marca-filete { fill: none; stroke: rgb(255 255 255 / 0.24); stroke-width: 0.9; }
+.marca-columna { fill: var(--brand-on); }
+
+.marca-estrias {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.marca-onda {
+  fill: none;
+  stroke: var(--brand-lila);
+  stroke-width: 1.4;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.marca-brillo { opacity: 0; }
+
+.brand-mark {
+  inline-size: auto;
+  block-size: auto;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.brand-mark .marca {
+  filter: drop-shadow(0 1px 2px rgb(10 6 30 / 0.35));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.app-brand, .app-topbar-brand):hover .marca-brillo,
+  .marca-enlace:hover .marca-brillo {
+    animation: marca-brillo 900ms var(--ease-out);
+  }
+
+  .marca[data-animar] :is(.marca-sello, .marca-fuste) {
+    transform-box: fill-box;
+  }
+
+  .marca[data-animar] .marca-sello {
+    transform-origin: center;
+    animation: marca-sello 560ms var(--ease-out) both;
+  }
+
+  .marca[data-animar] .marca-filete { animation: marca-aparece 420ms var(--ease-out) 320ms both; }
+  .marca[data-animar] .marca-plinto { animation: marca-sube 340ms var(--ease-out) 280ms both; }
+  .marca[data-animar] .marca-basa { animation: marca-sube 340ms var(--ease-out) 380ms both; }
+
+  .marca[data-animar] .marca-fuste {
+    transform-origin: 50% 100%;
+    animation: marca-fuste 420ms var(--ease-out) 460ms both;
+  }
+
+  .marca[data-animar] .marca-estrias path {
+    stroke-dasharray: 1;
+    animation: marca-estria 380ms var(--ease-out) 760ms both;
+  }
+
+  .marca[data-animar] .marca-equino { animation: marca-baja 300ms var(--ease-out) 860ms both; }
+  .marca[data-animar] .marca-abaco { animation: marca-baja 340ms var(--ease-out) 940ms both; }
+  .marca[data-animar] .marca-onda { animation: marca-onda 900ms var(--ease-out) 1220ms both; }
+  .marca[data-animar] .marca-brillo { animation: marca-brillo 1100ms var(--ease-out) 1320ms both; }
+}
+
+@keyframes marca-sello { from { opacity: 0; transform: scale(0.8) rotate(-8deg); } }
+@keyframes marca-aparece { from { opacity: 0; } }
+@keyframes marca-sube { from { opacity: 0; transform: translateY(7px); } }
+@keyframes marca-baja { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes marca-fuste { from { transform: scaleY(0); } }
+@keyframes marca-estria { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@keyframes marca-onda {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes marca-brillo {
+  from { opacity: 1; transform: translateX(0) skewX(-16deg); }
+  to { opacity: 1; transform: translateX(132px) skewX(-16deg); }
+}
+
+.marca-con-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.marca-textos { display: grid; gap: 0.125rem; }
+
+.marca-nombre {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.marca-etimologia {
+  color: var(--text-on-ink-label);
+  font-size: 0.875rem;
+}
+
+/* ── El mazo (§15.6): el martillo de Figma, en madera violeta y plata lila.
+   La escena mide 448 × 324 (px de Figma) y se escala entera con --mazo-escala; las posiciones son las del diseño. */
+.mazo {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 448 / 324;
+}
+
+.mazo-escena {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 448px;
+  block-size: 324px;
+  scale: var(--mazo-escala, 1);
+  transform-origin: top left;
+}
+
+.mazo-escena img {
+  position: absolute;
+  display: block;
+  max-inline-size: none;
+  user-select: none;
+}
+
+.mazo-sombra { inset-block-start: 262px; inset-inline-start: -3px; }
+
+.mazo-estrado {
+  inset-block-start: 227px;
+  inset-inline-start: 20px;
+  transform-origin: 50% 76.316%;
+}
+
+.mazo-eco {
+  inset-block-start: 198px;
+  inset-inline-start: 50px;
+  opacity: 0;
+}
+
+/* El balanceo gira desde la mano (321, 78); el martillo descansa a 20° sobre el estrado. */
+.mazo-brazo {
+  position: absolute;
+  inset-block-start: 103px;
+  inset-inline-start: 95px;
+  inline-size: 350px;
+  block-size: 160px;
+  transform-origin: 321px 78px;
+}
+
+.mazo-martillo {
+  position: absolute;
+  inset-block-start: -50.051px;
+  inset-inline-start: 8.118px;
+  inline-size: 350px;
+  block-size: 160px;
+  rotate: 20deg;
+}
+
+.mazo-mango { inset-block-start: 61.909px; inset-inline-start: 86px; }
+.mazo-cabeza { inset-block-start: 5px; inset-inline-start: 3.885px; }
+.mazo-banda { inset-block-start: 58px; inset-inline-start: 5.985px; }
+
+.mazo[data-golpe] .mazo-eco { animation: mazo-eco 360ms var(--ease-out) 415ms both; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* El balanceo de Figma, en un solo golpe: impulso (230 ms), cae seco y golpea a los 420 ms, rebota y vuelve. */
+  .mazo[data-golpe] .mazo-brazo { animation: mazo-golpe 1400ms both; }
+  .mazo[data-golpe] .mazo-estrado { animation: mazo-estrado 1400ms both; }
+}
+
+@keyframes mazo-golpe {
+  0% { rotate: 0deg; translate: 0 0; animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  16.4% { rotate: 13deg; animation-timing-function: linear; }
+  19.3% { rotate: 13deg; animation-timing-function: cubic-bezier(0.53, 0.04, 0.85, 0.53); }
+  30% { rotate: -20deg; translate: 0 0; animation-timing-function: ease-out; }
+  31.4% { translate: 0 2px; }
+  37.1% { rotate: -11deg; translate: 0 -2px; animation-timing-function: ease-in; }
+  45.7% { rotate: -19.1deg; translate: 0 0; animation-timing-function: ease-out; }
+  50.7% { rotate: -17.6deg; animation-timing-function: ease-in-out; }
+  57.1%, 64.3% { rotate: -18.9deg; animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  100% { rotate: 0deg; translate: 0 0; }
+}
+
+@keyframes mazo-estrado {
+  0%, 29.3% { scale: 1 1; }
+  32.5% { scale: 1 0.94; animation-timing-function: ease-out; }
+  38.6% { scale: 1 1.014; animation-timing-function: ease-in-out; }
+  47.1%, 100% { scale: 1 1; }
+}
+
+@keyframes mazo-eco {
+  0% { opacity: 0; scale: 0.38; }
+  10% { opacity: 0.88; animation-timing-function: ease-out; }
+  100% { opacity: 0; scale: 1.13 1; }
+}
+
+@media print {
+  .mazo { display: none; }
+}
+
+/* ── La persona: iniciales en un sello morado */
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #8a5cf6 0%, var(--brand) 55%, #4a1fa8 100%);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+  user-select: none;
+}
+
+.avatar-medio {
+  inline-size: 3rem;
+  block-size: 3rem;
+  font-size: 1.1875rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 3px rgb(255 255 255 / 0.14);
+}
+
+.avatar-grande {
+  inline-size: clamp(4.75rem, 9vw, 6.25rem);
+  block-size: clamp(4.75rem, 9vw, 6.25rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.375rem);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.28), 0 0 0 4px rgb(255 255 255 / 0.12), 0 0 0 10px rgb(139 108 245 / 0.16);
+}
+
+@media (forced-colors: active) {
+  .avatar { border: 1px solid CanvasText; }
+}
+
+/* ══ Viñetas grabadas de cada pantalla (§3.3.2) ═══════════ */
+
+.con-vineta {
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * La viñeta ocupa la derecha del encabezado y desborda un poco arriba y abajo. Se funde hacia el texto con una
+ * única máscara estática y se anima exclusivamente con transform/opacity en la tarjeta gráfica.
+ */
+.vineta {
+  position: absolute;
+  z-index: -1;
+  inset-block: -2rem -1rem;
+  inset-inline-end: -0.25rem;
+  inline-size: min(56%, 34rem);
+  pointer-events: none;
+  mask-image: linear-gradient(to left, #000 52%, transparent 96%);
+}
+
+.vineta::before,
+.vineta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask-position: right center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* La tinta, en el color del módulo; más clara arriba, como el papel de valores. */
+.vineta::before {
+  background: linear-gradient(165deg, color-mix(in oklab, var(--hue) 78%, var(--surface-paper)) 0%, var(--hue) 70%);
+  opacity: 0.56;
+}
+
+/* El brillo tornasolado de los hologramas de seguridad: cruza una vez al entrar vía clip-path en GPU. */
+.vineta::after {
+  background: linear-gradient(104deg, transparent 22%, #ff8ad8 40%, #9b7dff 50%, #4fd0ee 60%, transparent 78%);
+  opacity: 0;
+}
+
+.vineta[data-grabado="abaco"]::before { mask-image: url("../assets/grabados/abaco.svg"); }
+.vineta[data-grabado="abaco"]::after { mask-image: url("../assets/grabados/abaco.svg"); }
+.vineta[data-grabado="arbol"]::before { mask-image: url("../assets/grabados/arbol.svg"); }
+.vineta[data-grabado="arbol"]::after { mask-image: url("../assets/grabados/arbol.svg"); }
+.vineta[data-grabado="balanza"]::before { mask-image: url("../assets/grabados/balanza.svg"); }
+.vineta[data-grabado="balanza"]::after { mask-image: url("../assets/grabados/balanza.svg"); }
+.vineta[data-grabado="escudo"]::before { mask-image: url("../assets/grabados/escudo.svg"); }
+.vineta[data-grabado="escudo"]::after { mask-image: url("../assets/grabados/escudo.svg"); }
+.vineta[data-grabado="faro"]::before { mask-image: url("../assets/grabados/faro.svg"); }
+.vineta[data-grabado="faro"]::after { mask-image: url("../assets/grabados/faro.svg"); }
+.vineta[data-grabado="legajos"]::before { mask-image: url("../assets/grabados/legajos.svg"); }
+.vineta[data-grabado="legajos"]::after { mask-image: url("../assets/grabados/legajos.svg"); }
+.vineta[data-grabado="monedas"]::before { mask-image: url("../assets/grabados/monedas.svg"); }
+.vineta[data-grabado="monedas"]::after { mask-image: url("../assets/grabados/monedas.svg"); }
+.vineta[data-grabado="pluma"]::before { mask-image: url("../assets/grabados/pluma.svg"); }
+.vineta[data-grabado="pluma"]::after { mask-image: url("../assets/grabados/pluma.svg"); }
+.vineta[data-grabado="reloj"]::before { mask-image: url("../assets/grabados/reloj.svg"); }
+.vineta[data-grabado="reloj"]::after { mask-image: url("../assets/grabados/reloj.svg"); }
+.vineta[data-grabado="reloj-arena"]::before { mask-image: url("../assets/grabados/reloj-arena.svg"); }
+.vineta[data-grabado="reloj-arena"]::after { mask-image: url("../assets/grabados/reloj-arena.svg"); }
+.vineta[data-grabado="sello"]::before { mask-image: url("../assets/grabados/sello.svg"); }
+.vineta[data-grabado="sello"]::after { mask-image: url("../assets/grabados/sello.svg"); }
+
+/* La balanza y el escudo son más centrados: se recortan menos. */
+.vineta[data-grabado="balanza"] { inline-size: min(44%, 24rem); }
+.vineta[data-grabado="escudo"] { inline-size: min(46%, 26rem); }
+
+/* Teléfono: arriba a la derecha, más tenue, sin tapar el título. */
+@media (width < 40rem) {
+  .vineta {
+    inset-block: -1.25rem auto;
+    block-size: 8.5rem;
+    inline-size: 78%;
+  }
+
+  .vineta::before { opacity: 0.26; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-movimiento="liviano"]) .vineta { animation: vineta-entra 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+  :root:not([data-movimiento="liviano"]) .vineta::after { animation: vineta-brillo 1100ms ease-in-out 360ms both; }
+
+  /* Al bajar, la viñeta flota más lento que el contenido y se desvanece (donde el navegador lo permite). */
+  @supports (animation-timeline: scroll()) {
+    :root:not([data-movimiento="liviano"]) .vineta {
+      animation: vineta-entra 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both, vineta-flota linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 26rem;
+    }
+  }
+}
+
+@keyframes vineta-entra {
+  from {
+    opacity: 0;
+    translate: 1rem 0;
+    clip-path: inset(0 0 0 85%);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes vineta-flota { to { translate: 0 3rem; opacity: 0.35; } }
+
+@media (forced-colors: active) {
+  .vineta { display: none; }
+}
+
+/* ══ Retratos grabados de la cuenta (§3.3.3) ══════════════════ */
+
+.avatar {
+  position: relative;
+  overflow: hidden;
+}
+
+/* El retrato: tinta clara sobre el morado, del blanco al lila de arriba hacia abajo. */
+.avatar[data-retrato]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(170deg, #ffffff 12%, #dccfff 88%);
+  opacity: 0.94;
+  mask-position: 50% 38%;
+  mask-size: 132%;
+  mask-repeat: no-repeat;
+}
+
+/* En chico y mediano el busto se acerca (el borde del avatar ya es el medallón); en grande se ve el medallón entero. */
+.avatar-grande[data-retrato]::before {
+  mask-position: center;
+  mask-size: contain;
+}
+
+.avatar[data-retrato="1"]::before { mask-image: url("../assets/grabados/retrato-1.svg"); }
+.avatar[data-retrato="2"]::before { mask-image: url("../assets/grabados/retrato-2.svg"); }
+.avatar[data-retrato="3"]::before { mask-image: url("../assets/grabados/retrato-3.svg"); }
+.avatar[data-retrato="4"]::before { mask-image: url("../assets/grabados/retrato-4.svg"); }
+.avatar[data-retrato="5"]::before { mask-image: url("../assets/grabados/retrato-5.svg"); }
+.avatar[data-retrato="6"]::before { mask-image: url("../assets/grabados/retrato-6.svg"); }
+
+/* Con retrato, las iniciales quedan para los colores forzados. */
+.avatar[data-retrato] .avatar-iniciales {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .avatar[data-retrato]::before { display: none; }
+  .avatar[data-retrato] .avatar-iniciales { position: static; inline-size: auto; block-size: auto; clip-path: none; }
+}
+
+/*
+ * El filete: bajo el título de cada pantalla, una roseta con volutas y líneas que se afinan (componente `Filete`). Al
+ * entrar se abre desde la roseta hacia los extremos con un solo recorte, cuando la hoja nueva ya terminó de entrar.
+ */
+.filete {
+  display: block;
+  inline-size: min(24rem, 100%);
+  block-size: auto;
+  aspect-ratio: 480 / 36;
+  margin-block-start: 0.5rem;
+  overflow: visible;
+  opacity: 0.85;
+}
+
+.filete-borde { stop-color: color-mix(in oklab, var(--hue, var(--brand)) 55%, var(--surface-paper)); }
+.filete-centro { stop-color: var(--hue, var(--brand)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .filete {
+    transform-origin: center;
+    animation: filete-abre 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  }
+}
+
+@keyframes filete-abre {
+  from { scale: 0.72 1; opacity: 0; }
+  to { scale: 1 1; opacity: 0.85; }
+}
+
+@media print {
+  .filete { display: none; }
+}
+
+@media (forced-colors: active) {
+  .filete { display: none; }
+}
+
+/* ══ El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
+   IUS va en blanco con un degradé lila, más pesado; IA, más liviano y en el lila de las etiquetas. Un destello cruza
+   IUS al pasar el puntero por la marca y, en el acceso, cuando termina de construirse el palacio. */
+.nombre-iusia {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  letter-spacing: 0.07em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.nombre-iusia-ius {
+  color: #fff;
+  font-weight: 620;
+  background:
+    linear-gradient(105deg, transparent 40%, rgb(196 244 228 / 0.9) 46%, #fff 50%, rgb(206 226 255 / 0.9) 54%, transparent 60%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #ffffff 12%, #e2d6ff 58%, #b8a1ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nombre-iusia-ia {
+  color: var(--text-on-ink-label);
+  font-weight: 360;
+}
+
+@media (forced-colors: active) {
+  .nombre-iusia-ius {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+}
+@media (40rem <= width < 62rem) {
+  /* El grabado queda detrás del texto secundario: más tenue, para que se lea (B35). */
+  .vineta::before { opacity: 0.2; }
+}

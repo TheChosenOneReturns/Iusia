@@ -1,3 +1,4 @@
+import '../../styles/casos.css'
 import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ArrowRight, Check, ChevronDown, Clock, ContactRound, FolderOpen, LockKeyhole, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'

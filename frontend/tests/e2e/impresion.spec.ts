@@ -45,7 +45,8 @@ test('cada hoja dice de qué caso es y cuándo se emitió, aunque el nombre llev
 
 test('en papel, los intereses se distinguen del capital sin color', async ({ page }) => {
   // La trama de la pantalla es un degradado y el PDF lo pierde: en papel el tramo va hueco, con borde.
-  await page.goto('/inicio')
+  await page.goto('/indices') // Los gráficos traen su hoja de estilos con la pantalla que los usa.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.setContent(`<style>${await page.evaluate(() => [...document.styleSheets].flatMap((h) => [...h.cssRules]).map((r) => r.cssText).join('\n'))}</style>
     <span class="iusia-stack-segment" data-tono="official" style="background-color: rgb(12, 122, 94)"></span>
     <span class="iusia-stack-segment" data-tono="judicial" style="background-color: rgb(47, 91, 211)"></span>`)

@@ -1,3 +1,4 @@
+import '../../../styles/graficos.css'
 import { StatusPill } from '../StatusPill'
 import { parsePlotNumber, TONE_COLORS, type ChartTone } from './chartUtils'
 

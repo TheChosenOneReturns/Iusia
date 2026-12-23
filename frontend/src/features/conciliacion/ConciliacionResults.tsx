@@ -1,3 +1,4 @@
+import '../../styles/conciliacion.css'
 import { CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'

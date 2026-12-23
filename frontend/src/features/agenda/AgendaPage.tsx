@@ -1,3 +1,4 @@
+import '../../styles/casos.css'
 import { CalendarDays, ChevronDown } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { PageHeader } from '../../components/ui/PageHeader'

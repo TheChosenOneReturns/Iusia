@@ -1,3 +1,4 @@
+import '../../styles/dibujos.css'
 import { useEffect, useState } from 'react'
 import { MoneyDisplay } from './TraceabilityPrimitives'
 import { AnimatedAsset } from '../motion/AnimatedAsset'

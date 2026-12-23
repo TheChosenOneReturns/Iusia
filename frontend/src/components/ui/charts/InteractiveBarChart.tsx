@@ -1,3 +1,4 @@
+import '../../../styles/graficos.css'
 import { useMemo } from 'react'
 import {
   dataMinMax,

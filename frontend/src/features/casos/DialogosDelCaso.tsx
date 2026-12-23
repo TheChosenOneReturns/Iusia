@@ -1,3 +1,4 @@
+import '../../styles/casos.css'
 import { FileWarning, GitCompareArrows } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router'

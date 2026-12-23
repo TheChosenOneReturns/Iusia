@@ -1,3 +1,4 @@
+import '../../styles/casos.css'
 import { ArrowRight, ChevronRight, ContactRound, FolderOpen, Link2, Link2Off, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'

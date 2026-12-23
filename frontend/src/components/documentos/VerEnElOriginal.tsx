@@ -1,3 +1,4 @@
+import '../../styles/documentos.css'
 import { FileSearch } from 'lucide-react'
 
 /** Muestra de qué parte del documento sale un dato. Sin la página a mano, solo dice cuál es. */

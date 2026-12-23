@@ -1,3 +1,4 @@
+import '../../styles/entrega.css'
 import { Scale } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { apiEnv } from '../../api/client'

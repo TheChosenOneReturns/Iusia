@@ -4,7 +4,7 @@ import { preloadRoute } from '../routes'
 import { medirNavegacion, modoMovimiento } from './movimiento'
 
 /**
- * Con la raíz ya marcada, la barra de desplazamiento queda fija (index.css). Leer el ancho fuerza el layout
+ * Con la raíz ya marcada, la barra de desplazamiento queda fija (styles/base.css). Leer el ancho fuerza el layout
  * antes de capturar la pantalla vieja: si la barra apareciera después, Chromium cortaría la transición.
  */
 function fijarAncho(root: HTMLElement) {

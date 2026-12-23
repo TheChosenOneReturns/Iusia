@@ -1,3 +1,5 @@
+import '../../styles/carga.css'
+import '../../styles/derecho.css'
 import { useMutation } from '@tanstack/react-query'
 import {
   ArrowRight,

@@ -1,0 +1,131 @@
+/* Avisos que aparecen y se van (`Toaster`). */
+
+/* Avisos (toasts). */
+.toaster {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: 1.25rem;
+  inline-size: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toaster-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.5rem 0.75rem 0.875rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: 0 8px 28px light-dark(rgb(20 24 60 / 0.16), rgb(0 0 0 / 0.55));
+  font-size: 0.875rem;
+  pointer-events: auto;
+}
+
+.toast p {
+  flex: 1;
+  padding-block: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.toast.tone-success .toast-icon {
+  color: var(--tone-positive-accent);
+}
+
+.toast.tone-info .toast-icon {
+  color: var(--tone-judicial-accent);
+}
+
+.toast.tone-error .toast-icon {
+  color: var(--tone-danger-accent);
+}
+
+.toast-icon {
+  flex: none;
+  margin-block-start: 0.0625rem;
+}
+
+.toast-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-block: -0.25rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.toast-close:hover {
+  background: var(--surface-recessed);
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: aviso-entra var(--dur-slow) var(--ease-out) both;
+  }
+
+  .toast[data-leaving] {
+    animation: aviso-sale var(--dur-base) var(--ease-exit) both;
+  }
+}
+
+.toast[data-leaving] {
+  opacity: 0;
+}
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes aviso-sale {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .toaster {
+    inset-inline: 1rem;
+    inline-size: auto;
+  }
+}
+
+.toast-action {
+  flex: none;
+  align-self: center;
+  min-block-size: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--tone-accent-accent);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--tone-accent-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toaster {
+  inset-block-end: var(--floating-stack-bottom);
+}

@@ -1,3 +1,4 @@
+import '../../styles/carga.css'
 import {
   ArrowRight,
   Briefcase,

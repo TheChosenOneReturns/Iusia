@@ -1,3 +1,4 @@
+import '../../styles/haber.css'
 import { PageHeader } from '../../components/ui/PageHeader'
 import {
   AlertTriangle,

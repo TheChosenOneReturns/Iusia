@@ -1,0 +1,497 @@
+/* Acceso: ingresar, crear la cuenta y recuperar la contraseña (`AccesoPages`). */
+
+/* Acceso: tinta con la roseta a la izquierda y el formulario sobre papel (DESIGN.md §11.3). */
+.acceso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  background: var(--surface-canvas);
+}
+
+.acceso-tinta {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--text-on-ink-accent);
+}
+
+.acceso-tinta-contenido {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.acceso-lema {
+  max-inline-size: 22ch;
+  margin: 0;
+  color: var(--text-on-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.acceso-papel {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+
+.acceso-formulario {
+  display: grid;
+  gap: 1rem;
+  inline-size: min(100%, 26rem);
+}
+
+.acceso-campo {
+  position: relative;
+  display: flex;
+}
+
+.acceso-ver {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.acceso-requisitos {
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.acceso-requisitos li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.acceso-requisitos li[data-ok] {
+  color: var(--tone-positive-text);
+}
+
+@media (width < 48rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .acceso-papel {
+    place-items: start center;
+  }
+
+  .acceso-lema {
+    display: none;
+  }
+}
+.acceso-tinta {
+  background:
+    radial-gradient(60rem 28rem at 105% -20%, rgb(139 108 245 / 0.28), transparent 60%),
+    radial-gradient(40rem 24rem at 110% 120%, rgb(63 214 168 / 0.18), transparent 60%),
+    var(--hero-ink);
+}
+
+/* Acceso en móvil: la franja de tinta suma la banda del holograma al pie. */
+@media (width < 48rem) {
+  .acceso-tinta::after {
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    block-size: 3rem;
+    background: var(--iridiscente-lineal);
+    opacity: 0.35;
+    mask: url("../assets/guilloche/banda.svg") center bottom / 640px auto repeat-x;
+  }
+}
+
+/* Sobre la tinta, el martillo toma un poco de luz para no perderse en la noche. */
+.acceso-tinta .mazo {
+  filter: brightness(1.14) drop-shadow(0 0 14px rgb(201 181 255 / 0.22));
+}
+
+/* ── Acceso: la noche violeta con el tribunal grabado, la marca que se levanta y el mazo */
+.acceso-tinta {
+  background:
+    var(--grano),
+    radial-gradient(80% 55% at 50% 28%, #4a24a3 0%, transparent 70%),
+    linear-gradient(180deg, #22124f 0%, var(--ink-night) 70%);
+}
+
+@media (width >= 48rem) {
+  .acceso-tinta { place-items: start center; }
+  .acceso-tinta-contenido { padding-block-start: clamp(4rem, 15vh, 9.5rem); }
+}
+
+.acceso-enviar {
+  justify-self: stretch;
+  justify-content: center;
+  min-block-size: 3rem;
+  font-size: 0.9375rem;
+}
+
+/* En el formulario, sobre papel: el mazo descansa junto al título y golpea al ingresar. */
+.acceso-mazo {
+  justify-self: start;
+  margin-block-end: -0.5rem;
+}
+
+.acceso-identidad {
+  display: grid;
+  justify-items: center;
+  gap: 0.875rem;
+}
+
+.acceso-nombre-grande {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 450;
+  line-height: 1;
+}
+
+@media (width < 48rem) {
+  .acceso-identidad { grid-auto-flow: column; align-items: center; gap: 0.75rem; }
+  .acceso-identidad .marca { inline-size: 3rem; block-size: 3rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
+  .acceso-lema { animation: veredicto-dato 600ms var(--ease-out) 1240ms both; }
+}
+
+/* ── Acceso: el palacio en panorámica llena el panel a cualquier ancho; el cielo y las alas cubren los costados.
+   La altura manda (auto 100%): el edificio crece con la pantalla y los costados nunca quedan vacíos. */
+
+/* En móvil la franja de tinta crece para el palacio, que reemplaza a la banda del holograma. */
+@media (width < 48rem) {
+  .acceso-tinta {
+    min-block-size: clamp(14rem, 36vh, 18rem);
+    place-items: start center;
+  }
+
+  .acceso-tinta::after { content: none; }
+  .acceso-tinta-contenido { padding-block-start: clamp(1.75rem, 6vh, 2.75rem); }
+}
+
+/* ══ El palacio que se construye en el acceso (§11.1) ═══════
+   El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
+   v5.8 · La luz del lienzo: cada contorno se graba con un cometa en la punta (dibujo.ts reparte las líneas como un frente
+   de plumas, 2026-12-08), una luz rasante cruza mientras se construye y
+   detrás del templo sube una lumbre que termina en el sello del frontón.
+   El contenedor no apila: la lumbre, el lienzo y la rasante van detrás del texto del panel, y la rasante se mezcla con
+   la tinta de fondo y con las líneas (el papel apenas se aclara y lo grabado brilla). */
+.acceso-palacio {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 55%;
+  pointer-events: none;
+}
+
+@media (width < 48rem) {
+  .acceso-palacio { block-size: 80%; }
+}
+
+@media (forced-colors: active), print {
+  .acceso-palacio { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-tinta[data-paused] .sello-rueda { animation-play-state: paused; }
+}
+
+/* ══ Los aros del sello (§11.1, 2026-12-08): la roseta de guilloché vuelve al acceso, centrada en la marca ═══════
+   Tres aros que se trazan como con un espirógrafo, con un cometa en la punta, y después giran cada uno a su ritmo.
+   Cada aro gira en su propia capa (transform), así el giro va en la tarjeta gráfica y no repinta. */
+.acceso-sello {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-tinta[data-paused] .aro-giro { animation-play-state: paused; }
+}
+
+/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS. */
+.acceso-nombre-grande {
+  font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.125rem);
+  letter-spacing: 0;
+}
+
+.acceso-nombre-grande .nombre-iusia { letter-spacing: 0.09em; }
+
+.acceso-nombre-grande .nombre-iusia-ius {
+  position: relative;
+  filter: drop-shadow(0 0 0.35em rgb(201 181 255 / 0.42));
+}
+
+.acceso-nombre-grande .nombre-iusia-ius::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.02em 0.11em;
+  inset-block-end: 0;
+  block-size: max(2px, 0.05em);
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #e4d8ff 18%, #fff 50%, #e4d8ff 82%, transparent);
+}
+
+@media (width < 48rem) {
+  .acceso-nombre-grande { font-size: 1.75rem; }
+  .acceso-nombre-grande .nombre-iusia-ius::after { inset-block-end: -0.14em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-tinta[data-obra] .nombre-iusia-ius {
+    animation: nombre-destello 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) 5.7s both;
+  }
+
+  .acceso-tinta[data-obra] .nombre-iusia-ius::after {
+    animation: nombre-filete 900ms cubic-bezier(0.3, 0.6, 0.35, 1) 1.25s both;
+  }
+}
+
+@keyframes nombre-filete {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.acceso-google {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.acceso-google .boton-google {
+  justify-self: stretch;
+  min-block-size: 3rem;
+}
+
+/* Lo que ocupa el botón mientras se averigua si el servidor lo tiene: así no corre el resto. */
+.acceso-google.is-placeholder { min-block-size: calc(3rem + 0.75rem + 1.25rem); }
+
+/* ── El fondo, los pilares y la tarjeta ── */
+.acceso-aurora {
+  position: absolute;
+  z-index: -2;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 42% at 28% 28%, rgb(138 92 246 / 0.34) 0%, transparent 72%),
+    radial-gradient(42% 38% at 76% 62%, rgb(20 184 166 / 0.22) 0%, transparent 74%);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-aurora {
+    animation: acceso-aurora-deriva 18s ease-in-out infinite alternate;
+  }
+
+  .acceso-tinta[data-paused] .acceso-aurora {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes acceso-aurora-deriva {
+  from {
+    transform: translate3d(-2%, -1.5%, 0) scale(1);
+    opacity: 0.78;
+  }
+  to {
+    transform: translate3d(2.5%, 2%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.acceso-pilares {
+  position: relative;
+  display: grid;
+  inline-size: min(100%, 24rem);
+  min-block-size: 3.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.acceso-pilar {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6875rem 0.9375rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 0.875rem;
+  background: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(12px);
+  color: var(--text-on-ink);
+  text-align: start;
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  pointer-events: none;
+  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+}
+
+.acceso-pilar[data-activo] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.acceso-pilar-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.5625rem;
+  background: rgb(255 255 255 / 0.14);
+  color: #e9ddff;
+}
+
+.acceso-pilar-texto {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.acceso-pilar-texto strong {
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.acceso-pilar-texto span {
+  color: rgb(235 230 255 / 0.82);
+}
+
+@media (width < 48rem) {
+  .acceso-pilares {
+    display: none;
+  }
+}
+
+.acceso-papel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.acceso-papel-fondo {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 85% 15%, color-mix(in oklab, var(--tone-accent-accent) 11%, transparent) 0%, transparent 70%),
+    radial-gradient(55% 45% at 15% 85%, color-mix(in oklab, var(--tone-official-accent) 9%, transparent) 0%, transparent 72%);
+}
+
+.acceso-papel-tema {
+  position: absolute;
+  inset-block-start: clamp(0.875rem, 2vw, 1.375rem);
+  inset-inline-end: clamp(0.875rem, 2vw, 1.5rem);
+  z-index: 2;
+}
+
+.acceso-card {
+  position: relative;
+  inline-size: min(100%, 27.5rem);
+  padding: clamp(1.5rem, 3.2vw, 2.25rem);
+  border: 1px solid var(--panel-border);
+  border-radius: 1.125rem;
+  background: color-mix(in oklab, var(--surface-paper) 92%, var(--surface-canvas));
+  box-shadow:
+    0 22px 54px -22px light-dark(rgb(20 24 60 / 0.2), rgb(0 0 0 / 0.65)),
+    0 2px 10px -2px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.35));
+  overflow: hidden;
+}
+
+.acceso-card::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: linear-gradient(90deg, var(--tone-accent-accent), var(--tone-official-accent));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-card {
+    animation: acceso-card-entra 420ms var(--ease-out) both;
+  }
+}
+
+@keyframes acceso-card-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.acceso-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.acceso-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--tone-accent-border);
+  border-radius: 9999px;
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.acceso-campo-icono {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.8125rem;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.acceso-campo[data-con-icono] input {
+  padding-inline-start: 2.5rem;
+}
+
+.acceso-campo:has(input:focus-visible) .acceso-campo-icono,
+.acceso-campo:has(input:focus) .acceso-campo-icono {
+  color: var(--tone-accent-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acceso-aurora,
+  .acceso-card {
+    animation: none;
+  }
+
+  .acceso-pilar {
+    transition: none;
+  }
+}

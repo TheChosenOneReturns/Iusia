@@ -1,3 +1,4 @@
+import '../../styles/resultados.css'
 import { Check, Link2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { showToast } from '../../lib/toast'

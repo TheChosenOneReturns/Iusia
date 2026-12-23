@@ -1,3 +1,4 @@
+import '../../../styles/graficos.css'
 import { useId, useMemo, useState } from 'react'
 import { formatPeriodo } from '../../../lib/format'
 import {

@@ -1,3 +1,4 @@
+import '../../styles/paleta.css'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { BookOpen, CornerDownLeft, Monitor, Moon, Printer, Route, Search, Sun, type LucideIcon } from 'lucide-react'

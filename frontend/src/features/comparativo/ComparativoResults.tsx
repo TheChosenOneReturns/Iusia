@@ -1,3 +1,4 @@
+import '../../styles/comparativo.css'
 import { AlertTriangle, ArrowRight, ChevronDown, Info, Trophy, XCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'

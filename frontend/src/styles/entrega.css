@@ -1,0 +1,392 @@
+/* Entrega: el expediente, la hoja para el cliente y el panel para elegir qué se entrega (DESIGN.md §16). */
+
+.entrega-despues {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-recessed);
+}
+.entrega-despues :is(h2, p) { margin: 0; }
+.entrega-despues h2 { font-size: 1rem; font-weight: 600; }
+.entrega-despues table { inline-size: 100%; border-collapse: collapse; }
+.entrega-despues :is(th, td) { padding: 0.5rem 0.75rem; border-block-start: 1px solid var(--border-subtle); text-align: start; vertical-align: top; }
+.entrega-despues thead th { border: 0; padding-block-start: 0; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 600; }
+.entrega-despues :is(th, td):first-child { padding-inline-start: 0; }
+.entrega-despues td > * { display: block; }
+.entrega-despues small { color: var(--text-secondary); font-size: 0.8125rem; font-weight: 400; }
+@media (max-width: 40rem) {
+  /* Cada resultado en su bloque: tres columnas de importes no entran en un teléfono. */
+  .entrega-despues thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .entrega-despues :is(table, tbody, tr, th, td) { display: block; }
+  .entrega-despues tr { padding-block: 0.5rem; border-block-start: 1px solid var(--border-subtle); }
+  .entrega-despues :is(tbody th, td) { padding: 0.25rem 0; border: 0; }
+  .entrega-despues td::before { content: "Lo entregado: "; color: var(--text-secondary); font-size: 0.8125rem; }
+  .entrega-despues td:last-child::before { content: "Hoy en el caso: "; }
+  .entrega-despues td > strong { display: inline; }
+}
+
+.delivery-choice {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.delivery-choice legend {
+  margin-block-end: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.delivery-choice label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.delivery-choice label:has(input:checked) {
+  border-color: var(--tone-accent-accent);
+  background: var(--tone-accent-bg);
+}
+
+.delivery-choice label:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.delivery-choice input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--tone-accent-accent);
+}
+
+/* Vista previa de la portada: la misma composición que la hoja impresa, en chico. */
+.delivery-cover {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 2.25rem 1rem 1rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #141831;
+  box-shadow: 0 6px 18px light-dark(rgb(20 24 60 / 0.1), rgb(0 0 0 / 0.45));
+}
+
+.delivery-cover-band,
+.entrega-banda {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 1.5rem;
+  mask: url("../assets/guilloche/banda.svg") center / cover no-repeat;
+}
+
+.delivery-cover-brand {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #414868;
+}
+
+.delivery-cover-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.delivery-cover-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #414868;
+}
+
+.delivery-cover-index {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.75rem;
+}
+
+.entrega-portada {
+  position: relative;
+  display: grid;
+  gap: 0.875rem;
+  padding: 3.5rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--surface-paper);
+}
+
+.entrega-portada .entrega-banda {
+  block-size: 2.5rem;
+  background: var(--tone-accent-accent);
+  opacity: 0.16;
+}
+
+.entrega-marca {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.entrega-indice {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entrega-indice a {
+  color: var(--tone-accent-text);
+  font-weight: 600;
+}
+
+.entrega-seccion {
+  display: grid;
+  gap: 1rem;
+  scroll-margin-block-start: 5rem;
+}
+
+.entrega-seccion-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 2px solid var(--tone-accent-accent);
+}
+
+.entrega-seccion-titulo {
+  margin: 0;
+  scroll-margin-block-start: 6rem;
+  font-family: var(--font-display);
+  font-size: 1.728rem;
+  font-weight: 450;
+}
+
+@media print {
+  .entrega-portada {
+    min-block-size: 24cm;
+    align-content: center;
+    border: 0;
+    break-after: page;
+  }
+
+  .entrega-portada .entrega-banda {
+    opacity: 0.06;
+    background: #0b7a60;
+  }
+
+  .entrega-seccion {
+    break-before: page;
+  }
+
+  /* La liquidación es ancha: va en A4 apaisada también dentro del expediente (DESIGN.md §14). */
+  .entrega-seccion[data-seccion="liquidacion"] {
+    page: iusia-wide;
+  }
+}
+
+.delivery-cover-band,
+.entrega-banda {
+  background: var(--iridiscente-lineal);
+  opacity: 0.55;
+}
+
+/* La ficha de la marca en documentos: morado plano con la balanza blanca (DESIGN.md §3.2). */
+.marca-ficha {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--brand);
+  color: var(--brand-on);
+  vertical-align: middle;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.marca-ficha.is-chica {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 0.25rem;
+}
+
+.entrega-marca,
+.delivery-cover-brand {
+  display: flex;
+  align-items: center;
+}
+.entrega-portada .vineta { inset-block: 3rem 0.5rem; inset-inline-end: 0.5rem; inline-size: min(46%, 28rem); }
+
+/* La portada del expediente: esquineros grabados abajo, como un certificado. */
+.entrega-portada::before,
+.entrega-portada::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  background: var(--hue, var(--brand));
+  opacity: 0.45;
+  pointer-events: none;
+  mask: url("../assets/grabados/esquinero.svg") 0 0 / contain no-repeat;
+}
+
+.entrega-portada::before { inset-inline-start: 0.75rem; scale: 1 -1; }
+.entrega-portada::after { inset-inline-end: 0.75rem; scale: -1 -1; }
+
+@media print {
+  .entrega-portada::before,
+  .entrega-portada::after { display: none; }
+}
+
+@media (forced-colors: active) {
+  .entrega-portada::before,
+  .entrega-portada::after { display: none; }
+}
+
+/* ── E3-07 · La hoja para el cliente (DESIGN.md §16.4) y los parámetros del expediente técnico ── */
+.hoja-resumen {
+  position: relative;
+  display: grid;
+  gap: 1.125rem;
+  inline-size: 100%;
+  max-inline-size: 54rem;
+  margin-inline: auto;
+  padding: 3rem clamp(1rem, 4vw, 2.5rem) 1.75rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.hoja-resumen > .entrega-banda { background: var(--tone-accent-accent); opacity: 0.16; }
+.hoja-resumen > header { display: grid; gap: 0.375rem; }
+.hoja-resumen > section { display: grid; gap: 0.375rem; }
+.hoja-resumen :is(p, ul, dl, dd) { margin: 0; }
+.hoja-resumen h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.hoja-resumen small { color: var(--text-secondary); font-size: 0.875em; font-weight: 400; }
+.hoja-resumen ul { display: grid; gap: 0.25rem; padding-inline-start: 1.125rem; list-style: disc; }
+.hoja-resumen-datos { color: var(--text-secondary); font-size: 0.875rem; }
+
+.hoja-resumen-principal {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 0.25rem solid var(--tone-accent-accent);
+  border-radius: 0.625rem;
+  background: var(--surface-recessed);
+}
+
+.hoja-resumen-importe { font-family: var(--font-display); font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.1; }
+.hoja-resumen-partes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.hoja-resumen-partes dt { color: var(--text-secondary); font-size: 0.875rem; }
+.hoja-resumen-partes dd { font-weight: 600; }
+
+.hoja-resumen-lista > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.3125rem;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.hoja-resumen-lista dd { flex: none; font-weight: 600; }
+
+.hoja-resumen-tabla { inline-size: 100%; border-collapse: collapse; }
+.hoja-resumen-tabla :is(th, td) { padding: 0.3125rem 0 0.3125rem 0.75rem; border-block-end: 1px solid var(--border-subtle); text-align: end; vertical-align: top; }
+.hoja-resumen-tabla :is(th, td):first-child { padding-inline-start: 0; text-align: start; }
+.hoja-resumen-tabla thead th { color: var(--text-secondary); font-size: 0.875rem; font-weight: 500; vertical-align: bottom; }
+.hoja-resumen-tabla tbody th { font-weight: 500; }
+.hoja-resumen-tabla td { white-space: nowrap; }
+.hoja-resumen-tabla [data-mayor] :is(th, td) { font-weight: 600; }
+
+.hoja-resumen-recomendacion { padding-inline-start: 1rem; border-inline-start: 0.1875rem solid var(--tone-judicial-accent); overflow-wrap: anywhere; }
+.hoja-resumen-advertencias, .hoja-resumen > footer { font-size: 0.875rem; color: var(--text-secondary); }
+.hoja-resumen-advertencias h3 { color: var(--text-primary); }
+.hoja-resumen > footer { padding-block-start: 0.75rem; border-block-start: 1px solid var(--border-subtle); }
+
+.parametros > dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.625rem 1.5rem; margin: 0; }
+.parametros dt { color: var(--text-secondary); font-size: 0.8125rem; }
+.parametros dd { margin: 0; font-size: 0.9375rem; font-weight: 500; overflow-wrap: anywhere; }
+.parametros-tabla { font-size: 0.8125rem; }
+.parametros-tabla.data-table :is(th, td) { text-align: start; }
+.parametros-tabla.data-table .es-numero { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.parametros-tabla caption { padding: 0.5rem 0.75rem; text-align: start; font-weight: 600; }
+
+@media (max-width: 39.99rem) {
+  .hoja-resumen-tabla { font-size: 0.8125rem; }
+  .hoja-resumen-tabla :is(th, td) { padding-inline-start: 0.5rem; }
+}
+
+@media print {
+  /* Una hoja, siempre. Con mucho contenido baja la letra (`data-densidad`), y nunca de 8 puntos. */
+  /* Su propia página con nombre: el expediente que sigue empieza en otra hoja sin pedirlo. */
+  .hoja-resumen {
+    page: iusia-resumen;
+    max-inline-size: none;
+    gap: 3.5mm;
+    /* Al ras del borde, el papel corta el último dígito. */
+    padding: 0 0.5mm 0 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    color: #000;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+
+  .hoja-resumen > .entrega-banda { display: none; }
+  .hoja-resumen .display-heading { font-size: 20pt; }
+  .hoja-resumen h3 { font-size: 11pt; }
+  .hoja-resumen-importe { font-size: 25pt; }
+  .hoja-resumen-principal { padding: 3mm 4mm; background: none; border-color: #555; }
+  .hoja-resumen :is(small, dt, thead th), .hoja-resumen-datos, .hoja-resumen-advertencias, .hoja-resumen > footer { color: #333; }
+  .hoja-resumen-advertencias, .hoja-resumen > footer, .hoja-resumen-datos, .hoja-resumen-partes dt, .hoja-resumen-tabla thead th { font-size: 9pt; }
+  .hoja-resumen-lista > div, .hoja-resumen-tabla :is(th, td) { padding-block: 0.75mm; border-color: #bbb; }
+  .hoja-resumen > section { break-inside: avoid; }
+  .hoja-resumen > .callout-banner { padding: 2mm 3mm; }
+  .hoja-resumen > .callout-banner, .hoja-resumen > .callout-banner * { font-size: inherit; }
+
+  .hoja-resumen[data-densidad] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.25mm 6mm; font-size: 8.5pt; line-height: 1.3; }
+  .hoja-resumen[data-densidad] > * { grid-column: 1 / -1; }
+  /* El mes y los otros importes, uno al lado del otro. */
+  .hoja-resumen[data-densidad]:has(> .hoja-resumen-mes) > :is(.hoja-resumen-mes, .hoja-resumen-otros) { grid-column: auto; align-content: start; }
+  .hoja-resumen[data-densidad] .display-heading { font-size: 15pt; }
+  .hoja-resumen[data-densidad] h3 { font-size: 9.5pt; }
+  .hoja-resumen[data-densidad] .hoja-resumen-importe { font-size: 19pt; }
+  .hoja-resumen[data-densidad] .hoja-resumen-principal { padding: 2mm 3mm; }
+  .hoja-resumen[data-densidad] :is(.hoja-resumen-datos, .hoja-resumen-partes dt, .hoja-resumen-tabla thead th),
+  .hoja-resumen[data-densidad] :is(.hoja-resumen-advertencias, footer) { font-size: 8pt; }
+  .hoja-resumen[data-densidad] :is(section, ul) { gap: 0.75mm; }
+  .hoja-resumen[data-densidad="corrida"] { row-gap: 1.5mm; }
+  .hoja-resumen[data-densidad="corrida"] .hoja-resumen-advertencias ul { display: block; padding: 0; }
+  .hoja-resumen[data-densidad="corrida"] .hoja-resumen-advertencias li { display: inline; }
+  .hoja-resumen[data-densidad="corrida"] .hoja-resumen-advertencias li + li::before { content: " • "; }
+  .hoja-resumen[data-densidad] :is(.hoja-resumen-lista > div, .hoja-resumen-tabla th, .hoja-resumen-tabla td) { padding-block: 0.35mm; }
+
+  .parametros-tabla.data-table :is(th, td) { padding: 1mm 1.5mm; font-size: 8pt; }
+  .parametros > dl { gap: 1.5mm 6mm; font-size: 9pt; }
+}

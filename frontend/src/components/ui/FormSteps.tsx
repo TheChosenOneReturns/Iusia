@@ -1,3 +1,4 @@
+import '../../styles/formularios.css'
 import { Check } from 'lucide-react'
 
 /**

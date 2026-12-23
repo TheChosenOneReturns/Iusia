@@ -1,3 +1,4 @@
+import '../../styles/documentos.css'
 import { AlertTriangle, FileSearch, FileUp, Info, Plus, Trash2, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
