@@ -4,7 +4,9 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await page.goto('/derecho')
   const fecha = page.locator('#derecho-fecha')
   const nacimiento = page.locator('#derecho-nacimiento')
+  // Sin trabajos cargados: primero la persona, después «Evaluar derecho».
   const evaluar = async () => {
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click()
     const resultado = page.waitForResponse((res) =>
       res.url().endsWith('/v1/derecho') && res.request().method() === 'POST',
     )
@@ -15,10 +17,12 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await page.locator('#derecho-sexo').selectOption('varon')
   await nacimiento.fill('1960-01-15')
   const primera = await evaluar()
+  const corregir = () => page.getByRole('button', { name: 'Atrás', exact: true }).click()
   // Mientras se integra #404, una versión anterior del servicio debe conservar
   // la carga sin emitir una conclusión. Registrar que el resto quedó sin probar.
   if (primera.status() === 404) {
     await expect(page.getByText(/No se pudo verificar el derecho/)).toBeVisible()
+    await corregir()
     await expect(nacimiento).toHaveValue('1960-01-15')
     await expect(page.locator('#derecho-veredicto-titulo')).toHaveCount(0)
     test.skip(true, 'La API instalada todavía no incluye Derecho (#404).')
@@ -36,6 +40,7 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await page.getByRole('button', { name: /Trazabilidad normativa/ }).click()
   await expect(page.locator('main')).not.toContainText(/califica para|accede a|solo cambia el bono/i)
 
+  await corregir()
   await page.getByText('Otras jubilaciones, pensiones o retiros', { exact: true }).click()
   await page.locator('#otras_prestaciones').fill('50000')
   await expect(titulo).toHaveCount(0)
@@ -46,6 +51,7 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await expect(via).toContainText('Opción. Si cobra una sola prestación')
   await expect(via).not.toContainText('PUAM de referencia')
 
+  await corregir()
   await page.locator('#otras_prestaciones').fill('')
   await fecha.fill('2016-05-01')
   await nacimiento.fill('1949-05-01')
@@ -53,6 +59,7 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await expect(via).toContainText('Vigencia')
   await expect(via).not.toContainText('PUAM de referencia')
 
+  await corregir()
   await fecha.fill('2026-10-31')
   await nacimiento.fill('1990-05-01')
   expect((await evaluar()).ok()).toBe(true)

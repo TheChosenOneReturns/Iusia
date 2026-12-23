@@ -1161,10 +1161,20 @@ Enseña sobre la aplicación de verdad, no sobre dibujos de la aplicación. Est�
   - **No bloquea nada:** la pantalla sigue andando. Si la persona se va por su cuenta, el recorrido queda en pausa y se puede retomar.
   - **Hacer de verdad también avanza:** en «Revisá y calculá», tocar el botón iluminado o el de la tarjeta es lo mismo.
   - La tarjeta va al primer costado donde entra sin tapar lo iluminado. En el teléfono va al pie, o arriba si lo que señala está abajo.
-  - El foco va al título en cada paso. Escape termina y devuelve el foco. Con movimiento reducido, no viaja: aparece.
+  - El foco va al título en cada paso. Escape termina y devuelve el foco. Con las flechas se pasa de un paso a otro y, en el teléfono, también con el dedo.
+- **La pluma** (`escena.ts`, `Pluma.tsx`) es quien guía. No es un personaje: es la herramienta de la casa, la misma de los grabados.
+  - **Dibuja el marco** de lo iluminado de un trazo, con la punta en el extremo de la línea, y después pasa por lo que importa (`recorre`), que se recuadra en tinta y se borra.
+  - **Escribe el caso de verdad** (`demostracion.ts`): en el recorrido completo los campos arrancan vacíos y se completan delante de la persona, en la pantalla real. Si se avanza, se cierra o se toca la pantalla antes de que termine, lo que faltaba queda escrito: nunca se ve un ejemplo a medias.
+  - En el primer paso trae la hoja de la Historia Laboral; en «Entregalo», abre el menú; al final, firma.
+  - Descansa en la esquina del marco, afuera: nunca queda encima de un dato.
+- **«Reproducir»** pasa los pasos solo, cuando hubo tiempo de leer y la pluma terminó. El tramo de la barra se llena mientras tanto. Se pausa en cualquier momento.
+- **Con movimiento reducido o en modo liviano** no hay pluma ni viajes: cada cosa aparece en su lugar y el ejemplo ya está escrito. «Reproducir» funciona igual.
+- **Un paso que en esa pantalla no existe** (el menú lateral en el teléfono) se saltea en el momento, sin mostrarse.
 - **El caso de ejemplo** es el ficticio del contrato. No se guarda, ni solo ni a mano, y se dice en la barra de arriba y en la del caso. Antes de cargarlo, cuida el caso que haya (E1-06).
 - **Los recorridos** están en `recorridos.ts`: el del primer caso, de la carga a la entrega, y uno corto por pantalla. Cada paso señala un selector real. `tests/e2e/guia.spec.ts` los recorre todos: si una pantalla cambia y un paso queda señalando la nada, falla.
-- **La guía de herramientas** (`/guia`) lista las doce con su pregunta, qué necesita y qué da. Se filtra por lo que se tiene a mano. «Ver cómo se usa» abre la pantalla con su recorrido.
+- **La guía de herramientas** (`/guia`) lista las doce con su pregunta, qué necesita y qué da. Se filtra por lo que se tiene a mano: las fichas viajan a su lugar nuevo. «Ver cómo se usa» abre la pantalla con su recorrido, y las que la persona ya vio dicen «Vista» (`iusia-guia-vistos`, en el equipo: es una preferencia, no tiene nada del caso).
+- **Motion**: la guía usa `motion/mini` y el resorte `spring`, no `motion/react`. Toda la guía pesa 12,5 kB comprimidos. Se descartaron las librerías de recorridos: driver.js y Joyride solo iluminan y muestran un cartel, y Shepherd e Intro.js piden licencia comercial. GSAP y anime.js pesan más y hacen lo mismo que ya da Motion.
+- **Fluidez** medida en la versión final: 155 cuadros por segundo o más en una computadora normal y de 64 a 85 con el procesador frenado cuatro veces (2026-12-23).
 - **Voz:** dice para qué sirve, no cómo está hecho. Nada de «la API», «el motor» ni «JSON».
 
 ---
@@ -2264,7 +2274,10 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 
 - **Salió de recorrer la aplicación como alguien que entra por primera vez.** Lo que se encontró y se corrigió está en `docs/experiencia/recorrido-primer-uso.md`, con lo que queda.
 - **Inicio** (§11.2) parte de lo que se tiene a mano y ordena las herramientas por pregunta.
-- **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas.
+- **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas. Después sumó la pluma, que escribe el caso de ejemplo en vivo, y «Reproducir».
+- **Derecho a jubilarse** va en dos pasos (`derecho.paso`), como Retiro: «La persona» y «Sus trabajos». Sin trabajos cargados, el primero sigue con «Continuar»; si el caso ya los tiene, «Evaluar derecho» está desde el primero, y «Revisar 2 servicios» lleva al segundo. Un error abre el paso donde está.
+- **Un plegado recorta también lo que sale del flujo.** En Haber inicial, un texto para lectores de pantalla se escapaba de una sección plegada y dejaba unos 200 px en blanco al pie. Todo contenedor que se pliega lleva `position: relative`.
+- **El desenfoque de las barras** no se veía en la versión final: con `backdrop-filter` y `-webkit-backdrop-filter` escritos los dos, el empaquetado dejaba solo el segundo. Se escribe solo el primero y el otro lo agrega el empaquetado.
 - **`FormSteps`** usa el mismo renglón que los pasos de la carga. En Liquidación y en Retiro, el nombre del paso pisaba el número.
 - **Un mes vacío dice «mes y año»** hasta que se entra al campo. El navegador escribía «---------- de ----».
 

@@ -14,6 +14,7 @@ test('la consulta de derecho se guarda con el caso, se reabre y no se mezcla con
   await page.locator('#derecho-fecha').fill('2026-10-31')
   await page.locator('#derecho-sexo').selectOption('mujer')
   await page.locator('#derecho-nacimiento').fill('1966-05-20')
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
   await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios.csv', mimeType: 'text/csv', buffer: Buffer.from('desde;hasta;tipo;con_aportes\n1990-03-01;2026-10-31;dependencia;si\n'),
   })

@@ -7,7 +7,7 @@ import type { CaseSnapshot } from './types'
  */
 
 /** Dónde quedó la persona en cada pantalla: cambia al mirar un caso, sin que cambie el caso. */
-const POSICION = new Set(['carga.paso', 'retiro.paso', 'liquidacion.paso', 'calculadoras.vista'])
+const POSICION = new Set(['carga.paso', 'derecho.paso', 'retiro.paso', 'liquidacion.paso', 'calculadoras.vista'])
 /** Se arma con la carga al revisarla: si la carga es la misma, no es otro cambio. */
 const DERIVADOS = new Set(['carga.solicitud', 'carga.importacion'])
 

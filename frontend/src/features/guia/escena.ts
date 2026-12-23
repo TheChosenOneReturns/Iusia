@@ -18,6 +18,8 @@ const ANGOSTO = 768
 const DEBAJO_DE_LA_BARRA = 84
 /** Hasta dónde llega esa barra: el marco no sube más, salvo que señale algo que también flota. */
 const TECHO = 66
+/** Lo que ocupa la barra de abajo, en el teléfono. */
+const PISO = 58
 /** Un cambio menor se acompaña; uno mayor es un salto y se recorre. */
 const SALTO = 6
 const ESTELA_MS = 170
@@ -76,6 +78,7 @@ const zonaLibre = () => ({ arriba: DEBAJO_DE_LA_BARRA, abajo: window.innerWidth 
 
 /** Lo que flota (la barra de arriba, la del caso) no se mueve con la página. */
 function flota(el: HTMLElement) {
+  if (el.closest('.app-topbar')) return true
   for (let nodo: HTMLElement | null = el; nodo && nodo !== document.body; nodo = nodo.parentElement) {
     if (getComputedStyle(nodo).position === 'fixed') return true
   }
@@ -196,15 +199,26 @@ export class Escena {
     this.encuadrar()
   }
 
-  /** Deja a la vista todo lo iluminado, sin mover la página si ya se ve. */
+  /** Deja a la vista lo iluminado y su tarjeta, sin mover la página si ya entran los dos. */
   private encuadrar() {
     const el = this.objetivo
     if (!el || this.enElAire) return
-    const { top, bottom, height } = el.getBoundingClientRect()
+    const { left, right, top, bottom, height } = el.getBoundingClientRect()
     const { arriba, abajo } = zonaLibre()
-    if (top >= arriba && bottom <= abajo) return
     const lugar = abajo - arriba
-    this.deslizar(top - (window.innerWidth < ANGOSTO || height > lugar ? arriba + AIRE : arriba + (lugar - height) / 2))
+    const seVe = top >= arriba && bottom <= abajo
+    if (innerWidth < ANGOSTO) {
+      if (!seVe) this.deslizar(top - arriba - AIRE)
+      return
+    }
+    const { offsetWidth: ancho, offsetHeight: alto } = this.piezas.tarjeta
+    const alCostado = AIRE + SEPARACION + ancho + MARGEN
+    // Con lugar al costado, la tarjeta no compite por el alto.
+    const tarjeta = innerWidth - right >= alCostado || left >= alCostado ? 0 : alto + SEPARACION + 2 * AIRE
+    if (seVe && (!tarjeta || bottom + tarjeta <= innerHeight || top - tarjeta >= MARGEN)) return
+    const junto = height + tarjeta
+    // Si no entran los dos, la tarjeta va arriba y lo iluminado muestra su comienzo, que es donde está lo importante.
+    this.deslizar(top - (junto <= lugar ? arriba + (lugar - junto) / 2 : arriba + tarjeta + AIRE))
   }
 
   /** Lo mínimo para que se vea dónde escribe la pluma. */
@@ -237,7 +251,8 @@ export class Escena {
     else { top -= falta; bottom -= falta }
     const x = Math.max(4, left - AIRE)
     const y = Math.max(this.enElAire ? 4 : TECHO, top - AIRE)
-    return { x, y, w: Math.max(0, Math.min(innerWidth - 4, right + AIRE) - x), h: Math.max(0, Math.min(innerHeight - 4, bottom + AIRE) - y) }
+    const piso = innerHeight - (innerWidth < ANGOSTO && !this.enElAire ? PISO : 4)
+    return { x, y, w: Math.max(0, Math.min(innerWidth - 4, right + AIRE) - x), h: Math.max(0, Math.min(piso, bottom + AIRE) - y) }
   }
 
   private dibujar = (ahora: number) => {
@@ -438,7 +453,7 @@ export class Escena {
       }
     }
     if (guion.recorre && !(await this.recorrer(guion.recorre, Boolean(guion.lleva)))) return false
-    if (guion.trazos) this.encuadrar()
+    if (guion.trazos || guion.recorre) this.encuadrar()
     if (guion.invita && this.objetivo) return this.tocar(this.objetivo)
     return this.viajar(this.esquina)
   }

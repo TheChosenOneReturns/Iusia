@@ -10,7 +10,7 @@ import { porPantalla, PRIMER_CASO, recorridoDe } from '../../src/features/guia/r
 import { preguntas } from '../../src/features/inicio/preguntas'
 import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import type { Repositorio } from '../../src/lib/casos/types'
-import { cerrarGuia } from '../../src/lib/guia'
+import { cerrarGuia, marcarVisto } from '../../src/lib/guia'
 import { preloadAllRoutes, preloadRoute } from '../../src/routes'
 
 /** T-247: la guía viva, la guía de herramientas y el Inicio de quien todavía no tiene casos (DESIGN.md §11.2 y §11.20). */
@@ -127,6 +127,15 @@ describe('La guía de herramientas', () => {
     expect(nombres()).toEqual(['¿ANSES lo calculó bien?', '¿Cuánto tendría que cobrar hoy?', '¿Conviene reclamar?'])
     await user.click(screen.getByRole('button', { name: 'Ver todas' }))
     expect(nombres()).toHaveLength(12)
+  })
+
+  it('marca las herramientas que la persona ya vio', async () => {
+    marcarVisto('/movilidad')
+    await abrir('/guia')
+    const ficha = (await screen.findByRole('heading', { level: 3, name: '¿Cuánto tendría que cobrar hoy?' })).closest('article')!
+    expect(within(ficha).getByText('Vista')).toBeInTheDocument()
+    expect(screen.getAllByText('Vista')).toHaveLength(1)
+    localStorage.clear()
   })
 
   it('el buscador encuentra una pantalla por la pregunta', async () => {

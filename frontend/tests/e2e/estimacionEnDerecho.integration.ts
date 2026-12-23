@@ -29,6 +29,7 @@ for (const caso of CASOS) {
     await page.locator('#derecho-fecha').fill(caso.fecha)
     await page.locator('#derecho-sexo').selectOption(caso.sexo)
     await page.locator('#derecho-nacimiento').fill(caso.nacimiento)
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click()
     await subir(page, 'servicios', ['desde;hasta;tipo;con_aportes', `${caso.servicio.join(';')};dependencia;si`])
     if (!caso.promedio) {
       // Los sueldos van por la carga, que comparte el caso con la consulta.
@@ -79,6 +80,7 @@ test('en papel salen el importe y todo lo que hay que tener en cuenta, sin el ca
   await page.locator('#derecho-fecha').fill('2026-10-31')
   await page.locator('#derecho-sexo').selectOption('varon')
   await page.locator('#derecho-nacimiento').fill('1961-05-20')
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
   await subir(page, 'servicios', ['desde;hasta;tipo;con_aportes', '1990-03-01;2026-10-31;dependencia;si'])
   await page.getByRole('button', { name: 'Evaluar derecho', exact: true }).click()
   const cuadro = page.getByRole('region', { name: 'Haber estimado' })
@@ -99,6 +101,7 @@ test('una fecha sin montos oficiales no deja un importe', async ({ page }) => {
   await page.locator('#derecho-fecha').fill('2031-05-10')
   await page.locator('#derecho-sexo').selectOption('varon')
   await page.locator('#derecho-nacimiento').fill('1960-01-15')
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
   await subir(page, 'servicios', ['desde;hasta;tipo;con_aportes', '1990-01-01;2026-10-31;dependencia;si'])
   await page.getByRole('button', { name: 'Evaluar derecho', exact: true }).click()
   const cuadro = page.getByRole('region', { name: 'Haber estimado' })

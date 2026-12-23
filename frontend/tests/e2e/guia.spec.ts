@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { pantallas, recorrerElPrimerCaso, recorrerLaPantalla } from './guia'
+import { esperarLuz, pantallas, recorrerElPrimerCaso, recorrerLaPantalla } from './guia'
 
 test('la guía recorre un caso de ejemplo, de la carga a la entrega', async ({ page }) => {
   test.slow()
@@ -33,8 +33,67 @@ test('si la persona se va, el recorrido queda en pausa y se puede retomar', asyn
   await expect(page.locator('.guia')).toHaveCount(0)
 })
 
+test('la pluma escribe el caso en la pantalla real, y al seguir antes de tiempo queda entero', async ({ page }) => {
+  await page.goto('/guia')
+  await page.getByRole('button', { name: 'Empezar el recorrido' }).click()
+  const siguiente = page.locator('.guia-tarjeta').getByRole('button', { name: 'Siguiente' })
+  await expect(page.locator('.guia[data-iluminado]')).toHaveCount(1)
+  await siguiente.click()
+  // Los campos arrancan vacíos y se completan sin que nadie los toque.
+  await expect(page.locator('#fecha_nacimiento')).toHaveValue('')
+  await expect(page.locator('#periodo_alta')).toHaveValue('2026-11', { timeout: 15_000 })
+  await expect(page.locator('#sexo')).toHaveValue('varon')
+  await siguiente.click()
+  await expect(page.getByRole('heading', { name: 'Los trabajos, con sus fechas' })).toBeFocused()
+  await siguiente.click()
+  await expect(page.getByRole('heading', { name: 'Los sueldos, o un promedio' })).toBeFocused()
+  await siguiente.click()
+  await expect(page.getByText('Revisar 2 períodos de servicios')).toBeVisible()
+  await expect(page.getByText('Simulación · $ 2.000.000,00')).toBeVisible()
+})
+
+test('«Reproducir» avanza sola, se puede pausar y también se pasa con las flechas', async ({ page }) => {
+  test.slow()
+  await page.goto('/calculadoras')
+  await page.evaluate(() => localStorage.removeItem('iusia-guia-vistos'))
+  await page.goto('/caso')
+  await page.getByRole('button', { name: 'Guía', exact: true }).click()
+  await page.getByRole('button', { name: /Cómo se usa esta pantalla/ }).click()
+  const tarjeta = page.locator('.guia-tarjeta')
+  await expect(tarjeta.getByRole('heading', { name: 'Lo más rápido' })).toBeFocused()
+  await tarjeta.getByRole('button', { name: 'Reproducir' }).click()
+  await expect(tarjeta.getByRole('heading', { name: 'Cuatro pasos' })).toBeFocused({ timeout: 25_000 })
+  await tarjeta.getByRole('button', { name: 'Pausar' }).click()
+  await expect(tarjeta.getByRole('button', { name: 'Reproducir' })).toBeVisible()
+
+  await tarjeta.getByRole('heading').press('ArrowRight')
+  await expect(tarjeta.getByRole('heading', { name: 'Lo que ya está y lo que falta' })).toBeFocused()
+  await tarjeta.getByRole('heading').press('ArrowLeft')
+  await expect(tarjeta.getByRole('heading', { name: 'Cuatro pasos' })).toBeFocused()
+})
+
+test.describe('con movimiento reducido', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+  test('no hay pluma ni viajes, y el ejemplo ya está escrito', async ({ page }) => {
+    await page.goto('/guia')
+    await page.getByRole('button', { name: 'Empezar el recorrido' }).click()
+    await expect(page.locator('.guia[data-iluminado]')).toHaveCount(1)
+    await expect(page.locator('.guia-mano')).toBeHidden()
+    await expect(page.locator('#fecha_nacimiento')).toHaveValue('1961-05-20')
+    await page.locator('.guia-tarjeta').getByRole('button', { name: 'Siguiente' }).click()
+    await expect(page.locator('.guia-tarjeta')).toHaveCSS('translate', 'none')
+  })
+})
+
 test.describe('en el teléfono', () => {
   test.use({ viewport: { width: 390, height: 844 } })
+
+  for (const ruta of ['/inicio', '/caso']) {
+    test(`la guía de ${ruta} ilumina cada paso, también en las barras`, async ({ page }) => {
+      await recorrerLaPantalla(page, ruta)
+    })
+  }
 
   test('la tarjeta y sus botones entran en la pantalla en todo el recorrido', async ({ page }) => {
     test.slow()
@@ -44,7 +103,7 @@ test.describe('en el teléfono', () => {
     const tarjeta = page.locator('.guia-tarjeta')
     for (let paso = 1; paso <= 11; paso += 1) {
       await expect(tarjeta).toContainText(`${paso} de 11`, { timeout: 25_000 })
-      await expect(page.locator('.guia[data-iluminado]')).toHaveCount(1, { timeout: 25_000 })
+      await esperarLuz(page)
       // Las barras de la página no pueden quedar encima de «Siguiente».
       const boton = tarjeta.getByRole('button', { name: /Siguiente|Calcular/ })
       await expect(boton).toBeInViewport({ ratio: 1 })

@@ -116,7 +116,7 @@ export const porPantalla: Record<string, Recorrido> = {
   '/derecho': {
     titulo: 'Derecho a jubilarse',
     pasos: [
-      { objetivo: '[aria-label="Evaluación de derecho previsional"]', titulo: 'Edad y servicios', texto: 'Con el sexo, el nacimiento y los trabajos alcanza. No hace falta cargar los sueldos.' },
+      { objetivo: '[aria-label="Pasos de la evaluación"]', recorre: '[aria-label="Pasos de la evaluación"] li', titulo: 'La persona y sus trabajos', texto: 'Con el sexo, el nacimiento y los trabajos alcanza. No hace falta cargar los sueldos.' },
       { objetivo: '[aria-label="Evaluación de derecho previsional"] button[type="submit"]', titulo: 'La respuesta', texto: 'Dice si ya cumple, qué le falta y qué otras vías tiene. Lo cargado sirve después para calcular el haber.' },
     ],
   },

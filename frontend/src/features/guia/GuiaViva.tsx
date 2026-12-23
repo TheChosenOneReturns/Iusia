@@ -17,6 +17,9 @@ import { PRIMER_CASO, recorridoDe, type Paso } from './recorridos'
 import './guia.css'
 
 const ESPERA_NORMAL_MS = 4000
+/** Un paso opcional: mientras la pantalla se arma se lo espera un poco; después, si no está, se saltea enseguida. */
+const ESPERA_OPCIONAL_MS = 900
+const ESPERA_ASENTADA_MS = 50
 /** Un cálculo puede tardar: recién después de este tiempo se dice que no llegó. */
 const ESPERA_CALCULO_MS = 20000
 
@@ -53,6 +56,8 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   const escena = useRef<Escena>(null)
   /** Las partes del ejemplo que ya se escribieron: al volver atrás no se vuelven a escribir. */
   const escritas = useRef(new Set<Parte>())
+  /** La pantalla que ya terminó de armarse: ahí, lo que no está no va a aparecer. */
+  const asentada = useRef<string>(undefined)
   const titulo = useRef<HTMLHeadingElement>(null)
   /** Quién abrió la guía: al cerrarla, el foco vuelve ahí. */
   const [origen] = useState(() => document.activeElement instanceof HTMLElement ? document.activeElement : null)
@@ -145,7 +150,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
     let cuadro = 0
     let empezo = 0
     const desde = performance.now()
-    const limite = paso.espera ? ESPERA_CALCULO_MS : paso.opcional ? 900 : ESPERA_NORMAL_MS
+    const limite = paso.espera ? ESPERA_CALCULO_MS : !paso.opcional ? ESPERA_NORMAL_MS : asentada.current === pathname ? ESPERA_ASENTADA_MS : ESPERA_OPCIONAL_MS
 
     async function actuar(selector: string) {
       empezo = performance.now()
@@ -168,6 +173,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
     const mirar = () => {
       const aca = !paso.ruta || paso.ruta === window.location.pathname || paso.ruta === pathname
       if (objetivo && aca && buscar(objetivo)) {
+        asentada.current = pathname
         setBusqueda('encontrado')
         void actuar(objetivo)
         return
@@ -178,7 +184,10 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
         return
       }
       if (performance.now() - desde > limite) {
-        if (paso.opcional) return setAusentes((antes) => new Set([...antes, paso]))
+        if (paso.opcional) {
+          asentada.current = pathname
+          return setAusentes((antes) => new Set([...antes, paso]))
+        }
         setBusqueda('ausente')
       }
       cuadro = requestAnimationFrame(mirar)
@@ -316,7 +325,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   }
 
   return (
-    <div ref={capa} className="guia no-print" data-modulo={modulo}>
+    <div ref={capa} className="guia no-print" data-modulo={modulo} data-busqueda={busqueda}>
       <div ref={luz} className="guia-luz" aria-hidden="true" />
       <svg className="guia-dibujo" aria-hidden="true" focusable="false"><rect ref={marco} className="guia-marco" rx="16" pathLength={1} /></svg>
       <div ref={tarjeta} role="dialog" aria-labelledby={idTitulo} aria-describedby={idTexto} className="guia-tarjeta" onKeyDown={alTeclado} onPointerDown={alArrastrar}>

@@ -88,8 +88,10 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 Tocá **Guía**, arriba, y elegí:
 
 - **Cómo se usa esta pantalla:** un recorrido corto sobre la pantalla que estás viendo. Ilumina cada parte y dice para qué sirve.
-- **Recorrer un caso completo:** once pasos, de la carga a la entrega, con un caso de ejemplo que ya está cargado. No se guarda nada. Al final podés empezar un caso tuyo.
+- **Recorrer un caso completo:** once pasos, de la carga a la entrega. Una pluma escribe un caso de ejemplo delante tuyo, en la pantalla de verdad. No se guarda nada. Al final podés empezar un caso tuyo.
 - **Todas las herramientas:** qué responde cada una, qué necesita y qué te da. Elegí qué tenés a mano (la Historia Laboral, una sentencia, un recibo) y quedan solo las que sirven.
+
+**Reproducir** pasa los pasos solo, para mirarlo sin tocar nada; **Pausar** lo detiene. También podés avanzar con las flechas del teclado o, en el celular, deslizando la tarjeta. Si preferís menos animación, elegí «Livianas» en Cuenta → Preferencias → Animaciones: la guía muestra lo mismo, sin movimiento.
 
 La guía no bloquea la pantalla: podés tocar cualquier cosa mientras está abierta. Si te vas a otra pantalla queda en pausa, con un botón para volver. Escape la termina.
 
@@ -354,9 +356,9 @@ Muestra todo lo cargado antes de calcular. Desde ahí podés tocar **Descargar s
 
 Para la primera consulta: responde si puede jubilarse y cuánto cobraría, antes de cargar el caso completo.
 
-1. Cargá la **fecha** en que querés evaluarlo, el sexo y la fecha de nacimiento.
-2. Sumá los servicios: con la Historia Laboral, desde una planilla o a mano.
-3. Tocá **Evaluar derecho**.
+1. **La persona:** la **fecha** en que querés evaluarlo, el sexo y la fecha de nacimiento. Tocá **Continuar**.
+2. **Sus trabajos:** con la Historia Laboral, desde una planilla o a mano. También podés seguir sin ninguno: dice cuántos años faltan.
+3. Tocá **Evaluar derecho**. Si el caso ya tiene los trabajos, el botón está desde el primer paso.
 
 El resultado dice si cumple, qué le falta y qué otras vías tiene.
 

@@ -28,10 +28,12 @@ import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { FormSteps } from '../../components/ui/FormSteps'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import { firstStepWithErrors } from '../../lib/formSteps'
 import { contractDate, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatIsoDate } from '../../lib/format'
@@ -403,6 +405,10 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
  * Evaluación previa del derecho a jubilarse (`/derecho`): verifica si la persona reúne edad,
  * aportes (incluyendo hijos y exceso de edad) y alternativas antes de calcular el primer haber.
  */
+/** Primero la persona; después, sus trabajos. */
+const deLaPersona = ['fecha_evaluacion', 'prestacion', 'afiliado', 'otras_prestaciones', 'fecha_diagnostico']
+const pasoDelCampo = (campo: string) => deLaPersona.includes(campo.split('.', 1)[0]) ? 0 : 1
+
 export function DerechoPage() {
   const navigate = useNavigate()
   const store = useCaseStore()
@@ -424,6 +430,8 @@ export function DerechoPage() {
   const prestacion = consultada ?? caseDetails.prestacion
   const [servicesOpen, setServicesOpen] = useState<boolean | null>(null)
   const [busyImport, setBusyImport] = useState(false)
+  const [paso, setPaso] = useCaseField('derecho.paso', 0)
+  const tituloDelPaso = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [openModules, setOpenModules] = useState<Record<string, boolean>>({
     requisitos: true,
@@ -527,8 +535,19 @@ export function DerechoPage() {
     })
   }
 
+  function irAlPaso(nuevo: number) {
+    setErrors({})
+    setPaso(nuevo)
+    requestAnimationFrame(() => {
+      tituloDelPaso.current?.focus({ preventScroll: true })
+      tituloDelPaso.current?.scrollIntoView?.({ block: 'nearest' })
+    })
+  }
+
   function showIssues(issues: ZodIssue[]) {
-    setErrors(Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message])))
+    const nuevos = Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message]))
+    setErrors(nuevos)
+    setPaso(firstStepWithErrors(nuevos, pasoDelCampo))
     window.setTimeout(() => errorSummary.current?.focus(), 0)
   }
 
@@ -595,6 +614,13 @@ export function DerechoPage() {
     event.preventDefault()
     if (mutation.isPending || busyImport) return
     const { body, issues } = prepararConsulta()
+    // Sin trabajos cargados, el primer paso sigue con ellos. Si el caso ya los tiene, se evalúa desde acá.
+    if (paso === 0 && services.length === 0) {
+      const propios = issues.filter(({ path }) => pasoDelCampo(path.join('.')) === 0)
+      if (propios.length > 0) showIssues(propios)
+      else irAlPaso(1)
+      return
+    }
     if (!body) {
       showIssues(issues)
       return
@@ -702,19 +728,15 @@ export function DerechoPage() {
             serviciosCargados={services.length > 0}
           />
           <div className="grid min-w-0 gap-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="m-0 font-serif text-lg font-normal text-slate-950">Control previo de derecho</h2>
-              <span className={`wizard-chip ${datosListos ? 'is-positive' : ''}`}>
-                {datosListos ? 'Datos listos' : 'Completá los datos'}
-              </span>
-              <span className={`wizard-chip ${services.length > 0 ? 'is-positive' : ''}`}>
-                {services.length > 0 ? plural(services.length, 'servicio', 'servicios') : 'Servicios opcionales para PUAM'}
-              </span>
-            </div>
+            <h2 ref={tituloDelPaso} tabIndex={-1} className="m-0 scroll-mt-24 font-serif text-lg font-normal text-slate-950 outline-none">
+              {paso === 0 ? 'La persona' : 'Sus trabajos'}
+            </h2>
             {mutation.isPending && <p className="m-0 text-xs text-slate-600">Verificando la edad, los años y las otras vías…</p>}
           </div>
         </div>
+        <FormSteps label="Pasos de la evaluación" labels={['La persona', 'Sus trabajos']} current={paso} />
 
+        {paso === 0 && <div className="paso-panel grid min-w-0 gap-5">
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput
             id="derecho-fecha"
@@ -811,8 +833,9 @@ export function DerechoPage() {
           error={errors.otras_prestaciones}
           onChange={(value) => changeDetails('otras_prestaciones', value)}
         />
+        </div>}
 
-        <div className="grid min-w-0 gap-3">
+        {paso === 1 && <div className="paso-panel grid min-w-0 gap-3">
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios para evaluar el derecho">
               <div className="wizard-collection-head">
@@ -952,7 +975,7 @@ export function DerechoPage() {
             </section>
           ) : (
             <p className="m-0 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-600">
-              No hace falta cargar servicios si querés consultar PUAM por edad o medir años faltantes.
+              Podés evaluar sin cargar ninguno: dice cuántos años faltan y si corresponde la PUAM por la edad.
             </p>
           )}
 
@@ -1001,7 +1024,7 @@ export function DerechoPage() {
               onRequestDate={setFechaEval}
             />
           )}
-        </div>
+        </div>}
 
         {sinRespuesta && (
           <p role="alert" className="callout-banner is-warning m-0">
@@ -1013,15 +1036,27 @@ export function DerechoPage() {
           <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
             <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
             <DatosRechazados error={errorApi} puedeCorregir={['fecha_evaluacion', 'afiliado', 'fecha_diagnostico', 'otras_prestaciones', 'servicios']}
-              onCorregir={(campo, problema) => setErrors({ [campo]: problema })} />
+              onCorregir={(campo, problema) => {
+                setPaso(pasoDelCampo(campo))
+                setErrors({ [campo]: problema })
+              }} />
             <CodigoSolicitud error={errorApi} />
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
+          {(paso === 1 || services.length > 0) && (
+            <button type="button" className={secondaryButton + ' me-auto'} disabled={mutation.isPending || busyImport} onClick={() => irAlPaso(paso === 1 ? 0 : 1)}>
+              {paso === 1 ? 'Atrás' : `Revisar ${plural(services.length, 'servicio', 'servicios')}`}
+            </button>
+          )}
           <button type="submit" className="inicio-primario" disabled={mutation.isPending || busyImport}>
-            <ShieldCheck aria-hidden="true" size={17} />
-            {mutation.isPending ? 'Evaluando derecho…' : 'Evaluar derecho'}
+            {paso === 0 && services.length === 0 ? 'Continuar' : (
+              <>
+                <ShieldCheck aria-hidden="true" size={17} />
+                {mutation.isPending ? 'Evaluando derecho…' : 'Evaluar derecho'}
+              </>
+            )}
           </button>
         </div>
       </form>

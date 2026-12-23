@@ -9,6 +9,15 @@ async function abrirGuia(page: Page, opcion: string | RegExp) {
   await page.getByRole('group', { name: 'Guía de Iusia' }).getByRole('button', { name: opcion }).click()
 }
 
+/** Lo que se señala se ve: la luz tiene un tamaño y está dentro de la ventana. */
+export async function esperarLuz(page: Page) {
+  await expect(page.locator('.guia[data-iluminado][data-busqueda="encontrado"]')).toHaveCount(1, { timeout: 25_000 })
+  await expect.poll(() => page.locator('.guia-luz').evaluate((luz) => {
+    const { top, left, bottom, right, width, height } = luz.getBoundingClientRect()
+    return width > 24 && height > 24 && top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth
+  })).toBe(true)
+}
+
 /** El paso está a la vista: con su título, con algo iluminado y con el foco en la tarjeta. */
 async function esperarPaso(page: Page, titulo: string) {
   await expect(tarjeta(page).getByRole('heading', { name: titulo })).toBeFocused({ timeout: 25_000 })
@@ -68,8 +77,9 @@ export async function recorrerLaPantalla(page: Page, ruta: string) {
   // Los opcionales pueden faltar: la guía los saltea sola.
   for (let vuelta = 0; vuelta < pasos.length; vuelta += 1) {
     const titulo = tarjeta(page).getByRole('heading')
-    await expect(titulo).toBeVisible()
-    await expect(page.locator('.guia[data-iluminado]')).toHaveCount(1)
+    // La primera vez, el servidor de desarrollo compila la guía recién ahora.
+    await expect(titulo).toBeVisible({ timeout: vuelta === 0 ? 20_000 : 5000 })
+    await esperarLuz(page)
     vistos.push(await titulo.innerText())
     const ultimo = tarjeta(page).getByRole('button', { name: 'Entendido' })
     if (await ultimo.count()) {

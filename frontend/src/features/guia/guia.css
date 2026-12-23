@@ -267,6 +267,23 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .ayuda-menu { animation: guia-paso 200ms var(--ease-out); }
+
+  /* El camino se traza de la carga a la entrega, y cada momento se enciende cuando la línea llega. */
+  :root:not([data-movimiento="liviano"]) {
+    .guia-camino::before { animation: guia-camino 1100ms 250ms cubic-bezier(0.45, 0, 0.3, 1) backwards; }
+    .guia-camino-icono { animation: guia-momento 420ms calc(230ms + var(--i) * 210ms) cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+  }
+
+  .guia-ficha { transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+  .guia-ficha-icono { transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out); }
+}
+
+@keyframes guia-camino { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes guia-momento { from { opacity: 0.25; scale: 0.72; } }
+
+@media (hover: hover) {
+  .guia-ficha:hover { border-color: color-mix(in oklab, var(--hue) 45%, var(--panel-border)); box-shadow: 0 14px 30px -22px color-mix(in oklab, var(--hue) 70%, transparent); }
+  .guia-ficha:hover .guia-ficha-icono { background: var(--hue); color: var(--surface-paper); }
 }
 
 /* ── La guía de herramientas (/guia) ── */
@@ -334,10 +351,11 @@
   background: linear-gradient(120deg, var(--surface-paper) 55%, color-mix(in oklab, var(--hue) 7%, var(--surface-paper)));
 }
 
-.guia-ficha-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.875rem; }
+.guia-ficha-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.875rem; }
 .guia-ficha-icono { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 0.8125rem; background: color-mix(in oklab, var(--hue) 13%, var(--surface-paper)); color: var(--hue); }
 .guia-ficha h3 { margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
 .guia-ficha-nombre { color: var(--text-muted); font-size: 0.8125rem; }
+.guia-ficha-vista { display: inline-flex; align-items: center; align-self: start; gap: 0.25rem; color: var(--hue); font-size: 0.75rem; font-weight: 600; }
 .guia-ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.5rem 0.875rem; margin: 0; font-size: 0.875rem; line-height: 1.45; }
 .guia-ficha dt { color: var(--text-muted); }
 .guia-ficha dd { margin: 0; }

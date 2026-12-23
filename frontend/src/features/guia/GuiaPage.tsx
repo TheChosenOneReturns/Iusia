@@ -1,15 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
-import { BookOpen, Calculator, ClipboardList, Compass, PlayCircle, Send, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BookOpen, Calculator, Check, ClipboardList, Compass, PlayCircle, Send, TrendingUp, type LucideIcon } from 'lucide-react'
 import { allNavItems } from '../../components/layout/navigation'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useCaseField } from '../../lib/caso/caseStore'
-import { empezarGuia } from '../../lib/guia'
+import { empezarGuia, recorridosVistos } from '../../lib/guia'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { preguntas, type RutaDelMenu } from '../inicio/preguntas'
 import { PRIMER_CASO } from './recorridos'
+import { useReordenar } from './reordenar'
 import './guia.css'
 
 /** Lo que una persona puede tener en la mano cuando llega. */
@@ -47,6 +48,9 @@ export function GuiaPage() {
   const navigate = useNavigate()
   const [papel, setPapel] = useState<Papel>()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
+  const [vistos] = useState(recorridosVistos)
+  const pagina = useRef<HTMLDivElement>(null)
+  useReordenar(pagina, papel)
 
   function mostrar(ruta: string) {
     empezarGuia(ruta)
@@ -58,7 +62,7 @@ export function GuiaPage() {
     .filter(({ items }) => items.length > 0)
 
   return (
-    <div className="guia-pagina">
+    <div ref={pagina} className="guia-pagina">
       <PageHeader icon={Compass} title="Guía de herramientas" vineta="legajos">
         Qué responde cada herramienta, qué necesita y cómo se usa.
       </PageHeader>
@@ -66,11 +70,11 @@ export function GuiaPage() {
       <section aria-labelledby="guia-recorrido" className="guia-portada">
         <div>
           <h2 id="guia-recorrido">Un caso completo, de la carga a la entrega</h2>
-          <p>La guía te lleva por las pantallas de verdad, con un caso de ejemplo que ya está cargado. No se guarda nada y podés salir cuando quieras.</p>
+          <p>La guía te lleva por las pantallas de verdad, con un caso de ejemplo que se escribe delante tuyo. No se guarda nada y podés salir cuando quieras.</p>
           <button type="button" className="inicio-primario is-on-ink" onClick={() => empezarGuia(PRIMER_CASO)}><PlayCircle aria-hidden="true" size={18} /> Empezar el recorrido</button>
         </div>
         <ol className="guia-camino">
-          {camino.map(({ nombre, icono: Icono }) => <li key={nombre}><span className="guia-camino-icono" aria-hidden="true"><Icono size={18} strokeWidth={1.8} /></span>{nombre}</li>)}
+          {camino.map(({ nombre, icono: Icono }, i) => <li key={nombre} style={{ '--i': i } as CSSProperties}><span className="guia-camino-icono" aria-hidden="true"><Icono size={18} strokeWidth={1.8} /></span>{nombre}</li>)}
         </ol>
       </section>
 
@@ -94,11 +98,12 @@ export function GuiaPage() {
               // El haber sale de la carga del caso: sin un cálculo, se empieza por ahí.
               const abre = to === '/haber-inicial' && !calculo ? '/caso' : to
               return (
-                <li key={to}>
+                <li key={to} data-ficha={to}>
                   <article className="guia-ficha" data-modulo={modulo}>
                     <div className="guia-ficha-cabeza">
                       <span className="guia-ficha-icono" aria-hidden="true"><Icono size={21} strokeWidth={1.8} /></span>
                       <div><h3>{pregunta}</h3><span className="guia-ficha-nombre">{label}</span></div>
+                      {vistos.includes(abre) && <span className="guia-ficha-vista"><Check aria-hidden="true" size={13} strokeWidth={2.4} /> Vista</span>}
                     </div>
                     <dl>
                       <dt>Necesita</dt><dd>{ficha.necesitas}</dd>
