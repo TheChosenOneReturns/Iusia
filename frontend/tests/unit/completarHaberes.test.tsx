@@ -90,6 +90,9 @@ describe('Qué se manda y qué se guarda', () => {
     expect(grupos[0]).toMatchObject({ menor_posible: '596.20', mayor_posible: '597.08' })
     // En marzo 2009 hubo un ajuste: los importes cambian y no van.
     expect(grupos[1].menor_posible).toBeUndefined()
+    // Dos motivos en meses seguidos van aparte.
+    const seguidos = ['uno', 'uno', 'otro'].map((detalle, i) => ({ ...PARA_REVISAR.meses[0], periodo: `2008-0${i + 1}`, detalle }))
+    expect(mesesSinHaber(seguidos).map(({ desde, hasta }) => [desde, hasta])).toEqual([['2008-01', '2008-02'], ['2008-03', '2008-03']])
   })
 })
 
