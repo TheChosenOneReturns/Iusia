@@ -608,7 +608,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 
 | Ruta | Pantalla | Módulo | Ficha |
 | --- | --- | --- | --- |
-| `/` | Landing pública, con o sin sesión | — | §11.17 |
+| `/` | Lleva a Inicio; sin sesión, al ingreso | — | §11.17 |
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
 | `/guia` | Guía de herramientas | `inicio` | §11.20 |
@@ -628,20 +628,9 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
 | `/indices` | Índices oficiales | `indices` | §11.14 |
 
-Todas, salvo el acceso, la verificación y la landing, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz `/` es la landing pública (§11.17), con o sin sesión: sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, un solo botón, «Abrir Iusia», a `/inicio`.
+Todas, salvo el acceso y la verificación, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz `/` va a `/inicio`.
 
-**El sitio público** (§11.17) es otro origen, construido aparte con Astro (`frontend/sitio/`). Su portada es la misma landing:
-
-| Ruta del sitio | Página |
-| --- | --- |
-| `/` | Portada: las piezas de la landing |
-| `/funciones/` | Las funciones: un billete por módulo |
-| `/funciones/<módulo>/` | Una página por módulo (`haber-inicial`, `retiro-por-invalidez`, `pension-por-fallecimiento`, `moratoria`, `movilidad`, `comparar-escenarios`, `liquidacion-de-sentencias`, `calculadoras`, `indices-oficiales`) |
-| `/trazabilidad/` | Cómo se lee un paso, las constancias y la firma comprobada en el navegador |
-| `/privacidad-y-seguridad/` | Qué hace Iusia con los datos de un caso |
-| `/preguntas-frecuentes/` | Preguntas generales y por función |
-
-El sitio no conoce la sesión de la plataforma: sus llamados son siempre «Crear cuenta» e «Ingresar», enlaces a `PUBLIC_URL_APP`.
+**El sitio público** es otro proyecto, en `sitio/` (§11.17), con sus propias direcciones.
 
 ### 9.2 Recorrido principal
 
@@ -1089,45 +1078,14 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Montos de un período** (`GET /v1/montos/{periodo}`, contrato T-94; `MontosDelPeriodo.tsx`): un mes, desde abril 1995. El resultado muestra el haber mínimo, el máximo y la PBU como tres indicadores, las notas de la tabla y una tabla con concepto, monto, norma (enlace a la fuente) y «Rige desde». Suma la PUAM (desde 2016-07), la movilidad con su IPC de referencia (desde 2024-07), el bono y el SMVM solo si la API los manda. Al pie, la norma general y el sitio donde se leyó. Fuera de la cobertura, el aviso de datos faltantes con el mensaje de la API. No calcula ni valida la cobertura: el rango lo dice la API.
 - **Resultado:** veredicto con el total y el sello de la tasa (su nombre y la fecha) o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
 
-### 11.17 Landing
+### 11.17 El sitio público
 
-- **El diseño vigente está en [`frontend/sitio/DESIGN.md`](../../../frontend/sitio/DESIGN.md)** («La lámina viva»): color, tipografía, retícula, vectores, cada pieza de la portada, movimiento, accesibilidad, rendimiento, cómo se verifica y los ajustes que hubo al implementarlo. Rige para la raíz de la app y para la portada del sitio, que usan las mismas piezas.
-- **Dos lugares, una sola landing:** las piezas de `features/landing/` no importan el router ni la sesión. Piden los enlaces, el acceso y los datos del servidor a `entorno.ts` (`useEntorno`).
-  - La raíz de la app (`LandingPage.tsx`) les da el entorno de la plataforma (`ShellLink`, la sesión y las consultas del marco) y suma el encabezado y el pie con sesión. Sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, «Abrir Iusia».
-  - La portada del sitio público monta las mismas piezas como islas (`frontend/sitio/src/islas/Landing.tsx`), con el entorno de omisión: enlaces comunes a `PUBLIC_URL_APP`, sin sesión, y `GET /v1/salud` de `PUBLIC_URL_API`.
-  - Una pieza tiene que poder renderizarse en el servidor y no puede tocar `window` en el render. Lo que depende del movimiento va con `usePuedeAnimar()` (`vista.ts`), que vale `false` mientras se hidrata, así el HTML del servidor y el primer render del cliente coinciden. Las imágenes se importan con `?url`.
-- **Datos:** los montos, los pasos, los escenarios, la constancia y su verificación salen de los ejemplos dorados de `contracts/ejemplos/` importados de forma estática (`features/landing/ejemplo.ts`). La landing no llama al motor ni opera con montos; `Number()` solo ubica coordenadas y proporciones.
-- **Nada inventado:** sin testimonios, cantidades de clientes, precios ni competidores; sin enlaces a páginas que no existen.
-- **Rendimiento:** `motion/react`, los ejemplos y los vectores viven solo en el chunk de la landing; el paquete principal (`index-*.js`) no los carga. Las obras grabadas (`ObraGrabada`) se piden con `import()` al acercarse a la vista.
+La presentación de Iusia vive en [`sitio/`](../../../sitio/README.md), un proyecto de Astro que no comparte código con la aplicación y se publica por separado. Su diseño está en [`sitio/DESIGN.md`](../../../sitio/DESIGN.md).
 
-#### El sitio público
-
-- **Qué es:** un sitio aparte de la plataforma, en `frontend/sitio/`, para que un buscador encuentre cada función con su norma. Astro genera HTML estático por página, y las islas de React reusan `frontend/src` (la marca, `features/landing/`, `CodigoQr`, `lib/format.ts` y las hojas de `index.css`). El paquete de la plataforma no carga nada del sitio.
-- **Direcciones:** se fijan al construir.
-  - `PUBLIC_URL_SITIO` da la canónica, el sitemap y `robots.txt`.
-  - `PUBLIC_URL_APP` es adonde llevan «Crear cuenta» e «Ingresar».
-  - `PUBLIC_URL_API` sirve solo para `GET /v1/salud`. Sin ella, la franja de los datos no se arma. La API tiene que permitir el origen del sitio (CORS).
-- **Marco de cada página:** el encabezado fijo sobre el marfil y el pie. Entre páginas, la hoja cambia con una View Transition entre documentos (`@view-transition`); la viñeta del billete viaja a la portada del módulo, y con movimiento reducido solo hay un fundido.
-  - El encabezado lleva la marca, la navegación del sitio con la página actual marcada y los dos llamados. Debajo de 62rem, la navegación va en un menú hecho con `<details>`, que abre sin JavaScript; debajo de 40rem, «Ingresar» pasa al menú.
-  - El pie lleva la navegación, «Verificar una constancia» e «Ingresar».
-  - Cada página interna abre con una portada en papel: miga de pan, rótulo, `h1`, bajada y, en los módulos, su viñeta en su color de denominación. Sigue en bloques de papel, con las filas y las tarjetas que se asientan al entrar en vista donde hay `animation-timeline: view()`.
-- **Portada:** las piezas de la landing, en el orden de §7 de `frontend/sitio/DESIGN.md`, como islas: el héroe con `client:idle` y las demás con `client:visible` a 400 px. El encabezado y el pie son los del sitio. Sin JavaScript, cada pieza se lee entera en su cuadro final; un guion en línea pone `data-emision` antes de pintar, solo con movimiento permitido.
-- **Página de cada módulo** (`/funciones/<módulo>/`, sin islas):
-  - qué resuelve y qué incluye, en una tarjeta con el canto en el color del módulo;
-  - «El cálculo, paso a paso» con un ejemplo dorado del contrato: cifras, tabla con desplazamiento propio, pasos de la trazabilidad y lo que la respuesta advierte, tal cual;
-  - las normas que cita el ejemplo y sus fuentes oficiales, sacadas de la traza sin repetir;
-  - las preguntas, las otras funciones y el llamado, que vuelve a la pantalla del módulo.
-
-  El contenido está en `sitio/src/contenido/` (`modulos.ts` y `ejemplos.ts`): cada frase cita la tarea de MEMORY.md en que se apoya.
-- **Trazabilidad** (`/trazabilidad/`): cómo se lee un paso, qué sella una constancia, reproducir y comparar, y la firma comprobada en el navegador (`VerificarFirma`, isla `client:visible`). Usa `firmaEnElNavegador` de la verificación pública con la constancia y la clave pública de ejemplo del contrato. Se puede cambiar un carácter de la huella para ver que la firma deja de corresponder. Sin JavaScript, el botón queda deshabilitado y la página lo explica.
-- **Privacidad y seguridad** y **preguntas frecuentes:** solo lo que hace el código; cada página cita en su encabezado los archivos donde se verificó. No son la política legal: las páginas legales se publican cuando estén los textos.
-- **Buscadores:**
-  - cada página tiene título, descripción de hasta 160 caracteres, canónica, Open Graph y `lang="es-AR"`;
-  - datos estructurados: Organization en todas, SoftwareApplication en la portada (sin precio ni calificaciones), BreadcrumbList en las internas y FAQPage donde hay preguntas;
-  - `sitemap-index.xml` (sin la 404) y `robots.txt`.
-
-  `npm run sitio:revisar` controla todo eso sobre el sitio construido. Todo el contenido se lee sin JavaScript. Falta una imagen para `og:image`.
-- **Ganchos estables:** `data-pagina` en el marco, `data-seccion` en la portada interna y en el llamado, `data-bloque` en cada bloque, `data-llamado` en los llamados y `data-modulo` donde va un color de denominación.
+- **La raíz de la aplicación** lleva a `/inicio` y, sin sesión, al ingreso.
+- **Lo que tiene que seguir igual en los dos lados:** la marca, el violeta, las letras, los grabados, la pluma y el tono de cada herramienta. Si cambia acá, se cambia también en `sitio/src/estilos/base.css`.
+- **Lo que promete el sitio** es lo que la aplicación hace. Una función nueva o que cambia se revisa en `sitio/src/contenido/`.
+- **El sitio enlaza a:** `/crear-cuenta`, `/ingresar?volver=…` y `/verificacion`. Si una de esas direcciones cambia, avisar.
 
 ### 11.18 Clientes
 

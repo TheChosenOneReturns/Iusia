@@ -15,8 +15,9 @@ const require = createRequire(join(frontend, 'package.json'))
 const { chromium } = require('@playwright/test')
 const [, , capturas, salida] = process.argv
 
-/** Un grabado de la casa, adentro de la página: en el PDF queda en líneas, no en puntos. */
-const grabado = (nombre, clase = '', encaje = 'xMidYMid meet') => readFileSync(join(frontend, `src/assets/grabados/${nombre}.svg`), 'utf8')
+/** Un grabado de la casa, adentro de la página: en el PDF queda en líneas, no en puntos. Las cuatro láminas son solo de acá. */
+const rutaDe = (nombre) => nombre.startsWith('laminas/') ? join(aca, `${nombre}.svg`) : join(frontend, `src/assets/grabados/${nombre}.svg`)
+const grabado = (nombre, clase = '', encaje = 'xMidYMid meet') => readFileSync(rutaDe(nombre), 'utf8')
   .replace('<svg ', `<svg class="grabado ${clase}" preserveAspectRatio="${encaje}" aria-hidden="true" `).replace('stroke="#000"', 'stroke="currentColor"')
 /** Una captura de la aplicación. `corte` saca de cada borde ese porcentaje: arriba, derecha, abajo, izquierda. */
 const foto = (nombre, texto, { clase = '', corte } = {}) => `<img class="foto ${clase}" src="${pathToFileURL(join(capturas, `${nombre}.jpg`))}" alt="${texto}"${corte ? ` style="object-view-box:inset(${corte.map((n) => `${n}%`).join(' ')})"` : ''}>`

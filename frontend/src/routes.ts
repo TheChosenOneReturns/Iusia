@@ -6,7 +6,6 @@ import { lazy } from 'react'
  * baja nada de nuevo.
  */
 const loaders = {
-  '/': () => import('./features/landing/LandingPage'),
   '/derecho': () => import('./features/derecho/DerechoPage'),
   '/encuadre': () => import('./features/encuadre/EncuadrePage'),
   '/caso': () => import('./features/caso/CasoPage'),
@@ -31,8 +30,6 @@ const loaders = {
   '/calculadoras': () => import('./features/calculadoras/CalculadorasPage'),
 } as const
 
-// La landing exporta su pantalla por defecto: la carga diferida no necesita envoltorio y el paquete principal suma menos.
-export const LandingPage = lazy(loaders['/'])
 export const DerechoPage = lazy(() => loaders['/derecho']().then((m) => ({ default: m.DerechoPage })))
 export const EncuadrePage = lazy(() => loaders['/encuadre']().then((m) => ({ default: m.EncuadrePage })))
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
@@ -107,9 +104,9 @@ export function preloadRoute(path: string) {
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
 }
 
-const publicRoutes = new Set<string>(['/', '/ingresar', '/verificacion'])
+const publicRoutes = new Set<string>(['/ingresar', '/verificacion'])
 
-/** Precarga solo las pantallas de trabajo cuando el navegador queda libre (sin bajar la landing ni acceso). */
+/** Precarga solo las pantallas de trabajo cuando el navegador queda libre (sin bajar el acceso). */
 export function preloadAllRoutes() {
   Object.entries(loaders).forEach(([route, loader]) => {
     if (!publicRoutes.has(route)) void loader().catch(() => undefined)

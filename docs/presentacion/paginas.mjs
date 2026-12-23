@@ -23,7 +23,7 @@ export const paginas = ({ grabado, foto, contacto }) => [
         ['calculo', 'Iusia calcula', 'El haber, los requisitos y lo que queda en la mano, con la norma de cada paso.'],
         ['sentencia', 'Comparás y liquidás', 'Cada criterio en un mismo cuadro. Si hay sentencia, las diferencias mes por mes.'],
         ['entrega', 'Entregás', 'Una hoja que el cliente entiende, el informe para el expediente y la planilla.'],
-      ].map(([lamina, titulo, texto], i) => `<li><div class="lamina">${grabado(`landing/lamina-${lamina}`)}</div><div class="paso"><h3><span>${i + 1}</span>${titulo}</h3><p>${texto}</p></div></li>`).join('')}
+      ].map(([lamina, titulo, texto], i) => `<li><div class="lamina">${grabado(`laminas/lamina-${lamina}`)}</div><div class="paso"><h3><span>${i + 1}</span>${titulo}</h3><p>${texto}</p></div></li>`).join('')}
     </ol>
     <p class="remate">El caso se carga una sola vez. Cada herramienta toma lo que necesita.</p>`),
 

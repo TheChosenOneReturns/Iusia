@@ -33,6 +33,20 @@ Reglas:
 - **Arreglo:** en «Comparar con ANSES», el mazo tapaba el final de la explicación de la diferencia.
 - **Decisión (humano):** el cierre va sin contacto.
 
+### 2026-12-23 · humano/t248-sitio-aparte · el sitio público, aparte de la aplicación y nuevo (T-248, pedido por el humano)
+
+- **Contexto:** el humano pidió separar la landing de la aplicación y rehacerla con los cálculos, el estudio y la guía. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t247-guia-e-inicio`. **Está solo en local, por decisión del humano.**
+- **Decisión:** el sitio es un proyecto propio en `sitio/` (Astro), con sus dependencias, sus pruebas y su control automático (`sitio-ci.yml`). No importa nada de `frontend/`, así que se publica solo. Cómo usarlo: [`sitio/README.md`](sitio/README.md).
+- **Decisión:** en la aplicación, `/` lleva a `/inicio` y, sin sesión, al ingreso. Salieron `features/landing/`, sus grabados, sus pruebas y 330 paquetes de Astro. Ninguna versión de las demás dependencias cambió.
+- **Decisión:** sin React ni Tailwind en el sitio. Las animaciones son del navegador: CSS atado al desplazamiento, View Transitions y la pluma de la guía ([`sitio/DESIGN.md`](sitio/DESIGN.md)).
+- **Decisión:** los importes son respuestas de Iusia a casos ficticios, guardadas en `sitio/src/datos/`. `npm run datos` las renueva contra la aplicación local.
+- **Contenido:** las doce herramientas, cada una con su página; «El estudio» (casos, clientes, agenda, equipo, papelera y copia); la guía; y la firma de una constancia, que se comprueba en el navegador.
+- **Corrección:** la página de privacidad decía que no hay borrado automático. La papelera elimina a los 10 días.
+- **Verificación:** 28 pruebas del sitio en Chrome (360, 820 y 1440 px, teclado, sin JavaScript y sin movimiento). Con un celular lento simulado, el primer dibujo tarda 2,3 s y responde en 112 ms. Se construye copiado fuera del repositorio. En la aplicación, 1.167 de 1.176 pruebas en una corrida con la computadora cargada; las 9 restantes son de cuatro archivos que solos pasan.
+- **No verificado:** Safari, Firefox y un teléfono de verdad.
+- **Pendiente:** el dominio del sitio (`PUBLIC_URL_SITIO`), los textos legales, y sumar `sitio/` a la tabla de dominios de `AGENTS.md`, que necesita la aprobación del humano.
+- **Pendiente para la otra parte:** una función nueva o que cambia se refleja también en `sitio/src/contenido/`.
+
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía en todas las pantallas (T-247, pedido por el humano)
 
 - **Contexto:** al humano le gustó que la guía cambie según la pantalla y la pidió en todas, también en la cuenta y la papelera. Sigue en local, sin subir, por pedido suyo.
