@@ -14,8 +14,8 @@ Cada agente escribe solo en su dominio. La única dependencia entre dominios es 
 
 | Agente | Rama | Dominio propio (puede escribir) | No toca |
 | --- | --- | --- | --- |
-| claude | `claude/<tema>` | `backend/` (motor de cálculo, API y sus tests en `backend/tests/`), `CLAUDE.md`, `.claude/` | `frontend/`, `.agent/` |
-| antigravity | `antigravity/<tema>` | `frontend/` (interfaz, componentes y sus tests), `.agent/` | `backend/`, `CLAUDE.md`, `.claude/` |
+| claude | `claude/<tema>` | `backend/` (motor de cálculo, API y sus tests en `backend/tests/`), `CLAUDE.md`, `.claude/` | `frontend/`, `sitio/`, `.agent/` |
+| antigravity | `antigravity/<tema>` | `frontend/` (interfaz, componentes y sus tests), `sitio/` (el sitio público, un proyecto aparte), `.agent/` | `backend/`, `CLAUDE.md`, `.claude/` |
 | humano | `humano/<tema>` | Todo el repositorio | Nada |
 
 ### Zona compartida
@@ -26,7 +26,7 @@ Cada agente escribe solo en su dominio. La única dependencia entre dominios es 
 | `docs/` | Cada agente crea archivos nuevos; no edita los del otro sin pedirlo. |
 | `MEMORY.md` | Cada agente escribe solo en su sección. La tabla de pedidos la puede editar cualquiera. |
 | `.github/workflows/backend-ci.yml`, `.github/workflows/contracts-ci.yml` | Los crea y mantiene claude. |
-| `.github/workflows/frontend-ci.yml` | Lo crea y mantiene antigravity. |
+| `.github/workflows/frontend-ci.yml`, `.github/workflows/sitio-ci.yml` | Los crea y mantiene antigravity. |
 | `AGENTS.md`, `docs/colaboracion/`, `.github/workflows/agent-guard.yml`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`, `.githooks/`, `scripts/`, `.gitattributes` | Reglas y guardas: solo con aprobación explícita del humano. |
 | `README.md`, `.gitignore` | Cambios mínimos y avisados en la descripción del PR. |
 
