@@ -1,10 +1,11 @@
 import { Pencil, Trash2, UserRound } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Dialogo } from '../../components/ui/Dialogo'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { useSession } from '../../lib/casos/session'
 import { CasosError, puedeGuardar, type Tarea } from '../../lib/casos/types'
+import { adornosPermitidos } from '../../lib/movimiento'
 import { showToast } from '../../lib/toast'
 import { whenModified } from '../casos/piezas'
 import { RowMenu } from '../casos/RowMenu'
@@ -63,13 +64,19 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
   const session = useSession()
   /** Lo que se acaba de tocar, hasta que el servidor contesta. */
   const [marcando, setMarcando] = useState<boolean>()
+  const nombre = useRef<HTMLSpanElement>(null)
   const { tipo, titulo, nota, caso, responsable, vencimiento, situacion, hecha, permisos } = tarea
   const estaHecha = marcando ?? situacion === 'hecha'
   const ajeno = session.privado && session.casoAbierto?.id !== caso.id ? 'is-private' : undefined
   const variasPersonas = (session.sesion?.estudio.integrantes ?? 1) > 1
 
-  async function marcar(valor: boolean) {
+  async function marcar(valor: boolean, casilla: HTMLElement) {
     if (marcando !== undefined) return
+    // La pluma acompaña y no hace esperar: la tarea se guarda en el momento.
+    if (valor && nombre.current) {
+      const texto = nombre.current
+      void import('../../lib/pluma').then((p) => p.vienePluma() && p.tildarYTachar(casilla, texto)).catch(() => undefined)
+    }
     setMarcando(valor)
     await onMarcar(valor)
     setMarcando(undefined)
@@ -78,11 +85,11 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
   return (
     <li id={`fila-${tarea.id}`} className="tarea" data-situacion={estaHecha ? 'hecha' : situacion}>
       <label className="tarea-marca">
-        <input type="checkbox" checked={estaHecha} disabled={!permisos.completar} onChange={(event) => void marcar(event.target.checked)} />
+        <input type="checkbox" checked={estaHecha} disabled={!permisos.completar} onChange={(event) => void marcar(event.target.checked, event.target)} />
         <span className="visually-hidden">Hecha: {titulo}</span>
       </label>
       <div className="tarea-cuerpo">
-        <p className={`tarea-nombre ${ajeno ?? ''}`}>{titulo}</p>
+        <p className={`tarea-nombre ${ajeno ?? ''}`}><span ref={nombre} className="tachable">{titulo}</span></p>
         <p className="tarea-datos">
           {tipo === 'revision' && <StatusPill tone="prescribed">Revisión</StatusPill>}
           {!enCaso && (
@@ -122,6 +129,9 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
   )
 }
 
+/** El número entra de nuevo cada vez que cambia. */
+const Conteo = ({ de }: { de: number }) => <span key={de} className="tareas-conteo">{de}</span>
+
 /**
  * Filas de tareas en uno o más grupos (E4-04). Completar se hace en el lugar: la fila queda tachada donde estaba y se
  * puede desmarcar. Editar y borrar van en el menú, solo para quien puede cambiar el caso.
@@ -132,6 +142,8 @@ export function ListaDeTareas({ grupos, hoy, enCaso, onCambio, onBorrada, onReca
   const { conSesion, sesion } = useSession()
   const [abierta, setAbierta] = useState<{ tarea: Tarea; accion: 'editar' | 'borrar' }>()
   const raiz = useRef<HTMLDivElement>(null)
+  // La pluma se pide antes, para que llegue junto con el toque.
+  useEffect(() => { if (adornosPermitidos()) import('../../lib/pluma').catch(() => undefined) }, [])
   const guarda = puedeGuardar(sesion)
 
   async function marcar(tarea: Tarea, hecha: boolean) {
@@ -159,7 +171,7 @@ export function ListaDeTareas({ grupos, hoy, enCaso, onCambio, onBorrada, onReca
     <div ref={raiz} tabIndex={-1} className="tareas">
       {grupos.map(({ id, titulo, filas }) => filas.length > 0 && (
         <section key={id} aria-labelledby={titulo ? `grupo-${id}` : undefined} className="tareas-grupo" data-grupo={id}>
-          {titulo && <h3 id={`grupo-${id}`} className="tareas-titulo">{titulo} <span className="tareas-conteo">{filas.filter(({ tarea }) => tarea.situacion !== 'hecha').length}</span></h3>}
+          {titulo && <h3 id={`grupo-${id}`} className="tareas-titulo">{titulo} <Conteo de={filas.filter(({ tarea }) => tarea.situacion !== 'hecha').length} /></h3>}
           <ul role="list" className="tareas-lista">
             {filas.map(({ tarea }) => (
               <FilaDeTarea key={tarea.id} tarea={tarea} hoy={hoy} enCaso={enCaso} onMarcar={(hecha) => marcar(tarea, hecha)}

@@ -1,0 +1,67 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { adornosPermitidos } from '../../lib/movimiento'
+
+const FORMAS = {
+  /** Un subrayado rápido, con vuelta. */
+  subraya: { caja: '0 0 240 14', d: 'M3 7.5C46 3.5 118 2.5 236 4.5 168 6 112 8 84 11.5' },
+  /** Un círculo a mano que se pasa del cierre. */
+  rodea: { caja: '0 0 240 90', d: 'M74 9C150-3 233 10 235 44 237 78 170 87 112 86 52 85 4 70 5 43 6 17 62 4 132 7' },
+} as const
+
+/** Lo que la pluma ya marcó en esta visita: la segunda vez la tinta se dibuja sola. */
+const yaVino = new Set<string>()
+
+/**
+ * Algo marcado a mano: subrayado o encerrado (DESIGN.md §9.8). La tinta se dibuja al aparecer; con `clave`, la primera
+ * vez de la visita viene la pluma a hacerlo. Solo decoración: el texto se lee igual sin la marca.
+ */
+export function Marcado({ forma = 'subraya', clave, espera = 0, className = '', children }: {
+  forma?: keyof typeof FORMAS
+  clave?: string
+  /** Milisegundos antes de empezar: para dejar que la pantalla termine de entrar. */
+  espera?: number
+  className?: string
+  children: ReactNode
+}) {
+  const linea = useRef<SVGPathElement>(null)
+  const { caja, d } = FORMAS[forma]
+
+  useEffect(() => {
+    const path = linea.current
+    if (!path || !adornosPermitidos() || typeof path.animate !== 'function') return
+    let vigente = true
+    let soltar: (() => void) | undefined
+    path.style.strokeDashoffset = '1.02'
+    const sola = () => {
+      path.style.strokeDashoffset = '0'
+      path.animate({ strokeDashoffset: [1.02, 0] }, { duration: 560, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' })
+    }
+    const reloj = window.setTimeout(() => {
+      const caja = path.getBoundingClientRect()
+      const aLaVista = caja.bottom > 0 && caja.top < window.innerHeight && document.visibilityState === 'visible'
+      if (!clave || yaVino.has(clave) || !aLaVista) return sola()
+      yaVino.add(clave)
+      import('../../lib/pluma').then((p) => {
+        if (!vigente) return
+        if (!p.vienePluma()) return sola()
+        soltar = () => p.soltar(path)
+        return p.trazar(path)
+      }).catch(sola)
+    }, espera)
+    return () => {
+      vigente = false
+      window.clearTimeout(reloj)
+      soltar?.()
+      path.style.strokeDashoffset = '0'
+    }
+  }, [clave, espera])
+
+  return (
+    <span className={`marcado is-${forma} ${className}`.trim()}>
+      {children}
+      <svg className="marcado-tinta" viewBox={caja} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path ref={linea} d={d} pathLength={1} />
+      </svg>
+    </span>
+  )
+}

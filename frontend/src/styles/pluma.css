@@ -1,0 +1,30 @@
+/* La pluma suelta: viene, marca y se va (DESIGN.md §9.8). La punta está en el origen. */
+.pluma-suelta {
+  position: fixed;
+  z-index: 80;
+  inset: 0 auto auto 0;
+  inline-size: 0;
+  block-size: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms;
+}
+.pluma-suelta[data-visible] { opacity: 1; transition-duration: 90ms; }
+.pluma-suelta svg {
+  position: absolute;
+  max-inline-size: none;
+  inset: -66px auto auto -14px;
+  overflow: visible;
+  rotate: 32deg;
+  transform-origin: 14px 66px;
+  scale: 0.82;
+  filter: drop-shadow(0 3px 4px rgb(10 6 32 / 0.32));
+}
+.pluma-cuerpo { fill: #4b21a8; stroke: #efe9ff; stroke-width: 1.1; }
+.pluma-brillo { fill: none; stroke: #a583ff; stroke-width: 1.3; stroke-linecap: round; }
+.pluma-aro { fill: #efe9ff; }
+.pluma-punta { fill: #d9ccff; stroke: #2a1366; stroke-width: 0.9; stroke-linejoin: round; }
+.pluma-corte { fill: none; stroke: #2a1366; stroke-width: 0.9; }
+.pluma-ojo { fill: #2a1366; }
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) { .pluma-suelta { display: none; } }

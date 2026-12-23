@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, ClipboardList, FileText, Gavel, Plus, Receipt
 import { ShellLink } from '../../components/layout/ShellLink'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { allNavItems, type Modulo } from '../../components/layout/navigation'
+import { Marcado } from '../../components/ui/Marcado'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { Vineta, type GrabadoVineta } from '../../components/brand/Vineta'
 import { useCaseField } from '../../lib/caso/caseStore'
@@ -74,7 +75,7 @@ export function InicioPage({
       <header className="inicio-portico" data-entra={primeraVez || undefined}>
         <div className="inicio-portico-texto">
           <div className="inicio-hoy"><Hoy /><Suspense fallback={null}><ResumenDeAgenda /></Suspense></div>
-          <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos <em>hoy?</em></h1>
+          <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos <Marcado clave="inicio" espera={620} className="inicio-hoy-marca"><em>hoy?</em></Marcado></h1>
           <Continuar calculation={calculation} />
         </div>
         <PorticoIlustracion />

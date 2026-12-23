@@ -35,6 +35,7 @@ import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
 import { nombreCompleto, useSession } from '../../lib/casos/session'
 import { movimientoPermitido } from '../../lib/movimiento'
+import { vigilarEntradas } from '../../lib/asomar'
 import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { useAutoguardado, useConflictoEnRevision } from '../../lib/casos/autoguardado'
 import { usePreguntaDeSalida } from '../../lib/casos/salida'
@@ -294,6 +295,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const railBgRef = useRef<HTMLSpanElement>(null)
   const railToggleRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLElement>(null)
+  useEffect(() => (contentRef.current ? vigilarEntradas(contentRef.current) : undefined), [])
   const railAnimsRef = useRef<Animation[]>([])
 
   const toggleRail = () => {

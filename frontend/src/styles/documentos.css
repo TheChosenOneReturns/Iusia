@@ -343,7 +343,6 @@
 .historia-avance {
   inline-size: 100%;
   block-size: 0.5rem;
-  accent-color: var(--brand);
 }
 
 .visor-documento {
