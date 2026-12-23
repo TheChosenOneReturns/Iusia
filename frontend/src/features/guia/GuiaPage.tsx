@@ -42,7 +42,7 @@ const camino: { nombre: string; icono: LucideIcon }[] = [
   { nombre: 'Entregar', icono: Send },
 ]
 
-/** La guía de herramientas (DESIGN.md §11.18): qué responde cada una, qué necesita y cómo se usa, sobre la pantalla real. */
+/** La guía de herramientas (DESIGN.md §11.20): qué responde cada una, qué necesita y cómo se usa, sobre la pantalla real. */
 export function GuiaPage() {
   const navigate = useNavigate()
   const [papel, setPapel] = useState<Papel>()

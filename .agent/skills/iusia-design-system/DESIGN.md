@@ -611,6 +611,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/` | Landing pública, con o sin sesión | — | §11.17 |
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
+| `/guia` | Guía de herramientas | `inicio` | §11.20 |
 | `/calculo-rapido` | Lleva a `/caso`: el cálculo rápido se retiró | — | §11.3 |
 | `/clientes`, `/clientes/:id` | Clientes y su ficha | `casos` | §11.18 |
 | `/agenda` | Agenda del estudio | `casos` | §11.19 |
@@ -676,17 +677,19 @@ flowchart TD
   - al pie, la **columna grabada** (§3.3.1), al 30 %, desvanecida hacia arriba. Va **entera o no va**: el riel mide el lugar libre debajo del menú y la muestra solo si entra con al menos 9rem (hasta 17rem). Aparece con un fundido y una subida, cuando el riel ya casi terminó de moverse, y se va rápido. Abierto, los títulos de grupo suelen quitarle el lugar.
 - **Barra superior:**
   - miga de pan y chip del caso abierto o del período de alta;
-  - **Buscar** (`Ctrl K`);
+  - **Buscar** (`Ctrl K`): por el nombre de la pantalla o por la pregunta que responde;
+  - **Guía** (§11.20);
   - el **tema**, siempre a mano junto a la persona (§5.2);
   - **la persona** (iniciales en un sello morado, nombre y flecha), que abre el **menú de la cuenta** (§9.3.1);
-  - el **estado del servidor:** un punto con el servidor real, y «Modo Mock (:4010)» en ámbar con el de demostración.
+  - el **estado del servidor:** un punto con el servidor real, y «Modo Mock (:4010)» en ámbar con el de demostración. En el teléfono, el punto verde no aparece: no pide nada y le quitaba el lugar al buscador.
 - **Hilo del caso** (en las pantallas de cálculo):
   - las etapas `Carga · Haber inicial · Comparación · Movilidad · Liquidación · Entrega`;
   - estados pendiente, actual, hecha (check, fecha y versión de datos), con error y desactualizada;
   - no es un stepper obligatorio;
   - en retiro y pensión, la etapa del haber toma el nombre de la prestación y no aparecen la carga ni la comparación;
-  - por debajo de 76rem es una sola línea que se desplaza, con un fundido a la derecha; al navegar, la etapa actual se desplaza a la vista;
-  - a la derecha, **Guardar caso**.
+  - es una barra que flota **abajo a la izquierda**, con «Etapa» y el nombre de la actual. Al tocarla se ven todas. No cuenta pasos: el «1 de 4» es del formulario, y dos cuentas en la misma pantalla confunden;
+  - a la izquierda, porque **el botón principal de una pantalla va siempre a la derecha** y no puede quedar tapado;
+  - al lado, **Guardar caso**.
 - **Móvil** (< 62rem): barra superior compacta y **barra inferior** con `Inicio · Caso · Liquidación · Más`. «Más» abre el menú completo y el selector de tema. Respeta `env(safe-area-inset-bottom)`.
 
 ### 9.3.1 El menú de la cuenta
@@ -849,15 +852,16 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.2 Inicio
 
-- **Propósito:** responder «¿qué caso trabajamos hoy?» de un vistazo. **Casi limpio:** una pregunta, dos acciones y los atajos.
+- **Propósito:** empezar o seguir un caso. Responde tres preguntas, en este orden: «¿Qué caso trabajamos hoy?», «¿Con qué empezás?» y «¿Qué necesitás saber?».
 - **Orden:**
-  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y el tribunal grabado a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
-     - Sin cálculo: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** (primario sobre la noche) y **Probar con un caso de ejemplo**.
-     - Con cálculo: «Continuar donde dejaste», el alta, el criterio, la versión de datos, el **valor facial** y **Ver resultado**.
-  2. **Empezar un trámite:** seis atajos (`.atajo`) con el ícono en su denominación y el nombre. La descripción va como `title` y para lectores de pantalla.
-  3. **Casos recientes** (tres filas), con sesión: llegan después de la sesión y, abajo del pórtico, no corren lo que ya se ve (CLS 0).
-  4. **Al pie**, en una línea: «¿Ya tenés datos?» con **Abrir una solicitud guardada** (JSON) e **Importar la Historia Laboral**.
-- **Reglas:** los montos publicados y el elenco no viven en Inicio. Los montos están en la carga del caso. El grabado se imprime una vez por sesión.
+  1. **Pórtico** (`.inicio-portico`): la noche violeta con el tribunal grabado, la fecha del día y **una sola acción**.
+     - Sin cálculo: **Cargar un caso**, o **Seguir con «…»** si hay uno abierto.
+     - Con cálculo: «Continuar donde dejaste», el alta, el importe y **Ver resultado**. Si no se cumple algún requisito, el importe lleva al lado «No cumple los requisitos: es una referencia». Un número suelto parece un derecho.
+  2. **¿Con qué empezás?** Cuatro fichas (`.atajo`) por lo que la persona tiene en la mano: la Historia Laboral, solo los datos, una sentencia o un recibo. Cada una abre la pantalla que lo recibe, con la importación ya a la vista si corresponde. Debajo, **Abrir solicitud descargada**.
+  3. **Al costado, los casos** (`TusCasos`): los cuatro más recientes. Quien todavía no tiene ninguno ve **Tu primer caso**: cuatro pasos y **Practicar con un ejemplo**, que abre la guía (§11.20).
+  4. **¿Qué necesitás saber?** Las doce herramientas, una sola vez cada una, por la pregunta que responden: «¿Ya se puede jubilar?», «¿Cuánto le deben?». Van en tres momentos: antes de pedir el beneficio, cuando ya cobra y para una consulta suelta. La que parte de un caso lo dice: «con un caso cargado».
+- **La lista de preguntas es una sola** (`features/inicio/preguntas.ts`). La usan Inicio, el buscador y la guía de herramientas. Una pantalla nueva del menú suma ahí su pregunta; un test lo exige.
+- **Reglas:** los montos publicados y el elenco no viven en Inicio. El grabado se imprime una vez por sesión. Lo que llega después de la sesión tiene su lugar reservado (CLS 0).
 
 ### 11.3 Cálculo rápido (retirado)
 
@@ -1148,6 +1152,21 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **En la portada del caso** va la misma lista, sin repetir el caso, con «Hechas» plegado.
 - **En Inicio**, junto a la fecha del día: «2 tareas vencidas y 1 para hoy», solo lo propio y lo que no tiene responsable. Sin nada de eso, no aparece.
 
+### 11.20 La guía
+
+Enseña sobre la aplicación de verdad, no sobre dibujos de la aplicación. Está en `features/guia/` y viaja en su propio chunk.
+
+- **Se abre desde «Guía»**, en la barra de arriba de cualquier pantalla: «Cómo se usa esta pantalla», «Recorrer un caso completo» y «Todas las herramientas». También desde el buscador y desde Inicio, si no hay casos.
+- **La guía viva** (`GuiaViva.tsx`) ilumina una parte de la pantalla y pone al lado una tarjeta con un título y dos oraciones como mucho.
+  - **No bloquea nada:** la pantalla sigue andando. Si la persona se va por su cuenta, el recorrido queda en pausa y se puede retomar.
+  - **Hacer de verdad también avanza:** en «Revisá y calculá», tocar el botón iluminado o el de la tarjeta es lo mismo.
+  - La tarjeta va al primer costado donde entra sin tapar lo iluminado. En el teléfono va al pie, o arriba si lo que señala está abajo.
+  - El foco va al título en cada paso. Escape termina y devuelve el foco. Con movimiento reducido, no viaja: aparece.
+- **El caso de ejemplo** es el ficticio del contrato. No se guarda, ni solo ni a mano, y se dice en la barra de arriba y en la del caso. Antes de cargarlo, cuida el caso que haya (E1-06).
+- **Los recorridos** están en `recorridos.ts`: el del primer caso, de la carga a la entrega, y uno corto por pantalla. Cada paso señala un selector real. `tests/e2e/guia.spec.ts` los recorre todos: si una pantalla cambia y un paso queda señalando la nada, falla.
+- **La guía de herramientas** (`/guia`) lista las doce con su pregunta, qué necesita y qué da. Se filtra por lo que se tiene a mano. «Ver cómo se usa» abre la pantalla con su recorrido.
+- **Voz:** dice para qué sirve, no cómo está hecho. Nada de «la API», «el motor» ni «JSON».
+
 ---
 
 ## 12. Componentes
@@ -1187,7 +1206,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Menú de fila** (`RowMenu`) | «⋯» con las acciones secundarias de un registro (archivar, restaurar) |
 | **Anclas** (`SectionAnchorNav`) | Pestañas de los apartados de un resultado; marcan el que está a la vista |
 | **Casos recientes** | Tres filas al pie de Inicio, con sesión |
-| **Hilo del caso** | Etapas con estado y enlaces, y «Guardar caso» a la derecha |
+| **Hilo del caso** | Abajo a la izquierda: etapas con estado y enlaces, y «Guardar caso» |
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
 | **Panel de entrega** | Formato, alcance y vista previa de la portada |
@@ -1204,6 +1223,11 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 ### 12.2 Formularios
 
 - **Etiqueta siempre visible:** el placeholder nunca es la única etiqueta.
+- **Primero lo que se sabe:** la persona y sus fechas antes que la prestación, y el criterio técnico al final. En los servicios, la Historia Laboral, después cargarlos a mano y recién entonces los demás documentos.
+- **El valor inicial es el caso común.** Un trabajo cargado a mano empieza «Con aportes». Destildado, dice al lado qué pasa: «Sin aportes, no suma años». Antes arrancaba destildado y 36 años daban cero sin ningún aviso.
+- **El botón principal, a la derecha.** En el teléfono ocupa todo el renglón.
+- **El título de la pantalla es el nombre del menú,** con una oración que dice qué responde.
+- **Lo que no tiene efecto no ocupa lugar:** sin datos para revisar no hay aviso, y sin ajustes activos queda un renglón.
 - **Agrupar** con `fieldset` y `legend`, en el lenguaje del dominio: «Causante y fechas», «Haberes percibidos», «Cargos del régimen», «Título de ejecución».
 - **Un paso a la vez** cuando un formulario tiene más de 12 campos visibles. Hoy falta en retiro, liquidación y en el paso 1 de la carga con un régimen especial (§21).
 - **Mostrar solo lo que corresponde:** los campos de una modalidad aparecen al elegirla. El borrador conserva los de todas las modalidades para que volver no borre, y la solicitud lleva solo los de la elegida.
@@ -2235,6 +2259,14 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **La anterior es la de *Badaro*,** y la ayuda de la calculadora manda a Movilidad para mover un haber: el tramo Badaro no es la misma cuenta.
 - **El sello usa un nombre corto** (`sello` en `updateSeries`): el de la lista no entra en el anillo.
 - **También se ofrece el índice de remuneraciones,** que la API aceptaba desde T-92.
+
+### 21.1bp Guía viva, Inicio y pantallas más claras (T-247)
+
+- **Salió de recorrer la aplicación como alguien que entra por primera vez.** Lo que se encontró y se corrigió está en `docs/experiencia/recorrido-primer-uso.md`, con lo que queda.
+- **Inicio** (§11.2) parte de lo que se tiene a mano y ordena las herramientas por pregunta.
+- **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas.
+- **`FormSteps`** usa el mismo renglón que los pasos de la carga. En Liquidación y en Retiro, el nombre del paso pisaba el número.
+- **Un mes vacío dice «mes y año»** hasta que se entra al campo. El navegador escribía «---------- de ----».
 
 ### 21.2 Pendiente
 

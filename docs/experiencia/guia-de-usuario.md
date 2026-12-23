@@ -34,7 +34,8 @@ Tres reglas valen en todas las pantallas:
 | `/ingresar`, `/crear-cuenta`, `/recuperar` | Acceso | Entrar, crear la cuenta o recuperar la contraseña | — |
 | `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
 | `/verificacion` | Verificar una constancia | Comprobar un expediente de Iusia sin cuenta | — |
-| `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Pizarra violácea |
+| `/inicio` | Inicio | Seguir un caso o empezar por lo que tenés a mano | Pizarra violácea |
+| `/guia` | Guía de herramientas | Ver qué responde cada herramienta y aprender a usarla | Pizarra violácea |
 | `/agenda` | Agenda | Ver qué hay que hacer, para cuándo y quién se ocupa | Azul acero |
 | `/clientes` | Clientes | Reunir los casos de cada persona, con sus datos de contacto | Azul acero |
 | `/clientes/:id` | Ficha del cliente | Ver y cambiar sus datos, y abrir, sumar o quitar casos | Azul acero |
@@ -42,7 +43,7 @@ Tres reglas valen en todas las pantallas:
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
 | `/derecho` | Derecho a jubilarse | Saber si puede jubilarse, por qué vía y cuánto cobraría | Verde azulado |
-| `/encuadre` | Comparar regímenes | Ver todas las vías de una persona con trabajos de más de un régimen | Verde azulado |
+| `/encuadre` | En qué régimen encuadra | Ver todas las vías de una persona con trabajos de más de un régimen | Verde azulado |
 | `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
 | `/conciliacion` | Comparar con ANSES | Ver en qué difiere lo que otorgó ANSES de lo que calcula Iusia, y por qué | Jade |
 | `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
@@ -63,14 +64,15 @@ El color de cada módulo es una ayuda para ubicarse: aparece en el ícono de la 
 
 ### El menú lateral (riel)
 
-A la izquierda, sobre fondo violeta noche, con la marca arriba: la «I» de *ius* (el derecho) dibujada como una columna dentro del sello morado. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. Los íconos son neutros y solo la pantalla actual toma el color de su módulo. La manija en el medio del borde del menú lo reduce a íconos (y lo vuelve a abrir): la flecha gira y el menú se cierra con una animación. La preferencia se recuerda en ese equipo. Al pie del menú, una columna grabada.
+A la izquierda, sobre fondo violeta noche, con la marca arriba: la «I» de *ius* (el derecho) dibujada como una columna dentro del sello morado. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. Los íconos son neutros y solo la pantalla actual toma el color de su módulo. La manija del borde del menú lo reduce a íconos (y lo vuelve a abrir): la flecha gira y el menú se cierra con una animación. La preferencia se recuerda en ese equipo. Al pie del menú, una columna grabada.
 
 En el celular, el riel se reemplaza por una barra inferior con los accesos más usados y un botón «Más» que abre el menú completo.
 
 ### La barra superior
 
 - **Dónde estás:** el grupo y la pantalla (por ejemplo, «Cálculo inicial / Haber inicial»). Si hay un caso abierto o un haber calculado, aparece un chip con el caso o el período de alta; tocarlo lleva a ese caso.
-- **Buscar (Ctrl K):** abre la paleta de comandos para saltar a cualquier pantalla escribiendo su nombre.
+- **Buscar (Ctrl K):** lleva a cualquier pantalla. Escribí su nombre o lo que querés saber, por ejemplo «cuánto le deben».
+- **Guía:** la ayuda, en cualquier pantalla. Mirá «La guía», más abajo.
 - **Tema:** junto a tu nombre, tres botones: claro (sol), oscuro (luna) y como el equipo (pantalla). En el celular es un solo botón que pasa al siguiente.
 - **Tu cuenta:** tu nombre, con tus iniciales, abre el **menú de la cuenta**:
   - arriba, tu tarjeta con el estudio y **Ver mi cuenta**;
@@ -79,11 +81,21 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
   - **Buscar en Iusia** y **Salir**.
 
   Escape vuelve atrás o cierra el menú; un clic afuera también lo cierra.
-- **Estado del servidor:** un punto verde indica que Iusia está conectado al servidor de cálculo real. Si estás en el servidor de demostración, dice «Modo Mock» en ámbar: los resultados son ejemplos fijos, no cálculos.
+- **Estado del servidor:** un punto verde indica que Iusia está conectado al servidor de cálculo real. Si estás en el servidor de demostración, dice «Modo Mock» en ámbar: los resultados son ejemplos fijos, no cálculos. En el celular, el punto verde no aparece.
+
+### La guía
+
+Tocá **Guía**, arriba, y elegí:
+
+- **Cómo se usa esta pantalla:** un recorrido corto sobre la pantalla que estás viendo. Ilumina cada parte y dice para qué sirve.
+- **Recorrer un caso completo:** once pasos, de la carga a la entrega, con un caso de ejemplo que ya está cargado. No se guarda nada. Al final podés empezar un caso tuyo.
+- **Todas las herramientas:** qué responde cada una, qué necesita y qué te da. Elegí qué tenés a mano (la Historia Laboral, una sentencia, un recibo) y quedan solo las que sirven.
+
+La guía no bloquea la pantalla: podés tocar cualquier cosa mientras está abierta. Si te vas a otra pantalla queda en pausa, con un botón para volver. Escape la termina.
 
 ### El hilo del caso
 
-Abajo a la derecha, en las pantallas del caso, un botón con la etapa en la que estás. Al tocarlo se ven todas: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. **Derecho** se suma adelante si hiciste esa consulta. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas. También lo dice si después de una consulta de derecho cambiaron los servicios o los datos de la persona.
+Abajo a la izquierda, en las pantallas del caso, un botón con la etapa en la que estás. Al tocarlo se ven todas: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. **Derecho** se suma adelante si hiciste esa consulta. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas. También lo dice si después de una consulta de derecho cambiaron los servicios o los datos de la persona.
 
 Al lado, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio, y sella cada resultado con su constancia. Mientras cargás, el borrador se guarda solo (sin sellar): al lado del botón dice **Borrador guardado**, o **Borrador sin guardar** si algo lo impidió.
 
@@ -146,22 +158,18 @@ El titular de un estudio invita por correo. El enlace muestra el estudio, quién
 
 ## Inicio (`/inicio`)
 
-**Para qué:** el punto de partida. Responde «¿qué caso trabajamos hoy?» y nada más: está casi limpia a propósito.
+**Para qué:** empezar un caso o seguir con el que dejaste.
 
-**Qué muestra, de arriba hacia abajo:**
-
-1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día. Si tenés tareas vencidas o para hoy, lo dice ahí y lleva a la agenda:
-   - Sin cálculo en la sesión: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** y **Probar con un caso de ejemplo**.
-   - Con un cálculo: «Continuar donde dejaste», el período de alta, el criterio y el **haber inicial** grande, como el valor de un billete, y **Ver resultado**.
-2. **Empezar un trámite:** cinco atajos, uno por módulo y con su color: Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia. Si dejás el mouse encima, aparece para qué sirve cada uno.
-3. **Casos recientes:** los tres últimos casos del estudio, con su estado.
-4. **Al pie, «¿Ya tenés datos?»:**
-   - **Abrir una solicitud guardada:** el JSON que descargaste en la revisión del caso. Se calcula al abrirlo y te lleva al resultado.
-   - **Importar la Historia Laboral:** lleva a la carga, donde soltás el PDF de Mi ANSES o tus CSV.
+1. **Arriba,** la fecha y tus tareas vencidas o para hoy. Si ya calculaste, el importe y **Ver resultado**. Si no se cumplen los requisitos, lo dice al lado: ese importe es una referencia.
+2. **¿Con qué empezás?** Elegí lo que te trajeron:
+   - **Tengo la Historia Laboral:** abre la carga con la importación lista. Es lo más rápido.
+   - **Tengo solo los datos:** abre la carga para completar a mano. Con un promedio alcanza para estimar.
+   - **Tengo una sentencia** y **Tengo un recibo:** abren la liquidación. Con el recibo, directo en su lectura.
+   - **Abrir solicitud descargada:** el archivo que bajaste en la revisión de un caso. Se calcula al abrirlo.
+3. **Casos recientes:** los cuatro últimos del estudio. Si todavía no tenés ninguno, vas a ver los cuatro pasos del primero y **Practicar con un ejemplo**.
+4. **¿Qué necesitás saber?** Todas las herramientas, por la pregunta que responden. Las que dicen «con un caso cargado» usan lo que ya cargaste.
 
 Los **montos publicados** (haber mínimo, máximo, movilidad y la tabla completa con sus normas) están en la carga del caso.
-
-**Primer uso:** «Probar con un caso de ejemplo» calcula un caso ficticio y te lleva al resultado del haber, para recorrer el expediente sin cargar nada. Un aviso recuerda que los datos son ficticios.
 
 ---
 
@@ -274,12 +282,12 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
    - Un plan de pagos (moratoria) aparece como un aviso, no como cientos de filas.
    - Después, la importación queda como una línea con lo que agregaste y **Importar otra**.
    - Si al calcular el motor dice que no hay remuneraciones en los 120 meses anteriores al cese, **Corregir la fecha de cese** te lleva al campo. Pasa cuando la fecha de cese es la de hoy y la persona dejó de trabajar antes.
-2. **Prestación y fechas:** prestación (jubilación ordinaria, prestación por edad avanzada o jubilación especial de la Ley 27.675), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
+2. **Datos del afiliado:** sexo a efectos del régimen y fecha de nacimiento.
+3. **Prestación y fechas:** prestación (jubilación ordinaria, prestación por edad avanzada o jubilación especial de la Ley 27.675), fecha de cese, período de alta y criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**).
    - Con la **jubilación especial (Ley 27.675)** se piden también la **fecha de la solicitud** y la **fecha del diagnóstico**. Exige 50 años de edad y 10 desde el diagnóstico, contados a la solicitud, y 20 de servicios. El haber es el general.
    - Con un **régimen especial** (docente, investigador, magistrado o Servicio Exterior), elegilo en **Régimen de jubilación**: Iusia suma su suplemento, como en la jubilación ordinaria de ese régimen. Pide los requisitos del régimen salvo la edad, que es la de la Ley 27.675. Ninguna norma dice con qué requisitos corresponde el suplemento: es un criterio que todavía no validó un previsionalista, y el resultado lo avisa. Si no se cumplen, «Otras vías de acceso» muestra primero la jubilación ordinaria del mismo régimen.
    - No hace falta decir cuál es la enfermedad. La fecha del diagnóstico queda en la solicitud del caso: la llevan el archivo que descargás y el PDF sellado, como adjunto. Tenelo en cuenta antes de mandarlos a otra persona.
    - No se combina con un régimen especial. Los servicios diferenciales cuentan como cualquier otro con aportes.
-3. **Datos del afiliado:** sexo a efectos del régimen, fecha de nacimiento y, si corresponden, hijos (para el cómputo por hijos y las tareas de cuidado).
 4. **Régimen de jubilación:** general o especial (docente, docente universitario, investigador, Magistratura y Ministerio Público, Servicio Exterior). Un régimen especial pide sus datos propios:
    - la **base del haber del régimen**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de las últimas 120 remuneraciones (magistratura y servicio exterior), con la remuneración del cargo al cese como límite opcional;
    - los **cargos del régimen**, uno por fila, con su nombre, desde y hasta (**Agregar cargo**). La ayuda dice la regla del régimen;
@@ -292,10 +300,13 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
    - si **hay una sentencia firme que fija el haber** (título de ejecución), tildá la casilla y completá tribunal, autos (carátula y número de expediente), fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone (considerando o punto resolutivo). Iusia aplica solo lo que excluye la sentencia; el resto sigue la ley.
 
    Si cambiás de base o de régimen y volvés, lo cargado sigue ahí: solo viaja la modalidad elegida. Antes de calcular, Iusia marca lo que el motor rechazaría (importes en cero, cargos que se superponen o terminan después del cese, años parciales mayores que los totales).
-5. **Cobra otras jubilaciones o pensiones** (plegado): solo si cobra otra prestación. Cambia únicamente el bono previsional.
+5. **Hijos** (plegado): para el cómputo por hijos y las tareas de cuidado.
+6. **Cobra otras jubilaciones o pensiones** (plegado): solo si cobra otra prestación. Cambia únicamente el bono previsional.
 
 ### Paso 2 · Servicios
 
+- Lo más rápido es la **Historia Laboral**. Si no la tenés, tocá **Agregar servicio** y completá cada trabajo. Más abajo están la certificación de servicios, SICAM y la planilla.
+- Un servicio nuevo empieza **con aportes**. Si lo destildás queda cargado, pero no suma años: la pantalla lo dice.
 - Cada servicio tiene desde, hasta, tipo (relación de dependencia, autónomo, casas particulares), si tiene aportes y, si corresponde, un **régimen diferencial** (tareas penosas, construcción, rural, discapacidad, ceguera) o la marca **por moratoria**.
 - **Régimen del servicio** también tiene los regímenes especiales: docente, docente universitario, investigador, Magistratura y Ministerio Público, y Servicio Exterior. Marcalo aunque todavía no sepas qué régimen conviene. En los docentes, indicá si fue **frente a alumnos**.
 - Con servicios de **tareas penosas, discapacidad o ceguera**, elegí la **actividad del régimen** del catálogo oficial. La tarjeta de la actividad muestra la edad, los años, el método, la modalidad de los servicios y cada regla con su norma y su fuente. Si la actividad no está, **Otra actividad** te deja cargar la edad y los años de su norma. Si el catálogo no responde, queda «Otra actividad» y **Volver a consultar el catálogo**.
@@ -333,7 +344,7 @@ Elegí el **origen de los importes**:
 
 ### Paso 4 · Revisión
 
-Muestra la solicitud completa tal como viajará al motor. Desde ahí podés **descargarla en JSON** (para guardarla o abrirla después desde Inicio) y tocar **Calcular haber inicial**.
+Muestra todo lo cargado antes de calcular. Desde ahí podés tocar **Descargar solicitud**, para guardarla y abrirla después desde Inicio, y **Calcular haber inicial**.
 
 **Si algo falla:** el resumen de errores te lleva al campo. Si el motor rechaza la solicitud, el formulario queda como estaba y muestra el motivo.
 
@@ -362,7 +373,7 @@ El resultado dice si cumple, qué le falta y qué otras vías tiene.
 
 Es orientativo: ANSES verifica los servicios y resuelve.
 
-## Comparar regímenes (`/encuadre`)
+## En qué régimen encuadra (`/encuadre`)
 
 Sirve cuando no sabés qué régimen conviene, o cuando la persona trabajó en más de uno.
 

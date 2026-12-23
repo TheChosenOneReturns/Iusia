@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Qué recorrido de la guía está a la vista y en qué paso (DESIGN.md §11.18). Vive en memoria: al recargar no hay ninguno.
+ * Qué recorrido de la guía está a la vista y en qué paso (DESIGN.md §11.20). Vive en memoria: al recargar no hay ninguno.
  * El dibujo y los textos viajan aparte (`features/guia/`): acá queda solo lo que el marco necesita para saber si abrirla.
  */
 export interface GuiaActiva { recorrido: string; paso: number }

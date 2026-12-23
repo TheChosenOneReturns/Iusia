@@ -13,7 +13,7 @@ import type { Repositorio } from '../../src/lib/casos/types'
 import { cerrarGuia } from '../../src/lib/guia'
 import { preloadAllRoutes, preloadRoute } from '../../src/routes'
 
-/** T-247: la guía viva, la guía de herramientas y el Inicio de quien todavía no tiene casos (DESIGN.md §11.2 y §11.18). */
+/** T-247: la guía viva, la guía de herramientas y el Inicio de quien todavía no tiene casos (DESIGN.md §11.2 y §11.20). */
 
 vi.mock('../../src/api/client', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../src/api/client')>()

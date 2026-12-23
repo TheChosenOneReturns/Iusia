@@ -1,4 +1,4 @@
-/* La guía (DESIGN.md §11.18): viaja con su chunk, así el estilo no pesa en la primera carga. */
+/* La guía (DESIGN.md §11.20): viaja con su chunk, así el estilo no pesa en la primera carga. */
 
 .guia {
   position: fixed;

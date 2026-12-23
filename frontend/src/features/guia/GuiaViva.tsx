@@ -279,7 +279,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   )
 }
 
-/** La guía a la vista: ilumina una parte de la pantalla real y dice qué es, sin bloquear nada (DESIGN.md §11.18). */
+/** La guía a la vista: ilumina una parte de la pantalla real y dice qué es, sin bloquear nada (DESIGN.md §11.20). */
 export function GuiaViva() {
   const activa = useGuia()
   if (!activa || !recorridoDe(activa.recorrido)) return null

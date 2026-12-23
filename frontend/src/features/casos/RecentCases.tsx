@@ -25,7 +25,7 @@ const primerCaso = [
   ['Entregalo', 'En PDF o Excel, con las normas.'],
 ] as const
 
-/** Sin ningún caso todavía: qué se hace primero y un recorrido para practicarlo (DESIGN.md §11.18). */
+/** Sin ningún caso todavía: qué se hace primero y un recorrido para practicarlo (DESIGN.md §11.20). */
 function PrimerCaso() {
   return (
     <section aria-labelledby="inicio-primer-caso" className="inicio-recientes primer-caso">

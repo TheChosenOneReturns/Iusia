@@ -1,5 +1,5 @@
 /**
- * Los recorridos de la guía (DESIGN.md §11.18). Cada paso señala algo real de la pantalla: `objetivo` es un selector, y
+ * Los recorridos de la guía (DESIGN.md §11.20). Cada paso señala algo real de la pantalla: `objetivo` es un selector, y
  * `tests/e2e/guia.spec.ts` comprueba que cada uno exista. Un paso dice una sola cosa, en dos oraciones como mucho.
  */
 export interface Paso {
