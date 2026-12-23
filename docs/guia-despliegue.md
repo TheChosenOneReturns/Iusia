@@ -130,6 +130,6 @@ navegador ──https──▶ web (Caddy) ──▶ archivos del frontend
 
 Para un piloto con personas conocidas alcanza con lo de arriba. Para abrirlo al público falta, y no está resuelto acá:
 
-- **Términos, política de privacidad y registro de la base** (B-09), con un abogado.
+- **Términos, política de privacidad y registro de la base** (B-09), con un abogado. También cuánto tiempo se guarda cada cosa.
 - **Cobro de la suscripción** (B-08): hoy se cambia a mano.
 - **Dictamen de los criterios** (#15).

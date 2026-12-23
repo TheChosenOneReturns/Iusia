@@ -65,7 +65,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-06 | Tablas oficiales automáticas y alertas | 0 | P0 | No | No | En curso: el IPC, el RIPTE y la tasa pasiva se bajan solos y abren un PR; el resto lo recuerda un issue. Falta un mes entero de uso |
 | B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | En curso: un comando publica, actualiza y vuelve atrás (T-224); falta que salga solo al mergear |
 | B-08 | Suscripción, pagos y facturación | 0 | P0 | Sí | Precios | — |
-| B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | — |
+| B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | En curso: el estudio descarga todo lo suyo (T-231 a T-233); faltan los plazos de guarda, el registro de accesos y los textos legales |
 | B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-11 | Versión del motor y manifiesto de datos | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | Hecho (criterios: T-112 a T-114; valores oficiales de cada paso: T-228 a T-230) |
@@ -205,7 +205,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 - **Qué:** cumplir la Ley 25.326 y dar al estudio control sobre sus datos.
 - **Diseño:**
   - **Inventario:** qué se guarda (identificación del afiliado, historia laboral, remuneraciones y datos de salud en la invalidez), para qué y cuánto tiempo. Los datos de salud son sensibles: no se guardan más de lo que pide el cálculo.
-  - **Exportar todo el estudio** (casos, resultados y constancias) en JSON. Ya existe `/v1/casos/{id}/archivo` por caso.
+  - **Exportar todo el estudio:** hecho (T-231 a T-233). `POST /v1/estudio/exportacion` da un ZIP con los clientes, los casos, los resultados, las constancias, las tareas y las entregas.
   - **Borrado definitivo** del estudio a pedido, con plazo, y de las copias al vencer su retención.
   - **Guarda:** tarea programada que borra los casos archivados después del plazo que decida el humano (decisión abierta en `PRODUCT.md`).
   - **Registro de auditoría** de accesos a casos: quién, cuándo y qué acción, sin contenido.

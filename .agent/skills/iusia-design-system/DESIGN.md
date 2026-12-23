@@ -1037,7 +1037,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Secciones** a la izquierda (`role="tablist"`, vertical, flechas arriba y abajo), cada una con ícono, rótulo y propósito; la elegida, teñida de morado con el ícono lleno. Debajo de 56rem es una franja; en el teléfono, ícono arriba y rótulo abajo. Un enlace con `#estudio` o `#preferencias` abre esa sección, también desde el menú de la cuenta.
 - **Tarjetas** con ícono, título y una línea de propósito:
   - **Perfil:** nombre; **cómo ingresás** (correo y contraseña, Google, cada uno con su estado); contraseña (actual y nueva, a dos columnas; sin contraseña, «Crear una contraseña» con un solo campo); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña (o, sin contraseña, el correo de la cuenta escrito) y confirmación explícita, sin deshacer.
-  - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
+  - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); las invitaciones; y, para el titular, **descargar todo lo del estudio** (§21.1bk).
   - **Preferencias:** el tema con una muestra de cada uno; las **animaciones** (Automáticas, Completas o Livianas, §15.5), con una línea que dice cómo están en automático; el sonido del mazo con «Probar», y el modo privado, con interruptores.
 
 ### 11.13 Verificación de constancias
@@ -2193,6 +2193,14 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **El valor va con todos sus decimales** (`lib/valoresOficiales.ts`): es para rehacer la cuenta, no para leerlo de corrido.
 - **En la movilidad,** los índices de un ajuste recalculado van en el detalle del mes.
 - **`StepTraceList` tiene su propio archivo.** Con `MoneyDisplay` en el mismo, viajaba en el paquete principal.
+
+### 21.1bk Descargar todo lo del estudio (T-233, B-09)
+
+- **En Cuenta › Estudio, solo para el titular.** La baja de la cuenta lleva hasta ahí y deja el foco en el botón.
+- **Primero el botón, después la contraseña.** Con un ingreso solo por Google, se escribe el correo. `CampoDeIdentidad` lo comparten la descarga y la baja.
+- **Mientras se arma,** el botón lo dice y una línea avisa que no se cierre la pestaña. Sin barra: el servidor no sabe el tamaño de antemano.
+- **Al terminar,** la línea recuerda que el archivo tiene datos personales. La contraseña no queda escrita.
+- **En la demostración** no hay botón: se explica que no hay nada guardado en un servidor.
 
 ### 21.2 Pendiente
 

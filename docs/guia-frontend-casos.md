@@ -142,6 +142,15 @@ En `PUT` y `DELETE` de resultados, `If-Match` es opcional: mandarlo evita pisar 
 - Solo el titular: `PATCH /v1/estudio` (nombre), `POST`, `GET` y `DELETE` de `/v1/estudio/invitaciones` y `DELETE /v1/estudio/integrantes/{id}`. A un integrante, 403 `SIN_PERMISO`: conviene no mostrarle esas acciones (`Sesion.rol`).
 - Una invitación dura 7 días y solo suma cuentas nuevas en v1. Quitar a un integrante le pasa sus casos al titular y le cierra la sesión.
 
+### Descargar todo (T-232)
+
+`POST /v1/estudio/exportacion` da un ZIP con todo lo que guardó el estudio. Solo el titular.
+
+- **Se confirma como la baja:** `{ contrasena }` o, en una cuenta sin contraseña, `{ correo }` y un ingreso de hace menos de 10 minutos. Los errores son los mismos.
+- **La respuesta no es JSON** y llega por partes, sin tamaño anunciado. Si se corta, lo que llegó no sirve: el adaptador la descarta y lo dice.
+- **Con muchos casos tarda.** No cerrar la pestaña, y no pedirla dos veces: hay un límite de 5 por hora.
+- Se puede con la suscripción vencida.
+
 ## 5. Suscripción
 
 `Sesion.suscripcion.estado` es `prueba` (30 días desde el alta), `activa`, `vencida` o `cancelada`. Con `vencida` o `cancelada`, crear casos, guardar borradores o resultados e invitar responden 402 `SUSCRIPCION_VENCIDA`; leer, archivar, restaurar y borrar siguen andando. Conviene avisar antes de que la persona intente guardar.

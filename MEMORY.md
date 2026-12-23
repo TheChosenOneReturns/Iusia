@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t231-exportar-estudio · descargar todo desde la cuenta (T-233, #571, B-09)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-231 y T-232: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-23-0110-B09.md).
+- **Decisión:** está en Cuenta › Estudio, solo para el titular, y la baja lleva hasta ahí (DESIGN.md §21.1bk). La descarga y la baja comparten el campo que confirma quién es (`CampoDeIdentidad`).
+- **Decisión:** en `lib/casos/api.ts`, un archivo se pide con la misma función que lo demás (`leer: leerArchivo(…)`). Así también renueva el código de la sesión y reintenta. Si la descarga se corta, no entrega un archivo a medias.
+- **Decisión:** en la demostración no hay botón, porque no guarda nada en un servidor.
+- **Para sumar un recorrido con cuentas reales:** la corrida entera de `npm run test:clientes` no puede crear más de 10 cuentas, por el límite por dirección. Hoy está justo en el límite, y una más la hace fallar: usar las que ya existen.
+- **Pendiente:** de B-09 faltan cuánto se guarda cada cosa, el registro de accesos y los textos legales. Los plazos y los textos los decide el humano.
+
 ### 2026-12-22 · claude/t232-backend-exportacion · el servidor arma la copia del estudio (T-232, #571)
 
 - **Decisión:** el ZIP se arma mientras se descarga, de a un caso (`api/exportacion.py`). La memoria no depende de cuántos casos haya y nada descifrado se escribe en el disco. Entre un caso y otro no queda abierta la base, así que una descarga lenta no frena a quien guarda.

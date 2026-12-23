@@ -619,8 +619,9 @@ Si el caso está guardado, cada resultado lleva el **código de su constancia**,
 
 Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la suscripción con su vencimiento y **Salir**. A la izquierda (arriba, en el celular), tres secciones: **Perfil**, **Estudio** y **Preferencias**. También se llega a cada una desde el menú de la cuenta.
 
-- **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones), ver cuándo vence la sesión y **dar de baja la cuenta**, que pide la contraseña y una confirmación y no se puede deshacer.
+- **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones), ver cuándo vence la sesión y **dar de baja la cuenta**, que pide la contraseña y una confirmación y no se puede deshacer. Si sos titular, antes podés descargar una copia de todo.
 - **Estudio:** la **suscripción** (estado, fecha y, en el período de prueba, los días que quedan); el nombre del estudio y sus integrantes; **invitar** por correo (la invitación dura 7 días), cancelar invitaciones y quitar integrantes (sus casos pasan al titular).
+  - **Descargar todo lo del estudio**, solo para el titular. Pide tu contraseña y baja un ZIP. Adentro hay una planilla con los casos y los clientes, y un archivo por caso con lo que cargaste, los resultados, las constancias, las tareas y las entregas. Trae también los casos reservados y los de la papelera. Tiene datos personales de tus clientes: guardalo en un lugar seguro.
 - **Preferencias:** el **tema** (claro, oscuro o como el equipo, con una muestra de cada uno), el **sonido del mazo**, con un botón **Probar** para escucharlo, y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
 
 ---
@@ -638,5 +639,7 @@ Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la
 **¿Por qué una constancia vieja da distinto si la reproduzco?** Porque desde que se selló cambió el motor de cálculo o se actualizaron las tablas oficiales. La constancia sigue valiendo por lo que selló; **Reproducir** te muestra qué tabla cambió y cuánto mueve cada número. Con el mismo motor y las mismas tablas, tiene que dar idéntico.
 
 **¿Dónde quedan mis datos?** Los casos guardados se cifran en el servidor del estudio. En el navegador no queda nada del caso: solo preferencias del equipo, como el tema.
+
+**¿Puedo llevarme mis casos?** Sí. El titular descarga todo lo del estudio desde Cuenta › Estudio, también con la suscripción vencida. Los PDF y Excel sellados se bajan de a uno, desde cada caso.
 
 **¿Qué hago si un período no tiene datos oficiales?** La pantalla lo dice con un aviso ámbar. Para fechas muy antiguas o muy recientes, el modo simulación (promedio o ingreso base informado) suele resolverlo.
