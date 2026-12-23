@@ -1,0 +1,40 @@
+---
+/** Las doce herramientas, como láminas: el grabado y el color de su pantalla. */
+import Grabado from '../../componentes/Grabado.astro'
+import Llamado from '../../componentes/Llamado.astro'
+import Portada from '../../componentes/Portada.astro'
+import { TODAS } from '../../contenido/herramientas'
+import Sitio from '../../layouts/Sitio.astro'
+const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Herramientas', ruta: '/funciones/' }]
+const GRUPOS = [
+  { titulo: 'Antes de pedir', slugs: ['derecho-a-jubilarse', 'que-regimen-conviene', 'moratoria'] },
+  { titulo: 'Cuánto le toca', slugs: ['haber-inicial', 'comparar-con-anses', 'retiro-por-invalidez', 'pension-por-fallecimiento'] },
+  { titulo: 'Cuánto le deben', slugs: ['movilidad', 'comparar-escenarios', 'liquidacion-de-sentencias'] },
+  { titulo: 'Para una cuenta suelta', slugs: ['calculadoras', 'indices-oficiales'] },
+].map(({ titulo, slugs }) => ({ titulo, herramientas: slugs.map((slug) => TODAS.find((h) => h.slug === slug)!) }))
+---
+<Sitio titulo="Las doce herramientas de Iusia" descripcion="Derecho a jubilarse, régimen, moratoria, haber inicial, comparación con ANSES, retiro, pensión, movilidad, escenarios, liquidación, calculadoras e índices." migas={migas}>
+  <Portada migas={migas} titulo="Doce preguntas, doce herramientas" bajada="El caso se carga una vez. Cada herramienta toma de ahí lo que necesita y le pasa lo que encontró a la siguiente." grabado="legajos" />
+  {GRUPOS.map(({ titulo, herramientas }, g) => (
+    <section class="grupo" aria-labelledby={`grupo-${g}`}>
+      <div class="ancho">
+        <h2 id={`grupo-${g}`}>{titulo}</h2>
+        <ul data-n={herramientas.length}>{herramientas.map((h) => <li data-tono={h.tono}><a href={h.ruta}><Grabado dibujo={h.grabado} class="lamina" /><span class="texto"><small>{h.nombre}</small><strong>{h.pregunta}</strong><span>{h.corta}</span></span></a></li>)}</ul>
+      </div>
+    </section>
+  ))}
+  <Llamado titulo="Probalas con un caso" bajada="La guía te muestra cada una funcionando, con un caso de ejemplo." />
+</Sitio>
+
+<style>
+  .grupo { padding: clamp(3rem, 6vw, 5.5rem) var(--margen) 0; background: var(--papel); } .grupo:nth-last-child(2) { padding-bottom: 7rem; }
+  h2 { font-size: clamp(1.9rem, 1.2rem + 2.3vw, 3.1rem); }
+  ul { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(0.8rem, 1.5vw, 1.4rem); margin-top: 1.6rem; }
+  li { grid-column: span 4; } [data-n="4"] li, [data-n="2"] li { grid-column: span 6; } [data-n="4"] li:is(:first-child, :last-child) { grid-column: span 7; } [data-n="4"] li:not(:first-child, :last-child) { grid-column: span 5; }
+  a { position: relative; isolation: isolate; display: grid; align-content: end; height: 100%; min-height: clamp(17rem, 27vw, 24rem); padding: clamp(1.3rem, 2.2vw, 2rem); overflow: clip; border-radius: 24px; background: radial-gradient(30rem 22rem at 100% 0, color-mix(in srgb, var(--tono) 86%, var(--noche)), color-mix(in srgb, var(--tono) 30%, var(--noche)) 90%); color: #fff; text-decoration: none; }
+  li :global(.lamina) { position: absolute; z-index: -1; inset: -2rem -3rem auto auto; width: clamp(16rem, 27vw, 24rem); aspect-ratio: 1; color: var(--tono-luz); opacity: 0.52; transition: scale 1.1s var(--salida), rotate 1.1s var(--salida), opacity 0.4s; }
+  a:hover :global(.lamina) { scale: 1.09; rotate: -3deg; opacity: 0.85; }
+  .texto { display: grid; gap: 0.3rem; } small { color: color-mix(in srgb, var(--tono-luz) 62%, #fff); font-size: 1.05rem; font-weight: 600; } strong { font: 400 clamp(1.75rem, 1.1rem + 1.5vw, 2.55rem)/1.05 var(--serif); letter-spacing: -0.022em; text-wrap: balance; } .texto > span { max-width: 24rem; color: #ece5ff; line-height: 1.35; }
+  @media (width < 62rem) { li, [data-n] li, [data-n="4"] li:is(:first-child, :last-child), [data-n="4"] li:not(:first-child, :last-child) { grid-column: span 6; } }
+  @media (width < 42rem) { li, [data-n] li, [data-n="4"] li:is(:first-child, :last-child), [data-n="4"] li:not(:first-child, :last-child) { grid-column: 1 / -1; } a { min-height: 14.5rem; } }
+</style>

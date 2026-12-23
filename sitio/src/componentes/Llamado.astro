@@ -1,0 +1,13 @@
+---
+/** El cierre de las páginas internas. */
+import { urlApp, urlIngresar } from '../contenido/sitio'
+interface Props { titulo: string; bajada: string; volver?: string }
+const { titulo, bajada, volver } = Astro.props
+---
+<section class="seccion es-noche" aria-labelledby="llamado-titulo">
+  <div class="ancho">
+    <h2 id="llamado-titulo">{titulo}</h2>
+    <p class="bajada">{bajada}</p>
+    <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href={urlIngresar(volver)} class="boton es-linea">Ingresar</a></div>
+  </div>
+</section>

@@ -1,0 +1,286 @@
+{
+ "derecho": {
+  "resumen": "Cumple los requisitos de jubilación ordinaria al 31/10/2026.",
+  "edad_actual": 65,
+  "edad_exigida": "65.00",
+  "anios_acreditados_total": 35,
+  "anios_exigidos": 30,
+  "meses_con_aportes": 420
+ },
+ "encuadre": {
+  "vias": [
+   {
+    "codigo": "docente",
+    "disponible": true,
+    "haber": "1312000.00",
+    "falta": []
+   },
+   {
+    "codigo": "general",
+    "disponible": true,
+    "haber": "905182.22",
+    "falta": []
+   },
+   {
+    "codigo": "edad_avanzada",
+    "disponible": false,
+    "haber": "844227.55",
+    "falta": [
+     "60 años al cese; se exigen 70 (edad avanzada)."
+    ]
+   },
+   {
+    "codigo": "puam",
+    "disponible": false,
+    "haber": "355326.77",
+    "falta": [
+     "60 años al 31/10/2026; se exigen 65 (Ley 27.260 art. 13)."
+    ]
+   }
+  ]
+ },
+ "moratoria": {
+  "meses_con_aportes": 332,
+  "meses_exigidos": 360,
+  "meses_faltantes": 28,
+  "meses_faltantes_tras_el_plan": 0,
+  "opciones": [
+   {
+    "regimen": "ley_24476",
+    "disponible": true,
+    "motivo": "Vigente: se usa al pedir la jubilación, con la edad cumplida (art. 8).",
+    "meses_a_regularizar": 28
+   },
+   {
+    "regimen": "ley_27705_unidad_pago",
+    "disponible": false,
+    "motivo": "Vencida: se pudo pedir del 23/03/2023 al 23/03/2025 (art. 4); la prórroga fue vetada (Decreto 534/2025).",
+    "meses_a_regularizar": 0
+   },
+   {
+    "regimen": "ley_27705_ucap",
+    "disponible": false,
+    "motivo": "Solo entre los 50 y los 60 años (art. 16 inc. a): al pedirla, la persona tiene 64.",
+    "meses_a_regularizar": 0
+   }
+  ]
+ },
+ "retiro": {
+  "haber_inicial": "1555420.85",
+  "ingreso_base": "2222029.78",
+  "porcentaje_aplicado": "70",
+  "meses_computados": 60
+ },
+ "intereses": {
+  "fecha": "2024-03-31",
+  "monto": "100000.00",
+  "coeficiente": "1.970911",
+  "interes": "97091.10",
+  "total": "197091.10",
+  "hasta": "2026-11-30"
+ },
+ "indices": {
+  "ipc": {
+   "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+   "valores": [
+    {
+     "periodo": "2024-11",
+     "variacion_mensual": "2.43"
+    },
+    {
+     "periodo": "2024-12",
+     "variacion_mensual": "2.70"
+    },
+    {
+     "periodo": "2025-01",
+     "variacion_mensual": "2.21"
+    },
+    {
+     "periodo": "2025-02",
+     "variacion_mensual": "2.40"
+    },
+    {
+     "periodo": "2025-03",
+     "variacion_mensual": "3.73"
+    },
+    {
+     "periodo": "2025-04",
+     "variacion_mensual": "2.78"
+    },
+    {
+     "periodo": "2025-05",
+     "variacion_mensual": "1.50"
+    },
+    {
+     "periodo": "2025-06",
+     "variacion_mensual": "1.62"
+    },
+    {
+     "periodo": "2025-07",
+     "variacion_mensual": "1.90"
+    },
+    {
+     "periodo": "2025-08",
+     "variacion_mensual": "1.88"
+    },
+    {
+     "periodo": "2025-09",
+     "variacion_mensual": "2.08"
+    },
+    {
+     "periodo": "2025-10",
+     "variacion_mensual": "2.34"
+    },
+    {
+     "periodo": "2025-11",
+     "variacion_mensual": "2.47"
+    },
+    {
+     "periodo": "2025-12",
+     "variacion_mensual": "2.85"
+    },
+    {
+     "periodo": "2026-01",
+     "variacion_mensual": "2.88"
+    },
+    {
+     "periodo": "2026-02",
+     "variacion_mensual": "2.90"
+    },
+    {
+     "periodo": "2026-03",
+     "variacion_mensual": "3.38"
+    },
+    {
+     "periodo": "2026-04",
+     "variacion_mensual": "2.58"
+    },
+    {
+     "periodo": "2026-05",
+     "variacion_mensual": "2.15"
+    },
+    {
+     "periodo": "2026-06",
+     "variacion_mensual": "1.89"
+    },
+    {
+     "periodo": "2026-07",
+     "variacion_mensual": "2.11"
+    },
+    {
+     "periodo": "2026-08",
+     "variacion_mensual": "1.66"
+    },
+    {
+     "periodo": "2026-09",
+     "variacion_mensual": "1.93"
+    },
+    {
+     "periodo": "2026-10",
+     "variacion_mensual": "2.17"
+    }
+   ]
+  },
+  "ripte": {
+   "fuente": "Secretaría de Seguridad Social, vía Series de Tiempo de datos.gob.ar",
+   "valores": [
+    {
+     "periodo": "2024-10",
+     "variacion_mensual": "6.63"
+    },
+    {
+     "periodo": "2024-11",
+     "variacion_mensual": "2.83"
+    },
+    {
+     "periodo": "2024-12",
+     "variacion_mensual": "2.04"
+    },
+    {
+     "periodo": "2025-01",
+     "variacion_mensual": "2.64"
+    },
+    {
+     "periodo": "2025-02",
+     "variacion_mensual": "6.13"
+    },
+    {
+     "periodo": "2025-03",
+     "variacion_mensual": "4.06"
+    },
+    {
+     "periodo": "2025-04",
+     "variacion_mensual": "2.87"
+    },
+    {
+     "periodo": "2025-05",
+     "variacion_mensual": "1.86"
+    },
+    {
+     "periodo": "2025-06",
+     "variacion_mensual": "2.76"
+    },
+    {
+     "periodo": "2025-07",
+     "variacion_mensual": "2.90"
+    },
+    {
+     "periodo": "2025-08",
+     "variacion_mensual": "1.30"
+    },
+    {
+     "periodo": "2025-09",
+     "variacion_mensual": "1.41"
+    },
+    {
+     "periodo": "2025-10",
+     "variacion_mensual": "2.66"
+    },
+    {
+     "periodo": "2025-11",
+     "variacion_mensual": "1.18"
+    },
+    {
+     "periodo": "2025-12",
+     "variacion_mensual": "1.35"
+    },
+    {
+     "periodo": "2026-01",
+     "variacion_mensual": "0.78"
+    },
+    {
+     "periodo": "2026-02",
+     "variacion_mensual": "5.35"
+    },
+    {
+     "periodo": "2026-03",
+     "variacion_mensual": "2.38"
+    },
+    {
+     "periodo": "2026-04",
+     "variacion_mensual": "3.49"
+    },
+    {
+     "periodo": "2026-05",
+     "variacion_mensual": "0.66"
+    },
+    {
+     "periodo": "2026-06",
+     "variacion_mensual": "3.58"
+    },
+    {
+     "periodo": "2026-07",
+     "variacion_mensual": "1.57"
+    },
+    {
+     "periodo": "2026-08",
+     "variacion_mensual": "1.88"
+    },
+    {
+     "periodo": "2026-09",
+     "variacion_mensual": "2.00"
+    }
+   ]
+  }
+ }
+}

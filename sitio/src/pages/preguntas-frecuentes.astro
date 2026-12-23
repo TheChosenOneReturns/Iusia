@@ -1,0 +1,21 @@
+---
+import Llamado from '../componentes/Llamado.astro'
+import Portada from '../componentes/Portada.astro'
+import { PREGUNTAS_GENERALES } from '../contenido/preguntas'
+import { paginaDePreguntas } from '../contenido/sitio'
+import Sitio from '../layouts/Sitio.astro'
+const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Preguntas frecuentes', ruta: '/preguntas-frecuentes/' }]
+---
+<Sitio titulo="Preguntas frecuentes · Iusia" descripcion="Qué calcula Iusia, de dónde salen los datos oficiales, qué pasa con la Historia Laboral, cómo se comprueba una constancia y cómo se trabaja en equipo." migas={migas} datos={[paginaDePreguntas(PREGUNTAS_GENERALES)]}>
+  <Portada migas={migas} titulo="Preguntas frecuentes" bajada="Lo que conviene saber antes de cargar el primer caso." grabado="pluma" />
+  <section class="seccion es-papel" aria-label="Preguntas y respuestas">
+    <div class="ancho"><dl>{PREGUNTAS_GENERALES.map(({ pregunta, respuesta }) => <div><dt>{pregunta}</dt><dd>{respuesta}</dd></div>)}</dl></div>
+  </section>
+  <Llamado titulo="Lo demás se ve usándolo" bajada="Creá tu cuenta y dejá que la guía te muestre." />
+</Sitio>
+
+<style>
+  dl > div { display: grid; grid-template-columns: 0.75fr 1fr; gap: 0.6rem clamp(2rem, 6vw, 6rem); padding: clamp(1.4rem, 3vw, 2.4rem) 0; border-top: 1px solid rgb(28 20 64 / 0.16); } dl > div:first-child { border: 0; padding-top: 0; }
+  dt { font: 400 clamp(1.5rem, 1.1rem + 1.1vw, 2.1rem)/1.12 var(--serif); letter-spacing: -0.02em; text-wrap: balance; } dd { max-width: 42rem; line-height: 1.58; }
+  @media (width < 56rem) { dl > div { grid-template-columns: minmax(0, 1fr); } }
+</style>

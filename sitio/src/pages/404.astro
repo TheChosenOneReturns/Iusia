@@ -1,0 +1,9 @@
+---
+import Portada from '../componentes/Portada.astro'
+import Sitio from '../layouts/Sitio.astro'
+---
+<Sitio titulo="No encontramos esta página · Iusia" descripcion="La dirección no existe o cambió de lugar." indexar={false}>
+  <Portada migas={[{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Página no encontrada', ruta: '/404' }]} titulo="Esta carpeta está vacía" bajada="La dirección no existe o cambió de lugar. Estas dos sí tienen algo adentro." grabado="legajos">
+    <div class="acciones"><a href="/" class="boton">Ir al inicio</a><a href="/funciones/" class="boton es-linea">Ver las herramientas</a></div>
+  </Portada>
+</Sitio>

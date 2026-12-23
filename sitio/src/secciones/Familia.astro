@@ -1,0 +1,109 @@
+---
+/** «¿Cuánto le toca a cada familiar?»: se suma o se saca a cada persona. Las dieciséis combinaciones las calculó Iusia. */
+import familia from '../datos/familia.json'
+import Grabado from '../componentes/Grabado.astro'
+import { pesos } from '../contenido/formato'
+
+const PERSONAS = [
+  { clave: 'Cónyuge', nombre: 'Cónyuge', edad: '61 años', retrato: 'retrato-2' },
+  { clave: 'Hija menor', nombre: 'Hija', edad: '10 años', retrato: 'retrato-4' },
+  { clave: 'Hijo menor', nombre: 'Hijo', edad: '14 años', retrato: 'retrato-3' },
+  { clave: 'Hijo mayor', nombre: 'Hijo mayor', edad: '22 años', retrato: 'retrato-1' },
+] as const
+const inicio = '1110'
+const forma = familia.formas[inicio]
+---
+<section class="seccion es-papel familia" data-tono="pension" aria-labelledby="familia-titulo" data-familia data-forma={inicio}>
+  <Grabado dibujo="arbol" class="lamina" />
+  <div class="ancho">
+    <h2 id="familia-titulo">¿Cuánto le toca a cada familiar?</h2>
+    <p class="bajada">Falleció una persona jubilada que cobraba {pesos(familia.haber_base)}. Tocá para sumar o sacar a alguien y mirá cómo se reparte.</p>
+    <ul class="personas">
+      {PERSONAS.map(({ clave, nombre, edad, retrato }, i) => {
+        const parte = forma.partes.find((p) => p.etiqueta === clave)!
+        const mayor = i === 3
+        return <li data-persona={i} data-cobra={parte.tiene_derecho ? '' : undefined}>
+          <button type="button" aria-pressed={mayor ? 'false' : 'true'}>
+            <span class="medalla"><Grabado dibujo={retrato} class="retrato" /></span>
+            <span class="quien"><b>{nombre}</b><small>{edad}</small></span>
+            <span class="cambia">{mayor ? 'Tiene una incapacidad' : 'Está'}</span>
+          </button>
+          <p class="cifra display" data-importe>{pesos(parte.haber)}</p>
+          <p class="por-que" data-por-que>{mayor ? 'Tiene más de 18 años' : `Le toca el ${parte.porcentaje_aplicado} %`}</p>
+        </li>
+      })}
+    </ul>
+    <div class="torta" aria-hidden="true">{PERSONAS.map(({ clave }) => { const parte = forma.partes.find((p) => p.etiqueta === clave); return <i style={`--p:${parte?.porcentaje_aplicado ?? 0}`}></i> })}</div>
+    <p class="resumen" aria-live="polite" data-resumen>Entre todos cobran {pesos(forma.total)}: el 90 % de lo que cobraba.</p>
+  </div>
+</section>
+
+<script>
+  import familia from '../datos/familia.json'
+  import { pesos } from '../contenido/formato'
+  import { seMueve } from '../guiones/pluma'
+
+  const seccion = document.querySelector<HTMLElement>('[data-familia]')!
+  const personas = [...seccion.querySelectorAll<HTMLElement>('[data-persona]')]
+  const tajadas = [...seccion.querySelectorAll<HTMLElement>('.torta i')]
+  const resumen = seccion.querySelector<HTMLElement>('[data-resumen]')!
+  const CLAVES = ['Cónyuge', 'Hija menor', 'Hijo menor', 'Hijo mayor']
+  const redondo = (p: string) => p.replace(/^(\d+)\.(\d{2}).*/, '$1,$2')
+
+  function repartir(clave: string) {
+    seccion.dataset.forma = clave
+    const forma = familia.formas[clave as keyof typeof familia.formas]
+    personas.forEach((persona, i) => {
+      const parte = forma.partes.find((p) => p.etiqueta === CLAVES[i])
+      const cobra = Boolean(parte?.tiene_derecho)
+      persona.toggleAttribute('data-cobra', cobra)
+      const importe = persona.querySelector<HTMLElement>('[data-importe]')!
+      const nuevo = parte ? pesos(parte.haber) : '—'
+      if (importe.textContent !== nuevo) {
+        importe.textContent = nuevo
+        if (seMueve()) importe.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(-10% -5% -20% 0)'], translate: ['0 0.6rem', '0 0'] }, { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+      }
+      persona.querySelector('[data-por-que]')!.textContent = !parte ? 'No está' : cobra ? `Le toca el ${redondo(parte.porcentaje_aplicado)} %` : 'Tiene más de 18 años'
+      tajadas[i]!.style.setProperty('--p', parte?.porcentaje_aplicado ?? '0')
+    })
+    const cuanto = Number(forma.total) / Number(familia.haber_base) * 100
+    resumen.textContent = forma.prorrata
+      ? `Entre todos pasaban del 100 %, así que cada parte baja en la misma proporción. Cobran ${pesos(forma.total)}, ni un centavo más.`
+      : cuanto === 0 ? 'Así no hay nadie con derecho a la pensión.' : `Entre todos cobran ${pesos(forma.total)}: el ${Math.round(cuanto)} % de lo que cobraba.`
+  }
+  personas.forEach((persona) => persona.querySelector('button')!.addEventListener('click', (toque) => {
+    const boton = toque.currentTarget as HTMLElement
+    boton.setAttribute('aria-pressed', String(boton.getAttribute('aria-pressed') !== 'true'))
+    repartir(personas.map((p) => (p.querySelector('button')!.getAttribute('aria-pressed') === 'true' ? '1' : '0')).join(''))
+  }))
+</script>
+
+<style>
+  .familia :global(.lamina) { position: absolute; z-index: -1; inset: -3rem -6rem auto auto; width: min(44rem, 95vw); aspect-ratio: 1; color: var(--tono); opacity: 0.2; }
+  h2 { max-width: 11em; }
+  .personas { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(0.8rem, 2vw, 2rem); margin-top: clamp(2.5rem, 5vw, 4rem); }
+  button { display: grid; justify-items: start; gap: 0.7rem; width: 100%; text-align: start; }
+  .medalla { display: grid; place-items: center; width: min(100%, 12.5rem); aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--tono); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tono) 30%, transparent), 0 26px 50px -30px var(--tono); transition: scale 0.5s var(--resorte), filter 0.35s, opacity 0.35s; }
+  .medalla :global(.retrato) { width: 92%; aspect-ratio: 1; }
+  /* Los hijos, un poco más chicos, sin correr lo que va debajo. */
+  .medalla { --talla: 1; scale: var(--talla); transform-origin: 0 100%; } li:is(:nth-child(2), :nth-child(3)) .medalla { --talla: 0.84; }
+  button:hover .medalla { scale: calc(var(--talla) * 1.05); } button:active .medalla { scale: calc(var(--talla) * 0.97); }
+  .quien { display: grid; font-size: 1.3rem; line-height: 1.25; } small { color: var(--suave); font-size: 1.05rem; }
+  .cambia { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.6rem; padding: 0.3rem 1rem 0.3rem 0.4rem; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tono) 34%, transparent); font-weight: 600; font-size: 1rem; }
+  .cambia::before { content: ''; flex: none; width: 2.7rem; height: 1.7rem; border-radius: 99px; background: radial-gradient(circle at 0.85rem 50%, #fff 0.62rem, transparent 0.66rem), #b9aec8; transition: background 0.3s; }
+  [aria-pressed="true"] .cambia::before { background: radial-gradient(circle at 1.85rem 50%, #fff 0.62rem, transparent 0.66rem), var(--tono); }
+  li:not([data-cobra]) .medalla { filter: grayscale(1); opacity: 0.5; }
+  [data-importe] { margin-top: 1rem; font-size: clamp(1.45rem, 2.7vw, 2.6rem); } li:not([data-cobra]) [data-importe] { color: color-mix(in srgb, var(--tinta) 45%, transparent); }
+  .por-que { color: var(--suave); }
+  .torta { display: flex; height: clamp(3.4rem, 6vw, 5.5rem); margin-top: 2.2rem; overflow: clip; border-radius: 18px; background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--tono) 20%, transparent) 0 2px, transparent 2px 9px); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tono) 26%, transparent); }
+  .torta i { width: calc(var(--p) * 1%); background: var(--tono); border-inline-end: 3px solid #fff; transition: width 0.75s var(--resorte); }
+  .torta i[style*="--p:0"], .torta i[style*="--p: 0"] { border: 0; }
+  .torta i:nth-child(2) { background: color-mix(in srgb, var(--tono) 78%, #fff); } .torta i:nth-child(3) { background: color-mix(in srgb, var(--tono) 60%, #fff); } .torta i:nth-child(4) { background: color-mix(in srgb, var(--tono) 78%, #000); }
+  .resumen { margin-top: 1rem; max-width: 44rem; min-height: 3.1em; font-size: 1.25rem; font-weight: 500; }
+  @media (width < 60rem) {
+    .personas { grid-template-columns: 1fr; gap: 0; }
+    li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; padding: 0.9rem 0; border-bottom: 1px solid color-mix(in srgb, var(--tono) 22%, transparent); }
+    button { grid-row: 1 / 3; grid-template-columns: 4.6rem auto; column-gap: 0.9rem; row-gap: 0.25rem; align-items: center; } .medalla { grid-row: 1 / 3; } .quien { align-self: end; } .cambia { align-self: start; max-width: 11rem; line-height: 1.15; }
+    [data-importe] { align-self: end; margin: 0; text-align: end; font-size: 1.3rem; } .por-que { align-self: start; text-align: end; font-size: 1rem; max-width: 7.5rem; justify-self: end; line-height: 1.25; }
+  }
+</style>

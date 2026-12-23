@@ -1,0 +1,12 @@
+/* Entre páginas: la hoja que se va retrocede y la nueva sube. La lámina de la herramienta viaja a su página. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: hoja-sale 0.32s cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: hoja-entra 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+::view-transition-group(lamina) { animation-duration: 0.7s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes hoja-sale { to { opacity: 0; scale: 0.985; } }
+@keyframes hoja-entra { from { opacity: 0; translate: 0 2.5rem; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 1ms !important; }
+  html { scroll-behavior: auto !important; }
+  *, ::before, ::after, ::details-content { transition-duration: 1ms !important; transition-delay: 0s !important; }
+}

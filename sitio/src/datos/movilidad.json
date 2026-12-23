@@ -1,0 +1,87 @@
+{
+ "periodo_base": "2025-11",
+ "haber_base": "640000.00",
+ "periodo_final": "2026-12",
+ "haber_final": "871938.22",
+ "variacion_acumulada": "36.24",
+ "meses": [
+  {
+   "periodo": "2025-12",
+   "movilidad": "2.34",
+   "haber": "654976.00",
+   "norma": "DNU 274/2024 · Res. ANSES 359/2025"
+  },
+  {
+   "periodo": "2026-01",
+   "movilidad": "2.47",
+   "haber": "671153.91",
+   "norma": "DNU 274/2024 · Res. ANSES 381/2025"
+  },
+  {
+   "periodo": "2026-02",
+   "movilidad": "2.85",
+   "haber": "690281.80",
+   "norma": "DNU 274/2024 · Res. ANSES 21/2026"
+  },
+  {
+   "periodo": "2026-03",
+   "movilidad": "2.88",
+   "haber": "710161.92",
+   "norma": "DNU 274/2024 · Res. ANSES 38/2026"
+  },
+  {
+   "periodo": "2026-04",
+   "movilidad": "2.90",
+   "haber": "730756.62",
+   "norma": "DNU 274/2024 · Res. ANSES 74/2026"
+  },
+  {
+   "periodo": "2026-05",
+   "movilidad": "3.38",
+   "haber": "755456.19",
+   "norma": "DNU 274/2024 · Res. ANSES 110/2026"
+  },
+  {
+   "periodo": "2026-06",
+   "movilidad": "2.58",
+   "haber": "774946.96",
+   "norma": "DNU 274/2024 · Res. ANSES 139/2026"
+  },
+  {
+   "periodo": "2026-07",
+   "movilidad": "2.15",
+   "haber": "791608.32",
+   "norma": "DNU 274/2024 · Res. ANSES 186/2026"
+  },
+  {
+   "periodo": "2026-08",
+   "movilidad": "1.89",
+   "haber": "806569.72",
+   "norma": "DNU 274/2024 · Res. ANSES 232/2026"
+  },
+  {
+   "periodo": "2026-09",
+   "movilidad": "2.11",
+   "haber": "823588.34",
+   "norma": "DNU 274/2024 · Res. ANSES 257/2026"
+  },
+  {
+   "periodo": "2026-10",
+   "movilidad": "1.66",
+   "haber": "837259.91",
+   "norma": "DNU 274/2024 · Res. ANSES 284/2026"
+  },
+  {
+   "periodo": "2026-11",
+   "movilidad": "1.93",
+   "haber": "853419.03",
+   "norma": "DNU 274/2024 · Res. ANSES 304/2026"
+  },
+  {
+   "periodo": "2026-12",
+   "movilidad": "2.17",
+   "haber": "871938.22",
+   "norma": "DNU 274/2024 · Res. ANSES 327/2026"
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+---
+import { TODAS } from '../contenido/herramientas'
+import { DESCRIPCION, aplicacion } from '../contenido/sitio'
+import Respaldo from '../secciones/Respaldo.astro'
+import Cese from '../secciones/Cese.astro'
+import Anses from '../secciones/Anses.astro'
+import Familia from '../secciones/Familia.astro'
+import Reclamo from '../secciones/Reclamo.astro'
+import Guia from '../secciones/Guia.astro'
+import Estudio from '../secciones/Estudio.astro'
+import Entrega from '../secciones/Entrega.astro'
+import Privacidad from '../secciones/Privacidad.astro'
+import Cierre from '../secciones/Cierre.astro'
+import Sitio from '../layouts/Sitio.astro'
+import Heroe from '../secciones/Heroe.astro'
+import Herramientas from '../secciones/Herramientas.astro'
+const sitio = Astro.site ?? new URL(Astro.url.origin)
+---
+<Sitio titulo="Iusia: cálculo previsional que se defiende número por número" descripcion={DESCRIPCION} datos={[aplicacion(sitio, TODAS.map(({ nombre }) => nombre))]}>
+  <Heroe />
+  <Herramientas />
+  <Respaldo />
+  <Cese />
+  <Anses />
+  <Familia />
+  <Reclamo />
+  <Guia />
+  <Estudio conEnlace />
+  <Entrega />
+  <Privacidad conEnlace />
+  <Cierre />
+</Sitio>

@@ -1,0 +1,46 @@
+---
+/** Qué hace Iusia con los datos de un caso. Cada frase sigue al código y a MEMORY.md; los textos legales van aparte. */
+import Llamado from '../componentes/Llamado.astro'
+import Portada from '../componentes/Portada.astro'
+import Sitio from '../layouts/Sitio.astro'
+import Privacidad from '../secciones/Privacidad.astro'
+const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Privacidad y seguridad', ruta: '/privacidad-y-seguridad/' }]
+const SECCIONES = [
+  { id: 'casos', titulo: 'Los casos guardados', puntos: [
+    'Lo que cargás, los resultados y las constancias se cifran antes de guardarse (AES-256-GCM). El nombre del caso queda legible, para poder buscarlo.',
+    'Mientras cargás, el borrador se guarda solo. El PDF o la foto de la Historia Laboral no se adjuntan.',
+    'Los integrantes del estudio ven sus casos. Un caso reservado lo ven quien lo lleva, quienes elija y el titular.',
+    'La papelera guarda un caso 10 días. Después se elimina para siempre, con su contenido.',
+  ] },
+  { id: 'cuenta', titulo: 'Tu cuenta', puntos: [
+    'Tu contraseña se guarda de forma que ni Iusia la puede leer (scrypt).',
+    'La sesión vence a las 12 horas y otra página no puede actuar en tu nombre.',
+    'Después de varios intentos fallidos hay que esperar para volver a probar.',
+    'Solo el titular invita y quita personas.',
+  ] },
+  { id: 'constancias', titulo: 'Las constancias', puntos: [
+    'El sello guarda huellas, versiones y la firma, sin datos personales.',
+    'La verificación pública no muestra nombres ni importes.',
+    'Si se elimina el caso, se elimina el contenido de sus constancias. El sello se sigue pudiendo verificar.',
+  ] },
+  { id: 'registro', titulo: 'Lo que queda registrado', puntos: [
+    'De cada pedido al servidor queda la hora, qué tipo de pedido fue, cómo terminó, cuánto tardó y un código para rastrearlo.',
+    'No quedan los datos del caso, las cookies, la dirección IP ni tu correo.',
+    'Los resultados no quedan guardados en la memoria del navegador.',
+  ] },
+]
+---
+<Sitio titulo="Privacidad y seguridad · Iusia" descripcion="Qué hace Iusia con los datos de un caso: la Historia Laboral se lee en tu computadora, lo guardado se cifra y las constancias no llevan datos personales." migas={migas}>
+  <Portada migas={migas} titulo="Los datos de un caso son de quien los trae" bajada="Una Historia Laboral dice mucho de una persona. Esto es lo que Iusia hace con ella, y lo que no." grabado="escudo" />
+  <Privacidad />
+  <section class="seccion es-papel" aria-label="El detalle">
+    <div class="ancho detalle">{SECCIONES.map(({ id, titulo, puntos }) => <section id={id} aria-labelledby={`${id}-titulo`}><h2 id={`${id}-titulo`}>{titulo}</h2><ul>{puntos.map((p) => <li>{p}</li>)}</ul></section>)}</div>
+  </section>
+  <Llamado titulo="Probalo con un caso" bajada="El archivo se lee en tu computadora. Vos elegís qué datos entran." />
+</Sitio>
+
+<style>
+  .detalle > section { display: grid; grid-template-columns: 0.7fr 1fr; gap: 1rem clamp(2rem, 6vw, 6rem); padding: clamp(1.8rem, 4vw, 3.2rem) 0; border-top: 1px solid rgb(28 20 64 / 0.16); } .detalle > section:first-child { border: 0; padding-top: 0; }
+  h2 { font-size: clamp(1.9rem, 1.2rem + 2vw, 3rem); } li { max-width: 40rem; padding: 0.55rem 0; line-height: 1.5; }
+  @media (width < 56rem) { .detalle > section { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,110 @@
+/* Los cimientos del sitio (DESIGN.md): color, letra, espacio y las piezas que se repiten. Cada sección lleva sus estilos. */
+@layer reset, base, piezas;
+
+@layer reset {
+  *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+  img, svg { display: block; max-width: 100%; }
+  img { height: auto; }
+  button, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; }
+  ul, ol { list-style: none; }
+  a { color: inherit; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer base {
+  :root {
+    --noche: #170f36;
+    --noche-alta: #241857;
+    --lila: #c9b5ff;
+    --lila-suave: #b7a8ea;
+    --violeta: #6b2fd6;
+    --violeta-hondo: #5423b0;
+    --papel: #f6f3fd;
+    --tinta: #1c1440;
+    --suave: #51496f;
+    --oro: #e6c27a;
+    --serif: 'Newsreader Variable', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+    --margen: clamp(1.25rem, 5.4vw, 5.5rem);
+    --aire: clamp(5.5rem, 11vw, 10rem);
+    --resorte: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --salida: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: light;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* El tono de cada herramienta: el mismo que tiene su pantalla. `--tono` va sobre claro; `--tono-luz`, sobre la noche. */
+  [data-tono] { --tono: var(--violeta); --tono-luz: var(--lila); }
+  [data-tono="haber"] { --tono: #0b7a60; --tono-luz: #5fd6b0; }
+  [data-tono="derecho"] { --tono: #0f766e; --tono-luz: #63d8cc; }
+  [data-tono="encuadre"] { --tono: #2b6b8f; --tono-luz: #7fc6ec; }
+  [data-tono="moratoria"] { --tono: #55760f; --tono-luz: #a6d65a; }
+  [data-tono="retiro"] { --tono: #b34a14; --tono-luz: #ff9c66; }
+  [data-tono="pension"] { --tono: #a92f7c; --tono-luz: #f08acb; }
+  [data-tono="movilidad"] { --tono: #7a3fd0; --tono-luz: #c7a6ff; }
+  [data-tono="comparativo"] { --tono: #1f63b4; --tono-luz: #7fb6ff; }
+  [data-tono="liquidacion"] { --tono: #b92a4d; --tono-luz: #ff8aa8; }
+  [data-tono="calculadoras"] { --tono: #8a5c0c; --tono-luz: #e8b25c; }
+  [data-tono="indices"] { --tono: #4550c8; --tono-luz: #a3abff; }
+
+  html { scroll-behavior: smooth; }
+  body { background: var(--noche); color: var(--tinta); font: 400 1.125rem/1.55 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  h1, h2, .display { font-family: var(--serif); font-weight: 400; letter-spacing: -0.024em; line-height: 1.02; text-wrap: balance; }
+  h1 { font-size: clamp(2.85rem, 1.35rem + 6vw, 6.4rem); }
+  h2 { font-size: clamp(2.3rem, 1.2rem + 4.2vw, 4.85rem); }
+  h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.005em; }
+  p { text-wrap: pretty; }
+  strong, b { font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--violeta); outline-offset: 3px; border-radius: 6px; }
+  .es-noche :focus-visible { outline-color: var(--oro); }
+  ::selection { background: var(--violeta); color: #fff; }
+  [hidden] { display: none !important; }
+}
+
+@layer piezas {
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .saltar { position: fixed; z-index: 100; inset: 0.75rem auto auto 0.75rem; padding: 0.7rem 1.1rem; border-radius: 10px; background: #fff; color: var(--tinta); font-weight: 600; translate: 0 -200%; }
+  .saltar:focus { translate: none; }
+  .cifra { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+
+  .seccion { position: relative; isolation: isolate; overflow: clip; padding: var(--aire) var(--margen); }
+  .seccion > .ancho, .ancho { position: relative; width: 100%; max-width: 84rem; margin-inline: auto; }
+  .es-papel { background: linear-gradient(180deg, color-mix(in srgb, var(--tono, var(--violeta)) 13%, #fff), color-mix(in srgb, var(--tono, var(--violeta)) 4%, #fff) 60%); }
+  .es-noche { background: radial-gradient(90rem 50rem at 82% 0%, #3b2286, transparent 65%), var(--noche); color: #f3eeff; }
+  .bajada { max-width: 38rem; margin-top: 1.4rem; color: var(--suave); font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem); line-height: 1.45; }
+  .es-noche .bajada { color: #d3c8f6; }
+
+  .boton { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0.75rem 1.6rem; border-radius: 999px; background: var(--violeta); color: #fff; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background 0.2s, translate 0.35s var(--resorte), box-shadow 0.25s; }
+  .boton:hover { background: var(--violeta-hondo); translate: 0 -2px; box-shadow: 0 14px 28px -14px rgb(80 30 180 / 0.75); }
+  .boton:active { translate: 0 1px; }
+  .es-noche .boton { background: #fff; color: var(--noche); }
+  .es-noche .boton:hover { background: var(--lila); }
+  .boton.es-linea { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tinta) 34%, transparent); }
+  .boton.es-linea:hover { background: color-mix(in srgb, var(--violeta) 9%, transparent); }
+  .es-noche .boton.es-linea { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(201 181 255 / 0.5); }
+  .es-noche .boton.es-linea:hover { background: rgb(201 181 255 / 0.14); }
+  .acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2.2rem; }
+
+  /* Un enlace en el texto: la línea se vuelve a dibujar al pasar. */
+  .enlace { color: var(--tono, var(--violeta)); font-weight: 600; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; transition: background-size 0.45s var(--salida); }
+  .enlace:hover { background-size: 0 1.5px; }
+  .es-noche .enlace { color: var(--lila); }
+
+  /* Los grabados son máscaras: toman el color de su lugar. */
+  .grabado { display: block; background: currentColor; mask: var(--dibujo) center / contain no-repeat; pointer-events: none; }
+  /* La captura de una pantalla. */
+  .captura { width: 100%; border-radius: clamp(12px, 1.4vw, 20px); background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.09), 0 40px 80px -40px rgb(23 15 54 / 0.5); }
+  /* Con los colores forzados del sistema se van los adornos y quedan los gráficos, que sin su color no dirían nada. */
+  @media (forced-colors: active) {
+    .grabado { display: none; }
+    .columnas, .escalera, .torta, .carrera i, .cambia, .pieza, .lienzo, .escenas, .muestra, .tarjeta { forced-color-adjust: none; }
+    .cambia, .pieza { color: var(--tinta); }
+    .columnas { background: #dff3ec; color: var(--tinta); }
+    .medalla { forced-color-adjust: none; } .medalla .grabado { display: block; }
+    .escalera small { color: CanvasText; }
+    .boton, .tarjeta, .hoja, .ventana, .medalla { border: 1px solid; }
+    [aria-selected="true"], [aria-pressed="true"] { outline: 2px solid Highlight; }
+  }
+}

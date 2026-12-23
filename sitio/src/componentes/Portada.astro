@@ -1,0 +1,26 @@
+---
+/** La portada de las páginas internas: la miga de pan, el `h1` y la bajada, con el grabado y el tono de su tema. */
+import type { Miga } from '../contenido/sitio'
+import Grabado from './Grabado.astro'
+interface Props { migas: readonly Miga[]; titulo: string; bajada: string; grabado?: string; tono?: string }
+const { migas, titulo, bajada, grabado = 'balanza', tono } = Astro.props
+---
+<section class="portada es-noche" data-tono={tono ?? ''} aria-labelledby="pagina-titulo">
+  <Grabado dibujo={grabado} class="portada-grabado" />
+  <div class="ancho">
+    <nav aria-label="Miga de pan"><ol>{migas.map((miga, i) => <li>{i < migas.length - 1 ? <a href={miga.ruta}>{miga.nombre}</a> : <span aria-current="page">{miga.nombre}</span>}</li>)}</ol></nav>
+    <h1 id="pagina-titulo">{titulo}</h1>
+    <p class="bajada">{bajada}</p>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .portada { position: relative; isolation: isolate; overflow: clip; padding: clamp(8rem, 17vh, 11rem) var(--margen) clamp(4rem, 8vw, 7rem); background: radial-gradient(80rem 44rem at 88% 0%, color-mix(in srgb, var(--tono) 62%, var(--noche)), transparent 66%), var(--noche); }
+  .portada :global(.portada-grabado) { position: absolute; z-index: -1; inset: 3rem -4rem auto auto; width: min(38rem, 74vw); aspect-ratio: 1; color: var(--tono-luz); opacity: 0.3; view-transition-name: lamina; }
+  ol { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-bottom: 1.5rem; color: #d3c8f6; font-size: 1rem; }
+  li:not(:last-child)::after { content: '/'; margin-inline-start: 0.9rem; opacity: 0.6; }
+  a { display: inline-block; padding-block: 0.3rem; color: inherit; text-underline-offset: 0.25em; }
+  h1 { max-width: 17ch; font-size: clamp(2.7rem, 1.4rem + 5vw, 5.4rem); }
+  @media (width < 48rem) { .portada :global(.portada-grabado) { inset: auto -7rem -6rem auto; opacity: 0.2; } }
+</style>
