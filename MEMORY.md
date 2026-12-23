@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t236-frontend-conversion-moneda · monedas anteriores en Calculadoras (T-236, #575)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-234 y T-235: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-23-0145-B25.md).
+- **Decisión:** una pestaña más en Calculadoras (DESIGN.md §21.1bl). Con el mes alcanza: la moneda la pone la API. El valor exacto está siempre a la vista.
+- **Decisión:** la carga del caso avisa que una remuneración anterior a 1992 va en pesos y lleva a la pestaña.
+- **Para una calculadora nueva:** las piezas comunes pasaron a `PiezasDeCalculadora.tsx`.
+- **Pendiente:** cargar cada remuneración en su moneda. Es lo que falta para calcular con historia laboral a quien dejó de aportar en los 80.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-22 · claude/t235-backend-conversion-moneda · el conversor y un aviso en el haber (T-235, #575)
 
 - **Hallazgo:** una remuneración anterior a 1992 cargada en australes se tomaba como pesos y nadie avisaba. En un caso ficticio, 24 meses de A 5.000.000 (son $ 500) llevan el haber de $ 8.021,28 a $ 23.675,54.

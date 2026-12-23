@@ -1077,7 +1077,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** las cuentas sueltas de todos los días (guía del backend B-25): los intereses de una lista de importes hasta una fecha, y la actualización de importes de un mes a otro.
 - **En el riel**, en «Reajuste y cobro», entre Liquidación e Índices, con su denominación ocre (`--hue-calculadoras`) y la viñeta del ábaco.
-- **Tres herramientas** en un selector segmentado, «Intereses», «Actualizar importes» y «Montos de un período»; cada una guarda su borrador y su resultado en el caso.
+- **Cuatro herramientas** en un selector segmentado, «Intereses», «Actualizar importes», «Monedas anteriores» (§21.1bl) y «Montos de un período»; cada una guarda su borrador y su resultado en el caso.
   - **Intereses** (`POST /v1/intereses`): fecha de liquidación, la tasa (`TasaInteresSelector`, T-102) y filas de fecha, importe y concepto opcional. La ayuda remite a la liquidación cuando hay sentencia.
   - **La tasa** es un grupo de opciones: la pasiva del BCRA (por defecto), la resarcitoria y la punitoria de ARCA. Cada opción muestra su nombre, la norma que la funda y una línea de para qué sirve (`features/intereses/tasasInteres.ts`). La norma de cada período aplicado y la tasa vigente llegan en la trazabilidad de la API, no en la pantalla.
   - **Actualizar importes** (`POST /v1/actualizacion`): serie (IPC, RIPTE o ISBIC, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
@@ -2201,6 +2201,14 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Mientras se arma,** el botón lo dice y una línea avisa que no se cierre la pestaña. Sin barra: el servidor no sabe el tamaño de antemano.
 - **Al terminar,** la línea recuerda que el archivo tiene datos personales. La contraseña no queda escrita.
 - **En la demostración** no hay botón: se explica que no hay nada guardado en un servidor.
+
+### 21.1bl Monedas anteriores (T-236, B-25)
+
+- **Pestaña de Calculadoras** (`ConversorDeMoneda.tsx`, `POST /v1/conversion-moneda`): importes en australes, pesos argentinos, pesos ley o pesos moneda nacional, llevados a pesos.
+- **Con el mes alcanza.** La moneda viene en «La que regía en el mes» y la pone la API. En junio de 1985 cambió el día 15: la API pide cuál, y «Corregir» lleva al campo.
+- **El valor exacto siempre está a la vista,** porque un importe viejo suele dar menos de un centavo. En el teléfono va debajo del redondeado.
+- **En la carga del caso,** una remuneración anterior a 1992 muestra una línea: va en pesos, y un enlace abre esta pestaña.
+- **Piezas comunes:** las filas, los avisos y el resultado de las calculadoras están en `PiezasDeCalculadora.tsx`. Una calculadora nueva las usa.
 
 ### 21.2 Pendiente
 
