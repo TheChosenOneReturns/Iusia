@@ -44,6 +44,41 @@ jobs:
       - name: Tests, incluidos los de contrato (pytest)
         run: pytest
 
+  pdfa:
+    # B-15: el PDF sellado de cada ejemplo del contrato es PDF/A-3B, según veraPDF, el validador de
+    # referencia del formato. La imagen es la oficial del consorcio, fijada por su huella.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      VERAPDF: verapdf/cli:v1.30.4@sha256:63368707c56282f201d51c04b6697e0f25ba80fae48a855955cecb31512f2d88
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Armar los PDF de muestra
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          python -m scripts.pdf_de_muestra "$GITHUB_WORKSPACE/pdf"
+
+      - name: Validar con veraPDF
+        # veraPDF escribe una línea por archivo, «PASS» o «FAIL», y con -v las reglas que fallan.
+        run: |
+          set +e
+          docker run --rm -v "$PWD/pdf:/data" "$VERAPDF" -f 3b --format text -v -r /data/cumplen > cumplen.txt
+          docker run --rm -v "$PWD/pdf:/data" "$VERAPDF" -f 3b --format text -r /data/no-cumplen > no-cumplen.txt
+          total=$(ls pdf/cumplen | wc -l)
+          cumplen=$(grep -c '^PASS' cumplen.txt)
+          echo "Cumplen PDF/A-3B: $cumplen de $total."
+          grep -v '^PASS' cumplen.txt | head -n 80
+          cat no-cumplen.txt
+          test "$cumplen" -eq "$total" && test "$(grep -c '^FAIL' no-cumplen.txt)" -eq 1
+
   imagen:
     # La imagen de producción: arranca, responde /v1/salud y reproduce el ejemplo dorado del
     # contrato con el código y los datos que lleva adentro.
