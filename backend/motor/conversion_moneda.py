@@ -12,19 +12,23 @@ prestaciones previsionales de junio de 1985.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from decimal import ROUND_HALF_DOWN, Context, Decimal, localcontext
+from decimal import ROUND_HALF_DOWN, Decimal, localcontext
 
 from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.herramientas import validar_importes
-from motor.insumos import Insumo, Uso, insumo
+from motor.moneda_original import VIGENTE, paridades
 from motor.movilidad import nombre_de_periodo
-from motor.tipos import CENTAVO, ErrorDeSolicitud, Paso, texto_monto
+from motor.tipos import (
+    CENTAVO,
+    PRECISION,
+    ErrorDeSolicitud,
+    Paso,
+    texto_exacto,
+    texto_monto,
+)
 from tablas.monedas import MONEDAS, MonedaDesde, TablaMonedas
 
-PRECISION = Context(prec=120)
-"""El mayor importe admitido, con las trece cifras que baja la moneda más antigua, entra."""
-VIGENTE = "pesos"
 ANTERIOR_AL_AUSTRAL = ("pesos_moneda_nacional", "pesos_ley", "pesos_argentinos")
 FUENTE = "Texto original, argentina.gob.ar/normativa"
 NORMA_REDONDEO = "Decreto 2128/91 art. 5"
@@ -98,13 +102,6 @@ def al_centavo(valor: Decimal) -> Decimal:
         return valor.quantize(CENTAVO, rounding=ROUND_HALF_DOWN)
 
 
-def texto_exacto(valor: Decimal) -> str:
-    """Sin redondear, sin ceros de más y con dos decimales por lo menos: "500.00", "0.0000125"."""
-    with localcontext(PRECISION):
-        entero, _, decimales = format(valor.normalize(), "f").partition(".")
-    return f"{entero}.{decimales.ljust(2, '0')}"
-
-
 def _suma(importes: Iterable[ImporteConvertido]) -> Decimal:
     with localcontext(PRECISION):
         return sum((i.exacto for i in importes), Decimal(0))
@@ -153,7 +150,7 @@ def convertir_a_pesos(
                 norma=NORMA_REDONDEO,
                 fuente=FUENTE,
                 fuente_url=monedas.de(VIGENTE).fuente_url,
-                insumos=_paridades(cambios),
+                insumos=paridades(cambios),
             ),
         ),
         advertencias=tuple(advertencias),
@@ -219,20 +216,10 @@ def _paso_del_cambio(cambio: MonedaDesde) -> Paso:
         norma=cambio.norma,
         fuente=FUENTE,
         fuente_url=cambio.fuente_url,
-        insumos=_paridades((cambio,)),
+        insumos=paridades((cambio,)),
     )
 
 
 def _con_miles(entero: str) -> str:
     """ "10000" -> "10.000"."""
     return f"{int(entero):,}".replace(",", ".")
-
-
-def _paridades(cambios: Iterable[MonedaDesde]) -> tuple[Insumo, ...]:
-    return insumo(
-        "paridad_monetaria",
-        (
-            Uso(c.desde.isoformat(), c.unidades_anterior or Decimal(1), c.norma, c.fuente_url)
-            for c in cambios
-        ),
-    )

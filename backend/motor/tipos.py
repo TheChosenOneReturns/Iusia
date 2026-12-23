@@ -2,9 +2,9 @@
 
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal, localcontext
 from typing import TYPE_CHECKING, Literal
 
 from motor.insumos import Insumo
@@ -95,6 +95,8 @@ EscalaDeduccion = Literal["res_sss_6_2009", "ley_25239"]
 MetodoEspecial = Literal["suplemento", "simultaneidad", "prorrata_tempore"]
 
 CENTAVO = Decimal("0.01")
+PRECISION = Context(prec=120)
+"""El mayor importe admitido, con las trece cifras que baja la moneda más antigua, entra."""
 
 
 class ErrorDeSolicitud(ValueError):
@@ -207,17 +209,42 @@ class RequisitosDiferenciales:
 
 
 @dataclass(frozen=True)
+class ImporteOriginal:
+    """Una remuneración en la moneda en que se cargó (esquema ImporteOriginal, T-238)."""
+
+    moneda: str
+    remuneracion: Decimal
+    sac: Decimal
+    unidades_por_peso: Decimal
+
+    def __add__(self, otra: "ImporteOriginal") -> "ImporteOriginal":
+        """Dos empleos del mismo mes, en la misma moneda."""
+        return replace(
+            self, remuneracion=self.remuneracion + otra.remuneracion, sac=self.sac + otra.sac
+        )
+
+    def a_contrato(self) -> dict:
+        datos = {"moneda": self.moneda, "remuneracion": texto_monto(self.remuneracion)}
+        if self.sac:
+            datos["sac"] = texto_monto(self.sac)
+        return datos | {"unidades_por_peso": format(self.unidades_por_peso, "f")}
+
+
+@dataclass(frozen=True)
 class Remuneracion:
     """Dependencia: remuneración sujeta a aportes del mes. Autónomo: renta de referencia de la
     categoría vigente al cese (Res. SSS 3/2021, ap. 6).
 
-    `sac` es la parte de `monto` que es SAC (T-37): no se computa en los promedios.
+    `sac` es la parte de `monto` que es SAC (T-37): no se computa en los promedios. Los dos van en
+    pesos y sin redondear. Si se cargaron en una moneda anterior, `original` los tiene como llegaron
+    (`motor.moneda_original`).
     """
 
     periodo: str
     monto: Decimal
     tipo: TipoServicio = "dependencia"
     sac: Decimal = Decimal(0)
+    original: ImporteOriginal | None = None
 
     @property
     def computable(self) -> Decimal:
@@ -392,6 +419,13 @@ def texto_decimal(valor: Decimal) -> str:
 def texto_monto(valor: Decimal) -> str:
     """Monto del contrato: texto decimal con dos decimales ("1253182.22")."""
     return texto_decimal(valor)
+
+
+def texto_exacto(valor: Decimal) -> str:
+    """Sin redondear, sin ceros de más y con dos decimales por lo menos: "500.00", "0.0000125"."""
+    with localcontext(PRECISION):
+        entero, _, decimales = format(valor.normalize(), "f").partition(".")
+    return f"{entero}.{decimales.ljust(2, '0')}"
 
 
 @dataclass(frozen=True)

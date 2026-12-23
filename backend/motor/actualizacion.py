@@ -1,18 +1,22 @@
 """Actualización de remuneraciones y promedios (Ley 24.241 art. 24, Res. SSS 3/2021)."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Protocol
 
 from motor import criterios, formato
 from motor.insumos import Insumo, Uso, insumo
+from motor.moneda_original import ConversionDelPromedio, originales_por_mes
 from motor.tipos import (
     CriterioActualizacion,
     ErrorDeSolicitud,
+    ImporteOriginal,
     ModoPromedio,
     Remuneracion,
+    texto_exacto,
     texto_monto,
 )
 from tablas import SinDatos, TablaMontos
@@ -34,10 +38,13 @@ from tablas.remuneraciones import (
 MESES_PROMEDIO_DEPENDENCIA = 120
 DOCE_DECIMALES = Decimal("0.000000000001")
 """Así se informa el coeficiente de cada mes en el detalle del promedio (T-85)."""
+PRECISION_COEFICIENTE = Context(prec=40)
+"""El coeficiente de 1950 tiene 17 cifras enteras: con 12 decimales pasa de las 28 de siempre."""
 INICIO_TOPE_REMUNERACIONES = "1994-02"
+"""Las remuneraciones anteriores al 01/02/1994 no tienen tope (Res. SSS 3/2021, ap. 4 y 5)."""
 PRIMER_MES_EN_PESOS = "1992-01"
 VECES_LA_BASE_MAXIMA = 100
-"""Las remuneraciones anteriores al 01/02/1994 no tienen tope (Res. SSS 3/2021, ap. 4 y 5)."""
+"""Desde cuánto una remuneración ya actualizada parece cargada en la moneda de su época."""
 
 GUIA_SIMULACION = "Usá el promedio ya actualizado (modo simulación)."
 
@@ -398,6 +405,8 @@ class MesDelPromedio:
     """Renta de referencia del mismo mes, a valores del cese, si también aportó como autónomo."""
     empleos: tuple[Decimal, ...] = ()
     """Lo computable de cada remuneración cargada en el mes, para el reclamo de «Lohle»."""
+    originales: tuple[ImporteOriginal, ...] = ()
+    """Lo cargado, por moneda, si alguna remuneración llegó en una moneda anterior (T-238)."""
 
     @property
     def computa(self) -> bool:
@@ -483,6 +492,8 @@ class MesDelPromedio:
             "computa": True,
             "remuneracion": texto_monto(self.remuneracion),
         }
+        if self.originales:
+            datos["originales"] = [o.a_contrato() for o in self.originales]
         if self.sac:
             datos["sac"] = texto_monto(self.sac)
         datos["computable"] = texto_monto(self.computable)
@@ -490,7 +501,11 @@ class MesDelPromedio:
             datos["tope"] = texto_monto(self.tope)
         datos["topeada"] = self.topeada
         datos["tomada"] = texto_monto(self.tomada)
-        coeficiente = (self.coeficiente or Decimal(0)).quantize(DOCE_DECIMALES, ROUND_HALF_UP)
+        if self.originales:
+            datos["tomada_exacta"] = texto_exacto(self.tomada)
+        coeficiente = (self.coeficiente or Decimal(0)).quantize(
+            DOCE_DECIMALES, ROUND_HALF_UP, PRECISION_COEFICIENTE
+        )
         datos["coeficiente"] = format(coeficiente, "f")
         if self.topeada_al_cese:
             datos["actualizada_sin_tope"] = texto_monto(self.actualizada_sin_tope)
@@ -515,6 +530,11 @@ class DetallePromedio:
     @property
     def computados(self) -> tuple[MesDelPromedio, ...]:
         return tuple(m for m in self.meses if m.computa)
+
+    @property
+    def conversion(self) -> ConversionDelPromedio:
+        """Las que llegaron en una moneda anterior."""
+        return ConversionDelPromedio.de(m.originales for m in self.computados)
 
     @property
     def suma(self) -> Decimal:
@@ -663,8 +683,9 @@ def _sin_remuneraciones_en_ventana(
     )
 
 
-def aviso_de_moneda_anterior(detalle: DetallePromedio, base_maxima: Decimal) -> str | None:
-    """Avisa si una remuneración anterior a 1992 parece cargada en la moneda de su época (T-235).
+def aviso_de_moneda_anterior(meses: Iterable[MesDelPromedio], base_maxima: Decimal) -> str | None:
+    """Avisa si una remuneración anterior a 1992 parece estar en la moneda de su época y se cargó
+    sin decirla (T-235).
 
     Los índices ya vienen en pesos: A 5.000.000 de 1991 son $ 500, y sin convertir dan un promedio
     10.000 veces mayor. Un sueldo en australes, actualizado, pasa entonces 100 veces la base
@@ -673,8 +694,9 @@ def aviso_de_moneda_anterior(detalle: DetallePromedio, base_maxima: Decimal) -> 
     """
     raros = [
         m
-        for m in detalle.computados
-        if m.periodo < PRIMER_MES_EN_PESOS
+        for m in meses
+        if m.computa
+        and m.periodo < PRIMER_MES_EN_PESOS
         and m.actualizada_sin_tope > VECES_LA_BASE_MAXIMA * base_maxima
     ]
     if not raros:
@@ -689,8 +711,8 @@ def aviso_de_moneda_anterior(detalle: DetallePromedio, base_maxima: Decimal) -> 
         f"época: la primera, {primero}. El cálculo las toma"
     )
     return (
-        f"{cuales} en pesos, así que el promedio sale mucho mayor. Pasá esos importes a pesos con "
-        "el conversor de monedas y volvé a calcular: A 10.000 son $ 1."
+        f"{cuales} en pesos, así que el promedio sale mucho mayor. Elegí la moneda de esos "
+        "importes y volvé a calcular: A 10.000 son $ 1."
     )
 
 
@@ -701,6 +723,7 @@ def _construir_detalle_promedio(
     declarada: dict[str, Decimal],
     sac: dict[str, Decimal],
     empleos: dict[str, list[Decimal]],
+    originales: dict[str, tuple[ImporteOriginal, ...]],
     fecha_cese: date,
     fuente: FuenteDeActualizacion,
     criterio: CriterioActualizacion,
@@ -745,6 +768,7 @@ def _construir_detalle_promedio(
             m,
             tope_al_cese=None if m.tope is None else al_cese,
             empleos=tuple(empleos.get(m.periodo, ())),
+            originales=originales.get(m.periodo, ()) if m.computa else (),
         )
         for m in meses
     ]
@@ -785,6 +809,7 @@ def promedio_dependencia(
     """
     hasta_cese = fecha_cese.strftime("%Y-%m")
     empleos: dict[str, list[Decimal]] = defaultdict(list)
+    originales = originales_por_mes(remuneraciones)
     if modo == "ultimos_10_anios_calendario":
         desde = sumar_meses(hasta_cese, -(MESES_PROMEDIO_DEPENDENCIA - 1))
         declarada: dict[str, Decimal] = defaultdict(Decimal)
@@ -804,6 +829,7 @@ def promedio_dependencia(
             declarada,
             sac,
             empleos,
+            originales,
             fecha_cese,
             fuente,
             criterio,
@@ -830,6 +856,7 @@ def promedio_dependencia(
         declarada,
         sac,
         empleos,
+        originales,
         fecha_cese,
         fuente,
         criterio,

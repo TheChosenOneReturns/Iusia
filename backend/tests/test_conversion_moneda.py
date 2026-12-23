@@ -8,7 +8,7 @@ from fractions import Fraction
 import pytest
 
 from api.problemas import MAXIMO_CIFRAS
-from motor.actualizacion import DetallePromedio, MesDelPromedio, aviso_de_moneda_anterior
+from motor.actualizacion import MesDelPromedio, aviso_de_moneda_anterior
 from motor.conversion_moneda import (
     AVISO_CONVERSION,
     AVISO_ESCALA,
@@ -279,8 +279,7 @@ def test_el_haber_avisa_si_un_sueldo_parece_estar_en_australes(cliente):
     assert en_australes.json()["advertencias"][0] == (
         "24 remuneraciones anteriores a 1992 parecen estar en la moneda de su época: la primera, "
         "$ 5.000.000,00 en 01/1990. El cálculo las toma en pesos, así que el promedio sale mucho "
-        "mayor. Pasá esos importes a pesos con el conversor de monedas y volvé a calcular: "
-        "A 10.000 son $ 1."
+        "mayor. Elegí la moneda de esos importes y volvé a calcular: A 10.000 son $ 1."
     )
     assert not any("moneda" in aviso for aviso in en_pesos.json()["advertencias"])
     assert en_pesos.json()["haber_inicial"] == "8021.28"
@@ -298,8 +297,7 @@ def test_el_umbral_separa_un_sueldo_en_australes_de_uno_en_pesos():
             def aviso(actualizada, por_peso, periodo=periodo, coeficiente=coeficiente):
                 sueldo = actualizada / coeficiente * por_peso
                 mes_cargado = MesDelPromedio(periodo, sueldo, coeficiente=coeficiente)
-                detalle = DetallePromedio(periodo, periodo, (mes_cargado,), None)
-                return aviso_de_moneda_anterior(detalle, base)
+                return aviso_de_moneda_anterior((mes_cargado,), base)
 
             assert aviso(base * Decimal("0.011"), 10_000), periodo
             assert aviso(base * 10, 1) is None, periodo
@@ -307,14 +305,12 @@ def test_el_umbral_separa_un_sueldo_en_australes_de_uno_en_pesos():
 
 def test_desde_1992_no_avisa():
     enero = MesDelPromedio("1992-01", Decimal("5000000.00"), coeficiente=Decimal("18"))
-    detalle = DetallePromedio("1992-01", "1992-01", (enero,), None)
-    assert aviso_de_moneda_anterior(detalle, Decimal("41000.00")) is None
+    assert aviso_de_moneda_anterior((enero,), Decimal("41000.00")) is None
     diciembre = MesDelPromedio("1991-12", Decimal("5000000.00"), coeficiente=Decimal("18"))
-    detalle = DetallePromedio("1991-12", "1991-12", (diciembre,), None)
-    assert aviso_de_moneda_anterior(detalle, Decimal("41000.00")) == (
+    assert aviso_de_moneda_anterior((diciembre,), Decimal("41000.00")) == (
         "Una remuneración anterior a 1992 parece estar en la moneda de su época: $ 5.000.000,00 en "
-        "12/1991. El cálculo la toma en pesos, así que el promedio sale mucho mayor. Pasá esos "
-        "importes a pesos con el conversor de monedas y volvé a calcular: A 10.000 son $ 1."
+        "12/1991. El cálculo la toma en pesos, así que el promedio sale mucho mayor. Elegí la "
+        "moneda de esos importes y volvé a calcular: A 10.000 son $ 1."
     )
 
 

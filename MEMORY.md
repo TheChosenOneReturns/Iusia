@@ -27,6 +27,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t238-backend-moneda-remuneracion · el motor calcula con la moneda de cada sueldo (T-238, #579)
+
+- **Decisión:** `motor/moneda_original.py` pasa cada importe a pesos sin redondear. El promedio, el ingreso base y la conciliación siguen con su cuenta: reciben pesos.
+- **Decisión:** el importe cargado queda en `Remuneracion.original`, para el detalle, la fórmula y las paridades del paso.
+- **Decisión:** el retiro y la pensión también avisan si un sueldo anterior a 1992 parece cargado en australes sin decirlo. Solo avisaba el haber inicial.
+- **Arreglo:** con remuneraciones de 1950 a 1953, el detalle del promedio respondía 422 «demasiado grandes»: el coeficiente no entraba en 28 cifras.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.20.0. Sin `moneda` no cambia ningún importe.
+- **Verificación:**
+  - 3.833 pruebas y ruff. El ejemplo dorado sale exacto.
+  - 1.828 respuestas al azar, sin moneda, son las del motor de `main`.
+  - 1.500 haberes al azar con sueldos de 1950 a 1993 coinciden con una cuenta en fracciones hecha aparte.
+- **No verificado:** contra una liquidación de ANSES con sueldos anteriores a 1992.
+- **Pendiente para la otra parte:** la pantalla de T-239 puede llamar al backend real.
+
 ### 2026-12-22 · claude/t237-contrato-moneda-remuneracion · la moneda de cada remuneración (T-237, #579)
 
 - **Contexto:** sigue a #575, a pedido del humano. Las remuneraciones iban en pesos con dos decimales, y un sueldo de 1984 da $ 0,0027: se redondeaba a cero.

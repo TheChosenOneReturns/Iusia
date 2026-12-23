@@ -514,6 +514,8 @@ def _haber_base(
             advertencias.insert(0, aviso_sin_funciones(c.regimen))
     if c.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
+    if del_ib is not None and del_ib.aviso_de_moneda:
+        advertencias.append(del_ib.aviso_de_moneda)
     return haber, ib, del_ib, pasos, advertencias
 
 

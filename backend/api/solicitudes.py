@@ -50,6 +50,7 @@ from motor.herramientas import (
     SolicitudIntereses,
 )
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
+from motor.moneda_original import VIGENTE, remuneracion_en_pesos, verificar_moneda
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
 from motor.movilidad_especial import MAXIMO_REMUNERACIONES, MovilidadRegimenEspecial
@@ -91,6 +92,8 @@ ZonaAustral = Literal[
     "tierra_del_fuego",
     "carmen_de_patagones",
 ]
+Moneda = Literal["pesos_moneda_nacional", "pesos_ley", "pesos_argentinos", "australes", "pesos"]
+"""Esquema Moneda del contrato (T-234)."""
 TasaInteres = Literal["pasiva_bcra", "arca_resarcitorio", "arca_punitorio"]
 """Esquema TasaInteres del contrato (T-100)."""
 Formula = Literal[
@@ -271,6 +274,7 @@ class RemuneracionEntrada(_Estricto):
     monto: Monto
     tipo: Literal["dependencia", "autonomo"] = "dependencia"
     sac: Monto | None = None
+    moneda: Moneda | None = None
 
     @model_validator(mode="after")
     def _sac_dentro_del_monto(self):
@@ -286,8 +290,23 @@ class RemuneracionEntrada(_Estricto):
                 )
         return self
 
+    @model_validator(mode="after")
+    def _moneda_del_mes(self):
+        """T-238: la moneda tiene que haber regido en el mes y va solo en dependencia."""
+        try:
+            verificar_moneda(self.periodo, self.tipo, self.moneda or VIGENTE)
+        except ErrorDeSolicitud as error:
+            raise incoherente("moneda", str(error)) from None
+        return self
+
     def a_motor(self) -> Remuneracion:
-        return Remuneracion(self.periodo, Decimal(self.monto), self.tipo, Decimal(self.sac or 0))
+        return remuneracion_en_pesos(
+            self.periodo,
+            Decimal(self.monto),
+            self.tipo,
+            Decimal(self.sac or 0),
+            self.moneda or VIGENTE,
+        )
 
 
 class CargoEntrada(_Estricto):
@@ -1332,10 +1351,7 @@ class ActualizacionEntrada(_Estricto):
 
 class ImporteAConvertirEntrada(_Estricto):
     monto: Monto
-    moneda: (
-        Literal["pesos_moneda_nacional", "pesos_ley", "pesos_argentinos", "australes", "pesos"]
-        | None
-    ) = None
+    moneda: Moneda | None = None
     periodo: Periodo | None = None
     concepto: str | None = Field(default=None, min_length=1, max_length=120)
 

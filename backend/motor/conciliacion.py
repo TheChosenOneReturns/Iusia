@@ -22,6 +22,7 @@ from motor import formato
 from motor.actualizacion import (
     DOCE_DECIMALES,
     INICIO_TOPE_REMUNERACIONES,
+    PRECISION_COEFICIENTE,
     DatosFaltantes,
     FuenteDeActualizacion,
     MesDelPromedio,
@@ -35,8 +36,10 @@ from motor.tipos import (
     ResultadoHaberInicial,
     SolicitudHaberInicial,
     TipoServicio,
+    texto_exacto,
     texto_monto,
 )
+from tablas.monedas import MONEDAS
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import periodo_de_cese
 
@@ -243,6 +246,11 @@ class MesConciliado:
                 coeficiente=mes.coeficiente,
                 actualizada=mes.actualizada,
             )
+            if mes.originales:
+                datos["calculado"] |= {
+                    "originales": [o.a_contrato() for o in mes.originales],
+                    "tomada_exacta": texto_exacto(mes.tomada),
+                }
         elif self.calculado is not None:
             datos["calculado"] = _valores(
                 remuneracion=self.calculado.renta, actualizada=self.calculado.actualizada
@@ -265,7 +273,7 @@ def _valores(**valores: Decimal | None) -> dict:
 def texto_coeficiente(valor: Decimal) -> str:
     """El coeficiente con hasta 12 decimales, como en el detalle del promedio."""
     if -valor.as_tuple().exponent > 12:
-        valor = valor.quantize(DOCE_DECIMALES, ROUND_HALF_UP)
+        valor = valor.quantize(DOCE_DECIMALES, ROUND_HALF_UP, PRECISION_COEFICIENTE)
     return format(valor, "f")
 
 
@@ -398,6 +406,22 @@ def _alguno(valores: Iterable[Decimal | None], informado: Decimal) -> bool:
     return any(cerca(v, informado) for v in valores if v is not None)
 
 
+def _es_la_remuneracion(mes: MesDelPromedio, informada: Decimal) -> bool:
+    """Si el documento trae la remuneración del caso: en pesos o en la moneda en que se cargó."""
+    en_su_moneda = [o.remuneracion for o in mes.originales] if len(mes.originales) == 1 else []
+    return _alguno((mes.tomada, mes.computable, mes.remuneracion, *en_su_moneda), informada)
+
+
+def _remuneracion_del_caso(mes: MesDelPromedio) -> str:
+    """ "$ 1.200,00" o, si llegó en una moneda anterior, "3.500,00 australes"."""
+    if not mes.originales:
+        return formato.pesos(mes.tomada)
+    return " y ".join(
+        f"{formato.pesos(o.remuneracion - o.sac).removeprefix('$ ')} {MONEDAS[o.moneda][1]}"
+        for o in mes.originales
+    )
+
+
 def _periodos(periodos: Iterable[str]) -> str:
     """ "mayo 2019", "mayo 2019 y julio 2019" o "12 meses, de mayo 2019 a abril 2020"."""
     lista = sorted(periodos)
@@ -495,7 +519,7 @@ class _Meses:
         if (
             isinstance(propio, MesDelPromedio)
             and mes.coeficiente is None
-            and _alguno((propio.tomada, propio.computable, propio.remuneracion), mes.remuneracion)
+            and _es_la_remuneracion(propio, mes.remuneracion)
         ):
             return propio.actualizada
         try:
@@ -625,11 +649,11 @@ class _Meses:
                 "El documento no trae la remuneración del mes: no se puede saber si cambia el "
                 "importe o el coeficiente.",
             )
-        if not _alguno((mes.tomada, mes.computable, remuneracion), informado.remuneracion):
+        if not _es_la_remuneracion(mes, informado.remuneracion):
             return (
                 "remuneracion",
                 f"La remuneración es {formato.pesos(informado.remuneracion)} en el documento y "
-                f"{formato.pesos(mes.tomada)} en el caso.",
+                f"{_remuneracion_del_caso(mes)} en el caso.",
             )
         suyo = informado.coeficiente or del_documento / mes.tomada
         return (

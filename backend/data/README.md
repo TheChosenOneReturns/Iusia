@@ -178,7 +178,7 @@ Coeficiente de la bonificación por zona austral (Ley 19.485 art. 1), una fila p
 
 ## `monedas.csv`
 
-Las monedas de curso legal desde 1881, una fila por moneda. Con ellas el conversor (`POST /v1/conversion-moneda`, T-235) lleva un importe viejo a pesos.
+Las monedas de curso legal desde 1881, una fila por moneda. Con ellas el conversor (`POST /v1/conversion-moneda`, T-235) lleva un importe viejo a pesos, y el haber inicial, el retiro y la pensión pasan cada remuneración desde la moneda en que se cargó (`Remuneracion.moneda`, T-238).
 
 | Columna | Contenido |
 | --- | --- |
@@ -191,7 +191,7 @@ Las monedas de curso legal desde 1881, una fila por moneda. Con ellas el convers
 - **Fechas:** las leyes 18.188 y 22.707 dejaron la fecha a un decreto, cuyo texto no se leyó. Las que rigieron, 01/01/1970 y 01/06/1983, son las de la [historia de los billetes del BCRA](https://www.bcra.gob.ar/billetes-y-monedas-emisiones-anteriores/). Los dos decretos fijan la suya.
 - **Junio de 1985:** rigieron dos monedas, pesos argentinos hasta el 14 y australes desde el 15. La API pide que se diga cuál.
 - **Fuera de la tabla:** la escala de conversión del Decreto 1096/85 (arts. 4 a 6), para deudas a plazo. El art. 7 dejó afuera de ella a las remuneraciones y las prestaciones previsionales de junio de 1985.
-- **Los índices ya están en pesos:** el de remuneraciones y el ISBIC no saltan en los cambios de moneda. Por eso una remuneración anterior a 1992 tiene que ir convertida.
+- **Los índices ya están en pesos:** el de remuneraciones y el ISBIC no saltan en los cambios de moneda. Por eso una remuneración anterior a 1992 se pasa a pesos antes de actualizarla, y sin redondear: $a 27.000 de 1984 son $ 0,0027.
 - **Regla de frescura:** `por_norma`: cambia solo con una norma nueva.
 
 ## `actividades_diferenciales.csv`
