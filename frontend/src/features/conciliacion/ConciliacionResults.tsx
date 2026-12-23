@@ -307,7 +307,7 @@ export function ConciliacionResults({ resultado, procedencias, vigente, children
           {diferencia !== undefined && (
             <>
               <VerdictAmount amount={diferencia} source={resultado} />
-              <p className="m-0 text-sm text-white/85">
+              <p className="m-0 text-sm text-white/85 min-[44rem]:pe-40">
                 Diferencia del haber por mes, al alta en {formatPeriodo(resultado.periodo_alta)}: lo que calcula Iusia menos lo que dice el documento.
               </p>
             </>
