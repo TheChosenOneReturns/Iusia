@@ -23,6 +23,7 @@ from api.estudio import estudio
 from api.exportacion import exportacion
 from api.google import google
 from api.observabilidad import Observabilidad
+from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import calculos, rutas
 from api.sesion import Servicios
@@ -147,6 +148,7 @@ def crear_app(
         app.state.servicios.almacen.preparar()
     app.include_router(rutas)
     app.include_router(calculos)
+    app.include_router(pendientes)
     app.include_router(rutas_criterios)
     app.include_router(cuentas)
     app.include_router(google)
