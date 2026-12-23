@@ -94,7 +94,7 @@ def test_salarios_suma_el_mes_nuevo_del_indec(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     "respuesta",
     [
-        "<!DOCTYPE html><html><body>INDEC</body></html>",  # 200, pero el archivo no está
+        "<!DOCTYPE html>\n<html>\n<body>INDEC</body>\n</html>\n",  # 200, pero no está el archivo
         ENCABEZADO + "1/10/2016;1;1;1;1;100\r\n",  # faltan meses que ya estaban
         ENCABEZADO + "1/10/2016;1;1;1;1;(*)\r\n",
         "",
