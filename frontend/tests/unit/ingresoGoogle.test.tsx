@@ -219,3 +219,27 @@ describe('Una cuenta creada con Google', () => {
     expect(within(reauth).queryByRole('button', { name: 'Continuar con Google' })).not.toBeInTheDocument()
   })
 })
+
+describe('la versión para compartir (IUSIA_DEMO)', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.stubEnv('IUSIA_DEMO', '1')
+    return () => vi.unstubAllEnvs()
+  })
+
+  it('se entra sin escribir correo ni contraseña, y «Crear cuenta» lleva al mismo lugar', async () => {
+    const user = userEvent.setup()
+    renderApp('/crear-cuenta')
+    const entrar = await screen.findByRole('button', { name: 'Entrar a probar' })
+    expect(screen.queryByLabelText('Correo')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
+    await user.click(entrar)
+    await waitFor(() => expect(screen.getByTestId('barra')).toHaveTextContent('/inicio'))
+  })
+})
+
+it('la cuenta ficticia de Google sigue abierta al recargar', async () => {
+  sessionStorage.clear()
+  await fast().google.ingresar({ volver: '/inicio' })
+  expect((await fast().sesion.actual())?.usuario.nombre).toBe(MOCK_CUENTA_GOOGLE.nombre)
+})

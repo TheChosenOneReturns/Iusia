@@ -170,6 +170,16 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     id: 'entrega-01', caso: 'caso-desactualizado', alcance: 'resumen', formato: 'pdf', por: ID_CUENTA_DEMO, cuando: new Date(Date.now() - 3 * DIA).toISOString(),
     copia: comoEsta(casos.find(({ id }) => id === 'caso-desactualizado')!, estudio.nombre),
   }]
+  /** La cuenta ficticia de Google: existe desde que ingresa, y sigue existiendo al recargar la pestaña. */
+  function cuentaDeGoogle() {
+    let cuenta = cuentas.find((item) => item.id === MOCK_CUENTA_GOOGLE.id)
+    if (!cuenta) {
+      cuenta = { ...MOCK_CUENTA_GOOGLE, contrasena: null, google: true, rol: 'integrante', desde: new Date().toISOString() }
+      cuentas.push(cuenta)
+    }
+    return cuenta
+  }
+  if (recordada.leer() === MOCK_CUENTA_GOOGLE.id) cuentaDeGoogle()
   let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
   let siguiente = 1
@@ -432,12 +442,8 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       // Sin Google de verdad: la cuenta ficticia ingresa enseguida, con o sin ventana aparte.
       async ingresar() {
         await espera()
-        let cuenta = cuentas.find((item) => item.id === MOCK_CUENTA_GOOGLE.id)
-        if (!cuenta) {
-          cuenta = { ...MOCK_CUENTA_GOOGLE, contrasena: null, google: true, rol: 'integrante', desde: new Date().toISOString() }
-          cuentas.push(cuenta)
-        }
-        return abrir(cuenta)
+        // En una versión para compartir se entra como titular: es quien ve el estudio entero.
+        return abrir(import.meta.env.IUSIA_DEMO === '1' ? titular : cuentaDeGoogle())
       },
     },
     cuenta: {

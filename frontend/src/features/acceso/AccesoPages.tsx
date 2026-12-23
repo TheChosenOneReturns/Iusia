@@ -6,6 +6,7 @@ import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
 import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
 import { avisarALaPestana, errorDelFragmento, mensajeErrorGoogle, RUTA_VENTANA_GOOGLE } from '../../lib/casos/google'
 import { BotonGoogle } from '../../components/ui/BotonGoogle'
+import { esDemostracion } from '../../lib/casos'
 import { useSession } from '../../lib/casos/session'
 import { CasosError, type InvitacionRecibida, type Sesion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
@@ -284,6 +285,19 @@ export function IngresarPage() {
     return (
       <AccessLayout title="Ya ingresaste" intro={<>Estás con la cuenta de {session.sesion.usuario.nombre}.</>}>
         <Link to={volver} className="inicio-primario">Seguir</Link>
+      </AccessLayout>
+    )
+  }
+
+  // Una versión para compartir: no pide correo ni contraseña, así nadie escribe los suyos.
+  if (esDemostracion()) {
+    return (
+      <AccessLayout title="Probá Iusia" golpe={golpe} intro="Es una demostración: entrás con una cuenta inventada y nada de lo que cargues queda guardado.">
+        <p className="callout-banner m-0">Usá datos de ejemplo, no los de un cliente. Los cálculos son de verdad.</p>
+        {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
+        <button type="button" className="inicio-primario acceso-enviar" aria-disabled={conGoogle} onClick={() => void ingresarConGoogle()}>
+          {conGoogle ? 'Entrando…' : 'Entrar a probar'}
+        </button>
       </AccessLayout>
     )
   }

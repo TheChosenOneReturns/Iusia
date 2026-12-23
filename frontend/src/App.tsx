@@ -7,6 +7,7 @@ import { Toaster } from './components/ui/Toaster'
 import { InicioPage } from './features/inicio/InicioPage'
 import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
 import { CaseStore, CaseStoreContext, useCaseField } from './lib/caso/caseStore'
+import { esDemostracion } from './lib/casos'
 import { SessionProvider } from './lib/casos/SessionProvider'
 import type { Repositorio } from './lib/casos/types'
 import {
@@ -100,7 +101,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
   return (
     <Routes>
       <Route path="/ingresar" element={bare(<IngresarPage />)} />
-      <Route path="/crear-cuenta" element={bare(<CrearCuentaPage />)} />
+      <Route path="/crear-cuenta" element={esDemostracion() ? <Navigate to="/ingresar" replace /> : bare(<CrearCuentaPage />)} />
       <Route path="/recuperar" element={bare(<RecuperarPage />)} />
       {/* Los enlaces de los correos: andan con o sin sesión (el token viene en el fragmento). */}
       <Route path="/verificar" element={bare(<VerificarPage />)} />

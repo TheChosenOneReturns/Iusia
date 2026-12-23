@@ -9,6 +9,8 @@ import type { Repositorio } from './types'
 export type CasosModo = 'mock' | 'api'
 
 export const casosModo: CasosModo = import.meta.env.IUSIA_CASOS === 'api' ? 'api' : 'mock'
+/** Una versión para compartir (IUSIA_DEMO): nunca con cuentas de verdad. */
+export const esDemostracion = () => casosModo === 'mock' && import.meta.env.IUSIA_DEMO === '1'
 
 export async function crearRepositorio(modo: CasosModo = casosModo): Promise<Repositorio> {
   if (modo === 'api') {
