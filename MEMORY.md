@@ -40,6 +40,7 @@ Reglas:
 - **Decisión:** en la aplicación, `/` lleva a `/inicio` y, sin sesión, al ingreso. Salieron `features/landing/`, sus grabados, sus pruebas y 330 paquetes de Astro. Ninguna versión de las demás dependencias cambió.
 - **Decisión:** sin React ni Tailwind en el sitio. Las animaciones son del navegador: CSS atado al desplazamiento, View Transitions y la pluma de la guía ([`sitio/DESIGN.md`](sitio/DESIGN.md)).
 - **Decisión:** los importes son respuestas de Iusia a casos ficticios, guardadas en `sitio/src/datos/`. `npm run datos` las renueva contra la aplicación local.
+- **Decisión:** `IUSIA_DEMO=1` (solo con `IUSIA_CASOS=mock`) arma una versión para compartir: el ingreso ofrece «Entrar a probar», sin pedir correo ni contraseña, y avisa que nada queda guardado.
 - **Contenido:** las doce herramientas, cada una con su página; «El estudio» (casos, clientes, agenda, equipo, papelera y copia); la guía; y la firma de una constancia, que se comprueba en el navegador.
 - **Corrección:** la página de privacidad decía que no hay borrado automático. La papelera elimina a los 10 días.
 - **Verificación:** 29 pruebas del sitio en Chrome (360, 820 y 1440 px, teclado, sin JavaScript y sin movimiento). Con un celular lento simulado, el primer dibujo tarda 2,3 s y responde en 112 ms. Se construye copiado fuera del repositorio. En la aplicación, 1.167 de 1.176 pruebas en una corrida con la computadora cargada; las 9 restantes son de cuatro archivos que solos pasan.
