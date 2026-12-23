@@ -87,13 +87,15 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 
 Tocá **Guía**, arriba, y elegí:
 
-- **Cómo se usa esta pantalla:** un recorrido corto sobre la pantalla que estás viendo. Ilumina cada parte y dice para qué sirve.
-- **Recorrer un caso completo:** once pasos, de la carga a la entrega. Una pluma escribe un caso de ejemplo delante tuyo, en la pantalla de verdad. No se guarda nada. Al final podés empezar un caso tuyo.
+- **Cómo se usa esta pantalla:** un recorrido corto sobre la pantalla que estás viendo.
+  - Si no tenés nada cargado, Derecho, Encuadre, Movilidad, Comparar escenarios, Liquidación y Calculadoras **se ven funcionando**: una pluma carga datos de ejemplo, se calcula y se recorre el resultado. Al final, **Usarla con lo mío** los saca y deja la pantalla vacía.
+  - Si ya cargaste algo, no se toca: ilumina cada parte y dice para qué sirve.
+- **Recorrer un caso completo:** doce pasos, de la carga a la entrega. Una pluma escribe un caso de ejemplo delante tuyo, en la pantalla de verdad. En el medio podés **cambiar un dato** (doble sueldo, diez años menos) y ver cómo cambia el haber. No se guarda nada. Al final podés empezar un caso tuyo. Si lo cerrás antes, **Todas las herramientas** te ofrece seguir desde donde quedaste.
 - **Todas las herramientas:** qué responde cada una, qué necesita y qué te da. Elegí qué tenés a mano (la Historia Laboral, una sentencia, un recibo) y quedan solo las que sirven.
 
 **Reproducir** pasa los pasos solo, para mirarlo sin tocar nada; **Pausar** lo detiene. También podés avanzar con las flechas del teclado o, en el celular, deslizando la tarjeta. Si preferís menos animación, elegí «Livianas» en Cuenta → Preferencias → Animaciones: la guía muestra lo mismo, sin movimiento.
 
-La guía no bloquea la pantalla: podés tocar cualquier cosa mientras está abierta. Si te vas a otra pantalla queda en pausa, con un botón para volver. Escape la termina.
+La guía no bloquea la pantalla: podés tocar cualquier cosa mientras está abierta. Si te vas a otra pantalla queda en pausa, con un botón para volver. Tocá un tramo ya hecho de la barra para volver a ese paso. Escape la termina.
 
 ### El hilo del caso
 

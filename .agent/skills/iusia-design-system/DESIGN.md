@@ -1165,15 +1165,23 @@ Enseña sobre la aplicación de verdad, no sobre dibujos de la aplicación. Est�
 - **La pluma** (`escena.ts`, `Pluma.tsx`) es quien guía. No es un personaje: es la herramienta de la casa, la misma de los grabados.
   - **Dibuja el marco** de lo iluminado de un trazo, con la punta en el extremo de la línea, y después pasa por lo que importa (`recorre`), que se recuadra en tinta y se borra.
   - **Escribe el caso de verdad** (`demostracion.ts`): en el recorrido completo los campos arrancan vacíos y se completan delante de la persona, en la pantalla real. Si se avanza, se cierra o se toca la pantalla antes de que termine, lo que faltaba queda escrito: nunca se ve un ejemplo a medias.
-  - En el primer paso trae la hoja de la Historia Laboral; en «Entregalo», abre el menú; al final, firma.
+  - En el primer paso trae la hoja de la Historia Laboral; en «Entregalo», abre el menú; al final, firma y el lacre sella la tarjeta, con el golpe del mazo si el sonido está activado.
   - Descansa en la esquina del marco, afuera: nunca queda encima de un dato.
+- **El fundamento se abre de verdad:** la pluma toca «Ver fundamento», la luz pasa a la ventana y recorre la cuenta, la norma y los criterios. Mientras dura la guía, `Dialogo` se muestra como `popover` (`data-guia-abre`), sin bloquear la página: la tarjeta sigue a mano. Al seguir, se cierra.
+- **«Cambiá un dato y mirá»** (`Probar.tsx`) rehace el haber del ejemplo con otro dato: lo hace la pluma una vez y después la persona. El importe lo da siempre el servidor. Uno de los datos deja de cumplir los requisitos a propósito: se ve cómo se avisa. Al dejar el paso, el ejemplo vuelve a quedar como estaba.
+- **Seis herramientas se ven funcionando** (`enVivo`): Derecho, Encuadre, Movilidad, Comparar escenarios, Liquidación y Calculadoras. La pluma carga datos ficticios, se calcula y se recorre el resultado. Cada ejemplo está elegido para que haya algo que ver: el de comparar es alguien que se jubiló en 2015, el de encuadre una docente con años comunes.
+  - **Solo si la persona no tiene nada cargado** (`hayAlgoPropio`). Con algo propio, en cualquier pantalla, la guía señala las partes y no escribe (`porPantalla`).
+  - Al terminar, «Usarla con lo mío» saca los datos de ejemplo y deja la pantalla vacía. Debajo ofrece dos herramientas que todavía no se vieron.
+- **Lo que estaba a medio cargar vuelve.** Una liquidación o una calculadora empezada no es un caso que se guarde solo: si se abre el recorrido completo, se aparta en memoria y vuelve al cerrarlo. Al salir de la cuenta se olvida, junto con el recorrido (`olvidarGuia`): era de esa persona.
+- **Cada momento tiene su grabado**, tenue, en la esquina de la tarjeta: el mismo de su pantalla. En el recorrido completo la tarjeta nombra el momento (Cargar, Calcular, Entender, Seguir, Entregar). Tocar un tramo ya hecho de la barra vuelve a ese paso.
+- **Se retoma:** si el recorrido completo se cierra a mitad de camino, la guía de herramientas ofrece seguir desde ese paso mientras el ejemplo siga en memoria.
 - **«Reproducir»** pasa los pasos solo, cuando hubo tiempo de leer y la pluma terminó. El tramo de la barra se llena mientras tanto. Se pausa en cualquier momento.
 - **Con movimiento reducido o en modo liviano** no hay pluma ni viajes: cada cosa aparece en su lugar y el ejemplo ya está escrito. «Reproducir» funciona igual.
 - **Un paso que en esa pantalla no existe** (el menú lateral en el teléfono) se saltea en el momento, sin mostrarse.
 - **El caso de ejemplo** es el ficticio del contrato. No se guarda, ni solo ni a mano, y se dice en la barra de arriba y en la del caso. Antes de cargarlo, cuida el caso que haya (E1-06).
-- **Los recorridos** están en `recorridos.ts`: el del primer caso, de la carga a la entrega, y uno corto por pantalla. Cada paso señala un selector real. `tests/e2e/guia.spec.ts` los recorre todos: si una pantalla cambia y un paso queda señalando la nada, falla.
+- **Los recorridos** están en `recorridos.ts`: el del primer caso, de la carga a la entrega, uno corto por pantalla y los que se ven funcionando. Cada paso señala un selector real. `tests/e2e/guia.spec.ts` los recorre todos: si una pantalla cambia y un paso queda señalando la nada, falla.
 - **La guía de herramientas** (`/guia`) lista las doce con su pregunta, qué necesita y qué da. Se filtra por lo que se tiene a mano: las fichas viajan a su lugar nuevo. «Ver cómo se usa» abre la pantalla con su recorrido, y las que la persona ya vio dicen «Vista» (`iusia-guia-vistos`, en el equipo: es una preferencia, no tiene nada del caso).
-- **Motion**: la guía usa `motion/mini` y el resorte `spring`, no `motion/react`. Toda la guía pesa 12,5 kB comprimidos. Se descartaron las librerías de recorridos: driver.js y Joyride solo iluminan y muestran un cartel, y Shepherd e Intro.js piden licencia comercial. GSAP y anime.js pesan más y hacen lo mismo que ya da Motion.
+- **Motion**: la guía usa `motion/mini` y el resorte `spring`, no `motion/react`. La guía viva pesa 19 kB comprimidos y se baja recién al abrirla. Se descartaron las librerías de recorridos: driver.js y Joyride solo iluminan y muestran un cartel, y Shepherd e Intro.js piden licencia comercial. GSAP y anime.js pesan más y hacen lo mismo que ya da Motion.
 - **Fluidez** medida en la versión final: 155 cuadros por segundo o más en una computadora normal y de 64 a 85 con el procesador frenado cuatro veces (2026-12-23).
 - **Voz:** dice para qué sirve, no cómo está hecho. Nada de «la API», «el motor» ni «JSON».
 
@@ -2274,7 +2282,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 
 - **Salió de recorrer la aplicación como alguien que entra por primera vez.** Lo que se encontró y se corrigió está en `docs/experiencia/recorrido-primer-uso.md`, con lo que queda.
 - **Inicio** (§11.2) parte de lo que se tiene a mano y ordena las herramientas por pregunta.
-- **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas. Después sumó la pluma, que escribe el caso de ejemplo en vivo, y «Reproducir».
+- **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas. Después sumó la pluma, que escribe el caso de ejemplo en vivo, y «Reproducir». En la tercera vuelta, el fundamento que se abre, el dato que se cambia, seis herramientas funcionando y el lacre.
 - **Un desplegable no se sale de la pantalla:** si su botón cambia de lado según el ancho, se ubica midiendo (`ExportToolbar`). Al mover una barra, hay que revisar para qué lado crecen sus listas (`desplegables.spec.ts`).
 - **Derecho a jubilarse** va en dos pasos (`derecho.paso`), como Retiro: «La persona» y «Sus trabajos». Sin trabajos cargados, el primero sigue con «Continuar»; si el caso ya los tiene, «Evaluar derecho» está desde el primero, y «Revisar 2 servicios» lleva al segundo. Un error abre el paso donde está.
 - **Un plegado recorta también lo que sale del flujo.** En Haber inicial, un texto para lectores de pantalla se escapaba de una sección plegada y dejaba unos 200 px en blanco al pie. Todo contenedor que se pliega lleva `position: relative`.

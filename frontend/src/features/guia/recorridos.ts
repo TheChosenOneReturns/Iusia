@@ -1,11 +1,10 @@
-import type { Parte } from './demostracion'
 import type { Guion } from './escena'
 
 /**
  * Los recorridos de la guía (DESIGN.md §11.20). Cada paso señala algo real de la pantalla: `objetivo` es un selector, y
  * `tests/e2e/guia.spec.ts` comprueba que cada uno exista. Un paso dice una sola cosa, en dos oraciones como mucho.
  */
-export interface Paso extends Pick<Guion, 'recorre' | 'lleva' | 'abre' | 'hoja'> {
+export interface Paso extends Pick<Guion, 'recorre' | 'lleva' | 'abre' | 'muestra' | 'hoja'> {
   /** La pantalla del paso. Si no es la que está a la vista, la guía lleva hasta ahí. */
   ruta?: string
   /** Lo que se ilumina. Sin objetivo, la tarjeta va al centro. */
@@ -22,8 +21,10 @@ export interface Paso extends Pick<Guion, 'recorre' | 'lleva' | 'abre' | 'hoja'>
   campos?: Record<string, unknown>
   /** También entra en el marco, si está a la vista. */
   incluye?: string
-  /** La parte del caso de ejemplo que la pluma escribe en este paso. */
-  escribe?: Parte
+  /** La parte de los datos de ejemplo que la pluma escribe en este paso (`demostracion.ts`). */
+  escribe?: string
+  /** La tarjeta ofrece cambiar un dato del ejemplo y rehacer el cálculo. */
+  prueba?: boolean
   /** Si no está en la pantalla (el menú lateral en el teléfono), se saltea. */
   opcional?: boolean
 }
@@ -31,7 +32,7 @@ export interface Paso extends Pick<Guion, 'recorre' | 'lleva' | 'abre' | 'hoja'>
 export interface Recorrido {
   titulo: string
   pasos: readonly Paso[]
-  /** Se hace con el caso ficticio: la guía lo carga al empezar. */
+  /** Se hace con datos ficticios: la guía los carga al empezar. */
   ejemplo?: boolean
   /** Parte de un caso cargado: sin él, primero ofrece el de ejemplo. */
   conCaso?: boolean
@@ -66,12 +67,17 @@ const primerCaso: Recorrido = {
       texto: 'Antes de calcular se ve todo junto. Tocá «Calcular haber inicial» y mirá el resultado.',
     },
     {
-      ruta: '/haber-inicial', espera: 'Calculando el haber…', objetivo: '#haber-veredicto .result-primary', titulo: 'Primero, la conclusión', capitulo: 'Calcular',
+      ruta: '/haber-inicial', espera: 'Calculando el haber…', objetivo: '#haber-veredicto .result-primary', recorre: '#haber-veredicto .liquidacion-cadena-eslabon', titulo: 'Primero, la conclusión', capitulo: 'Calcular',
       texto: 'El haber, si cumple los requisitos y cuánto cobraría en la mano. Si algo no se cumple, se avisa arriba del importe.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .fundamento-boton', titulo: 'Cada número se puede defender', capitulo: 'Entender',
-      texto: '«Ver fundamento» muestra la fórmula, la norma y el valor oficial que se usó.',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto .result-primary', prueba: true, titulo: 'Cambiá un dato y mirá', capitulo: 'Calcular',
+      texto: 'El haber se rehace en el acto. Probá vos: al seguir, el ejemplo vuelve a quedar como estaba.',
+    },
+    {
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto .fundamento-boton', abre: '#haber-veredicto .fundamento-boton', muestra: 'dialog[data-guiado]', recorre: 'dialog[data-guiado] .fundamento-formula, dialog[data-guiado] .fundamento-norma, dialog[data-guiado] .fundamento-criterios',
+      titulo: 'Cada número se puede defender', capitulo: 'Entender',
+      texto: '«Ver fundamento» muestra la cuenta, la norma en que se apoya y los criterios que conviene revisar.',
     },
     {
       ruta: '/haber-inicial', objetivo: '.section-anchors', recorre: '.section-anchor-link', lleva: true, titulo: 'El respaldo, por partes', capitulo: 'Entender',
@@ -225,11 +231,85 @@ export const porPantalla: Record<string, Recorrido> = {
   },
 }
 
-// Se arman una sola vez: la guía recuerda por identidad qué pasos opcionales no estaban en la pantalla.
-const recorridos = new Map<string, Recorrido>([
-  [PRIMER_CASO, primerCaso],
-  ...Object.entries(porPantalla).map(([ruta, { pasos, ...resto }]): [string, Recorrido] => [ruta, { ...resto, pasos: pasos.map((paso) => ({ ruta, ...paso })) }]),
-])
+const FORM_DERECHO = '[aria-label="Evaluación de derecho previsional"]'
 
-/** El recorrido de una clave: el del primer caso o el de una pantalla. */
-export const recorridoDe = (clave: string) => recorridos.get(clave)
+/**
+ * Las herramientas que se muestran funcionando: con datos ficticios que la pluma carga y calcula. Solo si la persona no
+ * tiene nada cargado; con un caso propio a la vista, la guía señala las partes de la pantalla (`porPantalla`) y no toca nada.
+ */
+export const enVivo: Record<string, Recorrido> = {
+  '/derecho': {
+    titulo: 'Derecho a jubilarse',
+    ejemplo: true,
+    pasos: [
+      { campos: { 'derecho.paso': 0 }, objetivo: `${FORM_DERECHO} .paso-panel`, escribe: 'persona', titulo: 'Quién es', texto: 'La fecha a la que se evalúa, el sexo y el nacimiento. Con eso ya se controla la edad.' },
+      { campos: { 'derecho.paso': 1 }, objetivo: `${FORM_DERECHO} .paso-panel`, hoja: true, escribe: 'trabajos', titulo: 'Sus trabajos', texto: 'Con la Historia Laboral se completan solos. También se cargan a mano o desde una planilla.' },
+      { objetivo: `${FORM_DERECHO} button[type="submit"]`, tocar: 'Evaluar', titulo: 'Y se evalúa', texto: 'Los sueldos no hacen falta para saber si tiene derecho.' },
+      { espera: 'Evaluando el derecho…', objetivo: '.derecho-veredicto', titulo: 'La respuesta', texto: 'Si ya cumple y por qué vía. Si no llega, dice qué le falta y qué otra salida tiene.' },
+      { objetivo: '.derecho-estimacion', opcional: true, titulo: 'Y cuánto cobraría', texto: 'Con un promedio alcanza para una estimación. El cálculo completo sigue con estos mismos datos.' },
+    ],
+  },
+  '/encuadre': {
+    titulo: 'En qué régimen encuadra',
+    ejemplo: true,
+    pasos: [
+      { objetivo: '[aria-label="Datos para comparar regímenes"]', escribe: 'cargo', titulo: 'Usa el caso cargado', texto: 'Acá, una docente con años comunes. Solo falta lo que gana en el cargo.' },
+      { objetivo: '[aria-label="Datos para comparar regímenes"] button[type="submit"]', tocar: 'Comparar', titulo: 'Un solo botón', texto: 'Evalúa todas las vías posibles con los mismos datos.' },
+      { espera: 'Evaluando cada vía…', objetivo: '.moratoria-opciones', recorre: '.moratoria-opciones > *', titulo: 'Todas las vías juntas', texto: 'Cuáles se cumplen, qué falta en las demás y cuánto paga cada una.' },
+    ],
+  },
+  '/movilidad': {
+    titulo: 'Movilidad',
+    ejemplo: true,
+    pasos: [
+      { objetivo: '[aria-labelledby="movilidad-parametros"] fieldset:has(#movilidad-haber)', escribe: 'haber', titulo: 'Un haber y dos fechas', texto: 'Cuánto cobraba, desde qué mes y hasta cuál. Si venís de un cálculo, ya están completos.' },
+      { objetivo: '[aria-labelledby="movilidad-parametros"] .fieldset-judicial', titulo: 'Si hay una sentencia', texto: 'Acá se suman los meses en que el fallo cambia la fórmula. Sin eso, se aplica la ley de cada período.' },
+      { objetivo: '[aria-labelledby="movilidad-parametros"] button[type="submit"]', tocar: 'Calcular', titulo: 'Y se calcula', texto: 'Cada mes toma el ajuste oficial que le corresponde.' },
+      { espera: 'Calculando la movilidad…', objetivo: '#movilidad-veredicto', titulo: 'Lo que tendría que cobrar', texto: 'El haber del último mes y cuánto subió desde el primero.' },
+      { objetivo: '#movilidad-grafico', opcional: true, titulo: 'El camino, mes por mes', texto: 'Recorré el gráfico para ver cada mes. Con una sentencia se dibujan los dos caminos juntos.' },
+      { objetivo: '[aria-labelledby="movilidad-detalle"]', titulo: 'Cada ajuste, con su norma', texto: 'La tabla sirve para citar: dice qué aumento se aplicó y qué resolución lo fijó.' },
+    ],
+  },
+  '/comparativo': {
+    titulo: 'Comparar escenarios',
+    ejemplo: true,
+    pasos: [
+      { objetivo: '[aria-label="Datos del comparativo"]', escribe: 'fechas', titulo: 'El mismo caso, con cada criterio', texto: 'Acá, alguien que se jubiló en 2015. Los escenarios los propone Iusia; también podés armar los tuyos.' },
+      { objetivo: '[aria-label="Datos del comparativo"] button[type="submit"]', tocar: 'Comparar', titulo: 'Un solo botón', texto: 'Calcula el haber y la liquidación de cada escenario.' },
+      { espera: 'Comparando los escenarios…', objetivo: '[aria-labelledby="comparativo-veredicto"]', titulo: 'Si conviene reclamar', texto: 'Cuál paga más y cuánta es la diferencia con lo que pagó ANSES.' },
+      { objetivo: '[aria-labelledby="comparativo-escenarios"]', titulo: 'Uno al lado del otro', texto: 'El haber de hoy, la diferencia y el retroactivo de cada uno. El que elijas pasa a Liquidación.' },
+    ],
+  },
+  '/liquidacion': {
+    titulo: 'Liquidación de sentencias',
+    ejemplo: true,
+    pasos: [
+      { campos: { 'liquidacion.paso': 0 }, objetivo: '[aria-labelledby="liquidacion-parametros"] .paso-panel', escribe: 'fallo', titulo: 'Lo que dice el fallo', texto: 'El haber que fijó, desde cuándo, la fecha del reclamo y hasta qué día se liquida.' },
+      { campos: { 'liquidacion.paso': 1 }, objetivo: '[data-guia="haberes"]', hoja: true, escribe: 'cobrado', titulo: 'Lo que cobró cada mes', texto: 'Pegado desde una planilla, leyendo los recibos o a mano.' },
+      { objetivo: '[aria-labelledby="liquidacion-parametros"] button[type="submit"]', tocar: 'Calcular', titulo: 'Y se liquida', texto: 'El tercer paso es opcional: pagos a cuenta, tasa de interés y descuentos.' },
+      { espera: 'Calculando la liquidación…', objetivo: '#liquidacion-veredicto .result-primary', titulo: 'Cuánto le deben', texto: 'Capital, aguinaldo e intereses, con la prescripción ya aplicada.' },
+      { objetivo: '[aria-labelledby="liquidacion-detalle"]', titulo: 'La cuenta de cada mes', texto: 'Lo debido, lo cobrado y el interés. Tocá un mes para ver de dónde sale.' },
+    ],
+  },
+  '/calculadoras': {
+    titulo: 'Calculadoras',
+    ejemplo: true,
+    pasos: [
+      { campos: { 'calculadoras.vista': 'intereses' }, objetivo: '[aria-label="Calculadora"]', recorre: '[aria-label="Calculadora"] button', titulo: 'Cuatro herramientas sueltas', texto: 'Intereses, actualización de importes, monedas anteriores y los montos oficiales de un mes. No necesitan un caso.' },
+      { objetivo: 'fieldset:has(> div #calc-fecha-liquidacion)', escribe: 'hasta', titulo: 'Hasta qué día', texto: 'La tasa pasiva viene elegida. Abajo están las de ARCA.' },
+      { objetivo: '[aria-label="Fila 1"]', escribe: 'importe', titulo: 'Un importe y su fecha', texto: 'Podés sumar los que quieras o pegarlos desde una planilla.' },
+      { objetivo: '[aria-labelledby="calc-intereses"] button[type="submit"]', tocar: 'Calcular', titulo: 'Y se calcula', texto: 'Con la serie oficial del Banco Central.' },
+      { espera: 'Calculando los intereses…', objetivo: '[aria-labelledby="calc-resultado-intereses"] .result-primary', titulo: 'El total, con su fuente', texto: 'Debajo queda cada importe con su coeficiente, para copiarlo en un escrito.' },
+    ],
+  },
+}
+
+// Se arman una sola vez: la guía recuerda por identidad qué pasos opcionales no estaban en la pantalla.
+const conRuta = (grupo: Record<string, Recorrido>) => new Map(Object.entries(grupo)
+  .map(([ruta, { pasos, ...resto }]): [string, Recorrido] => [ruta, { ...resto, pasos: pasos.map((paso) => ({ ruta, ...paso })) }]))
+const quietos = conRuta(porPantalla)
+const vivos = conRuta(enVivo)
+
+/** El recorrido de una clave: el del primer caso o el de una pantalla. `vivo`: se puede mostrar con datos de ejemplo. */
+export const recorridoDe = (clave: string, vivo = false) =>
+  clave === PRIMER_CASO ? primerCaso : (vivo ? vivos.get(clave) : undefined) ?? quietos.get(clave)

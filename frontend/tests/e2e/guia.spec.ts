@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { esperarLuz, pantallas, recorrerElPrimerCaso, recorrerLaPantalla } from './guia'
+import { esperarLuz, pantallas, queFuncionan, recorrerElPrimerCaso, recorrerLaPantalla, verFuncionando } from './guia'
 
 test('la guía recorre un caso de ejemplo, de la carga a la entrega', async ({ page }) => {
   test.slow()
@@ -9,6 +9,13 @@ test('la guía recorre un caso de ejemplo, de la carga a la entrega', async ({ p
 for (const ruta of pantallas) {
   test(`la guía de ${ruta} señala algo que existe en cada paso`, async ({ page }) => {
     await recorrerLaPantalla(page, ruta)
+  })
+}
+
+for (const ruta of queFuncionan) {
+  test(`${ruta} se ve funcionando con datos de ejemplo`, async ({ page }) => {
+    test.slow()
+    await verFuncionando(page, ruta)
   })
 }
 
@@ -101,8 +108,8 @@ test.describe('en el teléfono', () => {
     await page.getByRole('button', { name: 'Guía', exact: true }).click()
     await page.getByRole('button', { name: /Recorrer un caso completo/ }).click()
     const tarjeta = page.locator('.guia-tarjeta')
-    for (let paso = 1; paso <= 11; paso += 1) {
-      await expect(tarjeta).toContainText(`${paso} de 11`, { timeout: 25_000 })
+    for (let paso = 1; paso <= 12; paso += 1) {
+      await expect(tarjeta).toContainText(`${paso} de 12`, { timeout: 25_000 })
       await esperarLuz(page)
       // Las barras de la página no pueden quedar encima de «Siguiente».
       const boton = tarjeta.getByRole('button', { name: /Siguiente|Calcular/ })
@@ -120,5 +127,5 @@ test('la guía de herramientas filtra por lo que se tiene y muestra la pantalla 
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['¿Cuánto tendría que cobrar hoy?', '¿Cuánto le deben?'])
   await page.getByRole('button', { name: 'Ver cómo se usa Liquidación de sentencias' }).click()
   await expect(page).toHaveURL(/\/liquidacion$/)
-  await expect(page.locator('.guia-tarjeta').getByRole('heading', { name: 'Sentencia, cobros y ajustes' })).toBeFocused()
+  await expect(page.locator('.guia-tarjeta').getByRole('heading', { name: 'Lo que dice el fallo' })).toBeFocused()
 })

@@ -1,19 +1,23 @@
 import { ArrowLeft, ArrowRight, Pause, Play, X } from 'lucide-react'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { Vineta, type GrabadoVineta } from '../../components/brand/Vineta'
 import { allNavItems } from '../../components/layout/navigation'
 import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
-import { cerrarGuia, irAlPaso, marcarVisto, useGuia } from '../../lib/guia'
+import { cerrarGuia, empezarGuia, irAlPaso, marcarVisto, recorridosVistos, useGuia } from '../../lib/guia'
 import { useAdornos } from '../../lib/movimiento'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { useEmpezarCaso } from '../casos/caseActions'
 import type { CaseRequest } from '../caso/caseDraft'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
-import { casoCon, casoEntero, parteEntera, trazosDe, type Parte } from './demostracion'
-import { useCasoDeEjemplo } from './ejemplo'
+import { preguntaDe } from '../inicio/preguntas'
+import { casoCon, casoEntero, parteEntera, trazosDe } from './demostracion'
+import { devolverLoPropio, esElEjemplo, hayAlgoPropio, useCasoDeEjemplo } from './ejemplo'
 import { buscar, cambiarDeHoja, Escena } from './escena'
+import { Lacre } from './Lacre'
 import { Pluma } from './Pluma'
-import { PRIMER_CASO, recorridoDe, type Paso } from './recorridos'
+import { Probar } from './Probar'
+import { enVivo, PRIMER_CASO, recorridoDe, type Paso } from './recorridos'
 import './guia.css'
 
 const ESPERA_NORMAL_MS = 4000
@@ -28,9 +32,26 @@ const lectura = ({ titulo, texto }: Paso) => Math.max(4200, 1300 + (titulo.lengt
 
 type Busqueda = 'buscando' | 'encontrado' | 'ausente'
 
+/** El grabado de cada momento del caso y de cada herramienta: el mismo de su pantalla. */
+const grabados: Record<string, GrabadoVineta> = {
+  Cargar: 'pluma', Calcular: 'abaco', Entender: 'balanza', Seguir: 'reloj', Entregar: 'sello',
+  '/derecho': 'escudo', '/encuadre': 'escudo', '/movilidad': 'reloj', '/comparativo': 'sello', '/liquidacion': 'monedas', '/calculadoras': 'abaco',
+}
+
+/** Con qué seguir al terminar: dos herramientas que todavía no se vieron funcionando. */
+const sugeridas = (clave: string) => {
+  const vistos = recorridosVistos()
+  return ['/liquidacion', '/derecho', '/comparativo', '/movilidad', '/encuadre', '/calculadoras']
+    .filter((ruta) => ruta in enVivo && ruta !== clave && !vistos.includes(ruta)).slice(0, 2)
+}
+
 function Recorrer({ clave, indice }: { clave: string; indice: number }) {
-  const recorrido = recorridoDe(clave)!
   const store = useCaseStore()
+  // Se decide una vez, al empezar: con algo propio cargado, la guía señala y no escribe.
+  const [vivo] = useState(() => !hayAlgoPropio(store))
+  const recorrido = recorridoDe(clave, vivo)!
+  /** Se retoma un recorrido a medio hacer: el ejemplo sigue cargado. */
+  const [retoma] = useState(() => indice > 0 && Boolean(recorrido.ejemplo) && esElEjemplo(store))
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const suave = useAdornos()
@@ -38,7 +59,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   const empezarCaso = useEmpezarCaso()
   const [solicitud] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
-  const [listo, setListo] = useState(!recorrido.ejemplo)
+  const [listo, setListo] = useState(!recorrido.ejemplo || retoma)
   const [busqueda, setBusqueda] = useState<Busqueda>('buscando')
   const [ausentes, setAusentes] = useState<ReadonlySet<Paso>>(new Set())
   /** «Reproducir»: los pasos avanzan solos. */
@@ -51,11 +72,12 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   const estela = useRef<SVGPathElement>(null)
   const pluma = useRef<SVGGElement>(null)
   const rubrica = useRef<SVGPathElement>(null)
+  const lacre = useRef<HTMLSpanElement>(null)
   const tarjeta = useRef<HTMLDivElement>(null)
   const cuerpo = useRef<HTMLDivElement>(null)
   const escena = useRef<Escena>(null)
   /** Las partes del ejemplo que ya se escribieron: al volver atrás no se vuelven a escribir. */
-  const escritas = useRef(new Set<Parte>())
+  const [escritas] = useState(() => new Set(retoma ? recorrido.pasos.slice(0, indice).flatMap(({ escribe }) => escribe ?? []) : []))
   /** La pantalla que ya terminó de armarse: ahí, lo que no está no va a aparecer. */
   const asentada = useRef<string>(undefined)
   const titulo = useRef<HTMLHeadingElement>(null)
@@ -70,23 +92,35 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   const faltaCaso = Boolean(recorrido.conCaso) && !solicitud && !calculo?.request
   const pasos = useMemo(() => recorrido.pasos.filter((paso) => !ausentes.has(paso)), [recorrido, ausentes])
   const enFinal = !faltaCaso && indice >= pasos.length
+  const completo = clave === PRIMER_CASO
   const paso = useMemo<Paso>(() => faltaCaso
     ? { ruta: clave, titulo: 'Primero hace falta un caso', texto: 'Esta herramienta usa lo que ya cargaste. Para verla funcionando podés usar un caso de ejemplo, que no se guarda.' }
     : enFinal
-      ? { titulo: 'Listo: ya hiciste el recorrido completo', texto: 'Lo que viste sirve para cualquier jubilación. Ahora probalo con un caso tuyo.' }
-      : pasos[indice], [faltaCaso, enFinal, pasos, indice, clave])
+      ? completo
+        ? { titulo: 'Listo: ya hiciste el recorrido completo', texto: 'Lo que viste sirve para cualquier jubilación. Ahora probalo con un caso tuyo.' }
+        : { titulo: 'Así funciona', texto: 'Los datos eran de ejemplo y no se guardan. Con los tuyos es igual.' }
+      : pasos[indice], [faltaCaso, enFinal, completo, pasos, indice, clave])
+  /** Los pasos que van antes del resultado: ahí los datos de ejemplo se ven como van quedando. */
+  const antesDelResultado = useMemo(() => {
+    const calculo = recorrido.pasos.findIndex(({ espera }) => espera)
+    return new Set(calculo < 0 ? recorrido.pasos : recorrido.pasos.slice(0, calculo))
+  }, [recorrido])
 
   const cerrar = useCallback(() => {
+    devolverLoPropio(store)
     cerrarGuia()
     const destino = origen?.isConnected ? origen : document.getElementById('main-heading')
     requestAnimationFrame(() => destino?.focus({ preventScroll: true }))
-  }, [origen])
+  }, [origen, store])
 
   const siguiente = () => {
     if (indice + 1 >= pasos.length) {
+      // Lo que se mostró con datos de ejemplo tiene un cierre con salidas; lo demás termina en su último paso.
+      if (!recorrido.ejemplo) {
+        cerrar()
+        return marcarVisto(clave)
+      }
       marcarVisto(clave)
-      // La pantalla de una sola herramienta termina en su último paso; el primer caso tiene un cierre con salidas.
-      if (clave !== PRIMER_CASO) return cerrar()
     }
     irAlPaso(indice + 1)
   }
@@ -115,20 +149,20 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       setFuera(false)
       if (!store) return
       // El ejemplo se escribe delante de la persona: lo que todavía no pasó está vacío. Sin adornos, está entero.
-      if (recorrido.ejemplo && paso.ruta === '/caso') store.load({ ...paso.campos, ...(suave ? casoCon(escritas.current) : casoEntero()) })
+      if (recorrido.ejemplo && antesDelResultado.has(paso)) store.load({ ...paso.campos, ...(suave ? casoCon(clave, escritas) : casoEntero(clave)) })
       else if (paso.campos) store.load(paso.campos)
     } else if (llegado.current === indice) {
       setFuera(true)
     } else if (!paso.espera) {
       navigateWithTransition((to) => void navigate(to), pathname, paso.ruta!)
     }
-  }, [listo, indice, paso, pathname, navigate, store, recorrido, suave])
+  }, [listo, indice, paso, pathname, navigate, store, recorrido, antesDelResultado, clave, escritas, suave])
 
   // Si la guía se cierra o queda en pausa a mitad de camino, el ejemplo queda completo. Un caso propio no se toca.
   useEffect(() => {
     if (!recorrido.ejemplo || !listo || fuera || !store) return
-    return () => { if (store.get('carga.ejemplo') === true) store.load(casoEntero()) }
-  }, [recorrido, listo, fuera, store])
+    return () => { if (esElEjemplo(store)) store.load(casoEntero(clave)) }
+  }, [recorrido, clave, listo, fuera, store])
 
   useEffect(() => { setBusqueda('buscando') }, [indice, clave, faltaCaso])
 
@@ -144,7 +178,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   useEffect(() => {
     const actual = escena.current
     if (!listo || fuera || !actual) return
-    const { objetivo, escribe, incluye, tocar, recorre, lleva, abre, hoja } = paso
+    const { objetivo, escribe, incluye, tocar, recorre, lleva, abre, muestra, prueba, hoja } = paso
     setActuado(false)
     let vigente = true
     let cuadro = 0
@@ -155,8 +189,15 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
     async function actuar(selector: string) {
       empezo = performance.now()
       actual!.iluminar(selector, incluye)
-      const trazos = escribe && !escritas.current.has(escribe) ? trazosDe(escribe) : undefined
-      const completa = await actual!.actuar({ trazos, recorre, lleva, abre, hoja, invita: Boolean(tocar) }, (campos) => { if (vigente) store?.load(campos) },
+      const falta = Boolean(escribe && !escritas.has(escribe))
+      const guion = {
+        trazos: falta ? trazosDe(clave, escribe!) : undefined,
+        recorre, lleva, abre, muestra, invita: Boolean(tocar),
+        // La hoja se lee una vez: al volver atrás, lo que trajo ya está.
+        hoja: hoja && (!escribe || falta),
+        prueba: prueba ? '.guia-opcion:nth-of-type(2)[aria-pressed="false"]' : undefined,
+      }
+      const completa = await actual!.actuar(guion, (campos) => { if (vigente) store?.load(campos) },
         // Lo que se abre se lleva el foco: vuelve a la tarjeta, que es desde donde se sigue.
         () => window.setTimeout(() => { if (vigente) titulo.current?.focus({ preventScroll: true }) }, 60))
       if (!vigente) return
@@ -164,10 +205,10 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       setActuado(true)
     }
 
-    function terminarDeEscribir(parte: Parte) {
-      if (escritas.current.has(parte) || store?.get('carga.ejemplo') !== true) return
-      escritas.current.add(parte)
-      store.load(parteEntera(parte))
+    function terminarDeEscribir(parte: string) {
+      if (escritas.has(parte) || !store || !esElEjemplo(store)) return
+      escritas.add(parte)
+      store.load(parteEntera(clave, parte))
     }
 
     const mirar = () => {
@@ -180,6 +221,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       }
       if (!objetivo) {
         actual.apagar()
+        void actual.descansar()
         setActuado(true)
         return
       }
@@ -211,8 +253,9 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       if (escribe && empezo && performance.now() - empezo > 60) terminarDeEscribir(escribe)
       const abierto = abre ? buscar(abre) : undefined
       if (abierto?.getAttribute('aria-expanded') === 'true') abierto.click()
+      if (muestra) buscar(muestra)?.dispatchEvent(new Event('cancel', { cancelable: true }))
     }
-  }, [listo, fuera, paso, pathname, store, suave])
+  }, [listo, fuera, paso, pathname, store, suave, clave, escritas])
 
   // El texto entra desde el lado hacia el que se avanza.
   const anterior = useRef({ indice: -1, alto: 0 })
@@ -222,7 +265,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
     if (suave && antes !== -1 && antes !== indice) cambiarDeHoja(tarjeta.current, cuerpo.current, alto, indice > antes)
     anterior.current = { indice, alto: tarjeta.current.offsetHeight }
   }, [listo, fuera, indice, suave])
-  useEffect(() => { if (enFinal && listo && !fuera && rubrica.current) void escena.current?.firmar(rubrica.current) }, [enFinal, listo, fuera])
+  useEffect(() => { if (enFinal && listo && !fuera && rubrica.current && lacre.current) void escena.current?.firmar(rubrica.current, lacre.current) }, [enFinal, listo, fuera])
 
   // «Reproducir»: pasa al siguiente cuando hubo tiempo de leer y la pluma terminó.
   const [leido, setLeido] = useState(false)
@@ -267,6 +310,8 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
     // Una pantalla nueva se lleva el foco a su encabezado: cuando aparece lo iluminado, vuelve a la tarjeta.
   }, [listo, fuera, indice, faltaCaso, busqueda])
 
+  const siguen = useMemo(() => enFinal ? sugeridas(clave) : [], [enFinal, clave])
+
   if (!listo) return null
 
   if (fuera) {
@@ -282,11 +327,16 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   const esperando = busqueda === 'buscando' && Boolean(paso.espera)
   const modulo = allNavItems.find(({ to }) => to === paso.ruta)?.modulo ?? 'inicio'
   const numero = Math.min(indice + 1, pasos.length)
+  const momento = faltaCaso || enFinal ? undefined : paso.capitulo
+  const grabado = grabados[momento ?? (enFinal && completo ? 'Entregar' : clave)]
 
-  async function casoPropio() {
+  /** Saca los datos de ejemplo y deja la pantalla lista para los propios. */
+  async function conLoMio() {
     if (!(await empezarCaso({ descartar: true }))) return
+    devolverLoPropio(store)
     cerrarGuia()
-    navigateWithTransition((to, opciones) => void navigate(to, opciones), pathname, '/caso')
+    if (completo) navigateWithTransition((to, opciones) => void navigate(to, opciones), pathname, '/caso')
+    else requestAnimationFrame(() => document.getElementById('main-heading')?.focus({ preventScroll: true }))
   }
 
   function alTeclado(event: KeyboardEvent) {
@@ -329,14 +379,15 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       <div ref={luz} className="guia-luz" aria-hidden="true" />
       <svg className="guia-dibujo" aria-hidden="true" focusable="false"><rect ref={marco} className="guia-marco" rx="16" pathLength={1} /></svg>
       <div ref={tarjeta} role="dialog" aria-labelledby={idTitulo} aria-describedby={idTexto} className="guia-tarjeta" onKeyDown={alTeclado} onPointerDown={alArrastrar}>
+        {grabado && <Vineta key={grabado} grabado={grabado} className="guia-grabado" />}
         <div className="guia-cabeza">
-          <span className="guia-nombre">{recorrido.titulo}{!faltaCaso && !enFinal && pasos.length > 1 && <span className="guia-cuenta">{numero} de {pasos.length}</span>}</span>
+          <span className="guia-nombre">{momento ?? recorrido.titulo}{!faltaCaso && !enFinal && pasos.length > 1 && <span className="guia-cuenta">{numero} de {pasos.length}</span>}</span>
           <button type="button" className="guia-cerrar" aria-label="Terminar el recorrido" onClick={cerrar}><X aria-hidden="true" size={17} /></button>
         </div>
         {!faltaCaso && (
           <span className="guia-avance" aria-hidden="true">
             {pasos.map((uno, i) => (
-              <span key={uno.titulo} data-corte={i > 0 && uno.capitulo !== pasos[i - 1].capitulo || undefined} data-hecho={i < indice || undefined}
+              <span key={uno.titulo} title={uno.titulo} onClick={i < indice ? () => irAlPaso(i) : undefined} data-corte={i > 0 && uno.capitulo !== pasos[i - 1].capitulo || undefined} data-hecho={i < indice || undefined}
                 data-actual={(i === indice && (solo && !leido && busqueda === 'encontrado' ? 'corre' : 'lleno')) || undefined}
                 style={i === indice && solo ? { '--lectura': `${lectura(uno)}ms` } as CSSProperties : undefined} />
             ))}
@@ -349,10 +400,27 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
               : busqueda === 'ausente' && paso.espera ? 'El resultado no llegó. Mirá el aviso en la pantalla y volvé a intentar.'
                 : paso.texto}
           </p>
-          {enFinal && (
+          {paso.prueba && <Probar />}
+          {enFinal && completo && (
+            <div className="guia-cierre">
             <svg className="guia-firma" viewBox="0 0 232 60" aria-hidden="true" focusable="false">
               <path ref={rubrica} pathLength={1} d="M8 40C22 8 38 4 35 26 32 50 12 53 20 36 28 18 52 14 55 29 57 41 45 45 49 33 53 20 69 21 72 31 75 41 84 38 88 29 94 15 107 8 104 26 101 46 86 47 95 33 106 17 127 18 136 28 146 40 184 34 212 17 224 9 222 25 202 32 154 48 94 47 42 53" />
             </svg>
+            <Lacre ref={lacre} />
+            </div>
+          )}
+          {enFinal && siguen.length > 0 && (
+            <div className="guia-siguen">
+              <span>También se ven funcionando</span>
+              {siguen.map((ruta) => {
+                const { icon: Icono, modulo: color } = allNavItems.find(({ to }) => to === ruta)!
+                return (
+                  <button key={ruta} type="button" data-modulo={color} onClick={() => empezarGuia(ruta)}>
+                    <Icono aria-hidden="true" size={17} strokeWidth={1.8} /> {preguntaDe(ruta)?.pregunta} <ArrowRight aria-hidden="true" size={15} />
+                  </button>
+                )
+              })}
+            </div>
           )}
         </div>
         <div className="guia-pie">
@@ -364,7 +432,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
           ) : enFinal ? (
             <>
               <button type="button" className="inicio-secundario" onClick={cerrar}>Seguir mirando</button>
-              <button type="button" className="inicio-primario" onClick={() => void casoPropio()}>Empezar un caso mío</button>
+              <button type="button" className="inicio-primario" onClick={() => void conLoMio()}>{completo ? 'Empezar un caso mío' : 'Usarla con lo mío'}</button>
             </>
           ) : (
             <>
@@ -375,7 +443,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
               )}
               {indice > 0 && <button type="button" className="inicio-secundario" onClick={() => irAlPaso(indice - 1)}><ArrowLeft aria-hidden="true" size={15} /> Atrás</button>}
               <button type="button" className="inicio-primario" aria-disabled={esperando || undefined} onClick={() => { if (!esperando) avanzar() }}>
-                {paso.tocar ?? (indice + 1 >= pasos.length && clave !== PRIMER_CASO ? 'Entendido' : 'Siguiente')}
+                {paso.tocar ?? (indice + 1 >= pasos.length && !recorrido.ejemplo ? 'Entendido' : 'Siguiente')}
                 {!paso.tocar && indice + 1 < pasos.length && <ArrowRight aria-hidden="true" size={15} />}
               </button>
             </>

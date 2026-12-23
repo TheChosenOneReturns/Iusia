@@ -1,15 +1,16 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
-import { BookOpen, Calculator, Check, ClipboardList, Compass, PlayCircle, Send, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BookOpen, Calculator, Check, ClipboardList, Compass, Play, PlayCircle, Send, TrendingUp, type LucideIcon } from 'lucide-react'
 import { allNavItems } from '../../components/layout/navigation'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { useCaseField } from '../../lib/caso/caseStore'
-import { empezarGuia, recorridosVistos } from '../../lib/guia'
+import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
+import { dondeQuedo, empezarGuia, recorridosVistos, useGuia } from '../../lib/guia'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { preguntas, type RutaDelMenu } from '../inicio/preguntas'
-import { PRIMER_CASO } from './recorridos'
+import { esElEjemplo, hayAlgoPropio } from './ejemplo'
+import { enVivo, PRIMER_CASO, recorridoDe } from './recorridos'
 import { useReordenar } from './reordenar'
 import './guia.css'
 
@@ -49,6 +50,15 @@ export function GuiaPage() {
   const [papel, setPapel] = useState<Papel>()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [vistos] = useState(recorridosVistos)
+  const store = useCaseStore()
+  /** Sin nada propio cargado, estas herramientas se muestran funcionando. */
+  const [vivo] = useState(() => !hayAlgoPropio(store))
+  const guiaActiva = useGuia()
+  // Si se cerró a mitad de camino, se puede seguir: el ejemplo tiene que estar todavía, y el resultado si ya se llegó a él.
+  const quedo = guiaActiva ? undefined : dondeQuedo(PRIMER_CASO)
+  const { pasos } = recorridoDe(PRIMER_CASO)!
+  const sigue = quedo !== undefined && quedo < pasos.length && esElEjemplo(store)
+    && (calculo || quedo < pasos.findIndex(({ espera }) => espera)) ? quedo : undefined
   const pagina = useRef<HTMLDivElement>(null)
   useReordenar(pagina, papel)
 
@@ -71,7 +81,16 @@ export function GuiaPage() {
         <div>
           <h2 id="guia-recorrido">Un caso completo, de la carga a la entrega</h2>
           <p>La guía te lleva por las pantallas de verdad, con un caso de ejemplo que se escribe delante tuyo. No se guarda nada y podés salir cuando quieras.</p>
-          <button type="button" className="inicio-primario is-on-ink" onClick={() => empezarGuia(PRIMER_CASO)}><PlayCircle aria-hidden="true" size={18} /> Empezar el recorrido</button>
+          <div className="guia-portada-acciones">
+            {sigue !== undefined && (
+              <button type="button" className="inicio-primario is-on-ink" onClick={() => empezarGuia(PRIMER_CASO, sigue)}>
+                <PlayCircle aria-hidden="true" size={18} /> Seguir desde «{pasos[sigue].titulo}»
+              </button>
+            )}
+            <button type="button" className={sigue === undefined ? 'inicio-primario is-on-ink' : 'guia-portada-otra'} onClick={() => empezarGuia(PRIMER_CASO)}>
+              {sigue === undefined ? <><PlayCircle aria-hidden="true" size={18} /> Empezar el recorrido</> : 'Empezar de nuevo'}
+            </button>
+          </div>
         </div>
         <ol className="guia-camino">
           {camino.map(({ nombre, icono: Icono }, i) => <li key={nombre} style={{ '--i': i } as CSSProperties}><span className="guia-camino-icono" aria-hidden="true"><Icono size={18} strokeWidth={1.8} /></span>{nombre}</li>)}
@@ -110,7 +129,9 @@ export function GuiaPage() {
                       <dt>Te da</dt><dd>{ficha.obtenes}</dd>
                     </dl>
                     <div className="guia-ficha-pie">
-                      <button type="button" className="inicio-secundario" onClick={() => mostrar(abre)} aria-label={`Ver cómo se usa ${label}`}>Ver cómo se usa</button>
+                      <button type="button" className="inicio-secundario" onClick={() => mostrar(abre)} aria-label={`Ver cómo se usa ${label}`}>
+                        {vivo && abre in enVivo && <Play aria-hidden="true" size={14} />} Ver cómo se usa
+                      </button>
                       <ShellLink to={abre} className="inicio-secundario" aria-label={`Abrir ${label}`}>Abrir</ShellLink>
                     </div>
                   </article>

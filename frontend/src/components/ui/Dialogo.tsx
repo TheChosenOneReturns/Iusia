@@ -1,7 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useDialogExit } from '../../lib/useDialogExit'
 
-/** Un diálogo modal con salida animada. El título lleva `${id}-titulo` y lo que lo explica, `${id}-detalle`. */
+/**
+ * Un diálogo modal con salida animada. El título lleva `${id}-titulo` y lo que lo explica, `${id}-detalle`. Si lo abre la
+ * guía (`data-guia-abre` en la raíz, DESIGN.md §11.20), no bloquea la página: la tarjeta del recorrido sigue a mano.
+ */
 export function Dialogo({ id, ancho, onClose, children }: {
   id: string
   ancho?: boolean
@@ -13,7 +16,11 @@ export function Dialogo({ id, ancho, onClose, children }: {
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (typeof element.showModal === 'function') {
+    if ('guiaAbre' in document.documentElement.dataset) {
+      element.dataset.guiado = ''
+      element.popover = 'manual'
+      element.showPopover()
+    } else if (typeof element.showModal === 'function') {
       if (!element.open) element.showModal()
     } else {
       element.setAttribute('open', '')

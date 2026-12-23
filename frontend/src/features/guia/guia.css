@@ -12,6 +12,38 @@
   view-transition-name: guia;
 }
 
+/* Con una ventana abierta sube con ella (`Escena.subir`): se quita lo que el navegador le pone a un popover. */
+.guia:popover-open {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* La ventana que abre la pluma, con la tarjeta al lado. */
+dialog[data-guiado]:popover-open {
+  inset-block: 0;
+  inset-inline: max(1.5rem, (100vw - 61rem) / 2) auto;
+  inline-size: min(35rem, calc(100vw - 3rem));
+  max-block-size: calc(100dvh - 3rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@media (width < 63rem) {
+  dialog[data-guiado]:popover-open { inset-block: 4.25rem auto; margin-block: 0; max-block-size: calc(100dvh - 25rem); }
+}
+
+@media (width < 48rem) {
+  dialog[data-guiado]:popover-open { inset-inline: 0.75rem; inline-size: auto; margin-inline: 0; max-block-size: calc(100dvh - 24.5rem); padding: 1rem; }
+}
+
 /* El lugar y el tamaño los escribe `escena.ts`, cuadro por cuadro. */
 .guia-luz {
   position: absolute;
@@ -63,6 +95,18 @@
   touch-action: pan-y;
 }
 
+/* El grabado del momento, detrás del texto y del color de la pantalla: cambia cuando cambia el momento. */
+.guia-tarjeta .guia-grabado {
+  z-index: 0;
+  inset: 0.25rem 0.5rem auto auto;
+  inline-size: 11rem;
+  block-size: 6.5rem;
+  mask-image: linear-gradient(to left, #000 30%, transparent 92%);
+}
+
+.guia-tarjeta .guia-grabado::before { opacity: 0.3; }
+.guia-tarjeta > :not(.guia-grabado) { position: relative; }
+
 .guia-cabeza {
   display: flex;
   align-items: center;
@@ -96,28 +140,23 @@
 
 .guia-cerrar:hover { background: var(--surface-recessed); color: var(--text-primary); }
 
-/* Un tramo por paso. Entre un momento del caso y el siguiente, un poco más de aire. */
-.guia-avance { display: flex; gap: 3px; block-size: 4px; }
+/* Un tramo por paso. Entre un momento del caso y el siguiente, un poco más de aire. Uno ya hecho se puede volver a ver. */
+.guia-avance { display: flex; gap: 3px; margin-block: -0.625rem; }
+.guia-avance > span { position: relative; flex: 1; block-size: 1.5rem; }
+.guia-avance > [data-corte] { margin-inline-start: 5px; }
+.guia-avance > [data-hecho] { cursor: pointer; }
 
-.guia-avance > span {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
+.guia-avance > span::before,
+.guia-avance > span::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 2px) 0;
   border-radius: 9999px;
   background: var(--border-subtle);
 }
 
-.guia-avance > [data-corte] { margin-inline-start: 5px; }
-
-.guia-avance > span::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--hue);
-  scale: 0 1;
-  transform-origin: left center;
-}
+.guia-avance > span::after { background: var(--hue); scale: 0 1; transform-origin: left center; }
+.guia-avance > [data-hecho]:hover::after { inset-block: calc(50% - 4px); }
 
 .guia-avance > :is([data-hecho], [data-actual])::after { scale: 1 1; }
 
@@ -137,7 +176,59 @@
 .guia-cuerpo h2:focus { outline: none; }
 .guia-cuerpo p { margin: 0; color: var(--text-secondary, var(--text-primary)); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
 
-.guia-firma { inline-size: 11rem; margin-block-start: 0.5rem; }
+/* «Cambiá un dato y mirá». */
+.guia-probar { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-block-start: 0.5rem; }
+.guia-probar p { flex-basis: 100%; }
+
+.guia-opcion {
+  min-block-size: 2.5rem;
+  padding: 0.25rem 0.6875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guia-opcion:hover { background: var(--surface-recessed); }
+.guia-opcion[aria-pressed="true"] { border-color: transparent; background: var(--action-primary); color: var(--action-on-primary); }
+.guia-probar[aria-busy="true"] .guia-opcion[aria-pressed="true"] { opacity: 0.7; }
+
+.guia-cierre { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 0.5rem 0.125rem; }
+.guia-firma { flex: 0 1 11rem; min-inline-size: 0; }
+
+/* El lacre, de cera violeta: cae después de la firma. */
+.guia-lacre { flex: none; inline-size: 4.75rem; rotate: 0deg; transform: rotate(-9deg); filter: drop-shadow(0 6px 8px rgb(40 12 110 / 0.35)); }
+.guia[data-pluma] .guia-lacre:not([data-puesto]) { opacity: 0; }
+.guia-lacre svg { display: block; inline-size: 100%; block-size: auto; }
+.guia-lacre-cera { fill: #6b2fd6; }
+.guia-lacre-borde { fill: #5a22be; stroke: #8a55ea; stroke-width: 1.5; }
+.guia-lacre-cordon { fill: none; stroke: #b79bff; stroke-width: 1; stroke-dasharray: 1.6 2; }
+.guia-lacre-columna { fill: #e9dfff; }
+
+/* Con qué seguir: dos preguntas, con el color de su herramienta. */
+.guia-siguen { display: grid; gap: 0.125rem; margin-block-start: 0.5rem; padding-block-start: 0.625rem; border-block-start: 1px solid var(--border-subtle); }
+.guia-siguen > span { color: var(--text-muted); font-size: 0.8125rem; }
+.guia-siguen button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.625rem;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.guia-siguen button:hover { background: var(--surface-recessed); }
+.guia-siguen button > svg { color: var(--hue); }
+.guia-siguen button > svg:last-child { color: var(--text-muted); }
 .guia-firma path { fill: none; stroke: light-dark(#5b2fd0, #b79bff); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
 
 .guia-reproducir {
@@ -193,6 +284,9 @@
     gap: 0.625rem;
     padding: 0.875rem 1rem 1rem;
   }
+
+  .guia-tarjeta .guia-grabado { inline-size: 8rem; block-size: 5rem; }
+  .guia-lacre { inline-size: 4rem; }
 
   .guia[data-arriba] .guia-tarjeta { inset-block: 4.75rem auto; }
   .guia-cuerpo h2 { font-size: 1.25rem; }
@@ -307,6 +401,10 @@
 .guia-portada :focus-visible { outline-color: var(--focus-ring-on-ink); }
 .guia-portada h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.625rem, 3.4cqi, 2.25rem); font-weight: 480; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
 .guia-portada p { margin: 0.625rem 0 1.25rem; max-inline-size: 34em; color: rgb(255 255 255 / 0.84); font-size: 0.9375rem; line-height: 1.55; }
+
+.guia-portada-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.guia-portada-otra { min-block-size: 2.75rem; color: var(--text-on-ink-accent); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.guia-portada-otra:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 
 /* El camino del caso: los cinco momentos, sobre una línea que los une. */
 .guia-camino { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }

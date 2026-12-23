@@ -30,17 +30,18 @@ Reglas:
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía escribe el caso con una pluma (T-247, pedido por el humano)
 
 - **Contexto:** el humano pidió una guía más dinámica y explorar librerías de animación. La rama ya incluye los estilos por pantalla (`humano/estilos-por-pantalla`), unidos en local. Sigue sin subirse, por pedido suyo.
-- **Decisión:** Motion, que ya estaba instalada. La guía usa `motion/mini` y `spring`, no `motion/react`: toda la guía pesa 12,5 kB comprimidos y se baja aparte. Las librerías de recorridos solo iluminan y muestran un cartel, o piden licencia comercial (Shepherd, Intro.js).
+- **Decisión:** Motion, que ya estaba instalada. La guía usa `motion/mini` y `spring`, no `motion/react`: la guía viva pesa 19 kB comprimidos y se baja recién al abrirla. Las librerías de recorridos solo iluminan y muestran un cartel, o piden licencia comercial (Shepherd, Intro.js).
 - **Decisión:** `features/guia/escena.ts` mueve la luz, la tarjeta y la pluma en un solo `requestAnimationFrame`, sin renders. Un paso dice qué hace la pluma con `recorre`, `abre`, `lleva`, `hoja` o `escribe` (`recorridos.ts`).
 - **Decisión:** el caso de ejemplo arranca vacío y se escribe en la pantalla real (`demostracion.ts`). Si la persona sigue, cierra o toca la pantalla antes, queda completo. Con movimiento reducido o en modo liviano ya está escrito y no hay pluma.
 - **Decisión:** «Reproducir» pasa los pasos solo. Las herramientas ya vistas se marcan en `/guia` con `iusia-guia-vistos`, en el equipo: no guarda nada del caso.
+- **Decisión:** seis herramientas se ven funcionando con datos ficticios (`enVivo` en `features/guia/recorridos.ts`), solo si no hay nada propio cargado. El fundamento se abre dentro de la guía: `Dialogo` se muestra como `popover` si está `data-guia-abre`.
 - **Arreglos:** «Entregar» y la lista de etapas del caso se abrían cortados contra el borde en teléfono y tableta. Los controla `desplegables.spec.ts`.
 - **Decisión:** Derecho a jubilarse va en dos pasos (`derecho.paso`): la persona y sus trabajos. Si el caso ya tiene los trabajos, se evalúa desde el primero.
 - **Arreglos:** el hueco en blanco al pie de Haber inicial (un texto oculto se escapaba de un plegado) y el desenfoque de las barras, que en la versión final no se veía.
 - **Para un estilo nuevo:** escribir solo `backdrop-filter`, sin `-webkit-`: el build agrega el otro. Un contenedor que se pliega lleva `position: relative`.
 - **No verificado:** en Safari ni en Firefox, en un teléfono real ni con personas que no conocen Iusia.
 - **Contratos:** sin cambios.
-- **Pendiente para la otra parte:** si cambia un campo de la carga que la pluma escribe (`#sexo`, `#fecha_nacimiento`, `#fecha_cese`, `#periodo_alta`, `data-guia="sumar-servicio"`), actualizar `demostracion.ts`. `tests/e2e/guia.spec.ts` avisa.
+- **Pendiente para la otra parte:** si cambia un campo de la carga que la pluma escribe (`#sexo`, `#fecha_nacimiento`, `#fecha_cese`, `#periodo_alta`, `data-guia="sumar-servicio"`), actualizar `demostracion.ts`. Lo mismo con los borradores de Movilidad, Liquidación, Calculadoras, Encuadre y Comparar escenarios, que ahora también se escriben solos. `tests/e2e/guia.spec.ts` avisa.
 ### 2026-12-23 · humano/estilos-por-pantalla · una hoja de estilos por pantalla (pedido por el humano)
 
 - **Contexto:** `index.css` tenía 17.000 líneas y frenaba el primer dibujo de cualquier pantalla. Lo hizo claude, en una rama `humano/` porque toca `frontend/`, encima de T-247.

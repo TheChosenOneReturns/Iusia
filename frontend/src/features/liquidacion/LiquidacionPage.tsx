@@ -595,6 +595,7 @@ export function LiquidacionPage() {
           <CompletarHaberes periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
             cobrado={draft.cobrado} conSuplemento={Boolean(registrar.suplemento)} disabled={calculation.isPending}
             aviso={avisoDePago(especial.regimen)} onCompletar={completarHaberes} />
+          <div data-guia="haberes" className="grid min-w-0 gap-3">
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}
@@ -612,6 +613,7 @@ export function LiquidacionPage() {
             columns="Columnas: período, monto y, si los cobró aparte, suplemento y subsidios."
             example={'03/2024	168.476,58'}
             onBusy={setReading} onImport={(text) => addPayments(importPayments(text), 'planilla')} />
+          </div>
           {ajustes.length > 0 && (
             <p className="m-0 text-sm text-slate-700">
               El caso tiene {enumerar(ajustes)}: se revisan en «Ajustes».

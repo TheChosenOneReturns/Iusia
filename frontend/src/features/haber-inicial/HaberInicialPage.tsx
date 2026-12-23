@@ -507,7 +507,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
   )
 
   useEffect(() => {
-    if (result && !embedded) heading.current?.focus()
+    // Con la guía a la vista, el foco y el lugar de la página los lleva ella.
+    if (result && !embedded && !('guia' in document.documentElement.dataset)) heading.current?.focus()
   }, [result, embedded])
 
   async function compare() {

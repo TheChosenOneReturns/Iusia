@@ -3,6 +3,7 @@ import { alPedirCuenta } from '../../api/client'
 import { ReauthDialog } from '../../routes'
 import { useCaseStore } from '../caso/caseStore'
 import { crearRepositorio, casosModo } from '.'
+import { olvidarGuia } from '../guia'
 import { RUTA_VENTANA_GOOGLE } from './google'
 import type { Motivo } from './ReauthDialog'
 import { CasosError, type Repositorio, type Sesion } from './types'
@@ -72,6 +73,7 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
 
   /** El caso en memoria es de la cuenta que lo abrió: la siguiente no lo ve ni lo guarda en su estudio (E1-06). */
   const cerrarCaso = useCallback(() => {
+    olvidarGuia()
     store?.restore({ fields: {}, stages: {} })
     setCasoAbierto(null)
   }, [store])

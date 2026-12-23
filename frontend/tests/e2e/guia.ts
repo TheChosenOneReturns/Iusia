@@ -1,5 +1,5 @@
 import { expect, type Page } from './fixtures'
-import { porPantalla } from '../../src/features/guia/recorridos'
+import { enVivo, porPantalla } from '../../src/features/guia/recorridos'
 
 /** La tarjeta de la guía. No es la única ventana posible: se la busca por su clase. */
 const tarjeta = (page: Page) => page.locator('.guia-tarjeta')
@@ -36,12 +36,12 @@ async function esperarSinTapar(page: Page) {
 }
 
 /** El caso de ejemplo entero, de la carga a la entrega, tocando solo la guía. */
-export async function recorrerElPrimerCaso(page: Page) {
+export async function recorrerElPrimerCaso(page: Page, alProbar?: () => Promise<void>) {
   await page.goto('/inicio')
   await abrirGuia(page, /Recorrer un caso completo/)
   const pasos = [
     'Se empieza por la Historia Laboral', 'Quién es y cuándo dejó de trabajar', 'Los trabajos, con sus fechas',
-    'Los sueldos, o un promedio', 'Revisá y calculá', 'Primero, la conclusión', 'Cada número se puede defender',
+    'Los sueldos, o un promedio', 'Revisá y calculá', 'Primero, la conclusión', 'Cambiá un dato y mirá', 'Cada número se puede defender',
     'El respaldo, por partes', '¿Y después?', 'El caso, siempre a mano', 'Entregalo',
   ]
   for (const [indice, titulo] of pasos.entries()) {
@@ -50,6 +50,21 @@ export async function recorrerElPrimerCaso(page: Page) {
     await esperarSinTapar(page)
     // La barra del caso no queda encima de lo iluminado, salvo en el paso que la muestra.
     await expect(page.locator('.case-bar')).toHaveCSS('opacity', titulo === 'El caso, siempre a mano' ? '1' : '0')
+    if (titulo === 'Cambiá un dato y mirá') {
+      // La pluma cambia un dato; la persona puede cambiar otro.
+      await expect(tarjeta(page).getByRole('button', { name: 'Doble sueldo' })).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 })
+      await tarjeta(page).getByRole('button', { name: '10 años menos' }).click()
+      await expect(tarjeta(page).getByRole('group', { name: 'Dato que cambia' })).toHaveAttribute('aria-busy', 'false')
+      await alProbar?.()
+    }
+    if (titulo === 'Cada número se puede defender') {
+      // El fundamento se abre de verdad, sin bloquear la tarjeta, y se cierra al seguir.
+      const fundamento = page.getByRole('dialog', { name: /^Fundamento/ })
+      await expect(fundamento).toBeVisible({ timeout: 15_000 })
+      await expect(fundamento).toContainText('$ 1.253.182,22')
+      await expect.poll(() => page.locator('.guia-luz').evaluate((luz) => luz.getBoundingClientRect().width)).toBeGreaterThan(500)
+      await esperarSinTapar(page)
+    } else await expect(page.locator('dialog')).toHaveCount(0)
     await tarjeta(page).getByRole('button', { name: titulo === 'Revisá y calculá' ? 'Calcular' : 'Siguiente' }).click()
   }
   await expect(page).toHaveURL(/\/haber-inicial$/)
@@ -66,10 +81,42 @@ export async function recorrerElPrimerCaso(page: Page) {
 
 export const pantallas = Object.keys(porPantalla)
 
-/** «Cómo se usa esta pantalla»: cada paso obligatorio encuentra lo que señala. */
+export const queFuncionan = Object.keys(enVivo)
+
+/** La herramienta con datos de ejemplo: la pluma los carga, se calcula de verdad y al final se van. */
+export async function verFuncionando(page: Page, ruta: string) {
+  await page.goto(ruta)
+  await abrirGuia(page, /Cómo se usa esta pantalla/)
+  const titulo = tarjeta(page).getByRole('heading')
+  const vistos: string[] = []
+  for (;;) {
+    await expect(titulo).toBeVisible({ timeout: 20_000 })
+    const actual = await titulo.innerText()
+    if (actual === 'Así funciona') break
+    expect(vistos).not.toContain(actual)
+    vistos.push(actual)
+    await esperarLuz(page)
+    await tarjeta(page).locator('.guia-pie .inicio-primario').click()
+    await expect(titulo).not.toHaveText(actual)
+  }
+  expect(vistos).toEqual(expect.arrayContaining(enVivo[ruta].pasos.filter(({ opcional }) => !opcional).map((paso) => paso.titulo)))
+  await expect(page.getByText('Caso de ejemplo', { exact: true })).toBeVisible()
+  await tarjeta(page).getByRole('button', { name: 'Usarla con lo mío' }).click()
+  await expect(tarjeta(page)).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`${ruta}$`))
+  await expect(page.getByText('Caso de ejemplo', { exact: true })).toHaveCount(0)
+}
+
+/** «Cómo se usa esta pantalla», con algo propio cargado: cada paso obligatorio encuentra lo que señala. */
 export async function recorrerLaPantalla(page: Page, ruta: string) {
   const { conCaso, pasos } = porPantalla[ruta]
-  await page.goto(ruta)
+  if (ruta in enVivo) {
+    // Con un dato propio, la guía no escribe: solo señala.
+    await page.goto('/calculadoras')
+    await page.locator('#calc-monto-0').fill('4567')
+    if (ruta !== '/calculadoras') await page.getByRole('navigation', { name: 'Principal' }).locator(`a[href="${ruta}"]`).click()
+  } else await page.goto(ruta)
+  await expect(page).toHaveURL(new RegExp(`${ruta}$`))
   await abrirGuia(page, /Cómo se usa esta pantalla/)
   if (conCaso) await tarjeta(page).getByRole('button', { name: 'Usar el caso de ejemplo' }).click()
 

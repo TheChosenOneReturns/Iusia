@@ -1,5 +1,6 @@
 import { animate } from 'motion/mini'
 import { spring, stagger } from 'motion'
+import { golpeDeMazo } from '../../lib/sonido'
 
 /**
  * La puesta en escena de la guía (DESIGN.md §11.20). La luz, la tarjeta y la pluma siguen a lo que señalan, aunque la
@@ -103,8 +104,8 @@ function lugarDeLaTarjeta(caja: Caja, ancho: number, alto: number): Punto {
 const suavizar = (p: number) => p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2
 
 export interface Trazo {
-  /** Dónde se apoya la pluma. */
-  en: string
+  /** Dónde se apoya la pluma. Sin lugar, es lo que queda cargado al leerse la hoja. */
+  en?: string
   /** Lo que queda en el caso cuando pasa. */
   escribe?: Record<string, unknown>
   /** Un texto que se escribe letra por letra en un campo del caso. */
@@ -121,6 +122,10 @@ export interface Guion {
   lleva?: boolean
   /** Se abre mientras dura el paso. */
   abre?: string
+  /** Lo que apareció al abrirlo, si es una ventana: la luz pasa ahí. */
+  muestra?: string
+  /** Un botón de la tarjeta que la pluma toca para mostrar qué cambia. */
+  prueba?: string
   /** La pluma trae una hoja y la suelta sobre lo iluminado, que la lee. */
   hoja?: boolean
   /** Al final señala lo que la persona va a tocar. */
@@ -145,9 +150,13 @@ export class Escena {
   private readonly mano = new Seguidor(SUELTO)
   private selector?: string
   private incluye?: string
+  /** Lo que se señalaba antes de abrir una ventana: si la persona la cierra, la luz vuelve. */
+  private antes?: { selector: string; incluye?: string }
   private objetivo?: HTMLElement
   /** Adónde va la página: mientras se desliza, la luz ya apunta al lugar final. */
   private destino?: { y: number; vence: number }
+  /** A qué altura de la página estaba lo iluminado la última vez que se lo encuadró. */
+  private altura = 0
   private scroll = window.scrollY
   private punto?: () => Punto | undefined
   private pegada = false
@@ -171,6 +180,18 @@ export class Escena {
   terminar() {
     cancelAnimationFrame(this.cuadro)
     this.cortar()
+    this.bajar()
+  }
+
+  /** Una ventana va sobre toda la página: la guía sube con ella, para que la luz y la pluma le queden encima. */
+  private subir() {
+    const { capa } = this.piezas
+    capa.popover = 'manual'
+    capa.showPopover()
+  }
+
+  private bajar() {
+    this.piezas.capa.removeAttribute('popover')
   }
 
   /** Corta lo que la pluma estaba haciendo. */
@@ -191,6 +212,8 @@ export class Escena {
 
   iluminar(selector: string, incluye?: string) {
     this.cortar()
+    this.bajar()
+    this.antes = undefined
     this.selector = selector
     this.incluye = incluye
     this.objetivo = buscar(selector)
@@ -204,6 +227,7 @@ export class Escena {
     const el = this.objetivo
     if (!el || this.enElAire) return
     const { left, right, top, bottom, height } = el.getBoundingClientRect()
+    this.altura = top + window.scrollY
     const { arriba, abajo } = zonaLibre()
     const lugar = abajo - arriba
     const seVe = top >= arriba && bottom <= abajo
@@ -219,6 +243,13 @@ export class Escena {
     const junto = height + tarjeta
     // Si no entran los dos, la tarjeta va arriba y lo iluminado muestra su comienzo, que es donde está lo importante.
     this.deslizar(top - (junto <= lugar ? arriba + (lugar - junto) / 2 : arriba + tarjeta + AIRE))
+  }
+
+  /** La página creció o se achicó y lo iluminado quedó afuera: se lo vuelve a buscar. */
+  private recuperar({ top, bottom }: DOMRect) {
+    if (this.enElAire || this.destino || Math.abs(top + window.scrollY - this.altura) < 24) return
+    const entra = bottom - top < innerHeight - TECHO
+    if (entra ? bottom > innerHeight || top < TECHO : top > innerHeight - 2 * TECHO || bottom < 2 * TECHO) this.encuadrar()
   }
 
   /** Lo mínimo para que se vea dónde escribe la pluma. */
@@ -242,8 +273,16 @@ export class Escena {
   private medir(ahora: number): Caja | undefined {
     if (!this.selector) return undefined
     if (!this.objetivo?.isConnected) this.objetivo = buscar(this.selector)
+    if (!this.objetivo && this.antes) {
+      Object.assign(this, this.antes)
+      this.antes = undefined
+      this.objetivo = buscar(this.selector)
+      this.enElAire = false
+    }
     if (!this.objetivo) return undefined
-    let { left, top, right, bottom } = this.objetivo.getBoundingClientRect()
+    const lugar = this.objetivo.getBoundingClientRect()
+    this.recuperar(lugar)
+    let { left, top, right, bottom } = lugar
     const otro = this.incluye ? buscar(this.incluye)?.getBoundingClientRect() : undefined
     if (otro) [left, top, right, bottom] = [Math.min(left, otro.left), Math.min(top, otro.top), Math.max(right, otro.right), Math.max(bottom, otro.bottom)]
     const falta = this.destino ? this.destino.y - window.scrollY : 0
@@ -402,7 +441,7 @@ export class Escena {
   }
 
   private async hacer({ en, escribe, letras, toca }: Trazo, escribir: (campos: Record<string, unknown>) => void) {
-    const el = buscar(en)
+    const el = en ? buscar(en) : undefined
     if (!el) {
       if (escribe) escribir(escribe)
       return true
@@ -445,17 +484,41 @@ export class Escena {
     }
     if (guion.abre) {
       const boton = buscar(guion.abre)
+      if (guion.muestra && !('showPopover' in this.piezas.capa)) return this.viajar(this.esquina)
       if (boton && boton.getAttribute('aria-expanded') !== 'true') {
         if (!(await this.tocar(boton))) return false
+        if (guion.muestra) document.documentElement.dataset.guiaAbre = ''
         boton.click()
         alAbrir()
-        if (!(await this.durante(260))) return false
+        const abrio = await this.durante(guion.muestra ? 60 : 260)
+        delete document.documentElement.dataset.guiaAbre
+        if (!abrio || (guion.muestra && !(await this.pasarA(guion.muestra)))) return false
       }
+    }
+    const opcion = guion.prueba ? buscar(guion.prueba) : undefined
+    if (opcion) {
+      if (!(await this.durante(700)) || !(await this.tocar(opcion))) return false
+      opcion.click()
+      if (!(await this.durante(900))) return false
     }
     if (guion.recorre && !(await this.recorrer(guion.recorre, Boolean(guion.lleva)))) return false
     if (guion.trazos || guion.recorre) this.encuadrar()
     if (guion.invita && this.objetivo) return this.tocar(this.objetivo)
     return this.viajar(this.esquina)
+  }
+
+  /** La luz pasa a la ventana que se abrió. */
+  private async pasarA(selector: string) {
+    const ventana = buscar(selector)
+    if (!ventana) return true
+    this.antes = { selector: this.selector!, incluye: this.incluye }
+    this.selector = selector
+    this.incluye = undefined
+    this.objetivo = ventana
+    this.enElAire = true
+    this.piezas.marco.style.strokeDashoffset = '1'
+    this.subir()
+    return (await this.durante(520)) && this.enmarcar()
   }
 
   /** La pluma trae una hoja, la suelta y una línea de luz la lee. */
@@ -493,7 +556,8 @@ export class Escena {
   private async recorrer(selector: string, lleva: boolean) {
     const inicio = window.scrollY
     for (const el of [...document.querySelectorAll<HTMLElement>(selector)].filter(visible).slice(0, 6)) {
-      if (!lleva) this.asomar(el)
+      if (!lleva && this.antes) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      else if (!lleva) this.asomar(el)
       if (!(await this.viajar(this.sobre(el, el.offsetWidth > 260 ? 0.1 : 0.7, 0.62)))) return false
       this.remarcar(el)
       const seccion = lleva && el instanceof HTMLAnchorElement ? document.getElementById(el.hash.slice(1)) : null
@@ -512,8 +576,13 @@ export class Escena {
     return this.durante(600)
   }
 
-  /** El cierre: la pluma firma la tarjeta. */
-  async firmar(rubrica: SVGPathElement) {
+  /** Sin nada que señalar, la pluma espera en la esquina de la tarjeta. */
+  descansar() {
+    return this.suave ? this.viajar(() => { const r = this.piezas.tarjeta.getBoundingClientRect(); return { x: r.right - 18, y: r.top + 4 } }) : undefined
+  }
+
+  /** El cierre: la pluma firma la tarjeta y el lacre la sella. */
+  async firmar(rubrica: SVGPathElement, lacre: HTMLElement) {
     if (!this.suave) return
     rubrica.style.strokeDashoffset = '1'
     const largo = rubrica.getTotalLength()
@@ -526,8 +595,14 @@ export class Escena {
     if (!(await this.viajar(() => en(0)))) return
     await this.seguir(1500, (p) => en(suavizar(p)), (p) => { rubrica.style.strokeDashoffset = String(1 - suavizar(p)) })
     rubrica.style.strokeDashoffset = '0'
-    // Firmada, la pluma queda al costado: no tapa ni la firma ni el texto.
-    await this.viajar(() => { const r = rubrica.ownerSVGElement?.getBoundingClientRect(); return r?.width ? { x: r.right + 34, y: r.bottom - 8 } : undefined })
+    // Firmada, la pluma se corre: no tapa ni la firma ni el texto.
+    if (!(await this.descansar())) return
+    lacre.dataset.puesto = ''
+    void animate(lacre, { opacity: [0, 1, 1], transform: ['translateY(-3.25rem) rotate(-28deg) scale(1.7)', 'translateY(-1.5rem) rotate(-18deg) scale(1.35)', 'translateY(0px) rotate(-9deg) scale(1)'] }, { duration: 0.34, ease: 'easeIn' })
+    if (!(await this.durante(330))) return
+    // El golpe: suena si la persona tiene el sonido activado, y la tarjeta lo acusa.
+    golpeDeMazo()
+    void animate(this.piezas.tarjeta, { transform: ['translateY(0px)', 'translateY(5px)', 'translateY(0px)'] }, { duration: 0.26, ease: 'easeOut' })
   }
 }
 
