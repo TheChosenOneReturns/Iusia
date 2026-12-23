@@ -17,22 +17,38 @@ export type CurrencyResult = components['schemas']['ConversionMonedaResultado']
 /** El máximo de importes por solicitud que acepta la API (contrato T-79). */
 export const MAX_IMPORTES = 600
 
-/** Las series del actualizador y su cobertura, como las sirve `GET /v1/indices/{serie}`. */
-export const updateSeries: Record<UpdateSeries, { label: string; help: string }> = {
-  ipc: { label: 'IPC del INDEC', help: 'Precios al consumidor, desde diciembre 2016.' },
-  ripte: { label: 'RIPTE', help: 'Remuneración imponible promedio de los trabajadores estables.' },
-  isbic: { label: 'ISBIC', help: 'Salarios básicos de la industria y la construcción, de 1988 a agosto 2015.' },
+/**
+ * Las series del actualizador y su cobertura, como las sirve `GET /v1/indices/{serie}`. `sello` es el nombre corto que
+ * entra en el anillo del resultado.
+ */
+export const updateSeries: Record<UpdateSeries, { label: string; sello: string; help: string }> = {
+  ipc: { label: 'IPC del INDEC', sello: 'IPC del INDEC', help: 'Precios al consumidor, desde diciembre 2016.' },
+  ripte: { label: 'RIPTE', sello: 'RIPTE', help: 'Remuneración imponible promedio de los trabajadores estables.' },
+  salarios_indec: {
+    label: 'Índice de salarios del INDEC', sello: 'Salarios del INDEC',
+    help: 'Todos los salarios, registrados y no registrados, desde octubre 2016.',
+  },
+  salarios_indec_2001: {
+    label: 'Índice de salarios del INDEC, 2001 a 2015', sello: 'Salarios del INDEC',
+    help: 'De octubre 2001 a octubre 2015. Es el índice de Badaro: para mover un haber, usá un tramo Badaro en Movilidad.',
+  },
+  isbic: { label: 'ISBIC', sello: 'ISBIC', help: 'Salarios básicos de la industria y la construcción, de 1988 a agosto 2015.' },
   remuneraciones: {
-    label: 'Índice de remuneraciones (SSSS)',
+    label: 'Índice de remuneraciones (SSSS)', sello: 'Remuneraciones',
     help: 'El que actualiza las remuneraciones del haber inicial, desde enero 1970. No topea: el haber inicial también aplica la base imponible máxima.',
   },
 }
 
-/**
- * Las series que ofrece el formulario. `remuneraciones` (contrato T-91) solo nombra un resultado que la traiga:
- * ofrecerla es la pantalla de T-91, que todavía no se hizo.
- */
-export const offeredUpdateSeries = ['ipc', 'ripte', 'isbic'] as const satisfies readonly UpdateSeries[]
+/** Las series en el orden del formulario. */
+export const offeredUpdateSeries = [
+  'ipc', 'ripte', 'salarios_indec', 'salarios_indec_2001', 'isbic', 'remuneraciones',
+] as const satisfies readonly UpdateSeries[]
+
+/** El ejemplo del contrato para la demostración. Las series sin uno propio muestran el del IPC. */
+export function updateExample(serie: UpdateSeries): string | undefined {
+  if (serie === 'remuneraciones') return 'remuneraciones'
+  return serie === 'salarios_indec' || serie === 'salarios_indec_2001' ? 'salarios_2001' : undefined
+}
 
 export type CurrencyRow = { id: number; periodo: string; moneda: Currency | ''; monto: string; concepto?: string }
 export type InterestRow = { id: number; fecha: string; monto: string; concepto?: string }

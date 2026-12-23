@@ -81,7 +81,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-22 | Ley 18.037, *Sánchez* y altas de 1994-1995 | 2 | P1 | Sí | **Sí** | — |
 | B-23 | Reajuste de la PBU | 2 | P1 | Sí | **Sí** | — |
 | B-24 | Ganancias | 2 | P2 | Sí | **Sí** | — |
-| B-25 | Herramientas sueltas y series | 2 | P1 | Sí (salvo ISBIC) | No | Hecho, salvo la serie `salarios_indec`: intereses, actualización, montos, series y conversión de moneda (T-79 a T-81, T-91 a T-96, T-234 a T-239) |
+| B-25 | Herramientas sueltas y series | 2 | P1 | Sí (salvo ISBIC) | No | Hecho: intereses, actualización, montos, series y conversión de moneda (T-79 a T-81, T-91 a T-96, T-234 a T-239, T-243 a T-245) |
 | B-26 | Escritos | 2 | P2 | Sí | Plantillas | — |
 | B-27 | Determinación del derecho | 2 | P1 | Sí | Parcial | Hecho, como `POST /v1/derecho` (T-145 a T-147, T-216); la fecha de cese va aparte (T-97 a T-99) |
 | B-28 | Reciprocidad con cajas provinciales | 2 | P3 | Sí | **Sí** | — |
@@ -414,7 +414,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
 - **Qué:** reajustes de beneficios anteriores a la Ley 24.241 y de las pensiones derivadas de ellos.
 - **Diseño:**
   - **Haber de la Ley 18.037:** porcentaje del promedio de los mejores años según su texto, con los topes del art. 55.
-  - **Movilidad de 04/1991 a 03/1995** con el índice de salarios nivel general (*Sánchez*): hace falta la serie `salarios_indec`, que el contrato ya prevé y hoy responde 404.
+  - **Movilidad de 04/1991 a 03/1995** con el índice de salarios nivel general (*Sánchez*): hace falta una serie que cubra esos años. El índice de salarios del INDEC (T-244) empieza en octubre 2001 y no sirve.
   - **Altas de 07/1994 a 03/1995** bajo la Ley 24.241 antes de la Ley 24.463.
   - **Haber a diciembre de 2001:** puente para *Badaro*.
 - **Datos:** montos de 1991 a 1995 y las series históricas, con norma y fuente.
@@ -443,7 +443,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
 - **Qué:** las herramientas chicas que el profesional usa todos los días.
 - **Diseño:**
   - **`/v1/indices/isbic`:** la serie ya está cargada y el contrato la prevé. Se sirve sin cambio de contrato (en curso).
-  - **`/v1/indices/salarios_indec`:** con la carga de B-22.
+  - **`/v1/indices/salarios_indec` y `salarios_indec_2001`:** hecho (T-243 a T-245). El índice de salarios del INDEC, en dos series: de octubre 2001 a octubre 2015 y desde octubre 2016. No hay un empalme oficial y no se unen.
   - **`/v1/montos/{periodo}` desde 1995:** los datos están en `montos_1995_2009.csv` y `montos_historicos.csv`. Hay que volver opcionales en el contrato los campos que no existían (PUAM, IPC de referencia).
   - **`POST /v1/intereses`:** tasa pasiva del BCRA entre dos fechas sobre una lista de importes. Después, tasa pasiva más 1 % mensual y tasas de la AFIP como criterios con nombre.
   - **`POST /v1/actualizacion`:** importes llevados de un período a otro por IPC, RIPTE o ISBIC.

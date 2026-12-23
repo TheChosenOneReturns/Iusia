@@ -49,23 +49,20 @@ from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from motor.tipos import dentro_de, texto_decimal
 from tablas import SinDatos, TablaMontos
+from tablas.indices import NOMBRE_SERIE
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
 SerieIndice = Literal[
-    "ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra", "remuneraciones"
+    "ipc",
+    "ripte",
+    "salarios_indec",
+    "salarios_indec_2001",
+    "isbic",
+    "tasa_pasiva_bcra",
+    "remuneraciones",
 ]
-
-NOMBRE_SERIE = {
-    "ipc": "del IPC",
-    "ripte": "del RIPTE",
-    "salarios_indec": "de salarios del INDEC",
-    "isbic": "del ISBIC",
-    "tasa_pasiva_bcra": "de la tasa pasiva del BCRA",
-    "remuneraciones": "del índice de remuneraciones",
-}
-"""Cómo se nombra cada serie en un mensaje."""
 
 rutas = APIRouter(prefix="/v1")
 
@@ -108,9 +105,7 @@ def obtener_indice(
     desde: Annotated[str | None, Query(pattern=PATRON_PERIODO)] = None,
     hasta: Annotated[str | None, Query(pattern=PATRON_PERIODO)] = None,
 ):
-    cargada = request.app.state.series.get(serie)
-    if cargada is None:
-        raise DatosFaltantes(f"La serie {NOMBRE_SERIE[serie]} todavía no está cargada.")
+    cargada = request.app.state.series[serie]
     if desde and hasta and hasta < desde:
         raise ErrorDeSolicitud(
             f"El último mes ({hasta}) es anterior al primero ({desde}).", "hasta"
@@ -138,6 +133,7 @@ def obtener_indice(
         "unidad": definicion.unidad,
         "fuente": definicion.fuente,
         "fuente_url": definicion.fuente_url,
+        **({"nota": definicion.nota} if definicion.nota else {}),
         "puntos": puntos,
     }
 
@@ -508,7 +504,7 @@ def intereses(request: Request, solicitud: InteresesEntrada):
 
 @calculos.post("/actualizacion", operation_id="actualizarImportes")
 def actualizacion(request: Request, solicitud: ActualizacionEntrada):
-    """Actualizador de importes (B-25): IPC, RIPTE, ISBIC o remuneraciones hasta el destino."""
+    """Actualizador de importes (B-25): cada uno hasta el destino, con la serie elegida."""
     serie = request.app.state.series[solicitud.serie]
     with registrar() as usados:
         resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))

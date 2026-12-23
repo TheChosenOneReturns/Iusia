@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { ChevronDown, ExternalLink, Plus, TrendingUp } from 'lucide-react'
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { InteractiveBarChart, type BarItem } from '../../components/ui/charts/InteractiveBarChart'
@@ -14,7 +14,7 @@ type SerieDeIndice = components['schemas']['SerieDeIndice']
 type Punto = SerieDeIndice['puntos'][number]
 type Metrica = 'nivel' | 'variacion'
 
-/** Las series que el motor usa y para qué; `salarios_indec` todavía no está cargada (responde 404). */
+/** Las series que sirve la API y para qué se usa cada una. */
 const series: {
   serie: Serie
   nombre: string
@@ -26,6 +26,8 @@ const series: {
   { serie: 'ripte', nombre: 'RIPTE', usa: 'Las fórmulas de las Leyes 27.426 y 27.609.', tone: 'official', pattern: 'solid' },
   { serie: 'tasa_pasiva_bcra', nombre: 'Tasa pasiva', usa: 'Los intereses de las sentencias, desde el último día de cada mes.', tone: 'judicial', pattern: 'dashed' },
   { serie: 'isbic', nombre: 'ISBIC', usa: 'La actualización judicial de las remuneraciones (Elliff, Blanco).', tone: 'amber', pattern: 'dotted' },
+  { serie: 'salarios_indec', nombre: 'Salarios', usa: 'Actualizar importes en Calculadoras. Ningún haber se calcula con esta serie.', tone: 'muted', pattern: 'solid' },
+  { serie: 'salarios_indec_2001', nombre: 'Salarios 2001-2015', usa: 'La movilidad de 2002 a 2006 que fijó la Corte en Badaro.', tone: 'muted', pattern: 'dashdot' },
   { serie: 'remuneraciones', nombre: 'Remuneraciones', usa: 'El índice combinado de la SSSS con el que el haber inicial actualiza los sueldos.', tone: 'rose', pattern: 'dashed' },
 ]
 
@@ -39,8 +41,16 @@ const RANGOS = [
 ] as const
 const VISIBLES = 12
 
+/** Los ejemplos del contrato para la demostración. Las demás series muestran el del RIPTE. */
+const EJEMPLOS: Partial<Record<Serie, string>> = {
+  remuneraciones: 'remuneraciones', salarios_indec: 'salarios_2001', salarios_indec_2001: 'salarios_2001',
+}
+
 async function pedirSerie(serie: Serie, signal: AbortSignal) {
-  const { data, error } = await apiClient.GET('/v1/indices/{serie}', { params: { path: { serie } }, signal })
+  const ejemplo = apiEnv.mode === 'mock' ? EJEMPLOS[serie] : undefined
+  const { data, error } = await apiClient.GET('/v1/indices/{serie}', {
+    params: { path: { serie } }, signal, ...(ejemplo ? { headers: { Prefer: `example=${ejemplo}` } } : {}),
+  })
   if (!data) throw new Error(error?.mensaje ?? 'El servidor no devolvió la serie.')
   return data
 }
@@ -356,6 +366,7 @@ export function IndicesPage() {
             <div className="grid gap-1">
               <h2 id="indices-resumen" className="surface-heading m-0">{datos.descripcion}</h2>
               <p className="m-0 text-sm text-slate-700">{elegida.usa}</p>
+              {datos.nota && <p className="m-0 text-sm text-slate-700 prose-measure">{datos.nota}</p>}
             </div>
             <dl className="indices-datos m-0">
               <div><dt>Último dato</dt><dd><span className="tabular-amount">{formatDecimal(ultimo.valor)}</span> <span className="text-sm text-slate-600">· {formatPeriodo(ultimo.periodo)}</span></dd></div>

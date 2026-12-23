@@ -581,7 +581,8 @@ El resultado muestra el **total de la liquidación**, el **capital retroactivo**
 
 **Para qué:** ver las series con que calcula Iusia y de dónde salen, para explicar un coeficiente o una movilidad.
 
-- Elegí la serie: **IPC**, **RIPTE**, **Tasa pasiva** (BCRA) o **ISBIC**. Cada una dice para qué la usa el motor.
+- Elegí la serie: **IPC**, **RIPTE**, **Tasa pasiva** (BCRA), **ISBIC**, **Salarios** (INDEC), **Salarios 2001-2015** o **Remuneraciones**. Cada una dice para qué se usa.
+- El índice de salarios del INDEC son dos series, porque el organismo no publicó un empalme entre octubre de 2015 y octubre de 2016. La anterior es la de *Badaro*. Debajo del título, una nota dice dónde se corta y qué años pide tomar con reservas.
 - Elegí el **período**: los últimos 12 meses, 24, cinco años o toda la serie.
 - Arriba, el último dato, la variación del mes, la cobertura, la unidad y la **fuente oficial**, con su enlace.
 - Abajo, un gráfico y la tabla **mes por mes**, con el valor y la variación mensual tal como los publica la fuente.

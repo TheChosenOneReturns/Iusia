@@ -15,7 +15,7 @@ import { PASO_ADICIONAL, adicionalVacio, type AdicionalDraft } from '../interese
 import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
 import { TASA_POR_DEFECTO, tasasInteres, type TasaInteres } from '../intereses/tasasInteres'
 import {
-  appendRows, importInterestRows, importUpdateRows, interestExample, issuesByPath, offeredUpdateSeries, parseInterest, parseUpdate, updateSeries,
+  appendRows, importInterestRows, importUpdateRows, interestExample, issuesByPath, offeredUpdateSeries, parseInterest, parseUpdate, updateExample, updateSeries,
   type InterestRequest, type InterestResult, type InterestRow, type UpdateRequest, type UpdateResult, type UpdateRow,
   type UpdateSeries,
 } from './calculatorDrafts'
@@ -151,7 +151,11 @@ function UpdateCalculator() {
   const [reading, setReading] = useState(false)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    mutationFn: (body: UpdateRequest) => apiClient.POST('/v1/actualizacion', { body }),
+    mutationFn: (body: UpdateRequest) => {
+      // En la demostración, Prism responde con el ejemplo de la serie elegida.
+      const example = apiEnv.mode === 'mock' ? updateExample(body.serie) : undefined
+      return apiClient.POST('/v1/actualizacion', { body, ...(example ? { headers: { Prefer: `example=${example}` } } : {}) })
+    },
     gcTime: 0,
     onSuccess: ({ data }) => { if (data) setSaved(data) },
   })
@@ -276,12 +280,12 @@ export function UpdateResults({ result }: { result: UpdateResult }) {
   return (
     <ResultLayout id="calc-resultado-actualizacion" title="Total actualizado" amount={result.totales.actualizado} source={result}
       periodo={`A valores de ${formatPeriodo(result.periodo_destino)}`} versionDatos={result.version_datos}
-      seal={`${updateSeries[result.serie].label} de ${formatPeriodo(result.periodo_destino)}`}
+      seal={`${updateSeries[result.serie].sello} de ${formatPeriodo(result.periodo_destino)}`}
       report={<ExportToolbar buildReport={() => updateReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}
       kpis={<>
         <Kpi label="Total original" tone="official"><MoneyDisplay amount={result.totales.original} /></Kpi>
-        <Kpi label={`${updateSeries[result.serie].label} de ${formatPeriodo(result.periodo_destino)}`}>
+        <Kpi label={`${updateSeries[result.serie].sello} de ${formatPeriodo(result.periodo_destino)}`}>
           <span className="font-semibold tabular-amount">{formatDecimal(result.valor_destino)}</span>
         </Kpi>
         <Kpi label="Unidad"><span className="text-sm text-slate-700">{result.unidad}</span></Kpi>

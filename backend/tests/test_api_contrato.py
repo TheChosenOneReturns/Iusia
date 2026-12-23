@@ -2307,10 +2307,40 @@ def test_indice_remuneraciones_solo_meses_desde_1970(cliente, app):
     assert respuesta.status_code == 404
 
 
-def test_indice_sin_datos_en_el_rango_o_no_cargado(cliente):
+def test_indice_de_salarios_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.get(
+        "/v1/indices/salarios_indec_2001", params={"desde": "2006-09", "hasta": "2006-12"}
+    )
+
+    assert respuesta.json() == ejemplo("indice-salarios-2001.json")
+    assert errores_contra("SerieDeIndice", respuesta.json()) == []
+
+
+def test_cada_serie_de_salarios_dice_donde_se_corta(cliente):
+    actual = cliente.get("/v1/indices/salarios_indec").json()
+    anterior = cliente.get("/v1/indices/salarios_indec_2001").json()
+
+    assert errores_contra("SerieDeIndice", actual) == []
+    assert actual["puntos"][0] == {"periodo": "2016-10", "valor": "100"}
+    assert (anterior["puntos"][0]["periodo"], anterior["puntos"][-1]["periodo"]) == (
+        "2001-10",
+        "2015-10",
+    )
+    assert "Hasta octubre de 2015 está la serie anterior" in actual["nota"]
+    assert "reservas" not in actual["nota"]
+    assert "pide tomar con reservas" in anterior["nota"]
+
+
+@pytest.mark.parametrize("serie", ["ipc", "ripte", "isbic", "tasa_pasiva_bcra", "remuneraciones"])
+def test_las_demas_series_no_traen_nota(cliente, serie):
+    assert "nota" not in cliente.get(f"/v1/indices/{serie}").json()
+
+
+def test_indice_sin_datos_en_el_rango(cliente):
     assert cliente.get("/v1/indices/ipc", params={"desde": "2030-01"}).status_code == 404
     assert cliente.get("/v1/indices/isbic", params={"desde": "2016-01"}).status_code == 404
-    assert cliente.get("/v1/indices/salarios_indec").status_code == 404
+    salarios = cliente.get("/v1/indices/salarios_indec", params={"hasta": "2016-09"})
+    assert salarios.status_code == 404
 
 
 def test_indice_con_rango_invertido(cliente):

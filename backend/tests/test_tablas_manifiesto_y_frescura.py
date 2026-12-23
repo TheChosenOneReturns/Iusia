@@ -127,6 +127,20 @@ def test_ipc_con_rezago_de_un_mes(hasta, hoy, estado):
 @pytest.mark.parametrize(
     ("hasta", "hoy", "estado"),
     [
+        ("2026-10", date(2026, 12, 23), "al_dia"),
+        ("2026-09", date(2026, 12, 23), "al_dia"),  # el INDEC publica M a mediados de M+2
+        ("2026-09", date(2026, 12, 25), "aviso"),
+        ("2026-07", date(2026, 12, 25), "aviso"),  # lo que tiene datos.gob.ar, el respaldo
+        ("2026-06", date(2026, 12, 1), "vencido"),
+    ],
+)
+def test_indice_de_salarios_con_margen_para_la_fuente_de_respaldo(hasta, hoy, estado):
+    assert REGLAS["salarios_indec.csv"](hasta, hoy)[0] == estado
+
+
+@pytest.mark.parametrize(
+    ("hasta", "hoy", "estado"),
+    [
         ("2027-02", date(2026, 12, 5), "al_dia"),
         ("2027-01", date(2026, 12, 20), "aviso"),  # cubre hasta el 31/01: 42 días
         ("2026-12", date(2026, 12, 5), "aviso"),

@@ -11,9 +11,13 @@ en GET /v1/salud.
 - ipc_nacional (el INDEC publica el mes M a mediados de M+1): vencido si falta el mes en curso − 2;
   aviso desde el día 20 si falta el mes en curso − 1.
 - ripte (SSS): vencido si falta el mes en curso − 3; aviso desde el día 20 si falta el − 2.
+- salarios_indec (el INDEC publica el mes M a mediados de M+2): vencido si falta el mes en curso
+  − 5; aviso desde el día 25 si falta el − 2. El margen alcanza para datos.gob.ar, que la suma unos
+  dos meses después y es la fuente de respaldo. Solo la usa la calculadora.
 - indice_remuneraciones y smvm (publican meses futuros): vencidos si no cubren el mes en curso;
   aviso si la cobertura termina en menos de 45 días.
-- Tablas históricas (montos hasta 2024-06, ISBIC, Badaro, movilidad anterior): nunca vencen.
+- Tablas históricas (montos hasta 2024-06, ISBIC, Badaro, índice de salarios hasta 2015, movilidad
+  anterior): nunca vencen.
 - zona_austral, monedas, disposiciones_indice, tasas_arca y actividades_diferenciales (cambian solo
   con una norma nueva): siempre al día; la última fila rige hasta que cambie. La cobertura del
   índice la controla indice_remuneraciones.
@@ -92,7 +96,7 @@ def diaria(dias_aviso: int, dias_vencido: int) -> Regla:
 
 
 def con_rezago(meses_vencido: int, meses_aviso: int, dia_aviso: int = 20) -> Regla:
-    """Series que se publican con rezago (IPC, RIPTE)."""
+    """Series que se publican con rezago (IPC, RIPTE, índice de salarios)."""
 
     def regla(hasta: str, hoy: date) -> tuple[Estado, str]:
         actual = periodo_de(hoy)
@@ -142,6 +146,7 @@ REGLAS: dict[str, Regla] = {
     "tasa_pasiva_bcra.csv": diaria(dias_aviso=3, dias_vencido=7),
     "ipc_nacional.csv": con_rezago(meses_vencido=2, meses_aviso=1),
     "ripte.csv": con_rezago(meses_vencido=3, meses_aviso=2),
+    "salarios_indec.csv": con_rezago(meses_vencido=5, meses_aviso=2, dia_aviso=25),
     "indice_remuneraciones.csv": vigencia(),
     "smvm.csv": vigencia(),
     "zona_austral.csv": por_norma,
@@ -152,6 +157,7 @@ REGLAS: dict[str, Regla] = {
     "badaro.csv": historica,
     "bases_imponibles_1994_2009.csv": historica,
     "isbic.csv": historica,
+    "salarios_indec_2001.csv": historica,
     "montos_1995_2009.csv": historica,
     "montos_historicos.csv": historica,
     "movilidad_historica.csv": historica,
