@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t228-valores-oficiales · los valores oficiales, debajo de cada paso (T-230, #567, B-12)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-228 y T-229: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-22-2359-B12.md).
+- **Decisión:** cada paso muestra, debajo de su norma, los valores que usó con su mes, su norma y su enlace (DESIGN.md §21.1bj). Una pantalla nueva que muestre pasos no tiene que hacer nada.
+- **Decisión:** las planillas suman la hoja «Valores oficiales», y la comparación de constancias nombra el valor que cambió.
+- **Cambio en un componente común:** `StepTraceList` tiene su propio archivo. Con eso el paquete principal bajó de 499,3 a 496,4 kB.
+- **Guía del backend:** B-12 queda hecha, y se corrigieron siete filas viejas de la tabla de tareas.
+- **Verificación:**
+  - 3.715 pruebas del backend y 1.100 unitarias. 3.500 casos al azar dan lo mismo que el motor 1.17.0, sin contar los valores nuevos. 16 errores a propósito, todos detectados.
+  - Recorridos en Chrome: 107 con Prism, 86 con FastAPI, 10 con cuentas reales y 20 del piloto. Tres se cortaron por tiempo con la computadora cargada y pasan al repetirlos.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-22 · claude/t229-backend-valores-oficiales · el motor informa los valores de cada paso (T-229, #567, B-12)
 
 - **Decisión:** `motor/insumos.py` los arma. Un paso nuevo que lea una tabla suma `insumos=…` con `del_mes` (un monto), `de_los_meses` (varios) o `insumo` (una serie).
