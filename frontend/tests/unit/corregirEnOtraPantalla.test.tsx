@@ -121,8 +121,10 @@ describe('Corregir en otra pantalla', () => {
 })
 
 describe('Abrir una solicitud guardada', () => {
-  const abrirArchivo = async (user: ReturnType<typeof userEvent.setup>) => user.upload(
-    document.querySelector<HTMLInputElement>('input[type="file"]')!, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
+  const abrirArchivo = async (user: ReturnType<typeof userEvent.setup>) => {
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
+  }
 
   it('dice qué dato no aceptó el motor y por qué', async () => {
     const problema = 'El servicio termina (2019-05-01) antes de empezar (2020-05-01).'

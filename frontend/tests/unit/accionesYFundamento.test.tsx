@@ -153,6 +153,7 @@ describe('Cada acción visible funciona o dice qué falta', () => {
     const { user, setCasoAbierto } = conCaso(<InicioPage onCalculated={onCalculated} />, { store, casoAbierto: { id: 'caso-1', nombre: 'Gómez Ficticia', version: 3 } })
     expect(screen.getByRole('link', { name: 'Seguir con «Gómez Ficticia»' })).toHaveAttribute('href', '/caso')
 
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await waitFor(() => expect(onCalculated).toHaveBeenCalled())
     expect(setCasoAbierto).toHaveBeenCalledWith(null)

@@ -216,7 +216,11 @@ export const porPantalla: Record<string, Recorrido> = {
   },
 }
 
+// Se arman una sola vez: la guía recuerda por identidad qué pasos opcionales no estaban en la pantalla.
+const recorridos = new Map<string, Recorrido>([
+  [PRIMER_CASO, primerCaso],
+  ...Object.entries(porPantalla).map(([ruta, { pasos, ...resto }]): [string, Recorrido] => [ruta, { ...resto, pasos: pasos.map((paso) => ({ ruta, ...paso })) }]),
+])
+
 /** El recorrido de una clave: el del primer caso o el de una pantalla. */
-export const recorridoDe = (clave: string): Recorrido | undefined => clave === PRIMER_CASO
-  ? primerCaso
-  : porPantalla[clave] && { ...porPantalla[clave], pasos: porPantalla[clave].pasos.map((paso) => ({ ruta: clave, ...paso })) }
+export const recorridoDe = (clave: string) => recorridos.get(clave)

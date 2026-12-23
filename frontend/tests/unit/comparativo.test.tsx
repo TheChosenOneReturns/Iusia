@@ -237,7 +237,7 @@ describe('Lo que el caso ya tiene en Liquidación (E1-09)', () => {
   it('tiene la barra del caso, con la etapa de comparación', () => {
     expect(caseThreadRoutes.has('/comparativo')).toBe(true)
     render(<CaseStoreContext value={new CaseStore()}><MemoryRouter><CaseThread pathname="/comparativo" /></MemoryRouter></CaseStoreContext>)
-    expect(screen.getByRole('button', { name: 'Comparación · 3 de 6' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Etapa Comparación' })).toBeInTheDocument()
   })
 })
 

@@ -141,6 +141,7 @@ describe('Cuenta y casos guardados', () => {
     await signIn(user)
     expect(await screen.findByRole('button', { name: /Cuenta de Laura Ficticia/ })).toBeInTheDocument()
 
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
@@ -240,6 +241,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
     // La sesión debe vencer antes de que el autoguardado alcance a crear un borrador.
     repo.sesion.vencer?.()
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
@@ -483,6 +485,7 @@ describe('Cuenta y casos guardados', () => {
     renderApp('/inicio', repo)
     await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
 
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })

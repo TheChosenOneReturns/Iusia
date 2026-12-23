@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { AppRoutes } from '../../src/App'
+import { InicioPage } from '../../src/features/inicio/InicioPage'
+import type { InitialCalculation } from '../../src/features/haber-inicial/initialCalculation'
 import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
 import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
@@ -43,32 +45,52 @@ beforeAll(async () => {
 })
 
 describe('Inicio', () => {
-  it('permite empezar por la carga o por cualquiera de los seis trámites', async () => {
-    await renderAt('/inicio')
-    expect(screen.getByRole('link', { name: 'Cargar un caso' })).toHaveAttribute('href', '/caso')
-    const procedures = within(screen.getByRole('region', { name: 'Empezar un trámite' }))
-    expect(procedures.getByRole('link', { name: /Haber inicial/ })).toHaveAttribute('href', '/caso')
-    expect(procedures.getByRole('link', { name: /Retiro por invalidez/ })).toHaveAttribute('href', '/retiro-invalidez')
-    expect(procedures.getByRole('link', { name: /Pensión por fallecimiento/ })).toHaveAttribute('href', '/pension')
-    expect(procedures.getByRole('link', { name: /Moratoria/ })).toHaveAttribute('href', '/moratoria')
-    expect(procedures.getByRole('link', { name: /Movilidad/ })).toHaveAttribute('href', '/movilidad')
-    expect(procedures.getByRole('link', { name: /Liquidación de sentencia/ })).toHaveAttribute('href', '/liquidacion')
-  })
-
-  it('ofrece las herramientas y permite entrar directamente a importar la historia laboral', async () => {
+  it('se empieza por lo que se tiene a mano', async () => {
     const user = userEvent.setup()
     await renderAt('/inicio')
-    const tools = within(screen.getByRole('region', { name: 'Herramientas' }))
-    expect(tools.getByRole('link', { name: /Comparar escenarios/ })).toHaveAttribute('href', '/comparativo')
-    expect(tools.getByRole('link', { name: /Calculadoras/ })).toHaveAttribute('href', '/calculadoras')
-    expect(tools.getByRole('link', { name: /Índices oficiales/ })).toHaveAttribute('href', '/indices')
-    await user.click(screen.getByRole('link', { name: 'Importar historia laboral' }))
+    expect(screen.getByRole('link', { name: 'Cargar un caso' })).toHaveAttribute('href', '/caso')
+    const papeles = within(screen.getByRole('region', { name: '¿Con qué empezás?' }))
+    expect(papeles.getByRole('link', { name: /Tengo solo los datos/ })).toHaveAttribute('href', '/caso')
+    expect(papeles.getByRole('link', { name: /Tengo una sentencia/ })).toHaveAttribute('href', '/liquidacion')
+    expect(papeles.getByRole('link', { name: /Tengo un recibo/ })).toHaveAttribute('href', '/liquidacion')
+
+    // La Historia Laboral abre la importación, sin buscarla en la carga.
+    await user.click(papeles.getByRole('link', { name: /Tengo la Historia Laboral/ }))
     expect(await screen.findByRole('heading', { name: 'Importar la Historia Laboral' })).toBeInTheDocument()
+  })
+
+  it('cada herramienta está una sola vez, por la pregunta que responde', async () => {
+    await renderAt('/inicio')
+    const region = screen.getByRole('region', { name: '¿Qué necesitás saber?' })
+    const enlaces = within(region).getAllByRole('link').filter((enlace) => enlace.classList.contains('pregunta'))
+    expect(enlaces.map((enlace) => enlace.getAttribute('href')).sort()).toEqual([
+      // Sin un cálculo, «¿Cuánto va a cobrar?» lleva a la carga: el resultado está vacío.
+      '/calculadoras', '/caso', '/comparativo', '/conciliacion', '/derecho', '/encuadre', '/indices', '/liquidacion',
+      '/moratoria', '/movilidad', '/pension', '/retiro-invalidez',
+    ])
+    // Lo que parte de un caso lo dice antes de entrar.
+    expect(within(region).getByRole('link', { name: /¿Conviene reclamar\?/ })).toHaveTextContent('Comparar escenarios, con un caso cargado')
+    expect(within(region).getByRole('link', { name: /¿Ya se puede jubilar\?/ })).not.toHaveTextContent('con un caso')
+  })
+
+  it('un haber sin los requisitos no se muestra como si le correspondiera', () => {
+    const result = haberResult.value as InitialCalculation['result']
+    const ver = (cumple: boolean) => render(
+      <QueryClientProvider client={new QueryClient()}><MemoryRouter>
+        <InicioPage onCalculated={vi.fn()} calculation={{ result: { ...result, requisitos: result.requisitos.map((requisito, indice) => ({ ...requisito, cumple: cumple || indice > 0 })) }, criterion: 'oficial' }} />
+      </MemoryRouter></QueryClientProvider>,
+    )
+    const { unmount } = ver(false)
+    expect(screen.getByText('No cumple los requisitos: es una referencia')).toBeInTheDocument()
+    unmount()
+    ver(true)
+    expect(screen.queryByText(/No cumple los requisitos/)).not.toBeInTheDocument()
   })
 
   it('rechaza un archivo que no es una solicitud de haber inicial', async () => {
     const user = userEvent.setup({ applyAccept: false })
     const { container } = await renderAt('/inicio')
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(input, jsonFile('notas.json', '{"hola": 1}'))
@@ -80,6 +102,7 @@ describe('Inicio', () => {
     const user = userEvent.setup()
     calculateInitial.mockResolvedValueOnce({ calculation: { result: haberResult.value, criterion: 'oficial' } })
     const { container } = await renderAt('/inicio')
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(input, jsonFile('caso.json', JSON.stringify(haberRequest.value)))
@@ -90,6 +113,5 @@ describe('Inicio', () => {
     await user.click(nav.getByRole('link', { name: 'Inicio' }))
     expect(await screen.findByRole('heading', { name: 'Continuar donde dejaste' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver resultado' })).toHaveAttribute('href', '/haber-inicial')
-    expect(screen.getByRole('link', { name: 'Importar historia laboral' })).toHaveAttribute('href', '/caso')
   })
 })

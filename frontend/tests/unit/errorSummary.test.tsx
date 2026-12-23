@@ -19,7 +19,7 @@ function Form({ errors }: { errors: Record<string, string> }) {
 describe('Resumen de errores', () => {
   it('nombra cada campo con problema y lleva a él', async () => {
     const user = userEvent.setup()
-    render(<Form errors={{ alta: 'Ingresá un período AAAA-MM válido.', importe: 'Ingresá un importe.' }} />)
+    render(<Form errors={{ alta: 'Elegí el mes y el año.', importe: 'Ingresá un importe.' }} />)
 
     const summary = screen.getByRole('group', { name: 'Revisá estos campos antes de seguir (2)' })
     expect(summary.className).toContain('error-summary-floating')

@@ -1117,11 +1117,12 @@ export function CaseWizard({
                             onChange={(change) => changeService(index, change)} />
                           <label className="flex min-h-12 items-center gap-2 self-end">
                             <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
+                              aria-labelledby={'con-aportes-nombre-' + service.id} aria-describedby={service.con_aportes ? undefined : 'con-aportes-ayuda-' + service.id}
                               className="size-5 accent-accent"
                               onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
                             <span>
-                              Con aportes
-                              {!service.con_aportes && <span className="block text-xs text-slate-600">Sin aportes, no suma años.</span>}
+                              <span id={'con-aportes-nombre-' + service.id}>Con aportes</span>
+                              {!service.con_aportes && <span id={'con-aportes-ayuda-' + service.id} className="block text-xs text-slate-600">Sin aportes, no suma años.</span>}
                             </span>
                           </label>
                           {!service.caja && (
@@ -1193,11 +1194,12 @@ export function CaseWizard({
                 ['simulacion', 'Simular con promedio ya actualizado', 'Una estimación rápida, con un solo importe.'],
               ] as const).map(([key, text, detalle]) => (
                 <label key={key} className="wizard-radio-card items-start" data-activo={mode === key || undefined}>
-                  <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy} aria-describedby={`modo-${key}`}
+                  <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
+                    aria-labelledby={`modo-${key}-nombre`} aria-describedby={`modo-${key}-detalle`}
                     className="mt-0.5 size-4.5 shrink-0 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
                   <span>
-                    <span className="font-medium text-slate-900">{text}</span>
-                    <span id={`modo-${key}`} className="block text-xs text-slate-600">{detalle}</span>
+                    <span id={`modo-${key}-nombre`} className="font-medium text-slate-900">{text}</span>
+                    <span id={`modo-${key}-detalle`} className="block text-xs text-slate-600">{detalle}</span>
                   </span>
                 </label>
               ))}

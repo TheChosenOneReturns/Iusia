@@ -78,13 +78,13 @@ describe('Hilo del caso (DESIGN.md §3.5)', () => {
       </CaseStoreContext>,
     )
     const thread = screen.getByRole('navigation', { name: 'Etapas del caso' })
-    expect(within(thread).getByText('Haber inicial').closest('[aria-current]')).toHaveAttribute('aria-current', 'step')
+    expect(thread.querySelector('[aria-current="step"]')).toHaveTextContent('Haber inicial')
     expect(within(thread).getByRole('link', { name: /^Carga \(hecha el/ })).toHaveAttribute('href', '/caso')
     const next = within(thread).getByRole('link', { name: /Movilidad/ })
     expect(next).toHaveTextContent('Siguiente')
     expect(next).toHaveAttribute('href', '/movilidad')
     expect(within(thread).getByText(/Liquidación/).closest('a')).toBeNull()
-    expect(within(thread).getByRole('button', { name: 'Haber inicial · 2 de 6' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(thread).getByRole('button', { name: 'Etapa Haber inicial' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('aparece en las pantallas del caso y no en Inicio', async () => {
@@ -116,6 +116,7 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     renderApp('/inicio')
     await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
     expect(screen.queryByRole('button', { name: 'Probar con un caso de ejemplo' })).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false)
