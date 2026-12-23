@@ -13,12 +13,13 @@ from pathlib import Path
 
 import segno
 from fpdf import FPDF
-from fpdf.enums import OutputIntentSubType, XPos, YPos
+from fpdf.enums import MethodReturnValue, OutputIntentSubType, XPos, YPos
 from fpdf.fonts import FontFace
 from fpdf.output import PDFICCProfile
 from PIL import ImageCms
 
 from documentos import contenido
+from documentos.letra import MARCA, escribible
 
 FUENTES = Path(__file__).resolve().parent / "fuentes"
 FAMILIA = "Plex"
@@ -69,13 +70,22 @@ def _qr(url: str) -> io.BytesIO:
 
 
 class _Documento(FPDF):
-    def __init__(self, detalle: dict):
+    def __init__(self, detalle: dict, avisar_marcas: bool):
         super().__init__(orientation="P", unit="mm", format="A4", enforce_compliance="PDF/A-3B")
         self.detalle = detalle
+        self.avisar_marcas = avisar_marcas
+        self.marcado = False
+        """Si algún texto traía un caracter que la letra no tiene ni puede reemplazar."""
         self.set_margins(18, 20, 18)
         self.set_auto_page_break(auto=True, margin=20)
         self.add_font(FAMILIA, "", FUENTES / "IBMPlexSans-Regular.ttf")
         self.add_font(FAMILIA, "B", FUENTES / "IBMPlexSans-SemiBold.ttf")
+
+    def normalize_text(self, text: str) -> str:
+        """Por acá pasa todo el texto: va con los caracteres de la letra (documentos/letra.py)."""
+        texto, marcado = escribible(text, self.current_font.cmap)
+        self.marcado = self.marcado or marcado
+        return super().normalize_text(texto)
 
     def multi_cell(self, w, h=None, text="", *args, align="L", **kwargs):
         """Alineado a la izquierda: justificar abre espacios enormes en las normas largas."""
@@ -231,6 +241,12 @@ def _sellos(pdf: _Documento, detalle: dict) -> None:
         tamano=8,
         color=GRIS,
     )
+    if pdf.avisar_marcas:
+        pdf.parrafo(
+            f"Este PDF no tiene letra para algunos caracteres de los datos cargados. Donde dice "
+            f"{MARCA} falta uno o más: el texto completo está en {contenido.ADJUNTO}.",
+            tamano=8,
+        )
 
 
 def _trazabilidad(pdf: _Documento, respuesta: dict) -> None:
@@ -245,13 +261,13 @@ def _trazabilidad(pdf: _Documento, respuesta: dict) -> None:
         pdf.set_font(FAMILIA, "B", 9.5)
         pdf.set_text_color(*TINTA)
         ancho = pdf.w - pdf.l_margin - pdf.r_margin
-        pdf.multi_cell(
-            ancho - 45, 5, f"{numero:02d}. {paso['paso']}", new_x=XPos.RIGHT, new_y=YPos.TOP
-        )
+        titulo = f"{numero:02d}. {paso['paso']}"
+        alto = pdf.multi_cell(ancho - 45, 5, titulo, dry_run=True, output=MethodReturnValue.HEIGHT)
+        pdf.multi_cell(ancho - 45, 5, titulo, new_x=XPos.RIGHT, new_y=YPos.TOP)
         pdf.multi_cell(
             45, 5, contenido.valor_del_paso(paso), align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT
         )
-        pdf.set_y(max(pdf.get_y(), y + 5))
+        pdf.set_y(max(pdf.get_y(), y + alto))
         pdf.set_x(pdf.l_margin + 5)
         pdf.set_font(FAMILIA, "", 8.5)
         pdf.multi_cell(0, 4.3, paso["formula"], new_x=XPos.LMARGIN, new_y=YPos.NEXT)
@@ -380,8 +396,17 @@ def _detalle_mensual(pdf: _Documento, detalle: dict) -> None:
 
 
 def documento_pdf(detalle: dict) -> bytes:
-    """El PDF de la constancia (`ConstanciaDetalle`). Siempre los mismos bytes para la misma."""
-    pdf = _Documento(detalle)
+    """El PDF de la constancia (`ConstanciaDetalle`). Siempre los mismos bytes para la misma.
+
+    Si hubo que marcar algún caracter, se arma de nuevo con el aviso: recién al terminar se sabe."""
+    pdf = _armar(detalle, avisar_marcas=False)
+    if pdf.marcado:
+        pdf = _armar(detalle, avisar_marcas=True)
+    return _sin_hora_de_emision(bytes(pdf.output()))
+
+
+def _armar(detalle: dict, avisar_marcas: bool) -> _Documento:
+    pdf = _Documento(detalle, avisar_marcas)
     momento: datetime = contenido.creada(detalle)
     pdf.set_creation_date(momento)
     pdf.set_lang("es-AR")
@@ -413,7 +438,7 @@ def documento_pdf(detalle: dict) -> bytes:
         creation_date=momento,
         modification_date=momento,
     )
-    return _sin_hora_de_emision(bytes(pdf.output()))
+    return pdf
 
 
 FECHAS_XMP = re.compile(rb'xmp:(CreateDate|ModifyDate|MetadataDate)="([^"]+)"')

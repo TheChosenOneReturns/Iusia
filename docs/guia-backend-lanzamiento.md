@@ -71,7 +71,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | Hecho (criterios: T-112 a T-114; valores oficiales de cada paso: T-228 a T-230) |
 | B-13 | Verificación pública | 1 | P1 | Sí | No | Hecho (T-58 a T-60 y T-118 a T-120) |
 | B-14 | Reproducir y comparar constancias | 1 | P1 | Sí | No | Hecho (T-61, T-62; falta reproducir con la imagen de la versión sellada) |
-| B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | Hecho (T-118 a T-120; falta validar con veraPDF) |
+| B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | Hecho (T-118 a T-120; el PDF validado con veraPDF, T-246) |
 | B-16 | Conciliación con ANSES | 1 | P1 | Sí | No | Hecho (T-190 a T-192; falta contrastarla con un detalle real) |
 | B-17 | Variantes de la Ley 27.609 | 2 | P0 comercial | Sí | **Sí** | — |
 | B-18 | Escenarios comparativos | 2 | P1 | Sí | No | Hecho, como `POST /v1/comparativo` (T-70 a T-72) |
@@ -316,9 +316,9 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - La misma constancia da el mismo archivo byte a byte en cualquier proceso: la fecha del documento, la del adjunto y la del perfil sRGB son fijas, y el /ID sale de la huella del registro.
   - El servidor guarda la huella de cada documento que entrega (tabla `documentos_emitidos`). `POST /v1/verificacion/{codigo}/documento` la compara (B-13).
   - En el Excel, el interés y el total de cada mes, el haber de cada mes de la movilidad y el haber entre los topes llevan fórmula solo si la misma cuenta, con el redondeo de Excel, da el valor sellado. Si no, llevan el valor y una nota.
-- **Falta:**
-  - validar el PDF con veraPDF, que no está en esta PC;
-  - partir en archivos de menos de 5 MB, que hoy no hace falta: una liquidación de 360 meses pesa unos 170 KB.
+  - El PDF valida con veraPDF (T-246). El job `pdfa` de `backend-ci` arma el de cada ejemplo del contrato (`scripts/pdf_de_muestra.py`), y todos tienen que ser PDF/A-3B. También arma uno roto, que el validador tiene que rechazar.
+  - El texto pegado de Word o de otro PDF sale entero (T-246). Lo que la letra no tiene se escribe con un equivalente («≥» es «>=») o lleva la marca «[?]», con un aviso en la primera hoja. El adjunto siempre trae el texto original (`documentos/letra.py`).
+- **Falta:** partir en archivos de menos de 5 MB, que hoy no hace falta: una liquidación de 360 meses pesa unos 170 KB.
 
 ### B-16 · Conciliación con ANSES
 

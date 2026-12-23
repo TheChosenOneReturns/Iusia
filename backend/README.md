@@ -55,7 +55,7 @@ ruff format --check .
 pytest
 ```
 
-Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o `contracts/`. El job `imagen` además construye la imagen de Docker, la arranca y comprueba que reproduce el ejemplo dorado de `/v1/haber-inicial`.
+Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o `contracts/`. El job `imagen` además construye la imagen de Docker, la arranca y comprueba que reproduce el ejemplo dorado de `/v1/haber-inicial`. El job `pdfa` valida con veraPDF el PDF sellado de cada ejemplo del contrato; los arma `python -m scripts.pdf_de_muestra <carpeta>`.
 
 Los montos se redondean siempre mitad hacia arriba, como ANSES, con `motor.tipos.texto_decimal`. `tests/test_redondeo.py` falla si aparece un `quantize` sin `rounding` o un `f"{x:.2f}"`, que redondean al par según el contexto del hilo.
 

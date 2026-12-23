@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · claude/t246-pdf-sellado-pdfa · el PDF sellado, validado con veraPDF (T-246, #591)
+
+- **Contexto:** lo que faltaba de B-15. El PDF declaraba PDF/A-3B y nunca se había controlado.
+- **Decisión:** el job `pdfa` de `backend-ci` valida el PDF de cada ejemplo del contrato con la imagen oficial de veraPDF, fijada por su huella. También arma uno roto, que tiene que ser rechazado. Un ejemplo nuevo entra solo.
+- **Arreglo:** un caracter que la letra del PDF no tiene se perdía sin aviso. «≥ 30 años» salía «30 años», y «oficial» pegado de otro PDF, «ocial». Ahora va con un equivalente o con la marca «[?]», y la primera hoja avisa que el texto completo está en `constancia.json` (`documentos/letra.py`).
+- **Arreglo:** el título de un paso en dos renglones se escribía encima de la fórmula. Ningún paso de hoy llega a dos.
+- **Constancias ya emitidas:** su PDF sale igual, byte a byte, si no tenía esos caracteres. Si los tenía, ahora se descarga uno nuevo, y el que ya se entregó se sigue verificando.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-23 · humano/t245-frontend-indice-salarios · el índice de salarios en Índices y Calculadoras (T-245, #587)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-243 (#588) y T-244 (#589): es la que se mergea, con «Create a merge commit». Con esto queda cerrado B-25.
