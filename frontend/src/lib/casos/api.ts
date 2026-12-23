@@ -1,6 +1,6 @@
 import type { components } from '../../api/schema'
 import { borradorParaAutoguardar, conRespuesta, corridas, firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada, type SellosDelCaso } from './resultados'
-import { CasosError, type Caso, type CasoResumen, type Constancia, type Repositorio, type Sesion } from './types'
+import { CasosError, type Caso, type CasoResumen, type Confirmacion, type Constancia, type Repositorio, type Sesion } from './types'
 import { estaVencidoEnPapelera } from './papelera'
 import { esperarAviso, mensajeErrorGoogle } from './google'
 
@@ -29,6 +29,24 @@ interface Pedido {
   ifMatch?: number
   /** Ya se renovó el `csrf` una vez. */
   reintento?: boolean
+  /** Qué hacer con una respuesta que no es JSON. */
+  leer?: (respuesta: Response) => Promise<unknown>
+}
+
+const sinEspacios = (confirmacion: Confirmacion) => 'correo' in confirmacion ? { correo: confirmacion.correo.trim() } : confirmacion
+
+/** Un archivo que arma el servidor, con el nombre que le puso. Si se corta a mitad, no sirve lo que llegó. */
+const leerArchivo = (nombre: string) => async (respuesta: Response) => {
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+  try {
+    return {
+      archivo: await respuesta.blob(),
+      nombre: /filename="([^"]+)"/.exec(disposicion)?.[1] ?? nombre,
+      huella: respuesta.headers.get('X-Iusia-Huella'),
+    }
+  } catch {
+    throw new CasosError('SIN_CONEXION', 'La descarga se cortó antes de terminar. Volvé a intentar.')
+  }
 }
 
 /** La `Sesion` sin el `csrf`, que no sale de este módulo. */
@@ -84,8 +102,8 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
   /** Lo que el servidor tiene de cada caso abierto, para enviar solo los resultados que cambiaron. */
   const guardados = new Map<string, Map<Etapa, string>>()
 
-  async function pedir<T>(metodo: string, ruta: string, { cuerpo, ifMatch, reintento }: Pedido = {}): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' }
+  async function pedir<T>(metodo: string, ruta: string, { cuerpo, ifMatch, reintento, leer }: Pedido = {}): Promise<T> {
+    const headers: Record<string, string> = { Accept: leer ? '*/*' : 'application/json' }
     if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
     if (METODOS_QUE_ESCRIBEN.has(metodo) && csrf) headers['X-CSRF-Token'] = csrf
     if (ifMatch !== undefined) headers['If-Match'] = `"${ifMatch}"`
@@ -102,6 +120,7 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       throw new CasosError('SIN_CONEXION', 'No pudimos conectar con el servidor. Revisá la conexión y volvé a intentar.')
     }
     if (respuesta.status === 204) return undefined as T
+    if (respuesta.ok && leer) return await leer(respuesta) as T
     const datos: unknown = await respuesta.json().catch(() => null)
     if (respuesta.ok) return datos as T
 
@@ -109,7 +128,7 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     const codigo = error.codigo ?? 'ERROR'
     if (codigo === 'CSRF_INVALIDO' && !reintento) {
       await renovarCsrf()
-      return pedir<T>(metodo, ruta, { cuerpo, ifMatch, reintento: true })
+      return pedir<T>(metodo, ruta, { cuerpo, ifMatch, reintento: true, leer })
     }
     const espera = Number(respuesta.headers.get('Retry-After')) || undefined
     throw new CasosError(codigo, error.mensaje ?? 'El servidor no pudo completar la acción.', espera)
@@ -266,8 +285,7 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         await pedir('POST', '/v1/cuenta/contrasena', { cuerpo: actual === null ? { nueva } : { actual, nueva } })
       },
       async darDeBaja(confirmacion) {
-        const cuerpo = 'correo' in confirmacion ? { correo: confirmacion.correo.trim() } : confirmacion
-        await pedir('POST', '/v1/cuenta/baja', { cuerpo })
+        await pedir('POST', '/v1/cuenta/baja', { cuerpo: sinEspacios(confirmacion) })
         csrf = null
         guardados.clear()
       },
@@ -289,6 +307,8 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       async cancelarInvitacion(id) {
         await pedir('DELETE', `/v1/estudio/invitaciones/${encodeURIComponent(id)}`)
       },
+      exportable: true,
+      exportar: (confirmacion) => pedir('POST', '/v1/estudio/exportacion', { cuerpo: sinEspacios(confirmacion), leer: leerArchivo('iusia-estudio.zip') }),
     },
     clientes: {
       async listar() {
@@ -450,22 +470,11 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
           'GET', `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(a)}/diferencias/${encodeURIComponent(b)}`,
         )
       },
-      async documento(casoId, constanciaId, formato) {
-        const ruta = `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(constanciaId)}/documento?formato=${formato}`
-        let respuesta: Response
-        try {
-          respuesta = await fetcher(`${baseUrl}${ruta}`, { credentials: 'include' })
-        } catch {
-          throw new CasosError('SIN_CONEXION', 'No pudimos conectar con el servidor. Revisá la conexión y volvé a intentar.')
-        }
-        if (!respuesta.ok) {
-          const error = ((await respuesta.json().catch(() => null)) ?? {}) as Partial<S['Error']>
-          throw new CasosError(error.codigo ?? 'ERROR', error.mensaje ?? 'El servidor no pudo armar el documento.')
-        }
-        const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
-        const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? `iusia-constancia.${formato}`
-        return { archivo: await respuesta.blob(), nombre, huella: respuesta.headers.get('X-Iusia-Huella') }
-      },
+      documento: (casoId, constanciaId, formato) => pedir(
+        'GET',
+        `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(constanciaId)}/documento?formato=${formato}`,
+        { leer: leerArchivo(`iusia-constancia.${formato}`) },
+      ),
     },
   }
 }

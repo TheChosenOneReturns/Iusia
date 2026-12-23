@@ -1,5 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -185,7 +185,12 @@ describe('Cuenta y estudio', () => {
     renderApp('/cuenta', conSesion())
 
     await user.click(await screen.findByRole('button', { name: 'Quiero dar de baja la cuenta' }))
+    // El teclado sigue al formulario: entra en el campo y, al cancelar, vuelve al botón.
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('button', { name: 'Quiero dar de baja la cuenta' })).toHaveFocus()
+    await user.keyboard('{Enter}')
     const baja = screen.getByRole('form', { name: 'Dar de baja la cuenta' })
+    expect(within(baja).getByLabelText('Contraseña')).toHaveFocus()
     await user.type(within(baja).getByLabelText('Contraseña'), MOCK_CUENTA.contrasena)
     await user.click(within(baja).getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }))
     await user.click(screen.getByRole('button', { name: 'Dar de baja' }))
@@ -201,6 +206,83 @@ describe('Cuenta y estudio', () => {
     await user.click(screen.getByRole('button', { name: 'Dar de baja' }))
     expect(await screen.findByText('Diste de baja tu cuenta.')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
+  })
+
+  describe('descargar todo lo del estudio (T-233)', () => {
+    /** La demostración no tiene servidor: se prueba con uno que sí puede. */
+    function conServidor() {
+      const repo = conSesion()
+      repo.estudio.exportable = true
+      const exportar = vi.spyOn(repo.estudio, 'exportar')
+      const bajado: string[] = []
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:copia', revokeObjectURL: () => {} }))
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { bajado.push(this.download) })
+      return { repo, exportar, bajado }
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    it('pide la contraseña, espera y avisa que tiene datos personales', async () => {
+      const user = userEvent.setup()
+      const { repo, exportar, bajado } = conServidor()
+      let terminar: (valor: { archivo: Blob; nombre: string }) => void = () => {}
+      exportar.mockRejectedValueOnce(new CasosError('CONTRASENA_INCORRECTA', 'La contraseña no coincide con la de tu cuenta.'))
+        .mockImplementationOnce(() => new Promise((resolve) => { terminar = resolve }))
+      renderApp('/cuenta#estudio', repo)
+
+      await user.click(await screen.findByRole('button', { name: 'Descargar una copia' }))
+      const copia = screen.getByRole('form', { name: 'Descargar todo lo del estudio' })
+      expect(within(copia).getByLabelText('Contraseña')).toHaveFocus()
+      await user.click(within(copia).getByRole('button', { name: 'Descargar' }))
+      expect(within(copia).getByRole('alert')).toHaveTextContent('Ingresá tu contraseña.')
+      expect(exportar).not.toHaveBeenCalled()
+
+      await user.type(within(copia).getByLabelText('Contraseña'), 'no-es-esta')
+      await user.click(within(copia).getByRole('button', { name: 'Descargar' }))
+      expect(await within(copia).findByRole('alert')).toHaveTextContent('La contraseña no coincide con la de tu cuenta.')
+      expect(bajado).toEqual([])
+
+      await user.click(within(copia).getByRole('button', { name: 'Descargar' }))
+      expect(await within(copia).findByRole('button', { name: 'Preparando la copia…' })).toBeInTheDocument()
+      expect(screen.getByText('Con muchos casos puede tardar unos minutos. No cierres esta pestaña.')).toBeInTheDocument()
+      // Un segundo clic mientras se arma no pide otra.
+      await user.click(within(copia).getByRole('button', { name: 'Preparando la copia…' }))
+      expect(exportar).toHaveBeenCalledTimes(2)
+
+      terminar({ archivo: new Blob(['PK']), nombre: 'iusia-estudio-2026-12-22.zip' })
+      expect(await screen.findByText(/^Descargaste la copia\. Tiene datos personales/)).toBeInTheDocument()
+      expect(bajado).toEqual(['iusia-estudio-2026-12-22.zip'])
+      expect(screen.getByRole('button', { name: 'Descargar una copia' })).toHaveFocus()
+      // La contraseña no queda escrita.
+      await user.click(screen.getByRole('button', { name: 'Descargar una copia' }))
+      expect(within(screen.getByRole('form', { name: 'Descargar todo lo del estudio' })).getByLabelText('Contraseña')).toHaveValue('')
+    })
+
+    it('la baja lleva a la descarga, con el foco en el botón', async () => {
+      const user = userEvent.setup()
+      renderApp('/cuenta', conServidor().repo)
+      await user.click(await screen.findByRole('button', { name: 'descargá una copia de todo' }))
+      expect(screen.getByRole('tab', { name: 'Estudio' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByRole('button', { name: 'Descargar una copia' })).toHaveFocus()
+    })
+
+    it('en la demostración lo explica, y quien no es titular no la ve', async () => {
+      const repo = conSesion()
+      renderApp('/cuenta#estudio', repo)
+      expect(await screen.findByText(/En la demostración no hay nada para descargar/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Descargar una copia' })).not.toBeInTheDocument()
+      cleanup()
+
+      const otra = conServidor().repo
+      const actual = otra.sesion.actual.bind(otra.sesion)
+      vi.spyOn(otra.sesion, 'actual').mockImplementation(async () => {
+        const sesion = await actual()
+        return sesion && { ...sesion, rol: 'integrante' }
+      })
+      renderApp('/cuenta#estudio', otra)
+      expect(await screen.findByRole('list', { name: 'Integrantes' })).toBeInTheDocument()
+      expect(screen.queryByText('Descargar todo lo del estudio')).not.toBeInTheDocument()
+      expect(screen.queryByText('descargá una copia de todo')).not.toBeInTheDocument()
+    })
   })
 
   it('con la suscripción vencida avisa antes de guardar', async () => {

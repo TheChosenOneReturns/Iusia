@@ -552,6 +552,53 @@ describe('Documento de una constancia (T-120)', () => {
   })
 })
 
+describe('Descargar todo lo del estudio (T-233)', () => {
+  const zip = () => new Response('PK-ficticio', {
+    status: 200,
+    headers: { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="iusia-estudio-2026-12-22.zip"' },
+  })
+
+  it('manda la confirmación en el cuerpo con el código de la sesión, y nunca en la dirección', async () => {
+    const pedidos: { url: string; init?: RequestInit }[] = []
+    let csrf = 'csrf-viejo'
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      pedidos.push({ url, init })
+      const enviado = (init?.headers as Record<string, string> | undefined)?.['X-CSRF-Token']
+      if (url.endsWith('/v1/sesion')) {
+        csrf = 'csrf-nuevo'
+        return new Response(JSON.stringify({ csrf }), { status: 200 })
+      }
+      if (enviado !== 'csrf-nuevo') return new Response(JSON.stringify({ codigo: 'CSRF_INVALIDO', mensaje: 'Volvé a intentar.' }), { status: 403 })
+      return zip()
+    })
+    const repo = createApiRepositorio('https://api.test', fetcher as unknown as typeof fetch)
+
+    const { archivo, nombre } = await repo.estudio.exportar({ contrasena: 'contrasena-ficticia-2026' })
+    expect(nombre).toBe('iusia-estudio-2026-12-22.zip')
+    expect(archivo.size).toBe('PK-ficticio'.length)
+    // Con el código vencido lo renueva y repite una vez, con el mismo cuerpo.
+    const descargas = pedidos.filter(({ url }) => url === 'https://api.test/v1/estudio/exportacion')
+    expect(descargas.map(({ init }) => [init?.method, init?.body])).toEqual([
+      ['POST', '{"contrasena":"contrasena-ficticia-2026"}'],
+      ['POST', '{"contrasena":"contrasena-ficticia-2026"}'],
+    ])
+    expect(pedidos.every(({ url }) => !url.includes('contrasena'))).toBe(true)
+
+    await repo.estudio.exportar({ correo: ' laura@ejemplo.test ' })
+    expect(pedidos.at(-1)?.init?.body).toBe('{"correo":"laura@ejemplo.test"}')
+  })
+
+  it('si la descarga se corta, no entrega un archivo a medias', async () => {
+    const fetcher = vi.fn(async () => {
+      const respuesta = zip()
+      vi.spyOn(respuesta, 'blob').mockRejectedValue(new TypeError('network error'))
+      return respuesta
+    })
+    const repo = createApiRepositorio('https://api.test', fetcher as unknown as typeof fetch)
+    await expect(repo.estudio.exportar({ contrasena: 'x' })).rejects.toThrow('La descarga se cortó antes de terminar. Volvé a intentar.')
+  })
+})
+
 describe('Clientes contra el backend (T-201)', () => {
   const entrar = async (fake = servidor()) => {
     const repo = createApiRepositorio(BASE, fake.fetcher)

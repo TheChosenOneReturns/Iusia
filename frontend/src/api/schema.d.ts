@@ -1203,6 +1203,48 @@ export interface paths {
         patch: operations["modificarEstudio"];
         trace?: never;
     };
+    "/v1/estudio/exportacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descarga todo lo que guardó el estudio
+         * @description Una copia completa en un ZIP (guía del backend, B-09). Solo el titular, porque trae los datos personales de
+         *     todos los clientes y también los casos reservados. Por eso se confirma igual que la baja de la cuenta:
+         *
+         *     - con `contrasena`, si la cuenta tiene una. Si falta o no coincide, 403 `CONTRASENA_INCORRECTA`;
+         *     - sin contraseña (una cuenta creada con Google), con `correo`. Si falta o no coincide, 403
+         *       `CONFIRMACION_INCORRECTA`. Además, la sesión tiene que haberse abierto hace menos de 10 minutos; si no, 403
+         *       `REINGRESO_REQUERIDO`.
+         *
+         *     | Archivo | Qué trae |
+         *     | --- | --- |
+         *     | `LEEME.txt` | Qué es cada archivo y qué no está. |
+         *     | `indice.xlsx` | Los casos y los clientes en una planilla, con el archivo de cada caso. |
+         *     | `estudio.json` | `estudio` (`Estudio`), `integrantes` (`Integrante`) e `invitaciones` (`Invitacion`) pendientes; `generado`, `formato` (1) y cuántos `casos`, `clientes` y `constancias` trae. |
+         *     | `clientes.json` | `clientes`: todos, con el esquema `Cliente`. |
+         *     | `clave-publica.json` | Lo que devuelve `obtenerClavePublica`, para comprobar las firmas sin Iusia. |
+         *     | `casos/….json` | Uno por caso, también los archivados: `caso` (`Caso`, con el borrador y los resultados), `accesos` (`AccesoCaso`), `tareas` (`Tarea`), `entregas` (`EntregaDetalle`, con la copia de lo entregado si la hay) y `constancias` (`ConstanciaDetalle`, con su solicitud y su resultado). |
+         *
+         *     No trae contraseñas, sesiones ni enlaces. Tampoco los PDF ni las fotos que se leyeron: Iusia no los guarda.
+         *
+         *     El servidor lo arma mientras se descarga y no deja una copia. Cada caso va como está en ese momento: uno que se
+         *     borre mientras tanto no figura. Si la descarga se corta, el archivo queda incompleto y no se abre.
+         *
+         *     Se puede con la suscripción vencida, hasta 5 veces por hora.
+         */
+        post: operations["exportarEstudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/estudio/integrantes": {
         parameters: {
             query?: never;
@@ -5601,6 +5643,14 @@ export interface components {
             contrasena?: string;
             correo?: components["schemas"]["Correo"];
         };
+        /**
+         * @description Que quien pide es la persona de la cuenta, y no alguien con su sesión abierta. Con contraseña, `contrasena`. Sin
+         *     contraseña (una cuenta creada con Google), `correo`: el de la cuenta, escrito por la persona.
+         */
+        ConfirmacionIdentidad: {
+            contrasena?: string;
+            correo?: components["schemas"]["Correo"];
+        };
         EstudioModificacion: {
             nombre: string;
         };
@@ -7954,6 +8004,45 @@ export interface operations {
             401: components["responses"]["SinSesion"];
             403: components["responses"]["SinPermiso"];
             422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    exportarEstudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacionIdentidad"];
+            };
+        };
+        responses: {
+            /** @description El ZIP, como adjunto (`Content-Disposition`), con la fecha en el nombre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            /**
+             * @description `SIN_PERMISO` (no es el titular), `CSRF_INVALIDO`, `CONTRASENA_INCORRECTA`, `CONFIRMACION_INCORRECTA` o
+             *     `REINGRESO_REQUERIDO`.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
         };
     };
     listarIntegrantes: {

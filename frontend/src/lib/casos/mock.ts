@@ -500,6 +500,11 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         await requerirTitular()
         invitaciones = invitaciones.filter((item) => item.id !== id)
       },
+      exportable: false,
+      async exportar() {
+        await requerirTitular()
+        throw new CasosError('NO_ENCONTRADO', 'La demostración no guarda tus casos en un servidor.')
+      },
     },
     clientes: {
       async listar() {
