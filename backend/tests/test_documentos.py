@@ -4,6 +4,7 @@ import json
 from decimal import Decimal
 
 import pytest
+from fpdf import FPDF
 
 from documentos import contenido
 from documentos.pdf import documento_pdf
@@ -269,3 +270,27 @@ def test_el_frontend_puede_leer_el_nombre_y_la_huella_del_documento(cliente):
 
     expuestas = respuesta.headers["Access-Control-Expose-Headers"].lower()
     assert "content-disposition" in expuestas and "x-iusia-huella" in expuestas
+
+
+@pytest.mark.parametrize("renglones", [1, 2, 3])
+def test_un_titulo_largo_no_se_escribe_encima_de_la_formula(monkeypatch, renglones):
+    """El título de un paso puede ocupar varios renglones: la fórmula va debajo del último."""
+    detalle = _detalle("haber_inicial", "haber-inicial.resultado.json")
+    paso = detalle["resultado"]["trazabilidad"][0] | {
+        "paso": " ".join(["Remuneraciones actualizadas del régimen"] * (2 * renglones - 1)),
+        "formula": "La fórmula",
+    }
+    detalle["resultado"] = detalle["resultado"] | {"trazabilidad": [paso]}
+    lugares = {}
+    original = FPDF.multi_cell
+
+    def anotar(self, w, h=None, text="", *args, **kwargs):
+        if not kwargs.get("dry_run"):
+            lugares[text] = self.get_y()
+        return original(self, w, h, text, *args, **kwargs)
+
+    monkeypatch.setattr(FPDF, "multi_cell", anotar)
+    documento_pdf(detalle)
+
+    alto = lugares["La fórmula"] - lugares[f"01. {paso['paso']}"]
+    assert round(alto, 6) == 5 * renglones
