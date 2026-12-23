@@ -27,6 +27,12 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t247-guia-e-inicio · presentación comercial en PDF (pedido por el humano)
+
+- **Decisión:** `docs/presentacion/` arma un PDF de diez páginas para vender Iusia, con capturas reales de los ejemplos de la guía. El PDF no se versiona. El README dice cómo rehacerlo y qué no se puede afirmar.
+- **Arreglo:** en «Comparar con ANSES», el mazo tapaba el final de la explicación de la diferencia.
+- **Pendiente:** el contacto del cierre, que lo da el humano.
+
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía en todas las pantallas (T-247, pedido por el humano)
 
 - **Contexto:** al humano le gustó que la guía cambie según la pantalla y la pidió en todas, también en la cuenta y la papelera. Sigue en local, sin subir, por pedido suyo.
