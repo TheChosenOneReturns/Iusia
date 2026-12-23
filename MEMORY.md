@@ -45,8 +45,8 @@ Reglas:
 - **Corrección:** la página de privacidad decía que no hay borrado automático. La papelera elimina a los 10 días.
 - **Verificación:** 29 pruebas del sitio en Chrome (360, 820 y 1440 px, teclado, sin JavaScript y sin movimiento). Con un celular lento simulado, el primer dibujo tarda 2,3 s y responde en 112 ms. Se construye copiado fuera del repositorio. En la aplicación, 1.167 de 1.176 pruebas en una corrida con la computadora cargada; las 9 restantes son de cuatro archivos que solos pasan.
 - **No verificado:** Safari, Firefox y un teléfono de verdad.
-- **Reglas:** con la aprobación del humano, `AGENTS.md` suma `sitio/` al dominio de antigravity, que ya lo tenía cuando estaba en `frontend/`.
-- **Pendiente:** el dominio del sitio (`PUBLIC_URL_SITIO`), los textos legales, y sumar `sitio/` a `scripts/check-agent-scope.sh`, que también necesita la aprobación del humano. Hasta entonces, ese control rechaza `sitio/` en una rama `antigravity/*`.
+- **Reglas:** con la aprobación del humano, `AGENTS.md` y `scripts/check-agent-scope.sh` suman `sitio/` al dominio de antigravity, que ya lo tenía cuando estaba en `frontend/`.
+- **Pendiente:** el dominio del sitio (`PUBLIC_URL_SITIO`) y los textos legales.
 - **Pendiente para la otra parte:** una función nueva o que cambia se refleja también en `sitio/src/contenido/`.
 
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía en todas las pantallas (T-247, pedido por el humano)
