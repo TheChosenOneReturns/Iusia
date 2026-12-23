@@ -12,6 +12,7 @@ import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formulaNames } from '../../lib/courtIntervals'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
+import { valoresEnTexto } from '../../lib/valoresOficiales'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { movementReport } from '../exportacion/reportData'
@@ -408,6 +409,9 @@ export function MobilityResults({
                   { label: 'Norma', value: detail.norma },
                   { label: 'Fuente', value: detail.fuente },
                   { label: 'Movilidad', value: <span className="tabular-amount">{detail.movilidad.replace('.', ',')} %</span> },
+                  ...(detail.insumos ?? []).map((insumo) => ({
+                    label: insumo.concepto, value: <span className="tabular-amount">{valoresEnTexto(insumo)}</span>,
+                  })),
                   ...detalleDelRegimen(detail.regimen_especial)
                     .map(([label, amount]) => ({ label, value: <MoneyDisplay amount={amount} weight="normal" /> })),
                   { label: 'Haber', value: <MoneyDisplay amount={detail.haber} weight="semibold" />, emphasis: true },

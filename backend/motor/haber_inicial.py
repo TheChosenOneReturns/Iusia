@@ -18,6 +18,7 @@ from motor.actualizacion import (
     MesDelPromedio,
     SinCoeficientesCargados,
     con_norma_del_tope,
+    insumos_del_promedio,
     norma_servicios_simultaneos,
     norma_tope_al_cese,
     promedio_autonomo,
@@ -50,6 +51,7 @@ from motor.equivalencia_diferencial import (
     paso_anios,
 )
 from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
+from motor.insumos import Insumo, cita_pbu, del_mes
 from motor.reciprocidad import (
     NORMA_363,
     REQUISITO_CAJA,
@@ -346,6 +348,16 @@ def _promedios(
                 norma=norma,
                 fuente=texto_fuente,
                 fuente_url=fuente_url,
+                insumos=insumos_del_promedio(
+                    fuente,
+                    s.fecha_cese,
+                    s.criterio_actualizacion,
+                    [m.periodo for m in detalle.computados],
+                    [m.periodo for m in detalle.computados if m.topeada],
+                    con_base_del_cese=bool(
+                        detalle.meses_con_tope_al_cese or detalle.meses_con_excedente
+                    ),
+                ),
             )
         )
     if "autonomo" in tipos:
@@ -490,6 +502,10 @@ class _PrestacionCompensatoria:
     """Sin el tope del art. 26."""
     formula: str
     norma: str
+
+    def insumos(self, montos: MontosMensuales | MontosHistoricos) -> tuple[Insumo, ...]:
+        """El haber mínimo, si rigió el tope del art. 26."""
+        return del_mes(montos, "haber_minimo") if self.valor != self.sin_tope else ()
 
 
 def _prestacion_compensatoria(
@@ -813,6 +829,7 @@ def _reclamo_por_equivalencia(
             "pesos",
             compensatoria.formula,
             compensatoria.norma,
+            insumos=compensatoria.insumos(montos),
         ),
         Paso(
             "PAP con los años equivalentes",
@@ -974,8 +991,7 @@ def calcular_haber_inicial(
     pc = compensatoria.valor
     pap, formula_pap = _componente(del_haber.pap, promedios.por_tipo)
 
-    norma_res = montos.norma.removeprefix("Res. ANSES ")
-    cita_pbu = getattr(montos, "cita_pbu", None) or f"Res. ANSES {norma_res} art. 4"
+    cita = cita_pbu(montos)
     if s.prestacion == "edad_avanzada":
         pbu = formato.redondear(PROPORCION_PBU_EDAD_AVANZADA * montos.pbu)
         paso_pbu = Paso(
@@ -983,9 +999,10 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"0,70 × {formato.pesos(montos.pbu)} (edad avanzada, {montos.periodo})",
-            norma=f"Ley 24.241 arts. 20 y 34 bis · {cita_pbu}",
+            norma=f"Ley 24.241 arts. 20 y 34 bis · {cita}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=del_mes(montos, "pbu"),
         )
     else:
         pbu = montos.pbu
@@ -994,9 +1011,10 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"Valor fijo mensual vigente en {montos.periodo}",
-            norma=f"Ley 24.241 art. 20 · {cita_pbu}",
+            norma=f"Ley 24.241 art. 20 · {cita}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=del_mes(montos, "pbu"),
         )
     if prorrata is not None:
         pbu = prorrata.de(montos.pbu)
@@ -1005,9 +1023,10 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"{formato.pesos(montos.pbu)} × {prorrata.cuenta}",
-            norma=f"Ley 24.241 art. 20 · {cita_pbu} · {NORMA_363}",
+            norma=f"Ley 24.241 art. 20 · {cita} · {NORMA_363}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=del_mes(montos, "pbu"),
         )
 
     haber_general = pbu + pc + pap
@@ -1087,6 +1106,7 @@ def calcular_haber_inicial(
             "pesos",
             compensatoria.formula,
             compensatoria.norma,
+            insumos=compensatoria.insumos(montos),
         ),
         Paso(
             "Prestación Adicional por Permanencia (PAP)",

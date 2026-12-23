@@ -1,7 +1,8 @@
 import { ExternalLink, Gavel, Scale } from 'lucide-react'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
+import { StepTraceList } from '../../components/ui/StepTraceList'
+import { MoneyDisplay, NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { formatPesos } from '../../lib/format'
 import { criterionLabels, equivalentYears, isEquivalence, lossLabel, percentText, supportLabels, thresholdText } from '../haber-inicial/haberLabels'
 

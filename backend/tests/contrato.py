@@ -45,6 +45,13 @@ def errores_contra(esquema: str, instancia: object) -> list[str]:
     ]
 
 
+def sin_insumos(dato: object) -> object:
+    """Sin los valores oficiales de cada paso (B-12). El comparativo los omite en sus escenarios."""
+    if isinstance(dato, dict):
+        return {k: sin_insumos(v) for k, v in dato.items() if k != "insumos"}
+    return [sin_insumos(v) for v in dato] if isinstance(dato, list) else dato
+
+
 AVISO_CRITERIOS = "todavía no validó un previsionalista"
 """Parte fija del aviso que suma la API por los criterios pendientes (B-12)."""
 

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
+from motor.insumos import cita_haberes, del_mes
 from motor.tipos import Paso, TopeAplicado, texto_decimal, texto_monto
 from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
@@ -26,12 +27,6 @@ class ConTopes:
     haber: Decimal
     tope: TopeAplicado
     paso: Paso
-
-
-def cita_haberes(montos: MontosMensuales | MontosHistoricos) -> str:
-    """Artículos de la resolución del mes que fijan el haber mínimo y el máximo."""
-    norma_res = montos.norma.removeprefix("Res. ANSES ")
-    return getattr(montos, "cita_haberes", None) or f"Res. ANSES {norma_res} arts. 1 y 2"
 
 
 def aplicar_topes(
@@ -60,6 +55,7 @@ def aplicar_topes(
             norma=f"{NORMA_TOPES} · {cita_haberes(montos)}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=del_mes(montos, "haber_minimo", "haber_maximo"),
         ),
     )
 

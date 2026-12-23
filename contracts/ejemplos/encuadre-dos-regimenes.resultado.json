@@ -369,7 +369,22 @@
           "valor": "81785.13",
           "unidad": "pesos",
           "formula": "15 % × máx(0; $ 3.534.000,00 − $ 2.988.765,82)",
-          "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero"
+          "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero",
+          "insumos": [
+            {
+              "dato": "haber_maximo",
+              "concepto": "Haber máximo",
+              "unidad": "pesos",
+              "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+              "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+              "valores": [
+                {
+                  "desde": "2026-11",
+                  "valor": "2988765.82"
+                }
+              ]
+            }
+          ]
         },
         {
           "paso": "Haber con los dos regímenes",

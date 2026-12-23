@@ -106,6 +106,8 @@ class MesRegimenEspecial:
     deduccion: Decimal | None = None
     """None en los regímenes sin la deducción del art. 9 ap. 2."""
     formula_deduccion: str | None = None
+    usa_el_maximo: bool = False
+    """La deducción del mes se midió contra el haber máximo (Res. SSS 6/2009)."""
 
     def a_contrato(self) -> dict:
         mes = {
@@ -257,13 +259,16 @@ class RegimenMovil:
         )
         return formato.redondear(inicial * cargo / self.cargo_base), formula
 
-    def _deduccion(self, periodo: str, total: Decimal, suplemento: Decimal) -> tuple[Decimal, str]:
+    def _deduccion(
+        self, periodo: str, total: Decimal, suplemento: Decimal
+    ) -> tuple[Decimal, str, bool]:
+        """La deducción del mes, su fórmula y si se midió contra el haber máximo."""
         if suplemento == 0:
-            return Decimal("0.00"), "Sin suplemento no hay deducción"
+            return Decimal("0.00"), "Sin suplemento no hay deducción", False
         if not self.datos.deduccion:
-            return Decimal("0.00"), "La excluye el título de ejecución"
-        valor, _, formula = deduccion_art9(total, periodo, self.maximos[periodo])
-        return valor, formula
+            return Decimal("0.00"), "La excluye el título de ejecución", False
+        valor, escala, formula = deduccion_art9(total, periodo, self.maximos[periodo])
+        return valor, formula, escala == "res_sss_6_2009"
 
     def mes(self, periodo: str, haber_general: Decimal) -> MesRegimenEspecial:
         """El mes con el haber general ya movido."""
@@ -275,7 +280,7 @@ class RegimenMovil:
             return MesRegimenEspecial(
                 cargo, haber_regimen, formula, haber_general, suplemento, total
             )
-        deduccion, formula_deduccion = self._deduccion(periodo, total, suplemento)
+        deduccion, formula_deduccion, con_maximo = self._deduccion(periodo, total, suplemento)
         return MesRegimenEspecial(
             cargo,
             haber_regimen,
@@ -286,4 +291,5 @@ class RegimenMovil:
             self.maximos[periodo],
             deduccion,
             formula_deduccion,
+            con_maximo,
         )

@@ -47,7 +47,73 @@
             "formula": "Promedio de 30 remuneraciones de 2023-12 a 2026-05, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-06 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "valor": "219071.157285627"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -65,7 +131,22 @@
             "formula": "Valor fijo mensual vigente en 2026-06",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 139/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 139/2026 art. 4",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-06",
+                    "valor": "184499.57"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -95,7 +176,35 @@
             "formula": "mín($ 2.713.948,17; máx($ 403.317,99; $ 935.219,21))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 139/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 139/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-06",
+                    "valor": "403317.99"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 139/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-06",
+                    "valor": "2713948.17"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -103,7 +212,52 @@
             "unidad": "pesos",
             "formula": "$ 935.219,21 de 2026-06 con la movilidad legal de 2026-07 a 2026-12 (12,52 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 186/2026; DNU 274/2024 · Res. ANSES 232/2026; DNU 274/2024 · Res. ANSES 257/2026; DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, mayo 2026; IPC INDEC, junio 2026; IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, mayo 2026; IPC INDEC, junio 2026; IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2026-07",
+                    "valor": "2.15",
+                    "norma": "Res. ANSES 186/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+                  },
+                  {
+                    "desde": "2026-08",
+                    "valor": "1.89",
+                    "norma": "Res. ANSES 232/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "valor": "2.11",
+                    "norma": "Res. ANSES 257/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+                  },
+                  {
+                    "desde": "2026-10",
+                    "valor": "1.66",
+                    "norma": "Res. ANSES 284/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+                  },
+                  {
+                    "desde": "2026-11",
+                    "valor": "1.93",
+                    "norma": "Res. ANSES 304/2026",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+                  },
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17",
+                    "norma": "Res. ANSES 327/2026",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": [
@@ -150,7 +304,74 @@
             "formula": "Promedio de 31 remuneraciones de 2023-12 a 2026-06, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-07 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-07",
+                    "valor": "219071.157285627"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -168,7 +389,22 @@
             "formula": "Valor fijo mensual vigente en 2026-07",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 186/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 186/2026 art. 4",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-07",
+                    "valor": "188466.31"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -198,7 +434,35 @@
             "formula": "mín($ 2.772.298,06; máx($ 411.989,33; $ 939.185,96))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 186/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 186/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-07",
+                    "valor": "411989.33"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 186/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-07",
+                    "valor": "2772298.06"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -206,7 +470,46 @@
             "unidad": "pesos",
             "formula": "$ 939.185,96 de 2026-07 con la movilidad legal de 2026-08 a 2026-12 (10,15 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 232/2026; DNU 274/2024 · Res. ANSES 257/2026; DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, junio 2026; IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, junio 2026; IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2026-08",
+                    "valor": "1.89",
+                    "norma": "Res. ANSES 232/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "valor": "2.11",
+                    "norma": "Res. ANSES 257/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+                  },
+                  {
+                    "desde": "2026-10",
+                    "valor": "1.66",
+                    "norma": "Res. ANSES 284/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+                  },
+                  {
+                    "desde": "2026-11",
+                    "valor": "1.93",
+                    "norma": "Res. ANSES 304/2026",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+                  },
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17",
+                    "norma": "Res. ANSES 327/2026",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []
@@ -251,7 +554,74 @@
             "formula": "Promedio de 32 remuneraciones de 2023-12 a 2026-07, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-08 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-08",
+                    "valor": "219071.157285627"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -269,7 +639,22 @@
             "formula": "Valor fijo mensual vigente en 2026-08",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 232/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 232/2026 art. 4",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-08",
+                    "valor": "192028.32"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -299,7 +684,35 @@
             "formula": "mín($ 2.824.694,49; máx($ 419.775,93; $ 942.747,98))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 232/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 232/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-08",
+                    "valor": "419775.93"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 232/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-08",
+                    "valor": "2824694.49"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -307,7 +720,40 @@
             "unidad": "pesos",
             "formula": "$ 942.747,98 de 2026-08 con la movilidad legal de 2026-09 a 2026-12 (8,10 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 257/2026; DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2026-09",
+                    "valor": "2.11",
+                    "norma": "Res. ANSES 257/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+                  },
+                  {
+                    "desde": "2026-10",
+                    "valor": "1.66",
+                    "norma": "Res. ANSES 284/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+                  },
+                  {
+                    "desde": "2026-11",
+                    "valor": "1.93",
+                    "norma": "Res. ANSES 304/2026",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+                  },
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17",
+                    "norma": "Res. ANSES 327/2026",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []
@@ -352,7 +798,78 @@
             "formula": "Promedio de 33 remuneraciones de 2023-12 a 2026-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-09 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-08",
+                    "valor": "219071.157285627"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "valor": "236370.027667255"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -370,7 +887,22 @@
             "formula": "Valor fijo mensual vigente en 2026-09",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 257/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 257/2026 art. 4",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-09",
+                    "valor": "196080.12"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -400,7 +932,35 @@
             "formula": "mín($ 2.884.295,54; máx($ 428.633,20; $ 1.006.080,08))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 257/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 257/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-09",
+                    "valor": "428633.20"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 257/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-09",
+                    "valor": "2884295.54"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -408,7 +968,34 @@
             "unidad": "pesos",
             "formula": "$ 1.006.080,08 de 2026-09 con la movilidad legal de 2026-10 a 2026-12 (5,87 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2026-10",
+                    "valor": "1.66",
+                    "norma": "Res. ANSES 284/2026",
+                    "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+                  },
+                  {
+                    "desde": "2026-11",
+                    "valor": "1.93",
+                    "norma": "Res. ANSES 304/2026",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+                  },
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17",
+                    "norma": "Res. ANSES 327/2026",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []
@@ -453,7 +1040,79 @@
             "formula": "Promedio de 34 remuneraciones de 2023-12 a 2026-09, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-08",
+                    "valor": "219071.157285627"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "hasta": "2026-10",
+                    "valor": "236370.027667255"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -471,7 +1130,22 @@
             "formula": "Valor fijo mensual vigente en 2026-10",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 284/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 284/2026 art. 4",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-10",
+                    "valor": "199335.05"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -501,7 +1175,35 @@
             "formula": "mín($ 2.932.174,85; máx($ 435.748,51; $ 1.009.335,01))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 284/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 284/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-10",
+                    "valor": "435748.51"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 284/2026 arts. 1 y 2",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+                "valores": [
+                  {
+                    "desde": "2026-10",
+                    "valor": "2932174.85"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -509,7 +1211,28 @@
             "unidad": "pesos",
             "formula": "$ 1.009.335,01 de 2026-10 con la movilidad legal de 2026-11 a 2026-12 (4,14 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "1.93",
+                    "norma": "Res. ANSES 304/2026",
+                    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+                  },
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17",
+                    "norma": "Res. ANSES 327/2026",
+                    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []
@@ -554,7 +1277,79 @@
             "formula": "Promedio de 35 remuneraciones de 2023-12 a 2026-10, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-08",
+                    "valor": "219071.157285627"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "hasta": "2026-11",
+                    "valor": "236370.027667255"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -572,7 +1367,22 @@
             "formula": "Valor fijo mensual vigente en 2026-11",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 304/2026 art. 4",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "203182.22"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -602,7 +1412,35 @@
             "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.013.182,18))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "444158.46"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "2988765.82"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -610,7 +1448,22 @@
             "unidad": "pesos",
             "formula": "$ 1.013.182,18 de 2026-11 con la movilidad legal de 2026-12 a 2026-12 (2,17 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "norma": "Res. ANSES 327/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "valores": [
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []
@@ -655,7 +1508,79 @@
             "formula": "Promedio de 36 remuneraciones de 2023-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-08",
+                    "valor": "219071.157285627"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "hasta": "2026-11",
+                    "valor": "236370.027667255"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -673,7 +1598,22 @@
             "formula": "Valor fijo mensual vigente en 2026-11",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 304/2026 art. 4",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "203182.22"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -703,7 +1643,35 @@
             "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.013.182,18))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "444158.46"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "valores": [
+                  {
+                    "desde": "2026-11",
+                    "valor": "2988765.82"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -711,7 +1679,22 @@
             "unidad": "pesos",
             "formula": "$ 1.013.182,18 de 2026-11 con la movilidad legal de 2026-12 a 2026-12 (2,17 % acumulado)",
             "norma": "DNU 274/2024 · Res. ANSES 327/2026",
-            "fuente": "IPC INDEC, octubre 2026"
+            "fuente": "IPC INDEC, octubre 2026",
+            "insumos": [
+              {
+                "dato": "movilidad",
+                "concepto": "Movilidad",
+                "unidad": "porcentaje",
+                "norma": "Res. ANSES 327/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "valores": [
+                  {
+                    "desde": "2026-12",
+                    "valor": "2.17"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []
@@ -756,7 +1739,83 @@
             "formula": "Promedio de 36 remuneraciones de 2023-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-12 (249492,7662) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
+            "insumos": [
+              {
+                "dato": "indice_remuneraciones",
+                "concepto": "Índice de remuneraciones",
+                "unidad": "indice",
+                "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+                "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
+                "valores": [
+                  {
+                    "desde": "2023-12",
+                    "hasta": "2024-02",
+                    "valor": "46462.0265625426"
+                  },
+                  {
+                    "desde": "2024-03",
+                    "hasta": "2024-05",
+                    "valor": "59749.932301148"
+                  },
+                  {
+                    "desde": "2024-06",
+                    "hasta": "2024-08",
+                    "valor": "87081.5366537338"
+                  },
+                  {
+                    "desde": "2024-09",
+                    "hasta": "2024-11",
+                    "valor": "115130.326390291"
+                  },
+                  {
+                    "desde": "2024-12",
+                    "hasta": "2025-02",
+                    "valor": "132645.174429468"
+                  },
+                  {
+                    "desde": "2025-03",
+                    "hasta": "2025-05",
+                    "valor": "148410.277611206"
+                  },
+                  {
+                    "desde": "2025-06",
+                    "hasta": "2025-08",
+                    "valor": "168222.00921873"
+                  },
+                  {
+                    "desde": "2025-09",
+                    "hasta": "2025-11",
+                    "valor": "181130.087713268"
+                  },
+                  {
+                    "desde": "2025-12",
+                    "hasta": "2026-02",
+                    "valor": "191456.015558325"
+                  },
+                  {
+                    "desde": "2026-03",
+                    "hasta": "2026-05",
+                    "valor": "201537.569937756"
+                  },
+                  {
+                    "desde": "2026-06",
+                    "hasta": "2026-08",
+                    "valor": "219071.157285627"
+                  },
+                  {
+                    "desde": "2026-09",
+                    "hasta": "2026-11",
+                    "valor": "236370.027667255"
+                  },
+                  {
+                    "desde": "2026-12",
+                    "valor": "249492.7662"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -774,7 +1833,22 @@
             "formula": "Valor fijo mensual vigente en 2026-12",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 327/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+            "insumos": [
+              {
+                "dato": "pbu",
+                "concepto": "Prestación Básica Universal",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 327/2026 art. 4",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "valores": [
+                  {
+                    "desde": "2026-12",
+                    "valor": "207591.27"
+                  }
+                ]
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -804,7 +1878,35 @@
             "formula": "mín($ 3.053.622,04; máx($ 453.796,70; $ 1.062.560,63))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 327/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+            "insumos": [
+              {
+                "dato": "haber_minimo",
+                "concepto": "Haber mínimo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 327/2026 arts. 1 y 2",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "valores": [
+                  {
+                    "desde": "2026-12",
+                    "valor": "453796.70"
+                  }
+                ]
+              },
+              {
+                "dato": "haber_maximo",
+                "concepto": "Haber máximo",
+                "unidad": "pesos",
+                "norma": "Res. ANSES 327/2026 arts. 1 y 2",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "valores": [
+                  {
+                    "desde": "2026-12",
+                    "valor": "3053622.04"
+                  }
+                ]
+              }
+            ]
           }
         ],
         "advertencias": []

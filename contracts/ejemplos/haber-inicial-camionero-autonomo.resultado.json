@@ -117,7 +117,22 @@
         "formula": "Valor fijo mensual vigente en 2026-11",
         "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "pbu",
+            "concepto": "Prestación Básica Universal",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 art. 4",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "203182.22"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Prestación Compensatoria (PC)",
@@ -147,7 +162,35 @@
         "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 743.182,22))",
         "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "dato": "haber_minimo",
+            "concepto": "Haber mínimo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "444158.46"
+              }
+            ]
+          },
+          {
+            "dato": "haber_maximo",
+            "concepto": "Haber máximo",
+            "unidad": "pesos",
+            "norma": "Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "valores": [
+              {
+                "desde": "2026-11",
+                "valor": "2988765.82"
+              }
+            ]
+          }
+        ]
       }
     ],
     "advertencias": [

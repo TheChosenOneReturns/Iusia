@@ -7,6 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from motor import criterios, formato
+from motor.insumos import Insumo, Uso, insumo
 from motor.tipos import (
     CriterioActualizacion,
     ErrorDeSolicitud,
@@ -23,6 +24,7 @@ from tablas.remuneraciones import (
     FIN_TRAMO_ISBIC,
     FUENTE_ISBIC,
     FUENTE_URL_INDICE,
+    FUENTE_URL_ISBIC,
     IndiceRemuneraciones,
     Isbic,
     disposicion_del_periodo,
@@ -159,6 +161,25 @@ def texto_excedente(meses: int, base: Decimal | None) -> str:
     )
 
 
+def insumos_del_promedio(
+    fuente: "FuenteDeActualizacion",
+    fecha_cese: date,
+    criterio: CriterioActualizacion,
+    actualizados: list[str],
+    topeados: list[str],
+    con_base_del_cese: bool,
+) -> tuple[Insumo, ...]:
+    """Los índices de los meses `actualizados` y las bases imponibles que limitaron: la de cada mes
+    de `topeados` y, si rigió algún tope a lo ya actualizado, la del cese.
+
+    Una fuente sin tablas (la de los tests) no informa nada."""
+    informar = getattr(fuente, "insumos", None)
+    if informar is None:
+        return ()
+    bases = [*topeados, *([periodo_de_cese(fecha_cese)] if con_base_del_cese else [])]
+    return informar(fecha_cese, criterio, actualizados, bases)
+
+
 INICIO_MONTOS_MENSUALES = "2024-07"
 
 
@@ -256,15 +277,65 @@ class FuenteOficial:
         _, indice_cese = self._indice_del_cese(fecha_cese)
         return tramo * indice_cese / self.indice.valor(FIN_ISBIC)
 
-    def base_imponible_maxima(self, periodo: str) -> Decimal:
+    def _fila_de_bases(self, periodo: str):
         try:
             if periodo >= INICIO_MONTOS_MENSUALES:
-                return self.montos.de(periodo).base_imponible_maxima
+                return self.montos.de(periodo)
             if periodo >= self.historicos.primer_periodo or self.bases_anteriores is None:
-                return self.historicos.vigente(periodo).base_imponible_maxima
-            return self.bases_anteriores.vigente(periodo).base_imponible_maxima
+                return self.historicos.vigente(periodo)
+            return self.bases_anteriores.vigente(periodo)
         except SinDatos as falta:
             raise DatosFaltantes(str(falta)) from None
+
+    def base_imponible_maxima(self, periodo: str) -> Decimal:
+        return self._fila_de_bases(periodo).base_imponible_maxima
+
+    def insumos(
+        self,
+        fecha_cese: date,
+        criterio: CriterioActualizacion,
+        actualizados: list[str],
+        bases: list[str],
+    ) -> tuple[Insumo, ...]:
+        """Los índices que usa `coeficiente` en esos meses y las bases imponibles pedidas."""
+        con_isbic = [p for p in actualizados if criterio == "judicial_isbic" and p <= FIN_ISBIC]
+        mes_cese = f"{fecha_cese:%Y-%m}"
+        isbic = [*con_isbic, min(mes_cese, FIN_ISBIC)] if con_isbic else []
+        oficial = [p for p in actualizados if p not in con_isbic]
+        if con_isbic and mes_cese > FIN_ISBIC:
+            oficial.append(FIN_ISBIC)
+        if oficial:
+            oficial.append(periodo_de_cese(fecha_cese))
+        disposicion, enlace = self.cita_indice(fecha_cese)
+        filas = [(p, self._fila_de_bases(p)) for p in bases]
+        return (
+            *insumo(
+                "indice_remuneraciones",
+                [Uso(p, self.indice.valor(p)) for p in oficial],
+                self.norma_indice(fecha_cese),
+                disposicion,
+                enlace,
+            ),
+            *insumo(
+                "isbic",
+                [Uso(p, self.isbic.valor(p)) for p in isbic],
+                "CSJN, Elliff (2009) y Blanco (2018)",
+                FUENTE_ISBIC,
+                FUENTE_URL_ISBIC,
+            ),
+            *insumo(
+                "base_imponible_maxima",
+                [
+                    Uso(
+                        p,
+                        fila.base_imponible_maxima,
+                        getattr(fila, "cita_bases", None) or fila.norma,
+                        fila.fuente_url,
+                    )
+                    for p, fila in filas
+                ],
+            ),
+        )
 
     def norma_indice(self, fecha_cese: date) -> str:
         if fecha_cese < CESES_DESDE:

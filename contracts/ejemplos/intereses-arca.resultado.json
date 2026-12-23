@@ -41,7 +41,24 @@
         "formula": "Mensual, vigente desde el 01/07/2025; la diaria es la mensual / 30. Cada período lleva su tasa",
         "norma": "Ley 11.683 art. 37 (intereses resarcitorios) · Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
         "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
-        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx",
+        "insumos": [
+          {
+            "dato": "tasa_arca",
+            "concepto": "Tasa mensual de ARCA",
+            "unidad": "porcentaje",
+            "norma": "Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
+            "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
+            "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx",
+            "valores": [
+              {
+                "desde": "2025-07-01",
+                "hasta": "2026-11-30",
+                "valor": "2.75"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Capital",
@@ -58,7 +75,59 @@
         "formula": "Interés simple. Por importe y por período de tasa: (meses + días / 30) × tasa mensual × monto / 100, al centavo, desde el día siguiente a su fecha hasta la liquidación. El coeficiente es 1 + Σ (meses + días / 30) × tasa / 100, a seis decimales",
         "norma": "Ley 11.683 art. 37 (intereses resarcitorios); Res. MH 598/2019 arts. 7 y 8 y Res. ME 3/2024 art. 7 · Períodos: Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA); Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 199/2025; Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
         "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
-        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx",
+        "insumos": [
+          {
+            "dato": "tasa_arca",
+            "concepto": "Tasa mensual de ARCA",
+            "unidad": "porcentaje",
+            "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
+            "valores": [
+              {
+                "desde": "2024-04-01",
+                "hasta": "2024-05-31",
+                "valor": "12.07",
+                "norma": "Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA)",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2024-06-01",
+                "hasta": "2024-11-30",
+                "valor": "6.41",
+                "norma": "Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA)",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2024-12-01",
+                "hasta": "2025-01-31",
+                "valor": "7.47",
+                "norma": "Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA)",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2025-02-01",
+                "hasta": "2025-02-28",
+                "valor": "7.26",
+                "norma": "Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA)",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2025-03-01",
+                "hasta": "2025-06-30",
+                "valor": "4.00",
+                "norma": "Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 199/2025",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              },
+              {
+                "desde": "2025-07-01",
+                "hasta": "2026-11-30",
+                "valor": "2.75",
+                "norma": "Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
+                "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+              }
+            ]
+          }
+        ]
       },
       {
         "paso": "Total",

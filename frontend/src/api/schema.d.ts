@@ -1998,6 +1998,63 @@ export interface components {
              * @description Enlace a la fuente oficial, si existe.
              */
             fuente_url?: string;
+            /**
+             * @description Los valores de las tablas oficiales con que se hizo el paso, para rehacer la cuenta sin buscarlos (B-12).
+             *     Falta si no usó ninguno. No incluye los datos de la solicitud ni lo que fija una sentencia.
+             */
+            insumos?: components["schemas"]["InsumoOficial"][];
+        };
+        /**
+         * @description Un dato oficial que usó un paso, con todos los valores que tomó de su tabla. Solo van los que entraron en la
+         *     cuenta: de la base imponible máxima, por ejemplo, la de los meses que limitó y, si algún tope se aplicó a lo ya
+         *     actualizado, la del mes en que se adquiere el derecho.
+         *
+         *     Cada valor tiene una norma o una fuente: la propia o, si es la misma para todos, la del insumo.
+         */
+        InsumoOficial: {
+            /** @enum {string} */
+            dato: "haber_minimo" | "haber_maximo" | "pbu" | "base_imponible_minima" | "base_imponible_maxima" | "indice_remuneraciones" | "isbic" | "ipc" | "ripte" | "indice_salarios" | "movilidad" | "tasa_pasiva_bcra" | "tasa_arca" | "zona_austral";
+            /**
+             * @description El nombre del dato, para mostrar tal cual.
+             * @example Haber mínimo
+             */
+            concepto: string;
+            /**
+             * @description Cómo interpretar cada `valor`. `indice` es el valor de una serie, en su propia base: sirve para dividir uno
+             *     por otro.
+             * @enum {string}
+             */
+            unidad: "pesos" | "porcentaje" | "indice" | "coeficiente";
+            /** @description La norma que fija todos los valores, si es una sola. */
+            norma?: string;
+            /** @description El organismo o la publicación de la que salen. */
+            fuente?: string;
+            /**
+             * Format: uri
+             * @description Enlace a la fuente de todos los valores, si es uno solo.
+             */
+            fuente_url?: string;
+            /** @description Del más antiguo al más reciente. */
+            valores: components["schemas"]["ValorOficial"][];
+        };
+        ValorOficial: {
+            /**
+             * @description El mes (AAAA-MM) o, en las tasas de interés, el día (AAAA-MM-DD) del valor.
+             * @example 2026-11
+             * @example 2026-11-30
+             */
+            desde: string;
+            /**
+             * @description El último mes o día con el mismo valor, si son varios seguidos. En la tasa de ARCA, el último día en que se
+             *     aplicó. Falta si es el mismo que `desde`.
+             */
+            hasta?: string;
+            /** @description El valor tal como está en la tabla oficial. */
+            valor: components["schemas"]["Decimal"];
+            /** @description La norma que lo fija, si no es la misma para todos. */
+            norma?: string;
+            /** Format: uri */
+            fuente_url?: string;
         };
         Salud: {
             /** @enum {string} */
@@ -4710,6 +4767,12 @@ export interface components {
             haber: components["schemas"]["Monto"];
             norma: string;
             fuente: string;
+            /**
+             * @description Los índices con que se recalculó el ajuste del mes: el IPC y el RIPTE de una fórmula fuera de su vigencia, o
+             *     el índice de salarios de Badaro. Con la movilidad oficial no viene: el porcentaje está en `movilidad` y la
+             *     resolución que lo fija, en `norma`.
+             */
+            insumos?: components["schemas"]["InsumoOficial"][];
             /** @description Solo si la solicitud trae `regimen_especial`. */
             regimen_especial?: components["schemas"]["MesRegimenEspecial"];
             /**
@@ -5206,7 +5269,8 @@ export interface components {
             topes_del_haber?: components["schemas"]["TopeDelHaber"][];
             /**
              * @description Los pasos del promedio y del haber inicial del escenario y, si invalida el tope, "Haber inicial sin el
-             *     tope del haber máximo". Después, la trazabilidad de su liquidación.
+             *     tope del haber máximo". Después, la trazabilidad de su liquidación. Vienen sin `insumos`, para que el
+             *     resultado se pueda guardar con el caso: los informan `/v1/haber-inicial` y `/v1/liquidacion`.
              */
             trazabilidad?: components["schemas"]["Paso"][];
             /** @description Las advertencias de su liquidación. */

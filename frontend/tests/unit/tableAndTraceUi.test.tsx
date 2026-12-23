@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import haberFixture from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import liquidacionFixture from '../../../contracts/ejemplos/liquidacion.resultado.json'
 import type { components } from '../../src/api/schema'
-import { StepTraceList } from '../../src/components/ui/TraceabilityPrimitives'
+import { StepTraceList } from '../../src/components/ui/StepTraceList'
 import { LiquidationResults } from '../../src/features/liquidacion/LiquidationResults'
 import type { LiquidationResult } from '../../src/features/liquidacion/liquidationDraft'
 

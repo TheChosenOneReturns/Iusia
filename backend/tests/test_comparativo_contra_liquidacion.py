@@ -6,7 +6,7 @@ cambiar algo cuando lo cobrado se estima, porque sale del primer escenario.
 
 import pytest
 
-from tests.contrato import ejemplo
+from tests.contrato import ejemplo, sin_insumos
 from tests.test_api_contrato import caso_cese_2015
 
 FECHAS = {"fecha_reclamo": "2026-03-31", "fecha_liquidacion": "2026-11-30"}
@@ -76,7 +76,7 @@ def _es_su_liquidacion(cliente, comparado: dict, escenario: dict, caso: dict, co
     assert comparado["totales"] == liquidacion["totales"]
     assert comparado["tope"] == liquidacion["tope"]
     assert comparado["haber_final"] == ultimo["haber_reajustado"]
-    pasos = liquidacion["trazabilidad"]
+    pasos = sin_insumos(liquidacion["trazabilidad"])
     assert comparado["trazabilidad"][-len(pasos) :] == pasos
 
 

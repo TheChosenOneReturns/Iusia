@@ -60,6 +60,12 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
       await expect(trace.nth(index).getByRole('link', { name: step.fuente })).toHaveAttribute('href', step.fuente_url)
     }
   }
+  // B-12: los valores oficiales con que se hizo cada paso, con su mes y su norma.
+  const basica = trace.filter({ hasText: 'Prestación Básica Universal (PBU)' })
+  await expect(basica.getByRole('term')).toHaveText('11/2026')
+  await expect(basica.getByRole('definition').first()).toHaveText('$ 203.182,22')
+  await expect(basica.getByRole('link', { name: 'Res. ANSES 304/2026 art. 4' })).toHaveAttribute('href', /^https:/)
+  await expect(trace.filter({ hasText: 'mín($ 2.988.765,82' }).getByRole('definition')).toHaveText(['$ 444.158,46', '$ 2.988.765,82'])
   // El menú queda por encima de la tarjeta del resultado: si algo lo tapara, Playwright no podría hacer clic.
   await page.getByRole('button', { name: 'Entregar', exact: true }).click()
   await page.getByRole('button', { name: 'Entregar el expediente' }).click()

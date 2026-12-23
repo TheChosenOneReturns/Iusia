@@ -35,6 +35,7 @@ from motor.criterios_interes import (
     paso_del_adicional,
     tasa_de_interes,
 )
+from motor.insumos import Insumo, Uso, insumo
 from motor.movilidad import nombre_de_periodo
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
 from tablas.indices import Serie
@@ -208,10 +209,12 @@ def calcular_intereses(
         else (AVISO_INTERESES_ARCA, AVISO_ARCA),
         version_datos=version_datos,
     )
+    al_final = criterio.insumos((), s.fecha_liquidacion)
+    usados = criterio.insumos((i.fecha for i in s.importes), s.fecha_liquidacion)
     if isinstance(criterio, TasaDeArca):
-        pasos = _pasos_de_arca(s, criterio, resultado)
+        pasos = _pasos_de_arca(s, criterio, resultado, al_final, usados)
     else:
-        pasos = _pasos_de_la_pasiva(s, tasa, resultado)
+        pasos = _pasos_de_la_pasiva(s, tasa, resultado, al_final, usados)
     if s.adicional is not None:
         pasos = (pasos[0], paso_del_adicional(s.adicional), *pasos[1:])
         resultado = replace(
@@ -225,7 +228,11 @@ def calcular_intereses(
 
 
 def _pasos_de_la_pasiva(
-    s: SolicitudIntereses, tasa: TasaPasiva, resultado: ResultadoIntereses
+    s: SolicitudIntereses,
+    tasa: TasaPasiva,
+    resultado: ResultadoIntereses,
+    al_final: tuple[Insumo, ...],
+    usados: tuple[Insumo, ...],
 ) -> tuple[Paso, ...]:
     final = tasa.indice(s.fecha_liquidacion)
     return (
@@ -240,6 +247,7 @@ def _pasos_de_la_pasiva(
             norma=NORMA_SPITALE,
             fuente=FUENTE,
             fuente_url=FUENTE_URL,
+            insumos=al_final,
         ),
         _paso_capital(resultado),
         Paso(
@@ -257,13 +265,18 @@ def _pasos_de_la_pasiva(
             norma=NORMA_SPITALE,
             fuente=FUENTE,
             fuente_url=FUENTE_URL,
+            insumos=usados,
         ),
         _paso_total(resultado, NORMA_SPITALE),
     )
 
 
 def _pasos_de_arca(
-    s: SolicitudIntereses, criterio: TasaDeArca, resultado: ResultadoIntereses
+    s: SolicitudIntereses,
+    criterio: TasaDeArca,
+    resultado: ResultadoIntereses,
+    al_final: tuple[Insumo, ...],
+    usados: tuple[Insumo, ...],
 ) -> tuple[Paso, ...]:
     norma = NORMA_ARCA[s.tasa]
     primera = min(i.fecha for i in s.importes)
@@ -280,6 +293,7 @@ def _pasos_de_arca(
             norma=f"{norma} · {vigente.norma}",
             fuente=FUENTE_ARCA,
             fuente_url=FUENTE_URL_ARCA,
+            insumos=al_final,
         ),
         _paso_capital(resultado),
         Paso(
@@ -298,6 +312,7 @@ def _pasos_de_arca(
             ),
             fuente=FUENTE_ARCA,
             fuente_url=FUENTE_URL_ARCA,
+            insumos=usados,
         ),
         _paso_total(resultado, norma),
     )
@@ -421,6 +436,12 @@ def actualizar_importes(
         disposicion = disposicion_del_periodo(s.periodo_destino)
         norma, fuente, fuente_url = NORMA_REMUNERACIONES, disposicion.fuente, disposicion.fuente_url
         aviso = AVISO_REMUNERACIONES
+
+    def de_la_serie(*periodos: str) -> tuple[Insumo, ...]:
+        dato = "indice_remuneraciones" if s.serie == "remuneraciones" else s.serie
+        usos = [Uso(p, serie.valor(p)) for p in periodos]
+        return insumo(dato, usos, fuente=fuente, fuente_url=fuente_url)
+
     pasos = (
         Paso(
             paso=f"Valor de la serie en {nombre_de_periodo(s.periodo_destino)}",
@@ -430,6 +451,7 @@ def actualizar_importes(
             norma=norma,
             fuente=fuente,
             fuente_url=fuente_url,
+            insumos=de_la_serie(s.periodo_destino),
         ),
         Paso(
             paso="Importes actualizados",
@@ -442,6 +464,7 @@ def actualizar_importes(
             norma=norma,
             fuente=fuente,
             fuente_url=fuente_url,
+            insumos=de_la_serie(*(i.periodo for i in s.importes), s.periodo_destino),
         ),
     )
     return ResultadoActualizacion(

@@ -19,14 +19,18 @@ la redondez de cada tramo, monto × (coeficiente − 1) puede diferir del inter�
 """
 
 import calendar
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from motor import criterios, formato
+from motor.insumos import Insumo, Uso, insumo
 from motor.tipos import Paso, texto_decimal
 from tablas.montos import SinDatos
+from tablas.tasa_pasiva import FUENTE as FUENTE_BCRA
+from tablas.tasa_pasiva import FUENTE_URL as FUENTE_URL_BCRA
 from tablas.tasa_pasiva import TasaPasiva
 from tablas.tasas_arca import FUENTE as FUENTE_ARCA
 from tablas.tasas_arca import FUENTE_URL as FUENTE_URL_ARCA
@@ -73,6 +77,9 @@ class Tasa(Protocol):
     def interes(self, monto: Decimal, desde: date, hasta: date) -> Decimal:
         """Interés de `monto` de `desde` a `hasta`, al centavo."""
 
+    def insumos(self, fechas: Iterable[date], hasta: date) -> tuple[Insumo, ...]:
+        """Los valores de la tabla que usa el interés de cada una de las `fechas` a `hasta`."""
+
 
 @dataclass(frozen=True)
 class TasaPasivaBcra:
@@ -88,6 +95,11 @@ class TasaPasivaBcra:
 
     def interes(self, monto: Decimal, desde: date, hasta: date) -> Decimal:
         return formato.redondear(monto * (self.coeficiente(desde, hasta) - 1))
+
+    def insumos(self, fechas: Iterable[date], hasta: date) -> tuple[Insumo, ...]:
+        """El índice de cada fecha y el del final."""
+        usos = [Uso(f.isoformat(), self.tabla.indice(f)) for f in (*fechas, hasta)]
+        return insumo("tasa_pasiva_bcra", usos, fuente=FUENTE_BCRA, fuente_url=FUENTE_URL_BCRA)
 
 
 def sumar_meses_a_fecha(fecha: date, meses: int) -> date:
@@ -183,6 +195,25 @@ class TasaDeArca:
             Decimal(0),
         )
 
+    def insumos(self, fechas: Iterable[date], hasta: date) -> tuple[Insumo, ...]:
+        """La tasa de cada período entre la primera fecha y el final."""
+        primera = min((*fechas, hasta))
+        filas = self.tabla.vigentes(min(primera + timedelta(days=1), hasta), hasta)
+        return insumo(
+            "tasa_arca",
+            [
+                Uso(
+                    f.desde.isoformat(),
+                    f.tasa(self.tipo),
+                    f.norma,
+                    f.fuente_url,
+                    min(f.hasta or hasta, hasta).isoformat(),
+                )
+                for f in filas
+            ],
+            fuente=FUENTE_ARCA,
+        )
+
 
 @dataclass(frozen=True)
 class AdicionalDelTitulo:
@@ -233,6 +264,10 @@ class TasaPasivaConAdicional:
 
     def interes(self, monto: Decimal, desde: date, hasta: date) -> Decimal:
         return formato.redondear(monto * (self.coeficiente(desde, hasta) - 1))
+
+    def insumos(self, fechas: Iterable[date], hasta: date) -> tuple[Insumo, ...]:
+        """Los de la tasa pasiva: el adicional lo fija la sentencia, no una tabla."""
+        return self.base.insumos(fechas, hasta)
 
 
 def paso_del_adicional(

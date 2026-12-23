@@ -20,10 +20,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from motor import criterios, formato, nombres
+from motor.insumos import Montos
 from motor.regimenes_diferenciales import meses_de, restar
 from motor.regimenes_especiales import (
     URL_RES_33_2009,
     deduccion_art9,
+    insumos_de_la_deduccion,
 )
 from motor.servicios import Periodo, texto_tiempo
 from motor.tipos import Paso, RegimenEspecial, Requisito, ResultadoRegimenEspecial, texto_monto
@@ -142,9 +144,7 @@ def _paso_del_haber(c: Candidato) -> Paso:
     )
 
 
-def integrar(
-    candidatos: list[Candidato], periodo_alta: str, haber_maximo: Decimal
-) -> Integracion | None:
+def integrar(candidatos: list[Candidato], periodo_alta: str, montos: Montos) -> Integracion | None:
     """El haber universitario más el del otro régimen simultáneo que más paga. None si no hay dos
     regímenes simultáneos que se cumplan, o si sumarlos no mejora la mejor de las dos vías."""
     posibles = [c for c in candidatos if c.especial.metodo == "suplemento" and _cumple(c)]
@@ -160,7 +160,7 @@ def integrar(
         HaberDelRegimen(UNIVERSITARIO, universitario.especial.haber_regimen),
     )
     suma = haberes[0].haber + haberes[1].haber
-    deduccion, escala, formula = deduccion_art9(suma, periodo_alta, haber_maximo)
+    deduccion, escala, formula = deduccion_art9(suma, periodo_alta, montos.haber_maximo)
     haber = suma - deduccion
     diferencia = haber - max(otro.haber, universitario.haber)
     if diferencia <= 0:
@@ -184,6 +184,7 @@ def integrar(
             "pesos",
             formula,
             f"Ley 24.463 art. 9 ap. 2 · {norma_escala} · {NORMA}",
+            insumos=insumos_de_la_deduccion(escala, montos),
         ),
         Paso(
             "Haber con los dos regímenes",

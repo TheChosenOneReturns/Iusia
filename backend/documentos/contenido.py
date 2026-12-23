@@ -121,30 +121,47 @@ def valor_del_paso(paso: dict) -> str:
     return valor
 
 
-def valor_del_insumo(insumo: dict) -> str:
-    if insumo["unidad"] == "pesos":
-        return pesos(insumo["valor"])
-    if insumo["unidad"] == "porcentaje":
-        return f"{decimal(insumo['valor'])} %"
-    return decimal(insumo["valor"])
+def valor_oficial(valor: str, unidad: str) -> str:
+    """El valor de una tabla oficial según la unidad de su insumo."""
+    if unidad == "pesos":
+        return pesos(valor)
+    return f"{decimal(valor)} %" if unidad == "porcentaje" else decimal(valor)
 
 
-def origen_del_insumo(insumo: dict) -> str:
-    """montos_mensuales.csv, fila 2026-11, columna pbu · Res. ANSES 304/2026 · BO 28/10/2026"""
-    partes = [f"{insumo['tabla']}, fila {insumo['clave']}, columna {insumo['campo']}"]
-    if insumo.get("norma"):
-        partes.append(insumo["norma"])
-    if insumo.get("publicado"):
-        anio, mes, dia = insumo["publicado"].split("-")
-        partes.append(f"Boletín Oficial del {dia}/{mes}/{anio}")
-    return " · ".join(partes)
+def dia_o_mes(clave: str) -> str:
+    """2026-11 → 11/2026; 2026-11-30 → 30/11/2026"""
+    return "/".join(reversed(clave.split("-")))
 
 
-def insumos(respuesta: dict) -> list[dict]:
-    """Los valores de tabla de todos los pasos (B-12), sin repetir, en el orden en que aparecen."""
-    vistos: dict[tuple, dict] = {}
-    for paso in respuesta.get("trazabilidad") or []:
-        for insumo in paso.get("insumos") or []:
-            clave = (insumo["tabla"], insumo["clave"], insumo["campo"])
-            vistos.setdefault(clave, insumo)
-    return list(vistos.values())
+def lapso(valor: dict) -> str:
+    """El mes o el día de un valor oficial, o desde cuándo hasta cuándo rigió."""
+    desde = dia_o_mes(valor["desde"])
+    return f"{desde} a {dia_o_mes(valor['hasta'])}" if valor.get("hasta") else desde
+
+
+def origen(insumo: dict) -> str:
+    """La norma y la fuente de todos los valores de un insumo."""
+    return " · ".join(t for t in (insumo.get("norma"), insumo.get("fuente")) if t)
+
+
+def pasos_y_meses(respuesta: dict) -> list[tuple[str, list[dict]]]:
+    """Los pasos y los meses que usaron valores oficiales, con su nombre: «Movilidad de 03/2021»."""
+    pasos = [
+        (p["paso"], p["insumos"]) for p in respuesta.get("trazabilidad") or [] if "insumos" in p
+    ]
+    return pasos + [
+        (f"Movilidad de {dia_o_mes(m['periodo'])}", m["insumos"])
+        for m in respuesta.get("meses") or []
+        if "insumos" in m
+    ]
+
+
+def texto_del_insumo(insumo: dict) -> str:
+    """Haber mínimo (Res. ANSES 304/2026 arts. 1 y 2). 11/2026: $ 444.158,46"""
+    comun = origen(insumo)
+    valores = "; ".join(
+        f"{lapso(v)}: {valor_oficial(v['valor'], insumo['unidad'])}"
+        + (f" ({v['norma']})" if v.get("norma") else "")
+        for v in insumo["valores"]
+    )
+    return f"{insumo['concepto']}{f' ({comun})' if comun else ''}. {valores}"
