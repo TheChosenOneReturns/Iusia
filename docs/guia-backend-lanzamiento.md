@@ -81,7 +81,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-22 | Ley 18.037, *Sánchez* y altas de 1994-1995 | 2 | P1 | Sí | **Sí** | — |
 | B-23 | Reajuste de la PBU | 2 | P1 | Sí | **Sí** | — |
 | B-24 | Ganancias | 2 | P2 | Sí | **Sí** | — |
-| B-25 | Herramientas sueltas y series | 2 | P1 | Sí (salvo ISBIC) | No | En curso: intereses, actualización, montos y series (T-79 a T-81, T-91 a T-96); faltan `salarios_indec` y la conversión de moneda |
+| B-25 | Herramientas sueltas y series | 2 | P1 | Sí (salvo ISBIC) | No | Hecho, salvo la serie `salarios_indec`: intereses, actualización, montos, series y conversión de moneda (T-79 a T-81, T-91 a T-96, T-234 a T-236) |
 | B-26 | Escritos | 2 | P2 | Sí | Plantillas | — |
 | B-27 | Determinación del derecho | 2 | P1 | Sí | Parcial | Hecho, como `POST /v1/derecho` (T-145 a T-147, T-216); la fecha de cese va aparte (T-97 a T-99) |
 | B-28 | Reciprocidad con cajas provinciales | 2 | P3 | Sí | **Sí** | — |
@@ -440,7 +440,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - **`/v1/montos/{periodo}` desde 1995:** los datos están en `montos_1995_2009.csv` y `montos_historicos.csv`. Hay que volver opcionales en el contrato los campos que no existían (PUAM, IPC de referencia).
   - **`POST /v1/intereses`:** tasa pasiva del BCRA entre dos fechas sobre una lista de importes. Después, tasa pasiva más 1 % mensual y tasas de la AFIP como criterios con nombre.
   - **`POST /v1/actualizacion`:** importes llevados de un período a otro por IPC, RIPTE o ISBIC.
-  - **`POST /v1/conversion-moneda`:** pesos ley 18.188, australes y pesos (Ley 23.928), con su norma.
+  - **`POST /v1/conversion-moneda`:** hecho (T-234 a T-236). Pesos moneda nacional, pesos ley, pesos argentinos y australes a pesos, con la norma de cada cambio. Sigue cargar cada remuneración en su moneda en el haber inicial.
 - **Terminado cuando:** cada herramienta tiene un ejemplo dorado y su paso con fórmula, norma y fuente.
 
 ### B-26 · Escritos

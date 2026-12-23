@@ -37,6 +37,7 @@ from tablas.frescura import estado_general, evaluar_frescura
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.indices import cargar_series
 from tablas.manifiesto import generar_manifiesto
+from tablas.monedas import cargar_monedas
 from tablas.montos_historicos import (
     cargar_bases_anteriores,
     cargar_montos_anteriores,
@@ -63,6 +64,7 @@ RUTAS_DE_CALCULO = frozenset(
         "moratoria",
         "intereses",
         "actualizacion",
+        "conversion-moneda",
         "recibo",
     )
 )
@@ -121,6 +123,7 @@ def crear_app(
     )
     app.state.tasa_pasiva = cargar_tasa_pasiva()
     app.state.tasas_arca = cargar_tasas_arca()
+    app.state.monedas = cargar_monedas()
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
         "isbic": isbic.serie(),

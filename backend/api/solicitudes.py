@@ -37,6 +37,7 @@ from motor.conciliacion import (
     MesDelBeneficio,
     SolicitudConciliacion,
 )
+from motor.conversion_moneda import ImporteAConvertir
 from motor.criterios_interes import AdicionalDelTitulo
 from motor.derecho import SolicitudDerecho
 from motor.encuadre import Via, en_los_datos_del_regimen
@@ -1326,6 +1327,28 @@ class ActualizacionEntrada(_Estricto):
             importes=tuple(
                 ImporteMensual(i.periodo, Decimal(i.monto), i.concepto) for i in self.importes
             ),
+        )
+
+
+class ImporteAConvertirEntrada(_Estricto):
+    monto: Monto
+    moneda: (
+        Literal["pesos_moneda_nacional", "pesos_ley", "pesos_argentinos", "australes", "pesos"]
+        | None
+    ) = None
+    periodo: Periodo | None = None
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class ConversionMonedaEntrada(_Estricto):
+    """Conversor de monedas (B-25): cada importe con su moneda, su mes o los dos."""
+
+    importes: list[ImporteAConvertirEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
+
+    def al_motor(self) -> tuple[ImporteAConvertir, ...]:
+        return tuple(
+            ImporteAConvertir(Decimal(i.monto), i.moneda, i.periodo, i.concepto)
+            for i in self.importes
         )
 
 

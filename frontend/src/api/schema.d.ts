@@ -781,6 +781,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversion-moneda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convierte importes de monedas anteriores a pesos
+         * @description Calculadora suelta (T-234, guía del backend B-25). Cada importe se lleva de la moneda de su época a pesos con
+         *     la paridad que fijó cada norma:
+         *
+         *     | Cambio | Paridad | Desde | Norma |
+         *     | --- | --- | --- | --- |
+         *     | Pesos moneda nacional a pesos ley | 100 a 1 | 1970-01-01 | Ley 18.188 arts. 1 a 3 |
+         *     | Pesos ley a pesos argentinos | 10.000 a 1 | 1983-06-01 | Ley 22.707 arts. 1 a 3 |
+         *     | Pesos argentinos a australes | 1.000 a 1 | 1985-06-15 | Decreto 1096/85 arts. 1 y 7 |
+         *     | Australes a pesos | 10.000 a 1 | 1992-01-01 | Decreto 2128/91 arts. 1 y 2 |
+         *
+         *     convertido = monto / unidades de esa moneda por cada peso. Un austral es 1/10.000 de peso; un peso argentino,
+         *     1/10.000.000; un peso ley, 1/100.000.000.000, y un peso moneda nacional, 1/10.000.000.000.000.
+         *
+         *     Cada importe dice su `moneda`, su `periodo` o los dos. Sin `moneda` rige la del mes. En junio de 1985 la moneda
+         *     cambió el día 15: ese mes hay que decirla (si no, 422). Un mes anterior a noviembre de 1881 responde 404.
+         *
+         *     El resultado va exacto (`convertido_exacto`) y al centavo (`convertido`). Al centavo se redondea como dice el
+         *     Decreto 2128/91 art. 5: sube la fracción que pasa de cinco décimas de centavo y se elimina la que es igual o
+         *     menor. Un importe viejo suele dar menos de un centavo: ahí sirve el valor exacto.
+         *
+         *     Cambia la unidad, no el poder de compra: para llevar un importe a otra fecha está `POST /v1/actualizacion`.
+         *     Tampoco aplica la escala de conversión del Decreto 1096/85 (arts. 4 a 6), que era para las deudas a plazo. El
+         *     art. 7 dejó afuera de esa escala a las remuneraciones y las prestaciones previsionales de junio de 1985.
+         */
+        post: operations["convertirMoneda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recibo": {
         parameters: {
             query?: never;
@@ -2055,7 +2097,7 @@ export interface components {
          */
         InsumoOficial: {
             /** @enum {string} */
-            dato: "haber_minimo" | "haber_maximo" | "pbu" | "base_imponible_minima" | "base_imponible_maxima" | "indice_remuneraciones" | "isbic" | "ipc" | "ripte" | "indice_salarios" | "movilidad" | "tasa_pasiva_bcra" | "tasa_arca" | "zona_austral";
+            dato: "haber_minimo" | "haber_maximo" | "pbu" | "base_imponible_minima" | "base_imponible_maxima" | "indice_remuneraciones" | "isbic" | "ipc" | "ripte" | "indice_salarios" | "movilidad" | "tasa_pasiva_bcra" | "tasa_arca" | "zona_austral" | "paridad_monetaria";
             /**
              * @description El nombre del dato, para mostrar tal cual.
              * @example Haber mínimo
@@ -2824,7 +2866,7 @@ export interface components {
         Remuneracion: {
             periodo: components["schemas"]["Periodo"];
             /**
-             * @description `dependencia`: remuneración sujeta a aportes del mes, en su valor de origen; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`.
+             * @description `dependencia`: remuneración sujeta a aportes del mes, sin actualizar y en pesos; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`. Los índices ya están en pesos, así que una remuneración anterior a 1992 va convertida (`POST /v1/conversion-moneda`): si parece estar en la moneda de su época, la respuesta lo advierte y calcula igual.
              *     `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
              */
             monto: components["schemas"]["Monto"];
@@ -6811,6 +6853,60 @@ export interface components {
             /** @description monto × coeficiente, al centavo. */
             actualizado: components["schemas"]["Monto"];
         };
+        /**
+         * @description Las monedas de curso legal desde 1881:
+         *     - `pesos_moneda_nacional` (m$n): hasta el 31/12/1969;
+         *     - `pesos_ley` ($ ley, Ley 18.188): del 01/01/1970 al 31/05/1983;
+         *     - `pesos_argentinos` ($a): del 01/06/1983 al 14/06/1985;
+         *     - `australes` (A): del 15/06/1985 al 31/12/1991;
+         *     - `pesos` ($): desde el 01/01/1992.
+         * @enum {string}
+         */
+        Moneda: "pesos_moneda_nacional" | "pesos_ley" | "pesos_argentinos" | "australes" | "pesos";
+        ConversionMonedaSolicitud: {
+            importes: components["schemas"]["ImporteAConvertir"][];
+        };
+        /** @description Con `moneda`, `periodo` o los dos. Sin ninguno, 422. */
+        ImporteAConvertir: {
+            /** @description Mayor que cero, en su moneda. */
+            monto: components["schemas"]["Monto"];
+            moneda?: components["schemas"]["Moneda"];
+            /**
+             * @description Mes del importe. Sin `moneda`, la fija. Con las dos, manda `moneda`, y si no era la de ese mes la respuesta
+             *     lo advierte.
+             */
+            periodo?: components["schemas"]["Periodo"];
+            concepto?: string;
+        };
+        ConversionMonedaResultado: {
+            /** @description En el orden de la solicitud. */
+            importes: components["schemas"]["ImporteConvertido"][];
+            /** @description La suma de los valores exactos, y esa suma al centavo. Puede diferir de sumar los importes ya redondeados. */
+            totales: {
+                convertido_exacto: components["schemas"]["Decimal"];
+                convertido: components["schemas"]["Monto"];
+            };
+            /** @description Un paso por cada cambio de moneda usado, del más antiguo al más reciente, y la conversión. */
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ImporteConvertido: {
+            monto: components["schemas"]["Monto"];
+            /** @description La de la solicitud o, si no llegó, la que regía en `periodo`. */
+            moneda: components["schemas"]["Moneda"];
+            /** @description El de la solicitud, si llegó. */
+            periodo?: components["schemas"]["Periodo"];
+            /** @description El de la solicitud, si llegó. */
+            concepto?: string;
+            /** @description Cuántas unidades de `moneda` hacen un peso. */
+            unidades_por_peso: components["schemas"]["Decimal"];
+            /** @description monto / unidades_por_peso, en pesos y sin redondear. */
+            convertido_exacto: components["schemas"]["Decimal"];
+            /** @description El mismo valor al centavo. */
+            convertido: components["schemas"]["Monto"];
+        };
     };
     responses: {
         /** @description No hay datos cargados para el período o la serie pedidos. */
@@ -7479,6 +7575,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActualizacionResultado"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    convertirMoneda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversionMonedaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Cada importe en pesos y los totales. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionMonedaResultado"];
                 };
             };
             401: components["responses"]["SinSesion"];

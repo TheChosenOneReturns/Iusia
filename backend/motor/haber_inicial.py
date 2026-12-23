@@ -17,6 +17,7 @@ from motor.actualizacion import (
     FuenteDeActualizacion,
     MesDelPromedio,
     SinCoeficientesCargados,
+    aviso_de_moneda_anterior,
     con_norma_del_tope,
     insumos_del_promedio,
     norma_servicios_simultaneos,
@@ -1123,6 +1124,10 @@ def calcular_haber_inicial(
     if aviso := getattr(montos, "advertencia", ""):
         # Solo las altas de 04/1995 a 02/2009 traen el aviso de los montos de ANSES.
         criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
+        advertencias.append(aviso)
+    if promedios.detalle is not None and (
+        aviso := aviso_de_moneda_anterior(promedios.detalle, montos.base_imponible_maxima)
+    ):
         advertencias.append(aviso)
     if recortado:
         advertencias.append(AVISO_TOPE_ANIOS)

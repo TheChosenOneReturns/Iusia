@@ -12,6 +12,7 @@ from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
     ConciliacionEntrada,
+    ConversionMonedaEntrada,
     DerechoEntrada,
     EncuadreEntrada,
     FechasDeCeseEntrada,
@@ -28,6 +29,7 @@ from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_habe
 from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
 from motor.conciliacion import conciliar
+from motor.conversion_moneda import convertir_a_pesos
 from motor.criterios import registrar
 from motor.derecho import evaluar_derecho
 from motor.encuadre import encuadrar
@@ -508,6 +510,16 @@ def actualizacion(request: Request, solicitud: ActualizacionEntrada):
     serie = request.app.state.series[solicitud.serie]
     with registrar() as usados:
         resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@calculos.post("/conversion-moneda", operation_id="convertirMoneda")
+def conversion_moneda(request: Request, solicitud: ConversionMonedaEntrada):
+    """Conversor de monedas (B-25): importes de monedas anteriores, en pesos."""
+    with registrar() as usados:
+        resultado = convertir_a_pesos(
+            solicitud.al_motor(), request.app.state.monedas, _version_datos(request)
+        )
     return con_criterios(request, resultado.a_contrato(), usados)
 
 

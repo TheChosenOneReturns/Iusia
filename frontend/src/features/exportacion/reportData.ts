@@ -1,6 +1,7 @@
 import type { components } from '../../api/schema'
 import { formatIsoDate } from '../../lib/format'
 import type { Insumo } from '../../lib/valoresOficiales'
+import { currencies } from '../calculadoras/monedas'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
@@ -24,6 +25,7 @@ type LiquidationResult = components['schemas']['LiquidacionResultado']
 type ComparisonResult = components['schemas']['ComparativoResultado']
 type InterestResult = components['schemas']['InteresesResultado']
 type UpdateResult = components['schemas']['ActualizacionResultado']
+type CurrencyResult = components['schemas']['ConversionMonedaResultado']
 type Claim = components['schemas']['CriterioJudicialHaber']
 
 export type ReportSheet = {
@@ -612,6 +614,35 @@ export function interestReport(result: InterestResult, mock: boolean): WorkbookR
       ...stepValuesSheets(result.trazabilidad),
       ...warningSheets(result.advertencias),
       ...criteriaSheets(['Intereses', result]),
+    ],
+  }
+}
+
+/** Conversor de monedas (T-236): cada importe en su moneda, su valor exacto y al centavo. */
+export function currencyReport(result: CurrencyResult, mock: boolean): WorkbookReport {
+  return {
+    filename: 'iusia-monedas.xlsx',
+    sheets: [
+      summary('Conversor de monedas anteriores', result.version_datos, [
+        ['Total en pesos', money(result.totales.convertido)],
+        ['Valor exacto', decimalCell(result.totales.convertido_exacto)],
+      ], mock),
+      {
+        name: 'Importes',
+        headers: ['Mes', 'Concepto', 'Importe', 'Moneda', 'Unidades por peso', 'Valor exacto en pesos', 'En pesos'],
+        widths: [12, 36, 20, 24, 22, 26, 18],
+        rows: [
+          ...result.importes.map((importe) => [
+            importe.periodo ?? '', importe.concepto ?? '', decimalCell(importe.monto), currencies[importe.moneda].name,
+            decimalCell(importe.unidades_por_peso), decimalCell(importe.convertido_exacto), money(importe.convertido),
+          ]),
+          ['Total', '', '', '', '', decimalCell(result.totales.convertido_exacto), money(result.totales.convertido)],
+        ],
+      },
+      traceSheet(result.trazabilidad),
+      ...stepValuesSheets(result.trazabilidad),
+      ...warningSheets(result.advertencias),
+      ...criteriaSheets(['Monedas anteriores', result]),
     ],
   }
 }

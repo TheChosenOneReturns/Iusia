@@ -1,0 +1,199 @@
+{
+  "summary": "Conversor de monedas (resultado): cinco remuneraciones de 1969 a 1991 llevadas a pesos (datos ficticios)",
+  "value": {
+    "importes": [
+      {
+        "monto": "45000.00",
+        "moneda": "pesos_moneda_nacional",
+        "periodo": "1969-11",
+        "concepto": "Sueldo de noviembre 1969",
+        "unidades_por_peso": "10000000000000",
+        "convertido_exacto": "0.0000000045",
+        "convertido": "0.00"
+      },
+      {
+        "monto": "1250000.00",
+        "moneda": "pesos_ley",
+        "periodo": "1980-03",
+        "unidades_por_peso": "100000000000",
+        "convertido_exacto": "0.0000125",
+        "convertido": "0.00"
+      },
+      {
+        "monto": "85000.00",
+        "moneda": "pesos_argentinos",
+        "periodo": "1985-06",
+        "unidades_por_peso": "10000000",
+        "convertido_exacto": "0.0085",
+        "convertido": "0.01"
+      },
+      {
+        "monto": "1250.50",
+        "moneda": "australes",
+        "periodo": "1988-08",
+        "unidades_por_peso": "10000",
+        "convertido_exacto": "0.12505",
+        "convertido": "0.13"
+      },
+      {
+        "monto": "5000000.00",
+        "moneda": "australes",
+        "periodo": "1991-06",
+        "unidades_por_peso": "10000",
+        "convertido_exacto": "500.00",
+        "convertido": "500.00"
+      }
+    ],
+    "totales": {
+      "convertido_exacto": "500.1335625045",
+      "convertido": "500.13"
+    },
+    "trazabilidad": [
+      {
+        "paso": "De pesos moneda nacional a pesos ley",
+        "valor": "100",
+        "unidad": "coeficiente",
+        "formula": "1 peso ley = 100 pesos moneda nacional, desde el 01/01/1970",
+        "norma": "Ley 18.188 arts. 1 a 3",
+        "fuente": "Texto original, argentina.gob.ar/normativa",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-266068/texto",
+        "insumos": [
+          {
+            "dato": "paridad_monetaria",
+            "concepto": "Unidades de la moneda anterior por cada una de la nueva",
+            "unidad": "coeficiente",
+            "norma": "Ley 18.188 arts. 1 a 3",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-266068/texto",
+            "valores": [
+              {
+                "desde": "1970-01-01",
+                "valor": "100"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "paso": "De pesos ley a pesos argentinos",
+        "valor": "10000",
+        "unidad": "coeficiente",
+        "formula": "1 peso argentino = 10.000 pesos ley, desde el 01/06/1983",
+        "norma": "Ley 22.707 arts. 1 a 3",
+        "fuente": "Texto original, argentina.gob.ar/normativa",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-266066/texto",
+        "insumos": [
+          {
+            "dato": "paridad_monetaria",
+            "concepto": "Unidades de la moneda anterior por cada una de la nueva",
+            "unidad": "coeficiente",
+            "norma": "Ley 22.707 arts. 1 a 3",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-266066/texto",
+            "valores": [
+              {
+                "desde": "1983-06-01",
+                "valor": "10000"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "paso": "De pesos argentinos a australes",
+        "valor": "1000",
+        "unidad": "coeficiente",
+        "formula": "1 austral = 1.000 pesos argentinos, desde el 15/06/1985",
+        "norma": "Decreto 1096/85 arts. 1 y 7",
+        "fuente": "Texto original, argentina.gob.ar/normativa",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-310324/texto",
+        "insumos": [
+          {
+            "dato": "paridad_monetaria",
+            "concepto": "Unidades de la moneda anterior por cada una de la nueva",
+            "unidad": "coeficiente",
+            "norma": "Decreto 1096/85 arts. 1 y 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-310324/texto",
+            "valores": [
+              {
+                "desde": "1985-06-15",
+                "valor": "1000"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "paso": "De australes a pesos",
+        "valor": "10000",
+        "unidad": "coeficiente",
+        "formula": "1 peso = 10.000 australes, desde el 01/01/1992",
+        "norma": "Decreto 2128/91 arts. 1 y 2",
+        "fuente": "Texto original, argentina.gob.ar/normativa",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-7384/texto",
+        "insumos": [
+          {
+            "dato": "paridad_monetaria",
+            "concepto": "Unidades de la moneda anterior por cada una de la nueva",
+            "unidad": "coeficiente",
+            "norma": "Decreto 2128/91 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-7384/texto",
+            "valores": [
+              {
+                "desde": "1992-01-01",
+                "valor": "10000"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "paso": "Importes convertidos",
+        "valor": "500.13",
+        "unidad": "pesos",
+        "formula": "Por importe: monto / unidades de su moneda por cada peso. El total suma los valores exactos y se lleva al centavo: sube la fracción que pasa de cinco décimas de centavo",
+        "norma": "Decreto 2128/91 art. 5",
+        "fuente": "Texto original, argentina.gob.ar/normativa",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-7384/texto",
+        "insumos": [
+          {
+            "dato": "paridad_monetaria",
+            "concepto": "Unidades de la moneda anterior por cada una de la nueva",
+            "unidad": "coeficiente",
+            "valores": [
+              {
+                "desde": "1970-01-01",
+                "valor": "100",
+                "norma": "Ley 18.188 arts. 1 a 3",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-266068/texto"
+              },
+              {
+                "desde": "1983-06-01",
+                "valor": "10000",
+                "norma": "Ley 22.707 arts. 1 a 3",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-266066/texto"
+              },
+              {
+                "desde": "1985-06-15",
+                "valor": "1000",
+                "norma": "Decreto 1096/85 arts. 1 y 7",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-310324/texto"
+              },
+              {
+                "desde": "1992-01-01",
+                "valor": "10000",
+                "norma": "Decreto 2128/91 arts. 1 y 2",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-7384/texto"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "advertencias": [
+      "Cambia la unidad monetaria, no actualiza por inflación: para llevar un importe a otra fecha, usá la actualización de importes.",
+      "De pesos argentinos a australes usa la paridad de 1.000 a 1 del Decreto 1096/85 art. 1. No aplica la escala de conversión de sus arts. 4 a 6, que era para las deudas a plazo.",
+      "3 importes dan menos de un centavo: usá el valor exacto."
+    ],
+    "version_datos": "2026-12",
+    "criterios": []
+  }
+}

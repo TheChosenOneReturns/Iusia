@@ -51,7 +51,7 @@ Tres reglas valen en todas las pantallas:
 | `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
 | `/comparativo` | Comparar escenarios | Ver qué paga cada criterio y cada fallo para el mismo caso | Azul |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
-| `/calculadoras` | Calculadoras | Intereses, actualización y montos de un mes, sin armar un caso | Ocre |
+| `/calculadoras` | Calculadoras | Intereses, actualización, importes en australes y otras monedas anteriores, y montos de un mes, sin armar un caso | Ocre |
 | `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
 | `/entrega` | Entrega del expediente | Imprimir el resumen para el cliente y el expediente técnico | — |
 | `/casos/…/entregas/…` | Lo entregado | Volver a leer o imprimir un documento como salió, aunque el caso haya cambiado | — |
@@ -326,7 +326,7 @@ En el **retiro por invalidez** y la **pensión de un afiliado en actividad**, ab
 
 Elegí el **origen de los importes**:
 
-- **Remuneraciones mensuales:** las 120 últimas, mes a mes, con su SAC aparte si el documento lo informa. Se pueden importar por CSV. El libro muestra 12 filas y el resto a pedido.
+- **Remuneraciones mensuales:** las 120 últimas, mes a mes, con su SAC aparte si el documento lo informa. Se pueden importar por CSV. El libro muestra 12 filas y el resto a pedido. Van en pesos: las anteriores a 1992 se pasan antes en Calculadoras › Monedas anteriores.
 - **Simular con promedio ya actualizado:** el importe del promedio, sin cargar los meses. El resultado avisa que es una simulación.
   - Si la persona trabajó en dependencia y como autónomo, aparece un segundo importe, el **promedio de autónomo**. Cada promedio se usa para el tiempo de su clase, igual que con los meses cargados. Si lo dejás vacío, el primero vale para todos los años.
   - Si en algún mes trabajó de las dos formas a la vez, los dos promedios tienen que venir sin lo que la suma pasa de la base imponible máxima. Con los meses cargados, Iusia lo descuenta solo.

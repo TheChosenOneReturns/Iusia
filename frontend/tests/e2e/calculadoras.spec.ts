@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import monedas from '../../../contracts/ejemplos/conversion-moneda.solicitud.json' with { type: 'json' }
 
 // T-81 contra Prism: las dos calculadoras devuelven los ejemplos del contrato (T-79).
 
@@ -54,4 +55,24 @@ test('actualiza importes con el IPC', async ({ page }) => {
   const tabla = page.getByRole('table', { name: 'Cada importe actualizado' })
   await expect(tabla.getByRole('row').nth(1)).toContainText('$ 441.152,97')
   await expect(page.getByRole('heading', { name: 'Total actualizado' })).toBeVisible()
+})
+
+test('pasa a pesos importes en monedas anteriores', async ({ page }) => {
+  // T-236: el mes alcanza para saber la moneda; en junio 1985 se dice cuál.
+  await page.goto('/calculadoras')
+  await page.getByRole('button', { name: 'Monedas anteriores' }).click()
+  await page.locator('summary', { hasText: 'Desde una planilla' }).first().click()
+  await page.getByRole('textbox', { name: /Pegá/ }).first().fill([
+    '11/1969\t45000,00\tSueldo de noviembre 1969', '03/1980\t1250000,00', '06/1985\t85000,00\t\tpesos argentinos', '08/1988\t1250,50', '06/1991\t5000000,00',
+  ].join('\n'))
+  await page.getByRole('button', { name: /^Agregar/ }).filter({ hasNotText: 'importe' }).first().click()
+  await expect(page.getByRole('group', { name: 'Fila 3' }).getByLabel(/^Moneda/)).toHaveValue('pesos_argentinos')
+
+  const pedido = enviado(page, '/v1/conversion-moneda')
+  await page.getByRole('button', { name: 'Convertir a pesos' }).click()
+  expect((await pedido).postDataJSON()).toEqual(monedas.value)
+
+  const tabla = page.getByRole('table', { name: 'Cada importe en pesos' })
+  await expect(tabla.getByRole('row').nth(2)).toContainText('0,0000125')
+  await expect(tabla.getByRole('row').last()).toContainText('$ 500,13')
 })

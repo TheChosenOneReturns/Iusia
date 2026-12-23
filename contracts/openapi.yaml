@@ -1404,6 +1404,69 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/conversion-moneda:
+    post:
+      operationId: convertirMoneda
+      tags: [calculos]
+      summary: Convierte importes de monedas anteriores a pesos
+      description: |
+        Calculadora suelta (T-234, guía del backend B-25). Cada importe se lleva de la moneda de su época a pesos con
+        la paridad que fijó cada norma:
+
+        | Cambio | Paridad | Desde | Norma |
+        | --- | --- | --- | --- |
+        | Pesos moneda nacional a pesos ley | 100 a 1 | 1970-01-01 | Ley 18.188 arts. 1 a 3 |
+        | Pesos ley a pesos argentinos | 10.000 a 1 | 1983-06-01 | Ley 22.707 arts. 1 a 3 |
+        | Pesos argentinos a australes | 1.000 a 1 | 1985-06-15 | Decreto 1096/85 arts. 1 y 7 |
+        | Australes a pesos | 10.000 a 1 | 1992-01-01 | Decreto 2128/91 arts. 1 y 2 |
+
+        convertido = monto / unidades de esa moneda por cada peso. Un austral es 1/10.000 de peso; un peso argentino,
+        1/10.000.000; un peso ley, 1/100.000.000.000, y un peso moneda nacional, 1/10.000.000.000.000.
+
+        Cada importe dice su `moneda`, su `periodo` o los dos. Sin `moneda` rige la del mes. En junio de 1985 la moneda
+        cambió el día 15: ese mes hay que decirla (si no, 422). Un mes anterior a noviembre de 1881 responde 404.
+
+        El resultado va exacto (`convertido_exacto`) y al centavo (`convertido`). Al centavo se redondea como dice el
+        Decreto 2128/91 art. 5: sube la fracción que pasa de cinco décimas de centavo y se elimina la que es igual o
+        menor. Un importe viejo suele dar menos de un centavo: ahí sirve el valor exacto.
+
+        Cambia la unidad, no el poder de compra: para llevar un importe a otra fecha está `POST /v1/actualizacion`.
+        Tampoco aplica la escala de conversión del Decreto 1096/85 (arts. 4 a 6), que era para las deudas a plazo. El
+        art. 7 dejó afuera de esa escala a las remuneraciones y las prestaciones previsionales de junio de 1985.
+      security:
+        - sesion: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversionMonedaSolicitud'
+            examples:
+              remuneraciones:
+                $ref: './ejemplos/conversion-moneda.solicitud.json'
+      responses:
+        '200':
+          description: Cada importe en pesos y los totales.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversionMonedaResultado'
+              examples:
+                remuneraciones:
+                  $ref: './ejemplos/conversion-moneda.resultado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/recibo:
     post:
       operationId: leerRecibo
@@ -4216,6 +4279,7 @@ components:
             - tasa_pasiva_bcra
             - tasa_arca
             - zona_austral
+            - paridad_monetaria
         concepto:
           type: string
           description: El nombre del dato, para mostrar tal cual.
@@ -5314,7 +5378,7 @@ components:
         monto:
           $ref: '#/components/schemas/Monto'
           description: |
-            `dependencia`: remuneración sujeta a aportes del mes, en su valor de origen; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`.
+            `dependencia`: remuneración sujeta a aportes del mes, sin actualizar y en pesos; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`. Los índices ya están en pesos, así que una remuneración anterior a 1992 va convertida (`POST /v1/conversion-moneda`): si parece estar en la moneda de su época, la respuesta lo advierte y calcula igual.
             `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
         sac:
           $ref: '#/components/schemas/Monto'
@@ -11590,3 +11654,105 @@ components:
         actualizado:
           $ref: '#/components/schemas/Monto'
           description: monto × coeficiente, al centavo.
+
+    Moneda:
+      type: string
+      enum: [pesos_moneda_nacional, pesos_ley, pesos_argentinos, australes, pesos]
+      description: |
+        Las monedas de curso legal desde 1881:
+        - `pesos_moneda_nacional` (m$n): hasta el 31/12/1969;
+        - `pesos_ley` ($ ley, Ley 18.188): del 01/01/1970 al 31/05/1983;
+        - `pesos_argentinos` ($a): del 01/06/1983 al 14/06/1985;
+        - `australes` (A): del 15/06/1985 al 31/12/1991;
+        - `pesos` ($): desde el 01/01/1992.
+
+    ConversionMonedaSolicitud:
+      type: object
+      additionalProperties: false
+      required: [importes]
+      properties:
+        importes:
+          type: array
+          minItems: 1
+          maxItems: 600
+          items:
+            $ref: '#/components/schemas/ImporteAConvertir'
+
+    ImporteAConvertir:
+      type: object
+      additionalProperties: false
+      required: [monto]
+      description: Con `moneda`, `periodo` o los dos. Sin ninguno, 422.
+      properties:
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Mayor que cero, en su moneda.
+        moneda:
+          $ref: '#/components/schemas/Moneda'
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+          description: |
+            Mes del importe. Sin `moneda`, la fija. Con las dos, manda `moneda`, y si no era la de ese mes la respuesta
+            lo advierte.
+        concepto:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    ConversionMonedaResultado:
+      type: object
+      required: [importes, totales, trazabilidad, advertencias, version_datos]
+      properties:
+        importes:
+          type: array
+          description: En el orden de la solicitud.
+          items:
+            $ref: '#/components/schemas/ImporteConvertido'
+        totales:
+          type: object
+          required: [convertido_exacto, convertido]
+          description: |
+            La suma de los valores exactos, y esa suma al centavo. Puede diferir de sumar los importes ya redondeados.
+          properties:
+            convertido_exacto:
+              $ref: '#/components/schemas/Decimal'
+            convertido:
+              $ref: '#/components/schemas/Monto'
+        trazabilidad:
+          type: array
+          description: Un paso por cada cambio de moneda usado, del más antiguo al más reciente, y la conversión.
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ImporteConvertido:
+      type: object
+      required: [monto, moneda, unidades_por_peso, convertido_exacto, convertido]
+      properties:
+        monto:
+          $ref: '#/components/schemas/Monto'
+        moneda:
+          $ref: '#/components/schemas/Moneda'
+          description: La de la solicitud o, si no llegó, la que regía en `periodo`.
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+          description: El de la solicitud, si llegó.
+        concepto:
+          type: string
+          description: El de la solicitud, si llegó.
+        unidades_por_peso:
+          $ref: '#/components/schemas/Decimal'
+          description: Cuántas unidades de `moneda` hacen un peso.
+        convertido_exacto:
+          $ref: '#/components/schemas/Decimal'
+          description: monto / unidades_por_peso, en pesos y sin redondear.
+        convertido:
+          $ref: '#/components/schemas/Monto'
+          description: El mismo valor al centavo.

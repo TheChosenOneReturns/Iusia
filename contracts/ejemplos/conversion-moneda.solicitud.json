@@ -1,0 +1,29 @@
+{
+  "summary": "Conversor de monedas (solicitud): cinco remuneraciones de 1969 a 1991 en la moneda de su época (datos ficticios)",
+  "value": {
+    "importes": [
+      {
+        "monto": "45000.00",
+        "periodo": "1969-11",
+        "concepto": "Sueldo de noviembre 1969"
+      },
+      {
+        "monto": "1250000.00",
+        "periodo": "1980-03"
+      },
+      {
+        "monto": "85000.00",
+        "moneda": "pesos_argentinos",
+        "periodo": "1985-06"
+      },
+      {
+        "monto": "1250.50",
+        "periodo": "1988-08"
+      },
+      {
+        "monto": "5000000.00",
+        "periodo": "1991-06"
+      }
+    ]
+  }
+}

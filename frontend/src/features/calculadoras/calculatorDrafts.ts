@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate, contractMoney, contractMonth } from '../../lib/contractFields'
-import { fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
+import { claveDePlanilla, fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
+import { currencies, currencyKeys, type Currency } from './monedas'
 import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
 
 export type InterestRequest = components['schemas']['InteresesSolicitud']
@@ -10,6 +11,8 @@ export type InterestResult = components['schemas']['InteresesResultado']
 export type UpdateRequest = components['schemas']['ActualizacionSolicitud']
 export type UpdateResult = components['schemas']['ActualizacionResultado']
 export type UpdateSeries = UpdateRequest['serie']
+export type CurrencyRequest = components['schemas']['ConversionMonedaSolicitud']
+export type CurrencyResult = components['schemas']['ConversionMonedaResultado']
 
 /** El máximo de importes por solicitud que acepta la API (contrato T-79). */
 export const MAX_IMPORTES = 600
@@ -31,6 +34,7 @@ export const updateSeries: Record<UpdateSeries, { label: string; help: string }>
  */
 export const offeredUpdateSeries = ['ipc', 'ripte', 'isbic'] as const satisfies readonly UpdateSeries[]
 
+export type CurrencyRow = { id: number; periodo: string; moneda: Currency | ''; monto: string; concepto?: string }
 export type InterestRow = { id: number; fecha: string; monto: string; concepto?: string }
 export type UpdateRow = { id: number; periodo: string; monto: string; concepto?: string }
 
@@ -65,6 +69,19 @@ export const updateSchema = z.object({
   serie, periodo_destino, importes: importes.map(withoutEmpty),
 }))
 
+export const currencySchema = z.object({
+  importes: rows(z.object({
+    periodo: z.union([z.literal(''), contractMonth]), moneda: z.enum(currencyKeys).or(z.literal('')), monto: positiveMoney, concepto: concept,
+  }).superRefine(({ periodo, moneda }, context) => {
+    // La misma regla que la API (contrato T-234): el mes, la moneda o los dos.
+    if (!periodo && !moneda) context.addIssue({ code: z.ZodIssueCode.custom, path: ['periodo'], message: 'Ingresá el mes o elegí la moneda.' })
+  })),
+}).transform(({ importes }): CurrencyRequest => ({
+  importes: importes.map(({ periodo, moneda, ...row }) => ({
+    ...withoutEmpty(row), ...(periodo ? { periodo } : {}), ...(moneda ? { moneda } : {}),
+  })),
+}))
+
 const withoutId = <T extends { id: number }>(row: T): Omit<T, 'id'> => {
   const copy: Partial<T> = { ...row }
   delete copy.id
@@ -95,6 +112,10 @@ export function parseUpdate(draft: { serie: UpdateSeries | ''; periodo_destino: 
   return updateSchema.safeParse({ ...draft, importes: draft.importes.map(withoutId) })
 }
 
+export function parseCurrency(draft: { importes: CurrencyRow[] }) {
+  return currencySchema.safeParse({ importes: draft.importes.map(withoutId) })
+}
+
 /** Lee una planilla de importes con fecha: `fecha`, `monto` y, si viene, `concepto`. */
 export function importInterestRows(text: string) {
   return readCsvRows(text, ['fecha', 'monto'], ['concepto']).map((row) => ({
@@ -109,7 +130,30 @@ export function importUpdateRows(text: string) {
   }))
 }
 
+/** Lee una planilla de importes viejos: `periodo`, `monto` y, si vienen, `concepto` y `moneda`. */
+export function importCurrencyRows(text: string): Omit<CurrencyRow, 'id'>[] {
+  return readCsvRows(text, ['periodo', 'monto'], ['concepto', 'moneda']).map((row) => ({
+    periodo: periodoDePlanilla(row.periodo), monto: importeDePlanilla(row.monto), concepto: row.concepto?.trim() || '',
+    moneda: monedaDePlanilla(row.moneda ?? ''),
+  }))
+}
+
+function monedaDePlanilla(value: string): Currency | '' {
+  const clave = claveDePlanilla(value)
+  if (!clave) return ''
+  const moneda = currencyKeys.find((key) => currencies[key].aliases.includes(clave))
+  if (!moneda) throw new Error(`No reconocemos la moneda «${value.trim()}». Usá ${currencyKeys.map((key) => currencies[key].name).join(', ')}.`)
+  return moneda
+}
+
 /** Errores de zod por ruta: `importes.2.monto`. */
 export function issuesByPath(issues: z.ZodIssue[]) {
   return Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message]))
+}
+
+/** Agrega las filas leídas de la planilla; si la primera fila está vacía, la reemplaza. */
+export function appendRows<Row extends { id: number; monto: string }>(rows: Row[], added: Omit<Row, 'id'>[]) {
+  const kept = rows.length === 1 && !rows[0].monto ? [] : rows
+  let next = Math.max(-1, ...kept.map(({ id }) => id)) + 1
+  return [...kept, ...added.map((row) => ({ ...row, id: next++ }) as Row)].slice(0, MAX_IMPORTES)
 }

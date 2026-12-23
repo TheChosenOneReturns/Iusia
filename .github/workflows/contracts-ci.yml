@@ -157,6 +157,8 @@ jobs:
           jq -c .value contracts/ejemplos/liquidacion-arca.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=arca_resarcitorio' --data @- | jq -e '.meses[0].coeficiente_interes == "1.697927" and .totales.intereses == "659623.93"'
           jq -c .value contracts/ejemplos/liquidacion-docente.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=docente' --data @- | jq -e '.totales.total == "532740.36" and .meses[-1].regimen_especial.haber_regimen == .meses[-1].haber_reajustado'
           post /v1/actualizacion actualizacion.solicitud.json | jq -e '.importes[0].actualizado == "441152.97" and .totales.actualizado == "983973.72"'
+          # T-234: importes de monedas anteriores, en pesos.
+          post /v1/conversion-moneda conversion-moneda.solicitud.json | jq -e '.importes[1].convertido_exacto == "0.0000125" and .totales.convertido == "500.13" and (.trazabilidad | length) == 5'
           post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           sesion POST /v1/cuentas/invitacion/aceptacion token.solicitud.json | jq -e '.rol == "integrante"'
           sesion PATCH /v1/cuenta cuenta.modificacion.json | jq -e '.nombre == "Laura Ficticia de Prueba"'

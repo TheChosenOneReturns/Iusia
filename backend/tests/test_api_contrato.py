@@ -1,7 +1,7 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_DOWN, ROUND_HALF_UP, Decimal
 
 import pytest
 
@@ -2736,6 +2736,8 @@ def test_liquidacion_bonifica_la_diferencia_del_mes_y_la_del_aguinaldo():
         ("intereses.resultado.json", "InteresesResultado"),
         ("actualizacion.solicitud.json", "ActualizacionSolicitud"),
         ("actualizacion.resultado.json", "ActualizacionResultado"),
+        ("conversion-moneda.solicitud.json", "ConversionMonedaSolicitud"),
+        ("conversion-moneda.resultado.json", "ConversionMonedaResultado"),
     ],
 )
 def test_ejemplos_de_las_calculadoras_cumplen_el_contrato(nombre, esquema):
@@ -2772,6 +2774,29 @@ def test_ejemplo_de_actualizacion_es_coherente():
         assert Decimal(importe["variacion"]) == ((coeficiente - 1) * 100).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
+
+
+def test_ejemplo_de_la_conversion_de_moneda_es_coherente():
+    """T-234: cada importe se divide por las paridades de los cambios posteriores a su moneda."""
+    resultado = ejemplo("conversion-moneda.resultado.json")
+    *cambios, conversion = resultado["trazabilidad"]
+    paridades = [Decimal(paso["valor"]) for paso in cambios]
+    assert paridades == [100, 10_000, 1_000, 10_000]
+    monedas = ("pesos_moneda_nacional", "pesos_ley", "pesos_argentinos", "australes")
+    total = Decimal(0)
+    for importe in resultado["importes"]:
+        unidades = Decimal(1)
+        for paridad in paridades[monedas.index(importe["moneda"]) :]:
+            unidades *= paridad
+        assert Decimal(importe["unidades_por_peso"]) == unidades
+        exacto = Decimal(importe["convertido_exacto"])
+        assert exacto * unidades == Decimal(importe["monto"])
+        # Decreto 2128/91 art. 5: justo cinco décimas de centavo se eliminan.
+        centavos = exacto.quantize(Decimal("0.01"), rounding=ROUND_HALF_DOWN)
+        assert Decimal(importe["convertido"]) == centavos
+        total += exacto
+    assert Decimal(resultado["totales"]["convertido_exacto"]) == total
+    assert conversion["valor"] == resultado["totales"]["convertido"] == "500.13"
 
 
 # --- Movilidad propia de los regímenes especiales (T-124) ---------------------------------------
