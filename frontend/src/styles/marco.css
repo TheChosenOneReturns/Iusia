@@ -473,7 +473,6 @@
   border-radius: 9999px;
   background: light-dark(rgb(255 255 255 / 0.48), rgb(18 14 42 / 0.5));
   backdrop-filter: blur(10px) saturate(1.2);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
   box-shadow:
     0 10px 30px -12px light-dark(rgb(20 24 60 / 0.18), rgb(0 0 0 / 0.55)),
     0 2px 8px -2px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.34));

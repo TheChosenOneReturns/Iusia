@@ -22,7 +22,6 @@ html:has(.case-bar) {
   border-radius: 9999px;
   background: light-dark(rgb(255 255 255 / 0.92), rgb(24 18 54 / 0.92));
   backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   box-shadow:
     0 14px 36px -14px light-dark(rgb(20 24 60 / 0.24), rgb(0 0 0 / 0.65)),
     0 2px 8px -2px light-dark(rgb(20 24 60 / 0.1), rgb(0 0 0 / 0.4));

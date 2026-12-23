@@ -1,20 +1,29 @@
+import type { Parte } from './demostracion'
+import type { Guion } from './escena'
+
 /**
  * Los recorridos de la guía (DESIGN.md §11.20). Cada paso señala algo real de la pantalla: `objetivo` es un selector, y
  * `tests/e2e/guia.spec.ts` comprueba que cada uno exista. Un paso dice una sola cosa, en dos oraciones como mucho.
  */
-export interface Paso {
+export interface Paso extends Pick<Guion, 'recorre' | 'lleva' | 'abre' | 'hoja'> {
   /** La pantalla del paso. Si no es la que está a la vista, la guía lleva hasta ahí. */
   ruta?: string
   /** Lo que se ilumina. Sin objetivo, la tarjeta va al centro. */
   objetivo?: string
   titulo: string
   texto: string
+  /** En qué momento del caso está: separa la barra de avance. */
+  capitulo?: string
   /** «Siguiente» toca el objetivo. Si la persona lo toca, también avanza. */
   tocar?: string
   /** La aplicación llega sola a este paso (después de un cálculo): mientras tanto se muestra este texto. */
   espera?: string
   /** Lo que se escribe en el caso para ver el paso, como el paso de la carga. */
   campos?: Record<string, unknown>
+  /** También entra en el marco, si está a la vista. */
+  incluye?: string
+  /** La parte del caso de ejemplo que la pluma escribe en este paso. */
+  escribe?: Parte
   /** Si no está en la pantalla (el menú lateral en el teléfono), se saltea. */
   opcional?: boolean
 }
@@ -37,47 +46,47 @@ const primerCaso: Recorrido = {
   ejemplo: true,
   pasos: [
     {
-      ruta: '/caso', campos: cargaEn(0), objetivo: '#historia-laboral', titulo: 'Se empieza por la Historia Laboral',
-      texto: 'Con el PDF de Mi ANSES, o fotos, Iusia completa los servicios y los sueldos. Para este recorrido ya cargamos un caso de ejemplo: no hace falta que busques nada.',
+      ruta: '/caso', campos: cargaEn(0), objetivo: '#historia-laboral', hoja: true, titulo: 'Se empieza por la Historia Laboral', capitulo: 'Cargar',
+      texto: 'Con el PDF de Mi ANSES, o fotos, Iusia completa los servicios y los sueldos. Acá lo escribimos nosotros, con un caso de ejemplo: solo mirá.',
     },
     {
-      ruta: '/caso', campos: cargaEn(0), objetivo: '[data-guia="datos"]', titulo: 'Quién es y cuándo dejó de trabajar',
+      ruta: '/caso', campos: cargaEn(0), objetivo: '[data-guia="datos"]', escribe: 'datos', titulo: 'Quién es y cuándo dejó de trabajar', capitulo: 'Cargar',
       texto: 'La fecha de cese define qué sueldos entran en el promedio. El período de alta, con qué valores oficiales se calcula.',
     },
     {
-      ruta: '/caso', campos: cargaEn(1), objetivo: '[data-guia="servicios"]', titulo: 'Los trabajos, con sus fechas',
+      ruta: '/caso', campos: cargaEn(1), objetivo: '[data-guia="servicios"]', escribe: 'servicios', titulo: 'Los trabajos, con sus fechas', capitulo: 'Cargar',
       texto: 'Cada servicio dice si tuvo aportes. Uno sin aportes queda cargado, pero no suma años.',
     },
     {
-      ruta: '/caso', campos: cargaEn(2), objetivo: '[data-guia="importes"]', titulo: 'Los sueldos, o un promedio',
+      ruta: '/caso', campos: cargaEn(2), objetivo: '[data-guia="importes"]', incluye: '[data-guia="promedio"]', escribe: 'importes', titulo: 'Los sueldos, o un promedio', capitulo: 'Cargar',
       texto: 'Mes a mes, el cálculo es completo. Si solo necesitás una estimación rápida, alcanza con un promedio ya actualizado, como acá.',
     },
     {
-      ruta: '/caso', campos: cargaEn(3), objetivo: '[data-guia="calcular"]', titulo: 'Revisá y calculá', tocar: 'Calcular',
+      ruta: '/caso', campos: cargaEn(3), objetivo: '[data-guia="calcular"]', titulo: 'Revisá y calculá', capitulo: 'Calcular', tocar: 'Calcular',
       texto: 'Antes de calcular se ve todo junto. Tocá «Calcular haber inicial» y mirá el resultado.',
     },
     {
-      ruta: '/haber-inicial', espera: 'Calculando el haber…', objetivo: '#haber-veredicto .result-primary', titulo: 'Primero, la conclusión',
+      ruta: '/haber-inicial', espera: 'Calculando el haber…', objetivo: '#haber-veredicto .result-primary', titulo: 'Primero, la conclusión', capitulo: 'Calcular',
       texto: 'El haber, si cumple los requisitos y cuánto cobraría en la mano. Si algo no se cumple, se avisa arriba del importe.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .fundamento-boton', titulo: 'Cada número se puede defender',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto .fundamento-boton', titulo: 'Cada número se puede defender', capitulo: 'Entender',
       texto: '«Ver fundamento» muestra la fórmula, la norma y el valor oficial que se usó.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '.section-anchors', titulo: 'El respaldo, por partes',
+      ruta: '/haber-inicial', objetivo: '.section-anchors', recorre: '.section-anchor-link', lleva: true, titulo: 'El respaldo, por partes', capitulo: 'Entender',
       texto: 'Requisitos, cobro del mes, otras vías y la cuenta paso a paso. Se abre solo lo que hace falta mirar.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .verdict-next', titulo: '¿Y después?',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: '¿Y después?', capitulo: 'Seguir',
       texto: 'Desde acá se lleva el haber a hoy, se comparan reclamos o se controla lo que otorgó ANSES. Los datos pasan solos.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '.case-bar', titulo: 'El caso, siempre a mano',
+      ruta: '/haber-inicial', objetivo: '.case-bar', titulo: 'El caso, siempre a mano', capitulo: 'Seguir',
       texto: 'Muestra en qué etapa está y permite guardarlo. Un caso tuyo se guarda solo, como borrador, mientras lo cargás.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', titulo: 'Entregalo',
+      ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', abre: '.pagina-encabezado .entregar-boton', incluye: '.pagina-encabezado .entregar-menu', recorre: '.pagina-encabezado .entregar-opcion', titulo: 'Entregalo', capitulo: 'Entregar',
       texto: 'En PDF o Excel, con las normas. Un caso guardado lleva además un código para que cualquiera compruebe el cálculo.',
     },
   ],
@@ -88,9 +97,9 @@ export const porPantalla: Record<string, Recorrido> = {
   '/inicio': {
     titulo: 'Conocé Iusia',
     pasos: [
-      { objetivo: '.inicio-empezar', titulo: 'Empezá por lo que tenés', texto: 'Elegí qué te trajeron: Iusia abre la pantalla que corresponde.' },
-      { objetivo: '.inicio-casos', titulo: 'Tus casos', texto: 'Los últimos del estudio. Al abrir uno, volvés a donde quedó.' },
-      { objetivo: '.inicio-preguntas', titulo: 'Una herramienta para cada pregunta', texto: 'Las que dicen «con un caso» usan los datos que ya cargaste: no los vuelven a pedir.' },
+      { objetivo: '.inicio-empezar', recorre: '.inicio-empezar :is(a, button)', titulo: 'Empezá por lo que tenés', texto: 'Elegí qué te trajeron: Iusia abre la pantalla que corresponde.' },
+      { objetivo: '.inicio-casos', recorre: '.inicio-casos li', titulo: 'Tus casos', texto: 'Los últimos del estudio. Al abrir uno, volvés a donde quedó.' },
+      { objetivo: '.inicio-preguntas', recorre: '.inicio-preguntas li', titulo: 'Una herramienta para cada pregunta', texto: 'Las que dicen «con un caso» usan los datos que ya cargaste: no los vuelven a pedir.' },
       { objetivo: '.app-rail .app-navigation', opcional: true, titulo: 'El menú sigue el orden del trabajo', texto: 'El caso, el cálculo inicial y, después, el reajuste y el cobro.' },
       { objetivo: '.app-search-btn', titulo: 'También podés preguntar', texto: 'Escribí, por ejemplo, «cuánto le deben» y elegí la pantalla. Con teclado, Ctrl K.' },
     ],
@@ -99,8 +108,8 @@ export const porPantalla: Record<string, Recorrido> = {
     titulo: 'La carga del caso',
     pasos: [
       { objetivo: '#historia-laboral', opcional: true, titulo: 'Lo más rápido', texto: 'El PDF de la Historia Laboral completa los servicios y los sueldos. Se lee en tu navegador: el archivo no se sube.' },
-      { objetivo: '.wizard-steps-wrap', titulo: 'Cuatro pasos', texto: 'Podés volver a cualquiera sin perder nada. Con un régimen especial se suma uno.' },
-      { objetivo: '.ficha-carga', titulo: 'Lo que ya está y lo que falta', texto: 'Cada renglón lleva al dato. El punto verde marca los que ya están.' },
+      { objetivo: '.wizard-steps-wrap', recorre: '.wizard-steps-wrap li', titulo: 'Cuatro pasos', texto: 'Podés volver a cualquiera sin perder nada. Con un régimen especial se suma uno.' },
+      { objetivo: '.ficha-carga', recorre: '.ficha-carga-cuerpo button', titulo: 'Lo que ya está y lo que falta', texto: 'Cada renglón lleva al dato. El punto verde marca los que ya están.' },
       { objetivo: '.case-bar', titulo: 'Se guarda solo', texto: 'Mientras cargás queda como borrador. «Guardar caso» le pone nombre y guarda también los resultados.' },
     ],
   },
@@ -124,7 +133,7 @@ export const porPantalla: Record<string, Recorrido> = {
     pasos: [
       { objetivo: '#haber-veredicto .result-primary', opcional: true, titulo: 'Primero, la conclusión', texto: 'El haber y si cumple los requisitos. Si algo no se cumple, el importe es solo una referencia.' },
       { objetivo: '#haber-veredicto .fundamento-boton', opcional: true, titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
-      { objetivo: '#haber-veredicto .verdict-next', opcional: true, titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES.' },
+      { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', opcional: true, titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES.' },
       { objetivo: 'main .state-empty', opcional: true, titulo: 'Todavía no hay un cálculo', texto: 'El haber se calcula al terminar la carga del caso, en el paso «Revisión».' },
     ],
   },
@@ -176,7 +185,7 @@ export const porPantalla: Record<string, Recorrido> = {
   '/liquidacion': {
     titulo: 'Liquidación de sentencias',
     pasos: [
-      { objetivo: '[aria-label="Pasos de la liquidación"]', titulo: 'Sentencia, cobros y ajustes', texto: 'Tres pasos. El último es opcional: pagos a cuenta, tasa de interés y descuentos.' },
+      { objetivo: '[aria-label="Pasos de la liquidación"]', recorre: '[aria-label="Pasos de la liquidación"] li', titulo: 'Sentencia, cobros y ajustes', texto: 'Tres pasos. El último es opcional: pagos a cuenta, tasa de interés y descuentos.' },
       { objetivo: '[aria-labelledby="liquidacion-parametros"]', titulo: 'Lo que dice el fallo', texto: 'El haber que fijó, desde cuándo y la fecha del reclamo. Lo cobrado se carga a mano, desde una planilla o leyendo los recibos.' },
       { objetivo: '[aria-labelledby="liquidacion-parametros"] button[type="submit"]', titulo: 'Diferencias e intereses', texto: 'Al final queda una tabla mes por mes, con el total y la prescripción aplicada.' },
     ],
@@ -184,7 +193,7 @@ export const porPantalla: Record<string, Recorrido> = {
   '/calculadoras': {
     titulo: 'Calculadoras',
     pasos: [
-      { objetivo: '[aria-label="Calculadora"]', titulo: 'Cuatro herramientas sueltas', texto: 'Intereses, actualización de importes, monedas anteriores y los montos oficiales de un mes.' },
+      { objetivo: '[aria-label="Calculadora"]', recorre: '[aria-label="Calculadora"] :is(button, label, a)', titulo: 'Cuatro herramientas sueltas', texto: 'Intereses, actualización de importes, monedas anteriores y los montos oficiales de un mes.' },
       { objetivo: 'main form', titulo: 'No necesitan un caso', texto: 'Cargá los importes a mano o pegalos desde una planilla.' },
     ],
   },

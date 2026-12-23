@@ -11,7 +11,7 @@ import { contar, formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
-  servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+  emptyCaseDetails, servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { ayudas } from './ayudas'
 import { camposDeLaCarga, pasoDeLaCarga } from './camposDeLaCarga'
@@ -351,11 +351,6 @@ function CaseReview({ request }: { request: CaseRequest }) {
 const fieldLabels: Record<string, string> = {
   fecha_cese: 'Fecha de cese',
   periodo_alta: 'Período de alta',
-}
-
-const emptyCaseDetails: CaseDetails = {
-  periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
-  afiliado: { sexo: '', fecha_nacimiento: '' },
 }
 
 export function CaseWizard({
@@ -1052,6 +1047,7 @@ export function CaseWizard({
                   <button
                     type="button"
                     className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                    data-guia="sumar-servicio"
                     onClick={() => {
                       addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                       setServiceFilter('todos')
@@ -1155,7 +1151,8 @@ export function CaseWizard({
               </div>
             </section>
           ) : (
-            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+            <div className="justify-self-start" data-guia="servicios">
+            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} data-guia="sumar-servicio"
               onClick={() => {
                 addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                 setServicesOpen(true)
@@ -1163,6 +1160,7 @@ export function CaseWizard({
             >
               <Plus aria-hidden="true" size={16} /> Agregar servicio
             </button>
+            </div>
           )}
           <ControlDeServicios control={control} onCargarImportes={() => changeStep(2)} />
           {/* Después de los servicios: son otras maneras de sumarlos, para cuando la Historia Laboral no alcanza. */}
@@ -1206,7 +1204,7 @@ export function CaseWizard({
             </div>
           </fieldset>
           {mode === 'simulacion' ? (
-            <div className={`grid items-start gap-4${bothKinds ? ' sm:grid-cols-2' : ''}`}>
+            <div className={`grid items-start gap-4${bothKinds ? ' sm:grid-cols-2' : ''}`} data-guia="promedio">
               <CaseInput id="promedio_actualizado" label={bothKinds ? 'Promedio en dependencia' : 'Promedio actualizado'}
                 inputMode="decimal" required ayuda={ayudas.promedio}
                 hint={`${bothKinds ? 'Ya actualizado al cese. ' : ''}Importe en pesos sin separador de miles. Admite coma o punto decimal.`}

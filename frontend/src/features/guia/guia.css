@@ -12,28 +12,44 @@
   view-transition-name: guia;
 }
 
+/* El lugar y el tamaño los escribe `escena.ts`, cuadro por cuadro. */
 .guia-luz {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
   border-radius: 1rem;
   box-shadow: 0 0 0 200vmax rgb(14 8 40 / 0.58);
 }
 
-.guia[data-iluminado] .guia-luz {
-  inset-block-start: var(--gy);
-  inset-inline-start: var(--gx);
-  inline-size: var(--gw);
-  block-size: var(--gh);
-  outline: 2px solid light-dark(#b79bff, #c9b5ff);
-  outline-offset: 0;
-}
+.guia[data-iluminado]:not([data-pluma]) .guia-luz { outline: 2px solid light-dark(#b79bff, #c9b5ff); }
+
+/* Lo que dibuja la pluma: el marco, los recuadros de tinta y la estela. */
+.guia-dibujo { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+.guia-marco { fill: none; stroke: #b79bff; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 1; opacity: 0; }
+.guia[data-pluma][data-iluminado] .guia-marco { opacity: 1; }
+.guia-tinta { fill: color-mix(in oklab, #8a5cff 9%, transparent); stroke: #7a45f0; stroke-width: 2; stroke-dasharray: 1 1; }
+.guia-onda { fill: color-mix(in oklab, #8a5cff 30%, transparent); stroke: #b79bff; stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+.guia-mano { display: none; }
+.guia[data-pluma] .guia-mano { display: block; }
+.guia-estela { fill: #a583ff; opacity: 0.85; }
+.guia-pluma { filter: drop-shadow(0 3px 5px rgb(10 6 32 / 0.45)); }
+.guia-pluma-cuerpo { fill: #4b21a8; stroke: #efe9ff; stroke-width: 1.1; }
+.guia-pluma-brillo { fill: none; stroke: #a583ff; stroke-width: 1.3; stroke-linecap: round; }
+.guia-pluma-aro { fill: #efe9ff; }
+.guia-pluma-punta { fill: #d9ccff; stroke: #2a1366; stroke-width: 0.9; stroke-linejoin: round; }
+.guia-pluma-corte { fill: none; stroke: #2a1366; stroke-width: 0.9; }
+.guia-pluma-ojo { fill: #2a1366; }
+
+/* La Historia Laboral que trae la pluma. */
+.guia-hoja { filter: drop-shadow(0 10px 14px rgb(10 6 32 / 0.35)); }
+.guia-hoja-papel { fill: #fdfcff; stroke: #cbbcf5; }
+.guia-hoja-doblez { fill: #e4dafd; stroke: #cbbcf5; stroke-linejoin: round; }
+.guia-hoja-renglones { fill: none; stroke: #b9a8ea; stroke-width: 2.5; stroke-linecap: round; }
+.guia-hoja-luz { fill: #7a45f0; opacity: 0.9; }
+
+/* El cierre no es de ninguna pantalla: lleva el color de la casa. */
+.guia[data-modulo="inicio"] { --hue: var(--tone-accent-accent); }
 
 .guia-tarjeta {
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  translate: -50% -50%;
   display: grid;
   gap: 0.875rem;
   inline-size: min(23rem, calc(100vw - 2rem));
@@ -44,6 +60,7 @@
   color: var(--text-primary);
   box-shadow: 0 24px 64px -20px rgb(10 6 32 / 0.55);
   pointer-events: auto;
+  touch-action: pan-y;
 }
 
 .guia-cabeza {
@@ -79,20 +96,30 @@
 
 .guia-cerrar:hover { background: var(--surface-recessed); color: var(--text-primary); }
 
-.guia-avance {
+/* Un tramo por paso. Entre un momento del caso y el siguiente, un poco más de aire. */
+.guia-avance { display: flex; gap: 3px; block-size: 4px; }
+
+.guia-avance > span {
+  position: relative;
+  flex: 1;
   overflow: hidden;
-  block-size: 3px;
   border-radius: 9999px;
   background: var(--border-subtle);
 }
 
-.guia-avance > span {
-  display: block;
-  block-size: 100%;
+.guia-avance > [data-corte] { margin-inline-start: 5px; }
+
+.guia-avance > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   border-radius: inherit;
   background: var(--hue);
+  scale: 0 1;
   transform-origin: left center;
 }
+
+.guia-avance > :is([data-hecho], [data-actual])::after { scale: 1 1; }
 
 .guia-cuerpo { display: grid; gap: 0.375rem; }
 
@@ -109,6 +136,25 @@
 /* El foco llega al título para leerlo: no es un control, así que no lleva marco. */
 .guia-cuerpo h2:focus { outline: none; }
 .guia-cuerpo p { margin: 0; color: var(--text-secondary, var(--text-primary)); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+
+.guia-firma { inline-size: 11rem; margin-block-start: 0.5rem; }
+.guia-firma path { fill: none; stroke: light-dark(#5b2fd0, #b79bff); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
+
+.guia-reproducir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  margin-inline: -0.5rem auto;
+  padding-inline: 0.5rem;
+  border-radius: 0.625rem;
+  color: var(--text-secondary, var(--text-primary));
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guia-reproducir:hover { background: var(--surface-recessed); color: var(--text-primary); }
 
 .guia-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-block-start: 0.125rem; }
 .guia-pie .inicio-primario[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
@@ -139,15 +185,10 @@
 .guia-pausa .guia-cerrar { margin-block: 0; }
 .guia-pausa .guia-cerrar:hover { background: rgb(255 255 255 / 0.12); color: var(--text-on-ink); }
 
-@media (width >= 48rem) {
-  .guia[data-iluminado] .guia-tarjeta { inset-block-start: var(--ty); inset-inline-start: var(--tx); translate: none; }
-}
-
 /* En el teléfono la tarjeta va al pie, sobre la barra de abajo, y lo iluminado queda arriba. */
 @media (width < 48rem) {
   .guia-tarjeta {
     inset: auto 0.75rem calc(4.25rem + env(safe-area-inset-bottom));
-    translate: none;
     inline-size: auto;
     gap: 0.625rem;
     padding: 0.875rem 1rem 1rem;
@@ -155,29 +196,33 @@
 
   .guia[data-arriba] .guia-tarjeta { inset-block: 4.75rem auto; }
   .guia-cuerpo h2 { font-size: 1.25rem; }
+  /* Los tres botones en un renglón: «Reproducir» queda con su ícono, y el nombre para el lector de pantalla. */
+  .guia-reproducir { justify-content: center; min-inline-size: 2.75rem; }
+  .guia-reproducir > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .guia-pausa { inset-block-end: calc(4.5rem + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-movimiento="liviano"]) .guia {
     .guia-luz { animation: guia-aparece 260ms var(--ease-out); }
-    .guia-tarjeta { animation: guia-aparece 260ms var(--ease-out); }
-    .guia-cuerpo { animation: guia-paso 280ms var(--ease-out) backwards; }
-    .guia-avance > span { transition: scale 360ms var(--ease-out); }
-  }
-
-  :root:not([data-movimiento="liviano"]) .guia[data-muda] {
-    .guia-luz { transition: inset 340ms var(--ease-out), inline-size 340ms var(--ease-out), block-size 340ms var(--ease-out); }
-    .guia-tarjeta { transition: inset 340ms var(--ease-out); }
+    .guia-tarjeta { animation: guia-entra 340ms var(--ease-out); }
+    .guia-mano { animation: guia-aparece 300ms 120ms var(--ease-out) backwards; }
+    .guia-avance > span::after { transition: scale 380ms var(--ease-out); }
   }
 }
 
+/* «Reproducir»: el tramo se llena mientras hay tiempo de leer. Es información, así que también corre sin adornos. */
+.guia-avance > [data-actual="corre"]::after { animation: guia-corre var(--lectura) linear; }
+
 @keyframes guia-aparece { from { opacity: 0; } }
+@keyframes guia-entra { from { opacity: 0; scale: 0.94; } }
+@keyframes guia-corre { from { scale: 0 1; } }
 @keyframes guia-paso { from { opacity: 0; translate: 0 0.375rem; } }
 
 @media (forced-colors: active) {
-  .guia[data-iluminado] .guia-luz { outline: 3px solid Highlight; }
-  .guia-avance > span { background: Highlight; }
+  .guia[data-iluminado]:is(*, [data-pluma]) .guia-luz { outline: 3px solid Highlight; }
+  .guia[data-pluma] :is(.guia-mano, .guia-marco) { display: none; }
+  .guia-avance > :is([data-hecho], [data-actual])::after { background: Highlight; }
 }
 
 /* ── El menú «Guía» de la barra de arriba ── */

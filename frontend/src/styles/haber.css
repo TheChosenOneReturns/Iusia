@@ -420,7 +420,9 @@
   border-block-start: 1px solid var(--border-subtle);
 }
 
+/* Con posición propia, lo que va fuera del flujo (los textos para el lector de pantalla) también queda plegado. */
 .haber-modulo-inner {
+  position: relative;
   min-block-size: 0;
   overflow: hidden;
 }

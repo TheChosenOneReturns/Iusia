@@ -18,6 +18,24 @@ export const empezarGuia = (recorrido: string) => poner({ recorrido, paso: 0 })
 export const irAlPaso = (paso: number) => { if (activa) poner({ ...activa, paso }) }
 export const cerrarGuia = () => { if (activa) poner(undefined) }
 
+/** Los recorridos que esta persona ya terminó, para marcarlos en la guía. Es una preferencia: no guarda nada del caso. */
+const CLAVE_VISTOS = 'iusia-guia-vistos'
+
+export function recorridosVistos(): readonly string[] {
+  try {
+    const vistos: unknown = JSON.parse(localStorage.getItem(CLAVE_VISTOS) ?? '[]')
+    return Array.isArray(vistos) ? vistos.filter((clave) => typeof clave === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function marcarVisto(recorrido: string) {
+  try {
+    localStorage.setItem(CLAVE_VISTOS, JSON.stringify([...new Set([...recorridosVistos(), recorrido])]))
+  } catch { /* sin almacenamiento, la guía funciona igual */ }
+}
+
 function suscribir(avisar: () => void) {
   oyentes.add(avisar)
   return () => { oyentes.delete(avisar) }

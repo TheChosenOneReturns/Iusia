@@ -407,6 +407,7 @@
 }
 
 .ficha-carga-plegable-inner {
+  position: relative;
   min-block-size: 0;
   overflow: hidden;
 }
@@ -809,6 +810,7 @@
 }
 
 .wizard-collection-collapse-inner {
+  position: relative;
   min-block-size: 0;
   overflow: hidden;
   display: grid;
