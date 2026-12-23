@@ -56,6 +56,11 @@ describe('AppShell y navegación principal', () => {
     ).toBeInTheDocument()
   })
 
+  it('la raíz lleva a Inicio: la presentación pública es otro proyecto (sitio/)', async () => {
+    await renderRoutes('/')
+    expect(await screen.findByRole('heading', { level: 1, name: '¿Qué caso trabajamos hoy?' })).toBeInTheDocument()
+  })
+
   it('navega a Haber inicial y ofrece cargar el caso si todavía no hay un resultado', async () => {
     const user = userEvent.setup()
 

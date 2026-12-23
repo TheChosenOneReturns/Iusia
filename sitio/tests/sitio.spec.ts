@@ -12,6 +12,11 @@ function errores(page: Page) {
 /** Cuánto se sale la página de la pantalla, a lo ancho. */
 const sobra = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
+/** Los textos que quedan cortados a la derecha. Una sección recorta lo que se le sale, así que el ancho de la página no lo dice. */
+const cortados = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main *, footer *, header *')]
+  .filter((e) => !e.closest('[aria-hidden="true"], .oculto') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && e.checkVisibility({ visibilityProperty: true }))
+  .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map((e) => e.textContent!.trim().slice(0, 40)))
+
 for (const ruta of PAGINAS) {
   test(`${ruta} se lee en un celular chico y en una computadora`, async ({ page }) => {
     const fallas = errores(page)
@@ -21,6 +26,7 @@ for (const ruta of PAGINAS) {
       await expect(page.locator('h1')).toHaveCount(1)
       await expect(page.locator('h1')).toBeVisible()
       expect(await sobra(page), `a ${width} px`).toBeLessThanOrEqual(0)
+      expect(await cortados(page), `textos cortados a ${width} px`).toEqual([])
     }
     expect(fallas).toEqual([])
   })
@@ -88,6 +94,12 @@ test.describe('la portada', () => {
     await expect(seccion.locator('[data-resumen]')).toContainText('$ 1.500.000,00')
     for (const nombre of [/^Cónyuge/, /^Hija/, /^Hijo 14/, /Hijo mayor/]) await seccion.getByRole('button', { name: nombre }).click()
     await expect(seccion.locator('[data-resumen]')).toHaveText('Así no hay nadie con derecho a la pensión.')
+  })
+
+  test('con los cuatro familiares, en un celular chico no se corta ningún importe', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.locator('[data-familia]').getByRole('button', { name: /Hijo mayor/ }).click()
+    expect(await cortados(page)).toEqual([])
   })
 
   test('la guía muestra cada pantalla', async ({ page }) => {

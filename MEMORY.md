@@ -42,7 +42,7 @@ Reglas:
 - **Decisión:** los importes son respuestas de Iusia a casos ficticios, guardadas en `sitio/src/datos/`. `npm run datos` las renueva contra la aplicación local.
 - **Contenido:** las doce herramientas, cada una con su página; «El estudio» (casos, clientes, agenda, equipo, papelera y copia); la guía; y la firma de una constancia, que se comprueba en el navegador.
 - **Corrección:** la página de privacidad decía que no hay borrado automático. La papelera elimina a los 10 días.
-- **Verificación:** 28 pruebas del sitio en Chrome (360, 820 y 1440 px, teclado, sin JavaScript y sin movimiento). Con un celular lento simulado, el primer dibujo tarda 2,3 s y responde en 112 ms. Se construye copiado fuera del repositorio. En la aplicación, 1.167 de 1.176 pruebas en una corrida con la computadora cargada; las 9 restantes son de cuatro archivos que solos pasan.
+- **Verificación:** 29 pruebas del sitio en Chrome (360, 820 y 1440 px, teclado, sin JavaScript y sin movimiento). Con un celular lento simulado, el primer dibujo tarda 2,3 s y responde en 112 ms. Se construye copiado fuera del repositorio. En la aplicación, 1.167 de 1.176 pruebas en una corrida con la computadora cargada; las 9 restantes son de cuatro archivos que solos pasan.
 - **No verificado:** Safari, Firefox y un teléfono de verdad.
 - **Pendiente:** el dominio del sitio (`PUBLIC_URL_SITIO`), los textos legales, y sumar `sitio/` a la tabla de dominios de `AGENTS.md`, que necesita la aprobación del humano.
 - **Pendiente para la otra parte:** una función nueva o que cambia se refleja también en `sitio/src/contenido/`.
