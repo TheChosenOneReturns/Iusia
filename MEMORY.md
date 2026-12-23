@@ -36,6 +36,8 @@ Reglas:
 - **Decisión:** casillas, opciones e interruptores tienen un solo estilo para toda la plataforma (`styles/marcas.css`), sin clases: vale para cualquier `input` nuevo.
 - **También:** las secciones y las barras entran al bajar, las solapas se deslizan, los plegados se abren de a poco, la entrega muestra los papeles en abanico, la agenda terminada recibe un sello y el cielo de Inicio sigue la hora.
 - **Sitio:** la pluma firma «Ariel Balmaceda», con su aclaración. El dibujo sale de `sitio/scripts/firma.mjs`, letra por letra: no usa ninguna tipografía ajena.
+- **Verificación:** 1.188 pruebas de la plataforma y las nuevas de la pluma, 30 del sitio, y 22 pantallas a 1366 y 360 px sobre la versión construida, sin errores ni desborde. La agenda, además, en oscuro, con colores forzados, sin movimiento, en modo liviano y con «Livianas».
+- **No verificado:** Safari, Firefox ni un teléfono de verdad.
 - **Pendiente para la otra parte:** para marcar algo a mano, usar `Marcado`; para un gesto de la pluma, `lib/pluma.ts`. Uno por pantalla, además del título.
 
 ### 2026-12-23 · humano/t247-guia-e-inicio · presentación comercial en PDF (pedido por el humano)

@@ -136,12 +136,20 @@ test.describe('sin JavaScript', () => {
   })
 })
 
+test('al final, la pluma firma con el nombre entero', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-cierre]').scrollIntoViewIfNeeded()
+  await expect(page.getByRole('img', { name: 'Firma de Ariel Balmaceda' })).toBeVisible()
+  await page.locator('[data-firma-manuscrita]').scrollIntoViewIfNeeded()
+  await expect(page.locator('[data-firma-manuscrita] mask path:not([data-escrito])')).toHaveCount(0, { timeout: 12_000 })
+})
+
 test.describe('con movimiento reducido', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
   test('nada queda esperando una animación', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('html')).not.toHaveAttribute('data-mueve')
-    await expect(page.locator('.rubrica path')).toHaveCSS('stroke-dashoffset', '0px')
+    await expect(page.locator('[data-firma-manuscrita] mask path').first()).toHaveCSS('stroke-dashoffset', '0px')
     await expect(page.locator('[data-anses] [data-linea]')).toHaveCSS('stroke-dashoffset', '0px')
     // Solo sigue la barra de lectura, que no se mueve sola: acompaña el desplazamiento.
     const corren = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.timeline === document.timeline).length)

@@ -1446,6 +1446,22 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 - Con movimiento reducido, el mazo no se mueve: solo suena y se ve el eco.
 - Sin Web Audio (tests, navegadores viejos) no hace nada.
 
+### 15.7 La pluma suelta (T-249)
+
+La pluma de la guía (§11.20) y del sitio aparece también en la plataforma, un momento y para marcar algo que acaba de pasar (`lib/pluma.ts`):
+
+| Cuándo | Qué hace |
+| --- | --- |
+| Se completa una tarea | Tilda la casilla y tacha el título, renglón por renglón |
+| Llega un resultado | Después del golpe del mazo, hace la rúbrica bajo el importe |
+| Se abre una pantalla por primera vez en la visita | Subraya el título. Las siguientes, el subrayado se dibuja solo |
+| Se compara con ANSES | Encierra la diferencia del haber |
+
+- **Nunca hace esperar.** La tarea se guarda en el momento y el importe ya está escrito con su valor final.
+- **La tinta no depende de la pluma:** si no viene, o se corta, el trazo se dibuja solo. Un resultado o una tarea le ganan a un título.
+- **De a una**, y nunca con la guía abierta, con movimiento reducido o con «Livianas».
+- **No escribe texto ni importes** en la plataforma: solo marca.
+
 ## 16. El documento para el juzgado: impresión, PDF y Excel
 
 Lo que Iusia imprime termina en un expediente judicial o administrativo, en manos de un juez, un perito, un abogado de ANSES o el cliente. Tiene que leerse completo **sin la pantalla, en papel y en blanco y negro**, porque se fotocopia y se escanea.
@@ -1502,22 +1518,6 @@ Es el documento de un día, para volver a leerlo. No es el caso.
 - **Es el mismo papel.** `DocumentosDelCaso` arma `/entrega` y la copia: un cambio en el documento va ahí, nunca en una de las dos pantallas.
 - **La comparación pone los dos importes, sin restarlos.** Si coinciden dice «El mismo importe», para que se vea qué cambió.
 - **El margen de cada hoja dice «copia de lo entregado el …».** Un papel viejo no puede pasar por el de hoy.
-
-### 15.7 La pluma suelta (T-249)
-
-La pluma de la guía (§11.20) y del sitio aparece también en la plataforma, un momento y para marcar algo que acaba de pasar (`lib/pluma.ts`):
-
-| Cuándo | Qué hace |
-| --- | --- |
-| Se completa una tarea | Tilda la casilla y tacha el título, renglón por renglón |
-| Llega un resultado | Después del golpe del mazo, hace la rúbrica bajo el importe |
-| Se abre una pantalla por primera vez en la visita | Subraya el título. Las siguientes, el subrayado se dibuja solo |
-| Se compara con ANSES | Encierra la diferencia del haber |
-
-- **Nunca hace esperar.** La tarea se guarda en el momento y el importe ya está escrito con su valor final.
-- **La tinta no depende de la pluma:** si no viene, o se corta, el trazo se dibuja solo. Un resultado o una tarea le ganan a un título.
-- **De a una**, y nunca con la guía abierta, con movimiento reducido o con «Livianas».
-- **No escribe texto ni importes** en la plataforma: solo marca.
 
 ---
 
