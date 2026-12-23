@@ -824,6 +824,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/haberes-cobrados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arma lo cobrado mes por mes desde los recibos que se tienen
+         * @description Con uno o más recibos, completa el haber ordinario de cada mes entre `desde` y `hasta` (T-240, guía del
+         *     backend B-19). El resultado sirve para `cobrado` en `/v1/liquidacion` y en `/v1/comparativo`.
+         *
+         *     **Para adelante** es la movilidad oficial de cada mes, al centavo, la misma de `/v1/movilidad`. **Para atrás**
+         *     se deshace: haber del mes anterior = (haber − suma fija) / (1 + movilidad), al centavo. Si el haber salió de
+         *     esa cadena, vuelve exacto al que era.
+         *
+         *     **El mínimo.** Con `minimo_garantizado`, cada mes paga el mayor entre el haber propio y el mínimo (Ley 24.241
+         *     art. 125), y la movilidad sigue sobre el propio. Un recibo en el mínimo no dice cuál es el haber propio, solo
+         *     que no lo supera: se completan los meses en que igual cobraba el mínimo.
+         *
+         *     **Entre dos recibos** se controla que coincidan con la movilidad (`controles`), con un centavo de margen por
+         *     cada ajuste, porque ANSES redondea la PBU, la PC y la PAP por separado. Si no coinciden, el haber cambió por
+         *     otra cosa (un reajuste, una sentencia) y los meses del medio no se completan.
+         *
+         *     **Un mes que no se puede saber** viene sin `haber`, con el `motivo` y entre qué importes está. Además de los
+         *     dos casos anteriores, pasa con un haber de $ 1.000,00 desde septiembre 2004: el aumento de ese mes no podía
+         *     llevarlo más arriba (Decreto 1199/2004 art. 2), así que el anterior estaba entre $ 909,09 y $ 1.000,00.
+         *
+         *     Los meses sin recibo son una estimación: suponen que no hubo otro cambio que la movilidad legal. Por ese
+         *     redondeo de cada componente también pueden correrse unos centavos, y desde un recibo de hace muchos años, unos
+         *     pesos. El suplemento del 82 % y el bono van aparte. Antes de abril 1995 no hay tablas: 404.
+         */
+        post: operations["reconstruirHaberesCobrados"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recibo": {
         parameters: {
             query?: never;
@@ -6650,6 +6691,113 @@ export interface components {
             /** @description Los meses que no cierran. */
             periodos?: components["schemas"]["Periodo"][];
         };
+        HaberesCobradosSolicitud: {
+            /** @description Uno por mes, en cualquier orden. Pueden ser de meses de afuera del período. */
+            recibos: components["schemas"]["HaberDeRecibo"][];
+            /** @description Primer mes que se completa. Suele ser el alta del beneficio. */
+            desde: components["schemas"]["Periodo"];
+            /** @description Último mes que se completa, no anterior a `desde`. */
+            hasta: components["schemas"]["Periodo"];
+            /**
+             * @description Si el beneficio tiene el haber mínimo garantizado. Con `false` (la PUAM, por ejemplo) no se compara con el
+             *     mínimo. Con `true`, un recibo por debajo del mínimo de su mes responde 422.
+             * @default true
+             */
+            minimo_garantizado?: boolean;
+            /**
+             * @description Con `true`, cada mes informa el suplemento del 82 % del SMVM (Ley 24.241 art. 125 bis).
+             * @default false
+             */
+            treinta_anios_efectivos?: boolean;
+        };
+        HaberDeRecibo: {
+            /** @description Mes que paga el recibo. */
+            periodo: components["schemas"]["Periodo"];
+            /**
+             * @description Mayor que cero. El haber ordinario, como `monto` en `HaberCobrado`: con el complemento al mínimo y sin
+             *     suplemento, bonos, zona austral ni aguinaldo. Es el `cobrado.monto` que devuelve `/v1/recibo`.
+             */
+            haber: components["schemas"]["Monto"];
+        };
+        HaberesCobradosResultado: {
+            /** @description Todos los meses de `desde` a `hasta`, en orden. Los que no se pueden saber vienen sin `haber`. */
+            meses: components["schemas"]["HaberReconstruido"][];
+            /** @description Un control por cada par de recibos seguidos. Vacío con un solo recibo. */
+            controles: components["schemas"]["ControlEntreRecibos"][];
+            /** @description Cómo se completaron los meses sin recibo, con la movilidad y los mínimos que se usaron. */
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        /** @description Un mes. Trae `haber`, `origen` y `recibo`, o `motivo` y `detalle` si no se puede saber. */
+        HaberReconstruido: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description El haber ordinario cobrado en el mes. */
+            haber?: components["schemas"]["Monto"];
+            /**
+             * @description - `recibo`: es el del recibo de ese mes.
+             *     - `movilidad`: sale del recibo de `recibo` con la movilidad legal.
+             *     - `haber_minimo`: el haber propio no supera el mínimo, así que cobró el mínimo.
+             * @enum {string}
+             */
+            origen?: "recibo" | "movilidad" | "haber_minimo";
+            /** @description El mes del recibo del que sale. */
+            recibo?: components["schemas"]["Periodo"];
+            /**
+             * @description Por qué no se sabe el haber del mes.
+             *     - `recibos_no_coinciden`: está entre dos recibos que no coinciden con la movilidad.
+             *     - `haber_propio_desconocido`: el recibo no alcanza para saber el haber propio de ese mes.
+             * @enum {string}
+             */
+            motivo?: "recibos_no_coinciden" | "haber_propio_desconocido";
+            /** @description El motivo en una frase, para mostrar tal cual. */
+            detalle?: string;
+            /**
+             * @description Entre qué importes está el haber del mes, con `mayor_posible`. Con `recibos_no_coinciden`, si el haber
+             *     cambió una sola vez: el que da cada uno de los dos recibos. Faltan los dos si no se puede acotar.
+             */
+            menor_posible?: components["schemas"]["MontoNoNegativo"];
+            mayor_posible?: components["schemas"]["MontoNoNegativo"];
+            /** @description La movilidad oficial de ese mes. "0.00" si no hubo ajuste. */
+            movilidad: components["schemas"]["Porcentaje"];
+            norma: string;
+            fuente: string;
+            /** @description Con `minimo_garantizado`, el haber mínimo del mes. */
+            haber_minimo?: components["schemas"]["Monto"];
+            /**
+             * @description Con `treinta_anios_efectivos`, desde enero 2018, sobre el haber del mes. Va aparte, en `suplemento` de
+             *     `HaberCobrado`.
+             */
+            suplemento_smvm?: components["schemas"]["Monto"];
+            /**
+             * @description El bono del mes, si hubo decreto, sobre el haber más el suplemento. Es una referencia para leer los
+             *     recibos: no integra el haber.
+             */
+            bono_previsional?: components["schemas"]["Monto"];
+        };
+        ControlEntreRecibos: {
+            /** @description Mes del recibo más viejo. */
+            desde: components["schemas"]["Periodo"];
+            /** @description Mes del recibo que le sigue. */
+            hasta: components["schemas"]["Periodo"];
+            /** @description Lo que dice el recibo de `hasta`. */
+            haber: components["schemas"]["Monto"];
+            /** @description El haber de `desde` llevado a `hasta` con la movilidad legal, no menor que el mínimo. */
+            esperado: components["schemas"]["Monto"];
+            /** @description haber − esperado. */
+            diferencia: components["schemas"]["Monto"];
+            /** @description diferencia / esperado, en puntos. */
+            variacion: components["schemas"]["Porcentaje"];
+            /**
+             * @description Si el recibo de `hasta`, llevado para atrás, da el de `desde` con hasta un centavo por cada ajuste. Llevado
+             *     para adelante, un centavo de hace muchos años se vuelve pesos: por eso puede coincidir con una
+             *     `diferencia` chica.
+             */
+            coincide: boolean;
+            /** @description El resultado del control en una frase, para mostrar tal cual. */
+            detalle: string;
+        };
         ReciboSolicitud: {
             /** @description Mes que paga el recibo. */
             periodo: components["schemas"]["Periodo"];
@@ -7639,6 +7787,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversionMonedaResultado"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    reconstruirHaberesCobrados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaberesCobradosSolicitud"];
+            };
+        };
+        responses: {
+            /** @description El haber de cada mes del período, con el recibo del que sale. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HaberesCobradosResultado"];
                 };
             };
             401: components["responses"]["SinSesion"];

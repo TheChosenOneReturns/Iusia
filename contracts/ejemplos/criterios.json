@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 71 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 72 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -575,6 +575,15 @@
         "norma": "Ley 24.241 arts. 17 y 125 · Ley 24.463 art. 9",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/node/38916",
+        "issue": 15
+      },
+      {
+        "id": "HABER_COBRADO_RECONSTRUIDO",
+        "nombre": "Meses sin recibo completados con la movilidad legal",
+        "descripcion": "Lo cobrado en un mes sin recibo sale del recibo más cercano: para adelante se aplica la movilidad oficial y para atrás se deshace, al centavo en cada mes. Se paga el mínimo si el haber propio queda debajo. Dos recibos coinciden si, llevados al mismo mes, difieren hasta un centavo por cada ajuste; si no, los meses del medio no se completan.",
+        "norma": "Ley 24.241 arts. 32 y 125 · movilidad legal de cada mes",
+        "estado": "pendiente",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm",
         "issue": 15
       },
       {

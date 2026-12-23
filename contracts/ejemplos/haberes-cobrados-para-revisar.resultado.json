@@ -1,0 +1,329 @@
+{
+  "summary": "Lo cobrado con recibos que no coinciden (resultado): uno en el mínimo y otro después de un reajuste (datos ficticios)",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2007-12",
+        "motivo": "haber_propio_desconocido",
+        "detalle": "El recibo de agosto 2008 está en el haber mínimo, así que no dice cuál era el haber propio. En este mes pudo superar el mínimo.",
+        "menor_posible": "596.20",
+        "mayor_posible": "597.08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20"
+      },
+      {
+        "periodo": "2008-01",
+        "motivo": "haber_propio_desconocido",
+        "detalle": "El recibo de agosto 2008 está en el haber mínimo, así que no dice cuál era el haber propio. En este mes pudo superar el mínimo.",
+        "menor_posible": "596.20",
+        "mayor_posible": "597.08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20"
+      },
+      {
+        "periodo": "2008-02",
+        "motivo": "haber_propio_desconocido",
+        "detalle": "El recibo de agosto 2008 está en el haber mínimo, así que no dice cuál era el haber propio. En este mes pudo superar el mínimo.",
+        "menor_posible": "596.20",
+        "mayor_posible": "597.08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20"
+      },
+      {
+        "periodo": "2008-03",
+        "haber": "655.00",
+        "origen": "haber_minimo",
+        "recibo": "2008-08",
+        "movilidad": "7.50",
+        "norma": "Ley 24.463 · Decreto 279/2008 art. 1 (7,5 % desde marzo 2008)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "655.00"
+      },
+      {
+        "periodo": "2008-04",
+        "haber": "655.00",
+        "origen": "haber_minimo",
+        "recibo": "2008-08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "655.00"
+      },
+      {
+        "periodo": "2008-05",
+        "haber": "655.00",
+        "origen": "haber_minimo",
+        "recibo": "2008-08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "655.00"
+      },
+      {
+        "periodo": "2008-06",
+        "haber": "655.00",
+        "origen": "haber_minimo",
+        "recibo": "2008-08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "655.00"
+      },
+      {
+        "periodo": "2008-07",
+        "haber": "690.00",
+        "origen": "haber_minimo",
+        "recibo": "2008-08",
+        "movilidad": "7.50",
+        "norma": "Ley 24.463 · Decreto 279/2008 art. 1 (7,5 % desde julio 2008)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2008-08",
+        "haber": "690.00",
+        "origen": "recibo",
+        "recibo": "2008-08",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2008-09",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "690.00",
+        "mayor_posible": "877.43",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2008-10",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "690.00",
+        "mayor_posible": "877.43",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2008-11",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "690.00",
+        "mayor_posible": "877.43",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2008-12",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "690.00",
+        "mayor_posible": "877.43",
+        "movilidad": "0.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2009-01",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "690.00",
+        "mayor_posible": "877.43",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2009-02",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "690.00",
+        "mayor_posible": "877.43",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00"
+      },
+      {
+        "periodo": "2009-03",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "770.66",
+        "mayor_posible": "980.00",
+        "movilidad": "11.69",
+        "norma": "Ley 26.417 · Res. ANSES 135/2009",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "770.66"
+      },
+      {
+        "periodo": "2009-04",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "770.66",
+        "mayor_posible": "980.00",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "770.66"
+      },
+      {
+        "periodo": "2009-05",
+        "motivo": "recibos_no_coinciden",
+        "detalle": "El haber cambió por algo más que la movilidad entre agosto 2008 y junio 2009, y no se sabe en qué mes.",
+        "menor_posible": "770.66",
+        "mayor_posible": "980.00",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "770.66"
+      },
+      {
+        "periodo": "2009-06",
+        "haber": "980.00",
+        "origen": "recibo",
+        "recibo": "2009-06",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "770.66"
+      },
+      {
+        "periodo": "2009-07",
+        "haber": "980.00",
+        "origen": "movilidad",
+        "recibo": "2009-06",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "770.66"
+      },
+      {
+        "periodo": "2009-08",
+        "haber": "980.00",
+        "origen": "movilidad",
+        "recibo": "2009-06",
+        "movilidad": "0.00",
+        "norma": "Ley 26.417: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "770.66"
+      },
+      {
+        "periodo": "2009-09",
+        "haber": "1051.93",
+        "origen": "movilidad",
+        "recibo": "2009-06",
+        "movilidad": "7.34",
+        "norma": "Ley 26.417 · Res. ANSES 65/2009",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "827.23"
+      }
+    ],
+    "controles": [
+      {
+        "desde": "2008-08",
+        "hasta": "2009-06",
+        "haber": "980.00",
+        "esperado": "770.66",
+        "diferencia": "209.34",
+        "variacion": "27.16",
+        "coincide": false,
+        "detalle": "Con la movilidad legal, el haber de agosto 2008 ($ 690,00) llega a $ 770,66 en junio 2009. El recibo dice $ 980,00: $ 209,34 más (27,16 %)."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Haber de los meses sin recibo",
+        "valor": "3 meses",
+        "unidad": "texto",
+        "formula": "Para adelante: haber del mes anterior × (1 + movilidad) + suma fija. Para atrás: (haber del mes siguiente − suma fija) / (1 + movilidad). Al centavo en cada mes",
+        "norma": "Movilidad legal de cada mes",
+        "insumos": [
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "norma": "Res. ANSES 65/2009",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-157167/texto",
+            "valores": [
+              {
+                "desde": "2009-09",
+                "valor": "7.34"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "paso": "Meses al haber mínimo",
+        "valor": "5 meses",
+        "unidad": "texto",
+        "formula": "máx(haber propio; haber mínimo del mes)",
+        "norma": "Ley 24.241 art. 125",
+        "insumos": [
+          {
+            "dato": "haber_minimo",
+            "concepto": "Haber mínimo",
+            "unidad": "pesos",
+            "norma": "Decreto 279/2008 arts. 3 y 4 (mínimo y máximo, +7,5 %)",
+            "fuente_url": "https://biblioteca.afip.gob.ar/dcp/DEC_C_000279_2008_02_19",
+            "valores": [
+              {
+                "desde": "2008-03",
+                "hasta": "2008-06",
+                "valor": "655.00"
+              },
+              {
+                "desde": "2008-07",
+                "valor": "690.00"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "advertencias": [
+      "Los meses sin recibo suponen que el haber cambió solo con la movilidad legal. Un reajuste, una sentencia o un descuento de esos meses no se ve: si tenés otro recibo, sumalo.",
+      "Hay recibos que no coinciden entre sí con la movilidad legal. Los meses del medio quedan sin completar: con otro recibo de esas fechas se encuentra desde cuándo cambió el haber.",
+      "En algunos meses no se sabe el haber exacto. Cada uno dice por qué y entre qué importes está.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Mínimo garantizado como comprobación del mes» y «Meses sin recibo completados con la movilidad legal»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "MINIMO_GARANTIZADO",
+        "nombre": "Mínimo garantizado como comprobación del mes",
+        "descripcion": "Cada mes se compara el haber con el mínimo del mes y se paga el mayor; la movilidad sigue sobre el haber, sin arrastrar el mínimo. El derecho al mínimo lo declara el usuario.",
+        "norma": "Ley 24.241 art. 125",
+        "estado": "pendiente",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm",
+        "issue": 105
+      },
+      {
+        "id": "HABER_COBRADO_RECONSTRUIDO",
+        "nombre": "Meses sin recibo completados con la movilidad legal",
+        "descripcion": "Lo cobrado en un mes sin recibo sale del recibo más cercano: para adelante se aplica la movilidad oficial y para atrás se deshace, al centavo en cada mes. Se paga el mínimo si el haber propio queda debajo. Dos recibos coinciden si, llevados al mismo mes, difieren hasta un centavo por cada ajuste; si no, los meses del medio no se completan.",
+        "norma": "Ley 24.241 arts. 32 y 125 · movilidad legal de cada mes",
+        "estado": "pendiente",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm",
+        "issue": 15
+      }
+    ]
+  }
+}

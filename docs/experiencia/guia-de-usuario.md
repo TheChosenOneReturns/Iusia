@@ -564,6 +564,9 @@ El bono **no entra** en la diferencia por mes ni en el retroactivo, porque cada 
    - Si no reconoce un concepto, te pide que elijas adónde va. Si los importes no dan el neto del recibo, te avisa.
    - **Sumar a los haberes percibidos** agrega el mes. Si ya estaba, lo reemplaza y te lo dice antes.
    - El archivo, el nombre y el CUIL no salen de tu navegador. A Iusia le llegan solo los conceptos, el mes y el neto.
+   - **Completar con lo que pagó ANSES** arma los meses que faltan, sin cargarlos uno por uno. Con un solo recibo va para atrás hasta el alta y para adelante hasta la liquidación, con la movilidad legal y el haber mínimo de cada mes. Sin recibos, parte del haber del alta.
+   - Esos meses quedan marcados como estimación: suponen que no hubo otro cambio. Con más de un recibo, Iusia controla que coincidan. Si no, te dice cuánto difieren y deja sin cargar los meses del medio, porque pudo haber un reajuste. Con otro recibo de esas fechas se encuentra desde cuándo.
+   - Si el recibo está en el haber mínimo, algunos meses pueden quedar sin cargar: te dice por qué y entre qué importes está.
 3. **Tramos de sentencia** (opcional), igual que en Movilidad.
 4. **Pagos ya reconocidos** (opcional): lo que ANSES ya pagó a cuenta de la diferencia de un mes.
 5. **Calcular liquidación.**

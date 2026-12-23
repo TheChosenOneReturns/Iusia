@@ -15,6 +15,10 @@ const esquema = z.object({
   corregido: z.boolean().optional(),
   reemplazo: z.boolean().optional(),
   editado: z.boolean().optional(),
+  /** En una estimación, el mes cargado del que sale (T-242). */
+  recibo: contractMonth.optional(),
+  /** La estimación es el haber mínimo del mes. */
+  minimo: z.boolean().optional(),
 })
 export type ProcedenciaCobro = z.infer<typeof esquema>
 
@@ -50,13 +54,21 @@ export function origenEditado(anterior?: ProcedenciaCobro): ProcedenciaCobro {
     : { version: 1, fuente: 'manual' }
 }
 
+/** Un mes que armó la API y nadie corrigió. */
+export function esEstimado(valor?: ProcedenciaCobro): boolean {
+  const origen = esquema.safeParse(valor)
+  return origen.success && origen.data.fuente === 'movilidad' && !origen.data.editado
+}
+
 export function textoProcedencia(valor?: ProcedenciaCobro): string {
   const origen = esquema.safeParse(valor)
   if (!origen.success) return 'Origen sin registrar'
-  const { fuente, paginas, excluidos, corregido, reemplazo, editado, documento, lote } = origen.data
+  const { fuente, paginas, excluidos, corregido, reemplazo, editado, documento, lote, recibo, minimo } = origen.data
   return [
     editado ? 'Edición manual' : undefined,
     editado ? `Origen anterior · ${fuentes[fuente]}` : fuentes[fuente],
+    recibo ? `desde ${formatPeriodo(recibo)}` : undefined,
+    minimo ? 'haber mínimo' : undefined,
     lote && documento ? `Lote ${lote}, archivo ${documento}` : undefined,
     paginas?.length ? `pág. ${paginas.join(', ')}` : undefined,
     corregido ? 'Lectura corregida' : undefined,

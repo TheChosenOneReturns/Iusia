@@ -78,10 +78,11 @@ test('Comparar escenarios identifica series incompletas/mixtas cargadas en Liqui
   await page.getByLabel(/^Haber inicial judicial/).fill('500000')
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  // Un mes cargado manualmente + resto completado con movilidad (en Prism genera un hueco).
+  // Un mes cargado a mano y el resto completado: el ejemplo de Prism empieza en noviembre 2025 y deja un hueco.
   await page.getByRole('button', { name: 'Agregar haber percibido' }).click()
-  await page.getByLabel(/^Período percibido/).fill('2026-01')
+  await page.getByLabel(/^Período percibido/).fill('2025-08')
   await page.getByLabel(/^Importe percibido/).fill('350000')
+  await page.getByRole('radio', { name: /^Desde el haber del alta/ }).check()
   await page.getByLabel(/^Haber que otorgó ANSES al alta/).fill('350000')
   await page.getByRole('button', { name: 'Completar los haberes' }).click()
   await expect(page.getByRole('region', { name: 'Estado de la serie de cobros' })).toContainText('Serie incompleta (no documentada)')

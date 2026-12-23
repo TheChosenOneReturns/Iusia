@@ -184,6 +184,19 @@ class Ajuste:
     insumos: tuple[Insumo, ...] = ()
     """Los valores de las tablas con que se hizo."""
 
+    @property
+    def coeficiente(self) -> Decimal:
+        # DNU 274/2024, art. 32: la movilidad nunca puede reducir el haber.
+        return self.factor if self.factor is not None else 1 + max(Decimal(0), self.movilidad) / 100
+
+    def sin_tope(self, haber: Decimal) -> Decimal:
+        return formato.redondear(haber * self.coeficiente + self.suma_fija)
+
+    def aplicar(self, haber: Decimal) -> Decimal:
+        """El haber del mes, al centavo, desde el del mes anterior."""
+        nuevo = self.sin_tope(haber)
+        return nuevo if self.tope is None else min(nuevo, max(haber, self.tope))
+
 
 @dataclass(frozen=True)
 class MesMovilidad:
@@ -394,6 +407,14 @@ def _ajuste(
     )
 
 
+def ajuste_legal(periodo: str, montos: TablaMontos, historica: TablaMovilidadHistorica) -> Ajuste:
+    """El ajuste oficial de un mes, sin sentencia."""
+    try:
+        return _ajuste(periodo, formula_legal(periodo), montos, historica, {})
+    except SinDatos as falta:
+        raise DatosFaltantes(str(falta)) from None
+
+
 def movilidad_oficial(
     periodo: str, montos: TablaMontos, historica: TablaMovilidadHistorica
 ) -> tuple[Insumo, ...]:
@@ -568,7 +589,7 @@ def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) ->
     )
 
 
-def _garantias_del_mes(
+def garantias_del_mes(
     periodo: str,
     haber: Decimal,
     montos: TablaMontos,
@@ -683,13 +704,10 @@ def calcular_movilidad(
             _marcar_badaro(diferida[1])
         factor_diferido = diferida[0].factor_de(diferida[1]) if diferida is not None else None
         base = actual if diferida is None else formato.redondear(actual * factor_diferido)
-        # DNU 274/2024, art. 32: la movilidad nunca puede reducir el haber.
         movilidad = max(Decimal(0), ajuste.movilidad)
-        factor = ajuste.factor if ajuste.factor is not None else 1 + movilidad / 100
-        nuevo = formato.redondear(base * factor + ajuste.suma_fija)
+        nuevo = ajuste.aplicar(base)
         norma, fuente, usados = ajuste.norma, ajuste.fuente, ajuste.insumos
-        if ajuste.tope is not None and nuevo > max(base, ajuste.tope):
-            nuevo = max(base, ajuste.tope)
+        if ajuste.tope is not None and nuevo < ajuste.sin_tope(base):
             movilidad = _porcentaje(nuevo / base - 1)
             tope = formato.pesos(ajuste.tope)
             norma += f": llega al tope de {tope}" if nuevo > base else f": ya supera {tope}"
@@ -713,7 +731,7 @@ def calcular_movilidad(
             minimo = haber_minimo(periodo)
             garantizado = pagado = max(final, minimo)
             con_minimo += garantizado > final
-        suplemento, bono = _garantias_del_mes(
+        suplemento, bono = garantias_del_mes(
             periodo, pagado, montos, bonos, smvm, treinta_anios_efectivos
         )
         zona = None

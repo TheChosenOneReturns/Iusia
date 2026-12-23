@@ -1,0 +1,13 @@
+{
+  "summary": "Lo cobrado desde un recibo (solicitud): el de noviembre 2026 y los meses de alrededor (datos ficticios)",
+  "value": {
+    "recibos": [
+      {
+        "periodo": "2026-11",
+        "haber": "608182.22"
+      }
+    ],
+    "desde": "2025-11",
+    "hasta": "2026-12"
+  }
+}

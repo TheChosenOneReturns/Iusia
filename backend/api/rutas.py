@@ -16,6 +16,7 @@ from api.solicitudes import (
     DerechoEntrada,
     EncuadreEntrada,
     FechasDeCeseEntrada,
+    HaberesCobradosEntrada,
     HaberInicialEntrada,
     InteresesEntrada,
     LiquidacionEntrada,
@@ -37,6 +38,7 @@ from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
 from motor.garantias import garantias_del_alta
 from motor.haber_inicial import modelo_del_haber
+from motor.haberes_cobrados import TablasDeCobros, reconstruir_haberes
 from motor.herramientas import actualizar_importes, calcular_intereses
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
@@ -520,6 +522,32 @@ def conversion_moneda(request: Request, solicitud: ConversionMonedaEntrada):
         resultado = convertir_a_pesos(
             solicitud.al_motor(), request.app.state.monedas, _version_datos(request)
         )
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@calculos.post("/haberes-cobrados", operation_id="reconstruirHaberesCobrados")
+def haberes_cobrados(request: Request, solicitud: HaberesCobradosEntrada):
+    """Lo que cobró la persona mes por mes, desde los recibos que se tienen (B-19)."""
+    estado = request.app.state
+    with registrar() as usados:
+        try:
+            resultado = reconstruir_haberes(
+                solicitud.al_motor(),
+                solicitud.desde,
+                solicitud.hasta,
+                TablasDeCobros(
+                    _tabla(request),
+                    estado.movilidad_historica,
+                    _montos_de(request),
+                    estado.bonos,
+                    estado.smvm,
+                ),
+                _version_datos(request),
+                minimo_garantizado=solicitud.minimo_garantizado,
+                treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
+            )
+        except SinDatos as falta:
+            raise DatosFaltantes(str(falta)) from None
     return con_criterios(request, resultado.a_contrato(), usados)
 
 

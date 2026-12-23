@@ -42,6 +42,7 @@ from motor.criterios_interes import AdicionalDelTitulo
 from motor.derecho import SolicitudDerecho
 from motor.encuadre import Via, en_los_datos_del_regimen
 from motor.fechas_de_cese import SolicitudFechasDeCese
+from motor.haberes_cobrados import MAXIMO_RECIBOS, Recibo
 from motor.herramientas import (
     MAXIMO_IMPORTES,
     ImporteFechado,
@@ -1366,6 +1367,25 @@ class ConversionMonedaEntrada(_Estricto):
             ImporteAConvertir(Decimal(i.monto), i.moneda, i.periodo, i.concepto)
             for i in self.importes
         )
+
+
+class HaberDeReciboEntrada(_Estricto):
+    periodo: Periodo
+    haber: Monto
+    """El haber ordinario, sin suplemento, bonos ni aguinaldo."""
+
+
+class HaberesCobradosEntrada(_Estricto):
+    """Lo cobrado mes por mes desde los recibos que se tienen (B-19)."""
+
+    recibos: list[HaberDeReciboEntrada] = Field(min_length=1, max_length=MAXIMO_RECIBOS)
+    desde: Periodo
+    hasta: Periodo
+    minimo_garantizado: bool = True
+    treinta_anios_efectivos: bool = False
+
+    def al_motor(self) -> tuple[Recibo, ...]:
+        return tuple(Recibo(r.periodo, Decimal(r.haber)) for r in self.recibos)
 
 
 class ConceptoReciboEntrada(_Estricto):

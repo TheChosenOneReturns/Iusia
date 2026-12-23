@@ -1,14 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { apiClient } from '../../src/api/client'
 import { PlanillaInput } from '../../src/features/caso/CaseFields'
 import { importPayRows } from '../../src/features/caso/historyCsv'
-import { CompletarConMovilidad } from '../../src/features/liquidacion/CompletarConMovilidad'
-import type { PaymentInput } from '../../src/features/liquidacion/liquidationDraft'
 import { IncomeBaseFields } from '../../src/features/prestaciones/IncomeBaseFields'
 import { emptyIncomeBase, type IncomeBaseDraft } from '../../src/features/prestaciones/incomeBase'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
@@ -91,47 +88,5 @@ describe('Ingreso base de retiro y pensión con lo que el caso ya tiene (T-66)',
     render(conProveedores(<Ingreso />))
     expect(screen.getByRole('heading', { name: 'Importar la Historia Laboral' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Usar las de la carga' })).not.toBeInTheDocument()
-  })
-})
-
-describe('Haberes percibidos con la movilidad legal (T-66)', () => {
-  it('con el haber del alta, la API completa cada mes y los importes entran tal como llegan', async () => {
-    const user = userEvent.setup()
-    vi.mocked(apiClient.POST).mockResolvedValueOnce({
-      data: {
-        periodo_base: '2026-09', haber_base: '500000.00', periodo_final: '2026-11', haber_final: '519875.12',
-        variacion_acumulada: '3.98', version_datos: '2026-12',
-        meses: [
-          { periodo: '2026-10', formula: 'dnu_274_2024', movilidad: '2.00', haber: '510000.00', norma: 'DNU 274/2024', fuente: 'IPC' },
-          { periodo: '2026-11', formula: 'dnu_274_2024', movilidad: '1.93', haber: '519875.12', norma: 'DNU 274/2024', fuente: 'IPC' },
-        ],
-      },
-      response: new Response(null, { status: 200 }),
-    } as never)
-    const agregadas: PaymentInput[] = []
-    const store = new CaseStore()
-    store.load({ 'haber.calculo': { result: { haber_inicial: '500000.00' }, request: {} } })
-    render(conProveedores(
-      <CompletarConMovilidad periodoAlta="2026-09" fechaLiquidacion="2026-11-30" existentes={new Set(['2026-10'])}
-        onAgregar={(rows) => { agregadas.push(...rows); return rows.length }} />,
-      store,
-    ))
-
-    expect(screen.getByLabelText('Haber que otorgó ANSES al alta')).toHaveValue('500000.00')
-    expect(screen.getByText(/Es el haber inicial que calculó Iusia en este caso/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Completar los haberes' }))
-
-    expect(apiClient.POST).toHaveBeenCalledWith('/v1/movilidad', { body: { haber: '500000.00', periodo_base: '2026-09', periodo_hasta: '2026-11' } })
-    await waitFor(() => expect(agregadas).toEqual([
-      { periodo: '2026-09', monto: '500000.00' },
-      { periodo: '2026-11', monto: '519875.12' },
-    ]))
-    expect(screen.getByRole('status')).toHaveTextContent('Se agregaron 2 haberes')
-  })
-
-  it('sin las fechas de la sentencia, dice qué falta', () => {
-    render(conProveedores(<CompletarConMovilidad periodoAlta="" fechaLiquidacion="" existentes={new Set()} onAgregar={vi.fn()} />))
-    expect(screen.getByText('Completá el período de alta y la fecha de liquidación en el paso Sentencia.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Completar los haberes' })).not.toBeInTheDocument()
   })
 })

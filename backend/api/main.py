@@ -65,6 +65,7 @@ RUTAS_DE_CALCULO = frozenset(
         "intereses",
         "actualizacion",
         "conversion-moneda",
+        "haberes-cobrados",
         "recibo",
     )
 )
