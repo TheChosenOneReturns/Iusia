@@ -27,6 +27,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t242-frontend-haberes-cobrados · completar lo cobrado desde los recibos (T-242, #583)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-240 (#584) y T-241 (#585): es la que se mergea, con «Create a merge commit».
+- **Decisión:** `CompletarHaberes.tsx` reemplaza a `CompletarConMovilidad.tsx` (DESIGN.md §21.1bn). Parte de los meses cargados o del haber del alta, y los dos usan `POST /v1/haberes-cobrados`. Desde el alta ahora también se paga el mínimo.
+- **Decisión:** `procedencia` de un cobro suma `recibo` y `minimo`, opcionales. `esEstimado` (`procedenciaCobros.ts`) dice si un mes lo armó la API y nadie lo corrigió: esos se rehacen y no valen como recibo.
+- **No verificado:** contra recibos reales de una misma persona en distintos años.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-23 · claude/t241-backend-haberes-cobrados · el servidor arma lo cobrado desde los recibos (T-241, #583)
 
 - **Decisión:** `motor/haberes_cobrados.py` sigue el haber propio de cada mes con dos extremos. Un recibo por encima del mínimo los hace iguales; uno en el mínimo dice que está entre cero y el mínimo. Si lo que se paga con los dos extremos es lo mismo, el mes se conoce.

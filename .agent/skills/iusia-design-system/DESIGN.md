@@ -1710,7 +1710,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 - **Planilla plegada:** «Desde una planilla» reemplaza los botones de CSV en la carga del caso, el retiro, la pensión y la liquidación. Va al pie y plegado, porque la Historia Laboral y los atajos van primero.
 - **Pegar en lugar de armar un archivo:** el lector acepta tabuladores, encabezado opcional (sin él, las columnas van en orden), filas que terminan antes si falta lo opcional, períodos MM/AAAA, fechas DD/MM/AAAA, «Autónomo» o «Relación de dependencia», y los importes con signo pesos y separador de miles, como «$ 1.234.567,89». Un separador seguido de tres cifras es de miles, porque los importes tienen a lo sumo dos decimales.
 - **Retiro y pensión:** el ingreso base ofrece «Usar las de la carga» si la carga del caso tiene remuneraciones que no están, y lee la Historia Laboral solo para las remuneraciones (`soloRemuneraciones`): sin servicios, nombre, cese ni sexo.
-- **Liquidación:** «Completar con lo que pagó ANSES» propone el haber inicial que calculó Iusia en el caso y lo dice; si ANSES otorgó otro, se cambia. Los meses que ya están no se repiten.
+- **Liquidación:** «Completar con lo que pagó ANSES» propone el haber inicial que calculó Iusia en el caso y lo dice; si ANSES otorgó otro, se cambia. Los meses que ya están no se repiten. Desde T-242 también parte de lo cargado (§21.1bn).
 
 ### 21.1m Zona austral (T-67)
 
@@ -2218,6 +2218,15 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **La pantalla no convierte.** Muestra el importe con el signo de su moneda (`formatEnMoneda`) y, en el resultado, lo que la API toma en pesos sin redondear (`tomada_exacta`).
 - **En lo que se entrega** (expediente, planilla de las 120 remuneraciones y comparación con ANSES) va lo que se cargó: «$a 27.000,00» se toma como «$ 0,0027».
 - **El aviso del resultado** lleva a la fila que falta corregir. Si el caso no pasó por la carga, al conversor.
+
+### 21.1bn Completar lo cobrado desde los recibos (T-242, #583)
+
+- **En Liquidación › Haberes percibidos** (`CompletarHaberes.tsx`, `POST /v1/haberes-cobrados`), debajo de la carga de recibos: primero se carga lo que hay y después se completa.
+- **Dos puntos de partida.** «Desde lo que ya cargaste» viene elegido si hay algún mes cargado: completa para atrás y para adelante. «Desde el haber del alta» es el de siempre, y el único si no hay nada.
+- **Lo cargado no se toca.** Las estimaciones anteriores se rehacen, porque otro recibo las puede cambiar. Un mes estimado y sin corregir nunca vale como recibo.
+- **Cada mes dice de dónde salió:** «Estimación por movilidad · desde 08/2026 · haber mínimo». La serie sigue contando como estimada o mixta (E3-03).
+- **Lo que no se sabe queda sin cargar,** con el motivo que manda la API y entre qué importes está. Si dos recibos no coinciden, el aviso dice cuánto difieren y pide otro del medio.
+- **La pantalla no calcula:** los importes, las diferencias y los porcentajes llegan de la API.
 
 ### 21.2 Pendiente
 

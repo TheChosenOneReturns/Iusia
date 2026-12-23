@@ -75,7 +75,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-16 | Conciliación con ANSES | 1 | P1 | Sí | No | Hecho (T-190 a T-192; falta contrastarla con un detalle real) |
 | B-17 | Variantes de la Ley 27.609 | 2 | P0 comercial | Sí | **Sí** | — |
 | B-18 | Escenarios comparativos | 2 | P1 | Sí | No | Hecho, como `POST /v1/comparativo` (T-70 a T-72) |
-| B-19 | Haberes cobrados reconstruidos | 2 | P1 | Sí | Redondeo y mínimo | — |
+| B-19 | Haberes cobrados reconstruidos | 2 | P1 | Sí | Redondeo y mínimo | Hecho (T-240 a T-242; falta probar con recibos reales de distintos años) |
 | B-20 | Datos del PRPA y de recibos | 2 | P1 | Sí | No | Hecho (T-148 a T-150 y T-190 a T-192; falta probar con documentos reales) |
 | B-21 | Autónomos por categoría | 2 | P1 | Sí | **Sí** | — |
 | B-22 | Ley 18.037, *Sánchez* y altas de 1994-1995 | 2 | P1 | Sí | **Sí** | — |
@@ -377,6 +377,13 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - Cada mes lleva su norma. Los meses reconstruidos se marcan como estimados frente a los cargados de recibos.
 - **Criterio:** cómo redondear hacia atrás (ANSES redondea hacia adelante) y qué hacer cuando la reconstrucción cruza un mínimo. Se informa la incertidumbre de ±1 centavo por mes.
 - **Terminado cuando:** con un recibo de 2026 reconstruye un haber de 2010 que, encadenado hacia adelante con la movilidad oficial, vuelve al recibo al centavo.
+- **Hecho (T-240 a T-242):**
+  - `POST /v1/haberes-cobrados` acepta varios recibos y controla que coincidan entre sí con la movilidad.
+  - Para atrás se divide y se redondea al centavo. Si el haber salió de la movilidad oficial, vuelve exacto. Si ANSES redondeó cada componente por separado, se corren unos centavos.
+  - Un recibo en el mínimo no dice el haber propio: se completan los meses en que igual cobraba el mínimo, y los demás dicen entre qué importes están. Lo mismo con el tope de $ 1.000 de septiembre 2004.
+  - Entre dos recibos que no coinciden no se completa nada.
+  - En la pantalla está en Liquidación › Haberes percibidos.
+- **Falta:** contrastarlo con recibos reales de una misma persona en distintos años.
 
 ### B-20 · Datos del PRPA y de recibos
 

@@ -48,6 +48,7 @@ test('verifica serie mixta, SAC, suplemento, subsidios, pagos, piso $ 0, INSSJP 
   await expect(page.getByRole('region', { name: 'Estado de la serie de cobros' })).toContainText('Serie incompleta (no documentada)')
 
   // Completar meses faltantes con movilidad (2026-06 y 2026-08).
+  await page.getByRole('radio', { name: /^Desde el haber del alta/ }).check()
   await page.getByLabel(/^Haber que otorgó ANSES al alta/).fill('350000')
   await page.getByRole('button', { name: 'Completar los haberes' }).click()
   await expect(page.getByRole('region', { name: 'Estado de la serie de cobros' })).toContainText('Serie mixta (cobros e importes estimados)')

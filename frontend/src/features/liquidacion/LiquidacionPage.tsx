@@ -25,7 +25,8 @@ import { formatPeriodo, formatPesos } from '../../lib/format'
 import { apiClient, apiEnv } from '../../api/client'
 import { CaseInput, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { ayudas } from '../caso/ayudas'
-import { CompletarConMovilidad } from './CompletarConMovilidad'
+import { CompletarHaberes } from './CompletarHaberes'
+import { completarCobrado, type FuenteDeCobros, type HaberesCobradosResultado } from './completarCobrado'
 import { regimeLabels } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
@@ -315,11 +316,10 @@ export function LiquidacionPage() {
     if (firmaPropuesta) setDescartada(firmaPropuesta)
   }
 
-  function addPayments(payments: PaymentInput[], fuente: 'manual' | 'movilidad' | 'planilla', versionDatos?: string) {
-    const procedencia: ProcedenciaCobro = { version: 1, fuente, versionDatos }
+  function addPayments(payments: PaymentInput[], fuente: 'manual' | 'planilla') {
+    const procedencia: ProcedenciaCobro = { version: 1, fuente }
     if (fuente !== 'manual' && payments.length) anotar({
-      destino: 'liquidacion', origen: fuente === 'movilidad' ? 'Estimación por movilidad legal' : 'Planilla',
-      detalle: periodosDe(payments), versionDatos,
+      destino: 'liquidacion', origen: 'Planilla', detalle: periodosDe(payments),
     })
     const rows = payments.map((payment) => ({ ...payment, id: nextId.current++, procedencia }))
     // Un CSV con suplemento o subsidios abre su columna: lo importado queda a la vista y viaja.
@@ -329,6 +329,19 @@ export function LiquidacionPage() {
       ...(imported.length > 0 ? { registrar: { ...registrar, ...Object.fromEntries(imported.map((key) => [key, true])) } } : {}),
     })
     return rows.length
+  }
+
+  /** Los meses que armó la API: se suman a lo cargado y reemplazan las estimaciones anteriores. */
+  function completarHaberes(resultado: HaberesCobradosResultado, fuente: FuenteDeCobros) {
+    const { cobrado, agregadas } = completarCobrado(draft, resultado, fuente)
+    nextId.current = Math.max(nextId.current, ...cobrado.map(({ id }) => id + 1))
+    edit({ cobrado })
+    if (agregadas.length > 0) anotar({
+      destino: 'liquidacion',
+      origen: fuente === 'alta' ? 'Estimación desde el haber del alta' : 'Estimación desde lo cobrado',
+      detalle: periodosDe(agregadas), versionDatos: resultado.version_datos,
+    })
+    return agregadas
   }
 
   /** La revisión ya resolvió los conflictos. Un solo cambio de borrador para todo el lote. */
@@ -576,13 +589,12 @@ export function LiquidacionPage() {
               </label>
             )}
           </fieldset>
-          <CompletarConMovilidad periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
-            existentes={new Set(draft.cobrado.map(({ periodo }) => periodo))} disabled={calculation.isPending}
-            aviso={avisoDePago(especial.regimen)}
-            onAgregar={(filas, version) => addPayments(filas, 'movilidad', version)} />
           <ReciboInput existentes={draft.cobrado} periodoAlta={draft.periodo_alta || undefined} destacado={desdeRecibo}
             disabled={calculation.isPending} onSumar={(cobrado, origen) => sumarRecibos([{ cobrado, origen }])}
             onAplicarLote={sumarRecibos} />
+          <CompletarHaberes periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
+            cobrado={draft.cobrado} conSuplemento={Boolean(registrar.suplemento)} disabled={calculation.isPending}
+            aviso={avisoDePago(especial.regimen)} onCompletar={completarHaberes} />
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}

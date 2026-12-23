@@ -6664,26 +6664,24 @@ html {
   }
 }
 
-/* Completar los haberes percibidos con la movilidad legal (T-66). */
-.atajo-carga.completar-movilidad {
+/* Completar los haberes percibidos desde lo cargado o desde el alta (T-242). */
+.atajo-carga.completar-haberes {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.completar-movilidad-campos,
-.completar-movilidad-estado {
+.completar-haberes-campos,
+.completar-haberes-estado {
   grid-column: 1 / -1;
-}
-
-.completar-movilidad-campos {
   display: grid;
   gap: 0.75rem;
 }
 
-@media (width >= 40rem) {
-  .completar-movilidad-campos {
-    grid-template-columns: minmax(0, 24rem) auto;
-    justify-content: start;
-  }
+.completar-haberes-estado:empty {
+  display: none;
+}
+
+.completar-haberes-campos > :has(#liquidacion-haber-anses) {
+  max-inline-size: 24rem;
 }
 
 /* «Desde una planilla» (T-66): plegado, con pegar filas y elegir un archivo. */
