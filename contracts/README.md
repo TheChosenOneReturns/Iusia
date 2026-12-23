@@ -117,6 +117,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |
 | `usuario.json`, `cuenta.modificacion.json`, `cambio-contrasena.solicitud.json`, `baja.solicitud.json` | Forma | Nombre, contraseña y baja de la cuenta (T-35) |
 | `metodos-ingreso.json`, `sesion-google.json`, `cambio-contrasena-sin-actual.solicitud.json`, `baja-sin-contrasena.solicitud.json` | Forma | Ingreso con Google y cuentas sin contraseña (T-88): crear la primera contraseña y confirmar la baja con el correo |
+| `exportacion*.solicitud.json` | Forma | La confirmación para descargar todo lo del estudio (T-231), con contraseña y sin ella. La respuesta es un ZIP |
 | `estudio*.json`, `invitacion*.json` | Forma | Estudio de dos personas, sus integrantes y una invitación pendiente, también leída con su token |
 | `casos-integrante.json`, `caso-acceso*.json`, `error-caso-sin-permiso.json` | Forma | Permisos por caso (T-202): lo que ve un integrante, los accesos de un caso reservado y el 403 de un caso que lleva otra persona |
 | `tareas.json`, `tarea*.json`, `caso-tareas.json` | Forma | Tareas y vencimientos (T-205), con la agenda del 22/12/2026: una vencida, una de hoy, una próxima y una sin fecha ni responsable |

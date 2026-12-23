@@ -3,6 +3,7 @@ import {
   CircleUserRound,
   Clapperboard,
   Clock3,
+  Download,
   EyeOff,
   KeyRound,
   LogIn,
@@ -17,7 +18,8 @@ import {
   Users,
   Volume2,
 } from 'lucide-react'
-import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { Avatar } from '../../components/ui/Avatar'
@@ -29,9 +31,10 @@ import { retratoPorDefecto, retratos, setRetrato, useMiRetrato } from '../../lib
 import { setThemePreference, useThemePreference } from '../../lib/theme'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
-import { puedeGuardar, tieneContrasena, type Integrante, type Invitacion } from '../../lib/casos/types'
+import { puedeGuardar, tieneContrasena, type Confirmacion, type Integrante, type Invitacion, type Sesion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
 import { showToast } from '../../lib/toast'
+import { guardarArchivo } from '../../lib/guardarArchivo'
 import { salirConTransicion } from '../../lib/viewTransition'
 import { NewPassword } from '../acceso/AccesoPages'
 import { passwordOk } from '../acceso/password'
@@ -344,29 +347,144 @@ function Estudio() {
   )
 }
 
-function DarDeBaja() {
-  const { sesion, conSesion, terminar } = useSession()
-  const navigate = useNavigate()
-  const [abierto, setAbierto] = useState(false)
-  const [contrasena, setContrasena] = useState('')
-  const [correo, setCorreo] = useState('')
-  const [entiendo, setEntiendo] = useState(false)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+/**
+ * Lo que pide el servidor para saber que es la persona de la cuenta, y no alguien con su sesión abierta: la contraseña
+ * o, si entra solo con Google, su correo (T-88). Aparece al tocar un botón que se va: toma el foco.
+ */
+function CampoDeIdentidad({ id, valor, onValor }: { id: string; valor: string; onValor: (valor: string) => void }) {
+  const { sesion } = useSession()
+  const campo = useRef<HTMLInputElement>(null)
+  useEffect(() => campo.current?.focus(), [])
   if (!sesion) return null
-  const titular = sesion.rol === 'titular'
-  // Sin contraseña (cuenta creada con Google), la baja se confirma escribiendo el correo de la cuenta (T-88).
-  const conContrasena = tieneContrasena(sesion)
+  if (tieneContrasena(sesion)) {
+    return (
+      <label htmlFor={`${id}-contrasena`} className="grid gap-1 text-sm font-semibold text-slate-800">
+        Contraseña
+        <input ref={campo} id={`${id}-contrasena`} type="password" autoComplete="current-password" value={valor}
+          onChange={(event) => onValor(event.target.value)} className={control} />
+      </label>
+    )
+  }
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={`${id}-correo`} className="grid gap-1 text-sm font-semibold text-slate-800">
+        Escribí tu correo para confirmar
+        <input ref={campo} id={`${id}-correo`} type="email" inputMode="email" autoComplete="off" value={valor} aria-describedby={`${id}-correo-ayuda`}
+          onChange={(event) => onValor(event.target.value)} className={control} />
+      </label>
+      <p id={`${id}-correo-ayuda`} className="m-0 text-xs text-slate-600">Tu cuenta no tiene contraseña: escribí {sesion.usuario.correo}. Puede que te pidamos volver a ingresar con Google.</p>
+    </div>
+  )
+}
+
+/** Lo escrito en `CampoDeIdentidad` como lo pide la API, o qué falta. */
+const confirmacionCon = (sesion: Sesion, valor: string): Confirmacion | string => {
+  if (tieneContrasena(sesion)) return valor ? { contrasena: valor } : 'Ingresá tu contraseña.'
+  return valor.trim() ? { correo: valor } : 'Escribí el correo de tu cuenta.'
+}
+
+/** Devuelve el foco al botón que abrió el formulario cuando se cierra. */
+function useBotonQueAbre(abierto: boolean) {
+  const boton = useRef<HTMLButtonElement>(null)
+  const estuvo = useRef(false)
+  useEffect(() => {
+    if (estuvo.current && !abierto) boton.current?.focus()
+    estuvo.current = abierto
+  }, [abierto])
+  return boton
+}
+
+/** Todo lo que guardó el estudio, en un archivo (T-233). Solo para el titular: trae también los casos reservados. */
+function DescargarTodo() {
+  const { sesion, conSesion } = useSession()
+  const [exportable, setExportable] = useState(true)
+  const [abierto, setAbierto] = useState(false)
+  const [identidad, setIdentidad] = useState('')
+  const [error, setError] = useState('')
+  const [estado, setEstado] = useState<'preparando' | 'lista'>()
+  const boton = useBotonQueAbre(abierto)
+
+  useEffect(() => {
+    let activo = true
+    conSesion((repo) => Promise.resolve(repo.estudio.exportable)).then((puede) => { if (activo) setExportable(puede) }).catch(() => {})
+    return () => { activo = false }
+  }, [conSesion])
+
+  if (!sesion) return null
+  const preparando = estado === 'preparando'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
-    if (conContrasena && !contrasena) return setError('Ingresá tu contraseña.')
-    if (!conContrasena && !correo.trim()) return setError('Escribí el correo de tu cuenta.')
+    if (preparando || !sesion) return
+    const confirmacion = confirmacionCon(sesion, identidad)
+    if (typeof confirmacion === 'string') return setError(confirmacion)
+    setError('')
+    setEstado('preparando')
+    try {
+      const { archivo, nombre } = await conSesion((repo) => repo.estudio.exportar(confirmacion))
+      guardarArchivo(archivo, nombre)
+      setAbierto(false)
+      setIdentidad('')
+      setEstado('lista')
+    } catch (problema) {
+      setError(mensaje(problema, 'No pudimos armar la copia.'))
+      setEstado(undefined)
+    }
+  }
+
+  return (
+    <Seccion id="cuenta-copia" titulo="Descargar todo lo del estudio" icono={Download}
+      detalle="Los clientes y todos los casos, también los reservados y los de la papelera, con sus resultados, constancias, tareas y entregas.">
+      {!exportable ? (
+        <p className="m-0 text-sm text-slate-700">En la demostración no hay nada para descargar: tus casos no se guardan en un servidor.</p>
+      ) : !abierto ? (
+        <button ref={boton} type="button" id="cuenta-copia-abrir" className="inicio-secundario justify-self-start"
+          onClick={() => { setAbierto(true); setEstado(undefined) }}>
+          Descargar una copia
+        </button>
+      ) : (
+        <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Descargar todo lo del estudio">
+          <CampoDeIdentidad id="copia" valor={identidad} onValor={(valor) => { setIdentidad(valor); setError('') }} />
+          <p className="m-0 text-xs text-slate-600">
+            Es un ZIP con una planilla que lista los casos y los clientes, y un archivo por caso. No trae los PDF ni las fotos que leíste: Iusia no los guarda.
+          </p>
+          {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="inicio-secundario" disabled={preparando} onClick={() => { setAbierto(false); setIdentidad(''); setError('') }}>Cancelar</button>
+            <button type="submit" className="inicio-primario" aria-disabled={preparando}>{preparando ? 'Preparando la copia…' : 'Descargar'}</button>
+          </div>
+        </form>
+      )}
+      {/* Siempre montado: así el lector de pantalla anuncia el cambio. */}
+      <p role="status" className={estado ? 'm-0 text-sm text-slate-700' : 'visually-hidden'}>
+        {preparando && 'Con muchos casos puede tardar unos minutos. No cierres esta pestaña.'}
+        {estado === 'lista' && 'Descargaste la copia. Tiene datos personales de tus clientes: guardala en un lugar seguro.'}
+      </p>
+    </Seccion>
+  )
+}
+
+function DarDeBaja({ onDescargar }: { onDescargar: () => void }) {
+  const { sesion, conSesion, terminar } = useSession()
+  const navigate = useNavigate()
+  const [abierto, setAbierto] = useState(false)
+  const [identidad, setIdentidad] = useState('')
+  const [entiendo, setEntiendo] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const boton = useBotonQueAbre(abierto)
+  if (!sesion) return null
+  const titular = sesion.rol === 'titular'
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !sesion) return
+    const confirmacion = confirmacionCon(sesion, identidad)
+    if (typeof confirmacion === 'string') return setError(confirmacion)
     if (!entiendo) return setError('Confirmá que entendés que no se puede deshacer.')
     setBusy(true)
     try {
-      await conSesion((repo) => repo.cuenta.darDeBaja(conContrasena ? { contrasena } : { correo }))
+      await conSesion((repo) => repo.cuenta.darDeBaja(confirmacion))
       terminar()
       showToast('Diste de baja tu cuenta.', 'info')
       void navigate('/ingresar', { replace: true })
@@ -381,26 +499,16 @@ function DarDeBaja() {
       detalle={<>{titular
         ? 'Se borran tu cuenta, el estudio y todos sus casos, también los archivados. Solo se puede si no hay otros integrantes.'
         : 'Se borra tu cuenta. Tus casos quedan en el estudio, a nombre del titular.'}{' '}No se puede deshacer.</>}>
+      {titular && (
+        <p className="m-0 text-sm text-slate-700">
+          Antes de irte, <button type="button" className="font-semibold text-link underline underline-offset-4" onClick={onDescargar}>descargá una copia de todo</button>.
+        </p>
+      )}
       {!abierto ? (
-        <button type="button" className="inicio-secundario justify-self-start" onClick={() => setAbierto(true)}>Quiero dar de baja la cuenta</button>
+        <button ref={boton} type="button" className="inicio-secundario justify-self-start" onClick={() => setAbierto(true)}>Quiero dar de baja la cuenta</button>
       ) : (
         <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Dar de baja la cuenta">
-          {conContrasena ? (
-            <label htmlFor="baja-contrasena" className="grid gap-1 text-sm font-semibold text-slate-800">
-              Contraseña
-              <input id="baja-contrasena" type="password" autoComplete="current-password" value={contrasena}
-                onChange={(event) => { setContrasena(event.target.value); setError('') }} className={control} />
-            </label>
-          ) : (
-            <div className="grid gap-1">
-              <label htmlFor="baja-correo" className="grid gap-1 text-sm font-semibold text-slate-800">
-                Escribí tu correo para confirmar
-                <input id="baja-correo" type="email" inputMode="email" autoComplete="off" value={correo} aria-describedby="baja-correo-ayuda"
-                  onChange={(event) => { setCorreo(event.target.value); setError('') }} className={control} />
-              </label>
-              <p id="baja-correo-ayuda" className="m-0 text-xs text-slate-600">Tu cuenta no tiene contraseña: escribí {sesion.usuario.correo}. Puede que te pidamos volver a ingresar con Google.</p>
-            </div>
-          )}
+          <CampoDeIdentidad id="baja" valor={identidad} onValor={(valor) => { setIdentidad(valor); setError('') }} />
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" checked={entiendo} onChange={(event) => { setEntiendo(event.target.checked); setError('') }} className="mt-0.5 size-5 shrink-0 accent-accent" />
             <span>Entiendo que no se puede deshacer.</span>
@@ -574,6 +682,14 @@ export function CuentaPage() {
   const vencida = !puedeGuardar(sesion)
   const venceSesion = horaDeVencimiento(sesion.vence)
 
+  /** De la baja a la descarga, que está en la otra sección: la abre y deja el foco ahí. */
+  const irADescargar = () => {
+    flushSync(() => setPestana('estudio'))
+    const boton = document.getElementById('cuenta-copia-abrir') ?? document.getElementById('copia-contrasena') ?? document.getElementById('copia-correo')
+    boton?.focus()
+    boton?.scrollIntoView?.({ block: 'center' })
+  }
+
   const salir = async () => {
     if (!(await antesDeDejarElCaso())) return
     salirConTransicion(
@@ -652,12 +768,13 @@ export function CuentaPage() {
               <p className="m-0 text-sm text-slate-700">Para salir en este equipo, usá «Salir» arriba.</p>
             )}
           </Seccion>
-          <DarDeBaja />
+          <DarDeBaja onDescargar={irADescargar} />
         </div>
 
         <div role="tabpanel" id="panel-estudio" aria-labelledby="pestana-estudio" hidden={pestana !== 'estudio'} className="cuenta-panel">
           <Suscripcion />
           <Estudio />
+          {sesion.rol === 'titular' && <DescargarTodo />}
         </div>
 
         <div role="tabpanel" id="panel-preferencias" aria-labelledby="pestana-preferencias" hidden={pestana !== 'preferencias'} className="cuenta-panel">

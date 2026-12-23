@@ -20,6 +20,7 @@ from api.entregas import entregas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
+from api.exportacion import exportacion
 from api.google import google
 from api.observabilidad import Observabilidad
 from api.registro import configurar_registro
@@ -150,6 +151,7 @@ def crear_app(
     app.include_router(cuentas)
     app.include_router(google)
     app.include_router(estudio)
+    app.include_router(exportacion)
     app.include_router(clientes)
     app.include_router(casos)
     app.include_router(accesos)

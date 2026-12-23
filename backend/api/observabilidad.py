@@ -118,5 +118,8 @@ class Observabilidad:
             }
             if excepcion:
                 linea["excepcion"] = excepcion
-            nivel = logging.ERROR if estado >= 500 else logging.INFO
+            # Una descarga por partes ya mandó su 200 cuando falla. Que la persona la cancele no es
+            # una falla.
+            fallo = estado >= 500 or excepcion not in (None, "ClientDisconnect")
+            nivel = logging.ERROR if fallo else logging.INFO
             registro.log(nivel, json.dumps(linea, ensure_ascii=False))

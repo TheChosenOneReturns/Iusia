@@ -129,6 +129,22 @@ def _a_contrato(fila: sqlite3.Row) -> dict:
     }
 
 
+def _detalle(srv: Servicios, con: sqlite3.Connection, fila: sqlite3.Row) -> dict:
+    """Esquema `EntregaDetalle`: con el caso como estaba, si se guardó."""
+    copia = _leer_copia(srv, con, fila)
+    if copia is None:
+        return _a_contrato(fila)
+    for guardado in copia["caso"]["resultados"].values():
+        if "constancias" in guardado:
+            guardado["constancias"] = citadas(srv, con, json.dumps(guardado["constancias"]))
+    recomendacion = copia["recomendacion"]
+    return {
+        **_a_contrato(fila),
+        **({"recomendacion": recomendacion} if recomendacion else {}),
+        "caso": copia["caso"],
+    }
+
+
 @entregas.get("/casos/{caso_id}/entregas", operation_id="listarEntregas")
 def listar_entregas(request: Request, caso_id: IdCaso):
     with servicios(request).almacen.transaccion() as con:
@@ -152,18 +168,7 @@ def obtener_entrega(request: Request, caso_id: IdCaso, entrega_id: IdEntrega):
         ).fetchone()
         if fila is None:
             raise ErrorApi(404, "NO_ENCONTRADO", NO_ENCONTRADA)
-        copia = _leer_copia(srv, con, fila)
-        if copia is None:
-            return _a_contrato(fila)
-        for guardado in copia["caso"]["resultados"].values():
-            if "constancias" in guardado:
-                guardado["constancias"] = citadas(srv, con, json.dumps(guardado["constancias"]))
-        recomendacion = copia["recomendacion"]
-        return {
-            **_a_contrato(fila),
-            **({"recomendacion": recomendacion} if recomendacion else {}),
-            "caso": copia["caso"],
-        }
+        return _detalle(srv, con, fila)
 
 
 def _revisar(datos: EntregaEntrada) -> None:

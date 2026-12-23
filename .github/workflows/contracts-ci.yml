@@ -168,6 +168,8 @@ jobs:
           sesion POST /v1/cuenta/baja baja-sin-contrasena.solicitud.json -o /dev/null -w '%{http_code}' | grep -qx 204
           curl -sf "$base/v1/sesion" -H "$C" | jq -e '.suscripcion.estado == "prueba" and .metodos == ["contrasena"]'
           curl -sf "$base/v1/estudio/integrantes" -H "$C" | jq -e '.integrantes[0].rol == "titular"'
+          # T-231: la descarga de todo el estudio, un ZIP.
+          sesion POST /v1/estudio/exportacion exportacion.solicitud.json -o /dev/null -w '%{http_code} %{content_type}' | grep -q '^200 application/zip'
           curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].estado] == ["borrador", "calculado", "desactualizado"]'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'
           sesion POST /v1/casos caso.creacion.json | jq -e '.estado == "borrador" and .version == 1'

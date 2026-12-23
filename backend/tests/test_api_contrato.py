@@ -2540,6 +2540,8 @@ def test_ejemplo_de_invitacion_recibida_cumple_el_contrato():
         ("cambio-contrasena-sin-actual.solicitud.json", "CambioContrasenaSolicitud"),
         ("baja.solicitud.json", "BajaSolicitud"),
         ("baja-sin-contrasena.solicitud.json", "BajaSolicitud"),
+        ("exportacion.solicitud.json", "ConfirmacionIdentidad"),
+        ("exportacion-sin-contrasena.solicitud.json", "ConfirmacionIdentidad"),
         ("sesion-integrante.json", "Sesion"),
         ("sesion-google.json", "Sesion"),
         ("metodos-ingreso.json", "MetodosIngreso"),

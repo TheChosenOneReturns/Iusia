@@ -11,6 +11,7 @@ from api.cuentas import CorreoEntrada, Nombre, _Estricto, crear_estudio
 from api.errores import ErrorApi
 from api.permisos import soltar_tareas
 from api.sesion import (
+    Servicios,
     autenticar,
     exigir_suscripcion,
     exigir_titular,
@@ -56,6 +57,34 @@ def _invitacion_a_contrato(fila: sqlite3.Row) -> dict:
     }
 
 
+def integrantes_de(con: sqlite3.Connection, estudio_id: str) -> list[dict]:
+    """El titular primero; después, por fecha de ingreso."""
+    filas = con.execute(
+        "SELECT * FROM usuarios WHERE estudio_id = ? ORDER BY rol = 'titular' DESC, desde, nombre",
+        (estudio_id,),
+    ).fetchall()
+    return [
+        {
+            "id": f["id"],
+            "nombre": f["nombre"],
+            "correo": f["correo"],
+            "rol": f["rol"],
+            "desde": _iso(f["desde"]),
+        }
+        for f in filas
+    ]
+
+
+def invitaciones_de(srv: Servicios, con: sqlite3.Connection, estudio_id: str) -> list[dict]:
+    """Las que siguen pendientes, la última primero."""
+    filas = con.execute(
+        "SELECT * FROM invitaciones WHERE estudio_id = ? AND estado = 'pendiente' "
+        "AND vence > ? ORDER BY creada DESC, id DESC",
+        (estudio_id, srv.ahora().isoformat()),
+    ).fetchall()
+    return [_invitacion_a_contrato(f) for f in filas]
+
+
 @estudio.get("/estudio", operation_id="obtenerEstudio")
 def obtener_estudio(request: Request):
     with servicios(request).almacen.transaccion() as con:
@@ -79,23 +108,7 @@ def modificar_estudio(request: Request, datos: EstudioModificacionEntrada):
 def listar_integrantes(request: Request):
     with servicios(request).almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        filas = con.execute(
-            "SELECT * FROM usuarios WHERE estudio_id = ? "
-            "ORDER BY rol = 'titular' DESC, desde, nombre",
-            (ctx.estudio["id"],),
-        ).fetchall()
-    return {
-        "integrantes": [
-            {
-                "id": f["id"],
-                "nombre": f["nombre"],
-                "correo": f["correo"],
-                "rol": f["rol"],
-                "desde": _iso(f["desde"]),
-            }
-            for f in filas
-        ]
-    }
+        return {"integrantes": integrantes_de(con, ctx.estudio["id"])}
 
 
 @estudio.delete(
@@ -143,12 +156,7 @@ def listar_invitaciones(request: Request):
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         exigir_titular(ctx)
-        filas = con.execute(
-            "SELECT * FROM invitaciones WHERE estudio_id = ? AND estado = 'pendiente' "
-            "AND vence > ? ORDER BY creada DESC, id DESC",
-            (ctx.estudio["id"], srv.ahora().isoformat()),
-        ).fetchall()
-    return {"invitaciones": [_invitacion_a_contrato(f) for f in filas]}
+        return {"invitaciones": invitaciones_de(srv, con, ctx.estudio["id"])}
 
 
 @estudio.post("/estudio/invitaciones", operation_id="invitarIntegrante", status_code=201)

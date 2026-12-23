@@ -22,7 +22,7 @@ from persistencia.secretos import hashear_contrasena, verificar_contrasena
 
 CONTRASENA_INCORRECTA = "La contraseña no coincide con la de tu cuenta."
 FALTA_CONTRASENA = "Escribí la contraseña de tu cuenta."
-CONFIRMACION_INCORRECTA = "Escribí el correo de tu cuenta para confirmar la baja."
+CONFIRMACION_INCORRECTA = "Escribí el correo de tu cuenta para confirmar {que}."
 REINGRESO_REQUERIDO = "Por seguridad, volvé a ingresar con Google y repetí la acción."
 TITULAR_CON_INTEGRANTES = (
     "El estudio tiene otros integrantes. Quitalos antes de dar de baja la cuenta del titular."
@@ -48,7 +48,9 @@ class CambioContrasenaEntrada(_Estricto):
     nueva: Annotated[str, Field(min_length=10, max_length=128)]
 
 
-class BajaEntrada(_Estricto):
+class ConfirmacionEntrada(_Estricto):
+    """Esquemas `ConfirmacionIdentidad` y `BajaSolicitud`."""
+
     contrasena: ContrasenaEscrita | None = None
     correo: Correo | None = None
 
@@ -78,6 +80,22 @@ def _exigir_ingreso_reciente(request: Request, ctx: Contexto) -> None:
     creada = datetime.fromisoformat(ctx.sesion["creada"])
     if srv.ahora() - creada > timedelta(minutes=srv.config.minutos_reingreso):
         raise ErrorApi(403, "REINGRESO_REQUERIDO", REINGRESO_REQUERIDO)
+
+
+def confirmar_identidad(
+    request: Request, ctx: Contexto, datos: ConfirmacionEntrada, que: str
+) -> None:
+    """403 si quien pide no prueba ser la persona de la cuenta: tener la sesión no alcanza.
+
+    Con contraseña, la escribe. Sin contraseña (T-88), escribe su correo y tiene que haber ingresado
+    hace poco. `que` completa el mensaje: «la baja», «la descarga».
+    """
+    if _tiene_contrasena(ctx):
+        _confirmar_contrasena(request, ctx, datos.contrasena)
+        return
+    if datos.correo != ctx.usuario["correo"]:
+        raise ErrorApi(403, "CONFIRMACION_INCORRECTA", CONFIRMACION_INCORRECTA.format(que=que))
+    _exigir_ingreso_reciente(request, ctx)
 
 
 def ceder_al_titular(con: sqlite3.Connection, usuario_id: str) -> None:
@@ -144,15 +162,10 @@ def cambiar_contrasena(request: Request, datos: CambioContrasenaEntrada):
 
 
 @cuenta.post("/cuenta/baja", operation_id="darDeBaja", status_code=204)
-def dar_de_baja(request: Request, datos: BajaEntrada):
+def dar_de_baja(request: Request, datos: ConfirmacionEntrada):
     with servicios(request).almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        if _tiene_contrasena(ctx):
-            _confirmar_contrasena(request, ctx, datos.contrasena)
-        else:
-            if datos.correo != ctx.usuario["correo"]:
-                raise ErrorApi(403, "CONFIRMACION_INCORRECTA", CONFIRMACION_INCORRECTA)
-            _exigir_ingreso_reciente(request, ctx)
+        confirmar_identidad(request, ctx, datos, "la baja")
         usuario_id, estudio_id = ctx.usuario["id"], ctx.estudio["id"]
         solo = integrantes(con, estudio_id) == 1
         if ctx.es_titular and not solo:

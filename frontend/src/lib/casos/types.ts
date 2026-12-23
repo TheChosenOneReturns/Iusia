@@ -230,8 +230,7 @@ export interface Repositorio {
     modificar(nombre: string): Promise<Usuario>
     /** Sin `actual`, una cuenta sin contraseña crea la primera. */
     cambiarContrasena(actual: string | null, nueva: string): Promise<void>
-    /** Con contraseña, `contrasena`; sin contraseña, el correo de la cuenta como confirmación. */
-    darDeBaja(confirmacion: { contrasena: string } | { correo: string }): Promise<void>
+    darDeBaja(confirmacion: Confirmacion): Promise<void>
   }
   estudio: {
     renombrar(nombre: string): Promise<string>
@@ -240,6 +239,10 @@ export interface Repositorio {
     invitaciones(): Promise<Invitacion[]>
     invitar(correo: string): Promise<Invitacion>
     cancelarInvitacion(id: string): Promise<void>
+    /** `false` en el mock: la demostración no guarda nada en un servidor. */
+    exportable: boolean
+    /** Todo lo que guardó el estudio, en un ZIP (T-231). Solo el titular. */
+    exportar(confirmacion: Confirmacion): Promise<{ archivo: Blob; nombre: string }>
   }
   clientes: {
     /** Todos los del estudio, por nombre. */
@@ -324,6 +327,9 @@ export function caseState(caso: Pick<CasoResumen, 'versiones' | 'estado'>, vigen
 }
 
 export type FormatoDocumento = 'pdf' | 'xlsx'
+
+/** Que quien pide es la persona de la cuenta (T-88): su contraseña o, si no tiene, el correo de la cuenta. */
+export type Confirmacion = { contrasena: string } | { correo: string }
 
 /** Un documento descargado: el archivo, su nombre y la huella con que el servidor lo registró para verificarlo. */
 export type DocumentoDescargado = { archivo: Blob; nombre: string; huella: string | null }

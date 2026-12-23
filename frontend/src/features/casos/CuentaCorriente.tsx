@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useSession } from '../../lib/casos/session'
 import type { Constancia, Diferencias, FormatoDocumento, Reproduccion } from '../../lib/casos/types'
 import { formatPeriodo } from '../../lib/format'
+import { guardarArchivo } from '../../lib/guardarArchivo'
 import { calculoLabels } from '../verificacion/calculos'
 import { VistaDiferencias } from './VistaDiferencias'
 
@@ -31,18 +32,6 @@ function parInicial(constancias: Constancia[], constancia: Constancia) {
   const lugar = mismas.findIndex((c) => c.id === constancia.id)
   const anterior = mismas[lugar + 1]
   return anterior ? { a: anterior.id, b: constancia.id } : { a: constancia.id, b: mismas[lugar - 1].id }
-}
-
-/** Baja el archivo con el nombre que dio el servidor (`Content-Disposition`). */
-function guardarArchivo(archivo: Blob, nombre: string) {
-  const url = URL.createObjectURL(archivo)
-  const enlace = document.createElement('a')
-  enlace.href = url
-  enlace.download = nombre
-  document.body.append(enlace)
-  enlace.click()
-  enlace.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const FORMATOS: Record<FormatoDocumento, string> = { pdf: 'el PDF sellado', xlsx: 'el Excel con fórmulas' }
