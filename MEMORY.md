@@ -27,6 +27,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · claude/t241-backend-haberes-cobrados · el servidor arma lo cobrado desde los recibos (T-241, #583)
+
+- **Decisión:** `motor/haberes_cobrados.py` sigue el haber propio de cada mes con dos extremos. Un recibo por encima del mínimo los hace iguales; uno en el mínimo dice que está entre cero y el mínimo. Si lo que se paga con los dos extremos es lo mismo, el mes se conoce.
+- **Decisión:** para atrás se divide y se redondea al centavo. Si el haber salió de la movilidad oficial, vuelve exacto.
+- **Decisión:** dos recibos coinciden con un centavo de margen por cada ajuste, porque ANSES redondea la PBU, la PC y la PAP por separado.
+- **Decisión:** la cuenta de un ajuste pasa a `Ajuste.aplicar` (`motor/movilidad.py`), que usan los dos cálculos. `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Verificación:**
+  - 6.000 vidas de cobros armadas aparte, con un millón de meses completados: todos iguales a lo que se cobró. Los 232 distintos tenían un reajuste que ningún recibo deja ver.
+  - 3.000 con los componentes redondeados por separado: ningún aviso falso. Para atrás se corren centavos; desde un recibo de 2007 hasta hoy, unos pesos.
+  - 1.000 movilidades al azar responden igual que `main`.
+- **No verificado:** contra recibos reales de una misma persona en distintos años.
+- **Pendiente para la otra parte:** la pantalla de T-242 puede llamar al servidor.
+
 ### 2026-12-23 · claude/t240-contrato-haberes-cobrados · lo cobrado mes por mes, desde los recibos (T-240, #583)
 
 - **Contexto:** es B-19 de la guía del backend. Hoy la liquidación completa los meses solo para adelante desde el alta, y no mira el mínimo.

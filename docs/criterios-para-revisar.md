@@ -1,6 +1,6 @@
 # Criterios de Iusia para revisar
 
-Iusia aplica 71 criterios donde la norma deja algo abierto o hay fallos encontrados. Al 21/12/2026 ninguno está validado por un profesional. Acá están como preguntas de sí o no, de mayor a menor importancia estimada dentro de cada tema.
+Iusia aplica 72 criterios donde la norma deja algo abierto o hay fallos encontrados. Al 23/12/2026 ninguno está validado por un profesional. Acá están como preguntas de sí o no, de mayor a menor importancia estimada dentro de cada tema.
 
 - **Sí** significa que Iusia queda como está.
 - **Importes:** son de casos ficticios calculados con el motor 1.16.0, con alta en noviembre de 2026 salvo que se diga otra fecha.
@@ -527,6 +527,15 @@ Tareas penosas, construcción, trabajo rural, discapacidad y ceguera.
 - **Normas de la pregunta:** Ley 27.705 art. 16 inc. a
 - **Regla que aplica Iusia** (`UCAP_EDAD_CUMPLIDA`): La ventana de la UCAP se cuenta con la edad cumplida: desde los 50 años la mujer y los 55 el varón, hasta antes de los 60 o los 65.
 - **Fuente del registro:** [Ley 27.705 art. 16 inc. a](https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto)
+
+## Agregado el 23/12/2026
+
+### 72. Si falta el recibo de un mes, ¿se puede estimar lo cobrado con la movilidad legal desde el recibo más cercano?
+
+- **Si la respuesta es no:** Hay que pedir a ANSES cada mes cobrado, y Iusia no completa ninguno.
+- **Normas de la pregunta:** Ley 24.241 arts. 32 y 125
+- **Regla que aplica Iusia** (`HABER_COBRADO_RECONSTRUIDO`): Lo cobrado en un mes sin recibo sale del recibo más cercano: para adelante se aplica la movilidad oficial y para atrás se deshace, al centavo en cada mes. Se paga el mínimo si el haber propio queda debajo. Dos recibos coinciden si, llevados al mismo mes, difieren hasta un centavo por cada ajuste; si no, los meses del medio no se completan.
+- **Fuente del registro:** [Ley 24.241 arts. 32 y 125](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm)
 
 ## Casos reales que hacen falta
 
