@@ -188,6 +188,14 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
     return () => cancelAnimationFrame(cuadro)
   }, [listo, fuera, paso, pathname, suave])
 
+  // La barra del caso flota sobre lo que se ilumina: se aparta, salvo en el paso que la muestra.
+  const conBarra = !paso.objetivo || paso.objetivo === '.case-bar'
+  useEffect(() => {
+    if (!listo || fuera || conBarra) return
+    document.documentElement.dataset.guia = 'sin-barra'
+    return () => { delete document.documentElement.dataset.guia }
+  }, [listo, fuera, conBarra])
+
   // «Tocá acá»: hacerlo de verdad también pasa al paso siguiente.
   const alTocar = useRef(siguiente)
   useEffect(() => { alTocar.current = siguiente })

@@ -39,6 +39,8 @@ export async function recorrerElPrimerCaso(page: Page) {
     await esperarPaso(page, titulo)
     await expect(tarjeta(page)).toContainText(`${indice + 1} de ${pasos.length}`)
     await esperarSinTapar(page)
+    // La barra del caso no queda encima de lo iluminado, salvo en el paso que la muestra.
+    await expect(page.locator('.case-bar')).toHaveCSS('opacity', titulo === 'El caso, siempre a mano' ? '1' : '0')
     await tarjeta(page).getByRole('button', { name: titulo === 'Revisá y calculá' ? 'Calcular' : 'Siguiente' }).click()
   }
   await expect(page).toHaveURL(/\/haber-inicial$/)

@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t247-guia-e-inicio · guía viva, nuevo Inicio y pantallas más claras (T-247, pedido por el humano)
+
+- **Contexto:** el humano pidió una guía interactiva sobre la aplicación, una guía de las herramientas, cambios en Inicio y sacar lo que confunde en vano. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Qué confundía, qué cambió y qué sigue: `docs/experiencia/recorrido-primer-uso.md`.
+- **Decisión:** la guía (`features/guia/`, DESIGN.md §11.20) señala la pantalla real y no la bloquea. Los pasos están en `recorridos.ts` y cada uno apunta a un selector. `tests/e2e/guia.spec.ts` los recorre todos.
+- **Decisión:** `features/inicio/preguntas.ts` es la única lista de herramientas por pregunta. La usan Inicio, el buscador y `/guia`. Una pantalla nueva del menú suma ahí la suya; un test lo exige.
+- **Decisión:** el caso de ejemplo (`carga.ejemplo`) no se guarda, ni solo ni a mano.
+- **Decisión:** un trabajo cargado a mano empieza con aportes. Antes arrancaba destildado y 36 años daban cero sin aviso.
+- **Decisión:** la barra del caso va abajo a la izquierda y el botón principal, siempre a la derecha. El título de cada pantalla es el nombre del menú.
+- **Verificación:** tipos, lint y builds. Unitarias completas, 133 recorridos con Prism y los de FastAPI. De 320 a 1440 px, en claro, oscuro, alto contraste y solo con teclado.
+- **No verificado:** con personas que no conocen Iusia, ni la velocidad en un teléfono real.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** una pantalla nueva usa `justify-self-end` en su botón principal, y sus textos no nombran la API ni el motor.
 ### 2026-12-23 · claude/t246-pdf-sellado-pdfa · el PDF sellado, validado con veraPDF (T-246, #591)
 
 - **Contexto:** lo que faltaba de B-15. El PDF declaraba PDF/A-3B y nunca se había controlado.

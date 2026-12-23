@@ -407,16 +407,16 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <span className="brand-mark"><Marca tamano={32} /></span>
               </ShellLink>
               {session.casoAbierto && (
-                <ShellLink to={`/casos/${session.casoAbierto.id}`} className="app-case-chip">
+                <ShellLink to={`/casos/${session.casoAbierto.id}`} className="app-case-chip max-[22.4rem]:hidden! max-[24.3rem]:max-w-21!">
                   {session.casoAbierto.reservado ? <LockKeyhole aria-hidden="true" size={13} strokeWidth={1.9} /> : <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />}
                   <span>{session.casoAbierto.nombre}</span>
                   {session.casoAbierto.reservado && <span className="visually-hidden">, reservado</span>}
                 </ShellLink>
               )}
               {session.privado && <span className="status-pill tone-warning">Modo privado</span>}
-              {esEjemplo && <span className="app-case-chip"><Shapes aria-hidden="true" size={13} strokeWidth={1.9} /><span>Caso de ejemplo</span></span>}
+              {esEjemplo && <span className="app-case-chip max-[22.4rem]:hidden! max-[24.3rem]:max-w-21!"><Shapes aria-hidden="true" size={13} strokeWidth={1.9} /><span>Caso de ejemplo</span></span>}
               {!session.casoAbierto && !esEjemplo && activeResult && pathname !== '/haber-inicial' && (
-                <ShellLink to="/haber-inicial" className="app-case-chip tabular-amount">
+                <ShellLink to="/haber-inicial" className="app-case-chip tabular-amount max-[22.4rem]:hidden! max-[24.3rem]:max-w-21!">
                   <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
                   <span>
                     Alta {formatPeriodo(activeResult.periodo_alta)}
@@ -427,7 +427,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
             </div>
 
             <div className="app-topbar-actions">
-              <button type="button" className="app-search-btn" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
+              <button type="button" className="app-search-btn" aria-label="Buscar" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
                 <Search aria-hidden="true" size={15} strokeWidth={1.9} />
                 <span className="app-search-label">Buscar</span>
                 <kbd className="app-search-kbd">Ctrl K</kbd>

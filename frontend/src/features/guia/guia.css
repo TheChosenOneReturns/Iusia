@@ -1,5 +1,8 @@
 /* La guía (DESIGN.md §11.20): viaja con su chunk, así el estilo no pesa en la primera carga. */
 
+/* La barra del caso se aparta mientras hay algo iluminado: si no, queda encima. */
+:root[data-guia="sin-barra"] .case-bar { opacity: 0; pointer-events: none; }
+
 .guia {
   position: fixed;
   inset: 0;
