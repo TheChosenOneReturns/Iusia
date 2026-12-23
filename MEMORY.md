@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t232-backend-exportacion · el servidor arma la copia del estudio (T-232, #571)
+
+- **Decisión:** el ZIP se arma mientras se descarga, de a un caso (`api/exportacion.py`). La memoria no depende de cuántos casos haya y nada descifrado se escribe en el disco. Entre un caso y otro no queda abierta la base, así que una descarga lenta no frena a quien guarda.
+- **Decisión:** cada parte sale de la misma función que su ruta. Una prueba compara el archivo con lo que devuelve la API.
+- **Decisión:** `estudio.json` y el índice se escriben al final, con lo que de verdad entró. Un caso que se borra en el medio no figura en ningún lado.
+- **Para una tabla nueva:** `tests/test_exportacion.py` falla hasta que se diga si va en la copia o por qué no.
+- **Arreglo:** una respuesta que falla después de mandar su 200 quedaba en el registro como si hubiera salido bien. Ahora se anota como error, salvo que la persona haya cancelado.
+- **Contratos:** sin cambios respecto de T-231.
+- **Pendiente para la otra parte:** la pantalla de T-233 puede llamar al backend real.
+
 ### 2026-12-22 · claude/t231-contrato-exportacion · descargar todo lo del estudio (T-231, #571)
 
 - **Contexto:** primera parte de B-09 de la guía del backend. La baja del titular borra el estudio entero y no había forma de llevarse una copia. La guía decía que ya existía por caso (`/v1/casos/{id}/archivo`), pero esa ruta manda el caso a la papelera.

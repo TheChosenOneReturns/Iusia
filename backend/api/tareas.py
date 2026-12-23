@@ -266,20 +266,27 @@ def listar_tareas(
         }
 
 
+def tareas_del_caso(
+    srv: Servicios, con: sqlite3.Connection, ctx: Contexto, caso_id: str
+) -> list[dict]:
+    """Las pendientes, por vencimiento; después las hechas, la última primero."""
+    consulta, valores = _seleccionar(ctx)
+    filas = con.execute(
+        f"{consulta} AND t.caso_id = ? ORDER BY t.hecha_el IS NOT NULL, t.hecha_el DESC, "
+        f"{ORDEN['pendiente'][2]}",
+        (*valores, caso_id),
+    ).fetchall()
+    hoy = srv.hoy()
+    return [_a_contrato(srv, ctx, f, hoy) for f in filas]
+
+
 @tareas.get("/casos/{caso_id}/tareas", operation_id="listarTareasDelCaso")
 def listar_tareas_del_caso(request: Request, caso_id: IdCaso):
     srv = servicios(request)
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
         _buscar(con, ctx, caso_id)
-        consulta, valores = _seleccionar(ctx)
-        filas = con.execute(
-            f"{consulta} AND t.caso_id = ? ORDER BY t.hecha_el IS NOT NULL, t.hecha_el DESC, "
-            f"{ORDEN['pendiente'][2]}",
-            (*valores, caso_id),
-        ).fetchall()
-        hoy = srv.hoy()
-        return {"hoy": hoy.isoformat(), "tareas": [_a_contrato(srv, ctx, f, hoy) for f in filas]}
+        return {"hoy": srv.hoy().isoformat(), "tareas": tareas_del_caso(srv, con, ctx, caso_id)}
 
 
 # --- Cambios ----------------------------------------------------------------------------------
