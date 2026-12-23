@@ -16,7 +16,7 @@ test('completa desde un recibo, encuentra un reajuste con otro y liquida', async
   await cargarUnMes(page, '2026-02', '450000')
   await completar.click()
   const aviso = page.getByRole('status').filter({ hasText: 'Hay recibos que no coinciden con la movilidad legal' })
-  await expect(aviso).toContainText(/Con la movilidad legal, el haber de febrero 2026 \(\$ 450\.000,00\) llega a \$ 525\.808,98 en agosto 2026\. El recibo dice \$ 574\.795,45: \$ 48\.986,47 más \(9,32 %\)\./)
+  await expect(aviso).toContainText(/Con la movilidad legal, el haber de febrero 2026 \(\$\s450\.000,00\) llega a \$\s525\.808,98 en agosto 2026\. El recibo dice \$\s574\.795,45: \$\s48\.986,47 más \(9,32 %\)\./)
   await expect(aviso).toContainText('De 03/2026 a 07/2026, entre esos recibos.')
   await expect(page.getByText('03/2026 a 07/2026', { exact: true })).toBeVisible()
 
