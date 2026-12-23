@@ -11232,11 +11232,20 @@ components:
             remuneracion:
               $ref: '#/components/schemas/Monto'
               description: Como está cargada o, como autónomo, la renta de referencia.
+            originales:
+              type: array
+              minItems: 1
+              description: Lo cargado, por moneda, si alguna remuneración llegó en una moneda anterior (T-237).
+              items:
+                $ref: '#/components/schemas/ImporteOriginal'
             sac:
               $ref: '#/components/schemas/Monto'
             tomada:
               $ref: '#/components/schemas/Monto'
               description: Sin el SAC y con la base imponible máxima del mes. Solo en relación de dependencia.
+            tomada_exacta:
+              $ref: '#/components/schemas/Decimal'
+              description: "`tomada` en pesos y sin redondear. Viene con `originales`."
             coeficiente:
               $ref: '#/components/schemas/Decimal'
             actualizada:
