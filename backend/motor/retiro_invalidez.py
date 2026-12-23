@@ -25,8 +25,11 @@ from typing import Literal
 from motor import criterios, formato
 from motor.actualizacion import (
     INICIO_TOPE_REMUNERACIONES,
+    PRIMER_MES_EN_PESOS,
     FuenteDeActualizacion,
+    MesDelPromedio,
     SinCoeficientesCargados,
+    aviso_de_moneda_anterior,
     base_al_cese,
     con_norma_del_tope,
     insumos_del_promedio,
@@ -53,6 +56,7 @@ from motor.especial_en_contingencia import (
 )
 from motor.garantias import Garantias, garantias_del_alta
 from motor.haber_inicial import EDAD_JUBILACION
+from motor.moneda_original import ConversionDelPromedio, originales_por_mes
 from motor.reciprocidad import Reciprocidad, con_la_caja, de_los_meses
 from motor.servicios import edad_cumplida
 from motor.tipos import (
@@ -211,6 +215,10 @@ class IngresoBase:
     """Los meses en dependencia: llevan el índice."""
     topeados: tuple[str, ...] = ()
     """Los que limitó la base imponible máxima de su mes."""
+    conversion: ConversionDelPromedio = ConversionDelPromedio()
+    """Las remuneraciones que llegaron en una moneda anterior (T-238)."""
+    aviso_de_moneda: str | None = None
+    """Si alguna parece estar en la moneda de su época y se cargó sin decirla."""
 
 
 @dataclass(frozen=True)
@@ -251,6 +259,7 @@ def ingreso_base(
         raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.", "remuneraciones")
 
     con_tope = []
+    en_pesos = []
     totales: dict[str, Decimal] = {}
     for periodo in meses:
         if periodo in dependencia:
@@ -260,7 +269,10 @@ def ingreso_base(
                 if monto > maxima:
                     monto = maxima
                     con_tope.append(periodo)
-            actualizado = monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
+            coeficiente = fuente.coeficiente(periodo, fecha_invalidez, criterio)
+            actualizado = monto * coeficiente
+            if periodo < PRIMER_MES_EN_PESOS:
+                en_pesos.append(MesDelPromedio(periodo, monto, coeficiente=coeficiente))
         else:
             actualizado = Decimal(0)
         totales[periodo] = actualizado + autonomo.get(periodo, Decimal(0))
@@ -304,6 +316,7 @@ def ingreso_base(
         criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
     if limitados:
         marcar_tope_al_cese(fecha_invalidez)
+    originales = originales_por_mes(remuneraciones)
     return IngresoBase(
         suma / len(meses),
         len(meses),
@@ -318,6 +331,10 @@ def ingreso_base(
         reclamos,
         tuple(sorted(dependencia)),
         tuple(con_tope),
+        ConversionDelPromedio.de(originales.get(p, ()) for p in dependencia),
+        aviso_de_moneda_anterior(en_pesos, base_al_cese(fuente, fecha_invalidez))
+        if en_pesos
+        else None,
     )
 
 
@@ -431,6 +448,7 @@ def paso_ingreso_base(
         f"Promedio de {ib.meses} remuneraciones de {ib.desde} a {ib.hasta}, con tope mensual "
         f"({topeados} por la base imponible máxima) y actualizadas {_con('a', momento)}"
         f"{texto_sin_sac(ib.meses_con_sac)}"
+        f"{ib.conversion.texto}"
     )
     if ib.meses_autonomos:
         formula += (
@@ -454,6 +472,7 @@ def paso_ingreso_base(
         norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
     if ib.meses_con_tope_al_cese:
         norma = con_norma_del_tope(norma, fecha)
+    norma += ib.conversion.norma
     valor = formato.redondear(ib.valor)
     cita = getattr(fuente, "cita_indice", None)
     texto_fuente, fuente_url = (
@@ -482,7 +501,8 @@ def paso_ingreso_base(
                 list(ib.actualizados),
                 list(ib.topeados),
                 con_base_del_cese=bool(ib.meses_con_tope_al_cese),
-            ),
+            )
+            + ib.conversion.insumos,
         ),
     )
 
@@ -602,6 +622,8 @@ def calcular_retiro_invalidez(
             advertencias.insert(0, aviso_sin_funciones(s.regimen))
     if s.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
+    if detalle is not None and detalle.aviso_de_moneda:
+        advertencias.append(detalle.aviso_de_moneda)
     if aviso := getattr(montos, "advertencia", ""):
         criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
         advertencias.append(aviso)

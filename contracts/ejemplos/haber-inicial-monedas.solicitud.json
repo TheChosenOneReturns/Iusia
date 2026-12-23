@@ -1,0 +1,76 @@
+{
+  "summary": "Dorado: varón que dejó de aportar en 1992 y regularizó el resto con moratoria (datos ficticios), con sueldos en pesos ley, pesos argentinos, australes y pesos (T-237)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1961-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "1980-02-01",
+        "hasta": "1992-06-30",
+        "tipo": "dependencia"
+      },
+      {
+        "desde": "1992-07-01",
+        "hasta": "1993-09-30",
+        "tipo": "autonomo",
+        "moratoria": true,
+        "regimen_moratoria": "ley_24476"
+      },
+      {
+        "desde": "1993-10-01",
+        "hasta": "2010-12-31",
+        "tipo": "autonomo",
+        "moratoria": true,
+        "regimen_moratoria": "ley_27705"
+      }
+    ],
+    "remuneraciones": [
+      {
+        "periodo": "1982-12",
+        "monto": "22800000.00",
+        "sac": "7600000.00",
+        "moneda": "pesos_ley"
+      },
+      {
+        "periodo": "1983-06",
+        "monto": "3300.00",
+        "moneda": "pesos_argentinos"
+      },
+      {
+        "periodo": "1984-06",
+        "monto": "27000.00",
+        "moneda": "pesos_argentinos"
+      },
+      {
+        "periodo": "1985-06",
+        "monto": "300.00",
+        "moneda": "australes"
+      },
+      {
+        "periodo": "1988-05",
+        "monto": "1800.00",
+        "moneda": "australes"
+      },
+      {
+        "periodo": "1988-05",
+        "monto": "1160.00",
+        "moneda": "australes"
+      },
+      {
+        "periodo": "1991-12",
+        "monto": "8070000.00",
+        "moneda": "australes"
+      },
+      {
+        "periodo": "1992-03",
+        "monto": "900.00"
+      }
+    ],
+    "detalle_promedio": true
+  }
+}

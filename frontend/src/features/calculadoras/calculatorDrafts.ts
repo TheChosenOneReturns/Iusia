@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate, contractMoney, contractMonth } from '../../lib/contractFields'
-import { claveDePlanilla, fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
+import { fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
-import { currencies, currencyKeys, type Currency } from './monedas'
+import { currencyKeys, monedaDePlanilla, type Currency } from '../../lib/monedas'
 import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
 
 export type InterestRequest = components['schemas']['InteresesSolicitud']
@@ -136,14 +136,6 @@ export function importCurrencyRows(text: string): Omit<CurrencyRow, 'id'>[] {
     periodo: periodoDePlanilla(row.periodo), monto: importeDePlanilla(row.monto), concepto: row.concepto?.trim() || '',
     moneda: monedaDePlanilla(row.moneda ?? ''),
   }))
-}
-
-function monedaDePlanilla(value: string): Currency | '' {
-  const clave = claveDePlanilla(value)
-  if (!clave) return ''
-  const moneda = currencyKeys.find((key) => currencies[key].aliases.includes(clave))
-  if (!moneda) throw new Error(`No reconocemos la moneda «${value.trim()}». Usá ${currencyKeys.map((key) => currencies[key].name).join(', ')}.`)
-  return moneda
 }
 
 /** Errores de zod por ruta: `importes.2.monto`. */

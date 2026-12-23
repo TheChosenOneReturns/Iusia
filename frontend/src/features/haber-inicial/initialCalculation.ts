@@ -83,6 +83,7 @@ export function initialExample(body: Request) {
   if (body.promedio_autonomo !== undefined) return 'dos_promedios'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
   if (body.zona_austral) return 'zona_austral'
+  if (body.remuneraciones?.some(({ moneda }) => moneda && moneda !== 'pesos')) return 'monedas_anteriores'
   if (body.detalle_promedio) {
     // Con trabajo en dependencia y como autónomo, el ejemplo del anexo III (T-154).
     const tipos = new Set(body.servicios.map(({ tipo }) => tipo))

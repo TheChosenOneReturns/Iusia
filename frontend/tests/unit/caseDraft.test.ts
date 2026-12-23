@@ -86,7 +86,9 @@ describe('Importación de historia laboral', () => {
     expect(importServiceRows('01/03/1990\t31/12/1999\tRelación de dependencia\tSí\n')).toEqual([
       { desde: '1990-03-01', hasta: '1999-12-31', tipo: 'dependencia', con_aportes: true },
     ])
-    expect(() => importPayRows('10/2026\t1000\tdependencia\textra\n')).toThrow('van periodo, monto')
+    expect(() => importPayRows('10/2026\t1000\tdependencia\t\textra\n')).toThrow('van periodo, monto')
+    // La cuarta columna es la moneda (T-239).
+    expect(() => importPayRows('10/2026\t1000\tdependencia\textra\n')).toThrow('Fila de remuneraciones 1: No reconocemos la moneda «extra».')
     expect(() => importPayRows('periodo\tmonto\n')).toThrow('no tiene filas')
   })
 })

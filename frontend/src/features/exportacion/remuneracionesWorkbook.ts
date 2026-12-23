@@ -1,6 +1,7 @@
 import type { CellObject, Row } from 'write-excel-file/browser'
 import type { components } from '../../api/schema'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { formatEnMoneda, formatOriginales } from '../../lib/monedas'
 import { aniosCumplidos } from '../haber-inicial/caseSummaryData'
 import { criteriaSheets, stepValuesSheets } from './reportData'
 import { workbookSheet } from './writeWorkbook'
@@ -35,6 +36,8 @@ const AMBAR = '#FFF1CC'
 const AMBAR_TEXTO = '#7a5200'
 
 const PESOS = '"$" #,##0.00'
+/** Un importe que llegó en una moneda anterior no se redondea al pasarlo a pesos: $a 27.000 son $ 0,0027. */
+const PESOS_EXACTOS = '"$" #,##0.00##########'
 const COLUMNAS = 9
 const ANCHOS = [12, 18, 15, 18, 18, 10, 18, 16, 20]
 const ENCABEZADOS = [
@@ -98,18 +101,22 @@ function filaDeMes(mes: Mes, par: boolean, conRenta: boolean, motivoVacio = 'Sin
   // Dos topes distintos: el de cada mes, antes de actualizar, y el del cese, sobre lo ya actualizado (T-151).
   const alCese = mes.actualizada_sin_tope !== undefined
   const tope = mes.topeada && alCese ? 'Mes y cese' : mes.topeada ? 'Sí' : alCese ? 'Al cese' : undefined
+  // Con una moneda anterior (T-239), lo declarado va como se cargó, y lo que se toma, en pesos y sin redondear.
+  const enSuMoneda = (texto: string): CellObject => ({ ...fondo, value: texto, align: 'right' })
+  const exacta = mes.tomada_exacta === undefined ? undefined : { ...pesos(mes.tomada_exacta, fondo), format: PESOS_EXACTOS }
+  const conSac = mes.originales?.filter(({ sac }) => sac)
   return [
     periodo,
-    pesos(mes.remuneracion, fondo),
-    pesos(mes.sac, fondo),
-    pesos(mes.computable, fondo),
+    mes.originales ? enSuMoneda(formatOriginales(mes.originales)) : pesos(mes.remuneracion, fondo),
+    conSac?.length ? enSuMoneda(conSac.map(({ sac, moneda }) => formatEnMoneda(sac!, moneda)).join(' + ')) : pesos(mes.sac, fondo),
+    exacta ?? pesos(mes.computable, fondo),
     mes.tope === undefined
       ? { ...fondo, value: 'Sin tope', fontStyle: 'italic', textColor: GRIS, align: 'right' }
       : pesos(mes.tope, fondo),
     tope
       ? { ...fondo, value: tope, align: 'center', fontWeight: 'bold', backgroundColor: AMBAR, textColor: AMBAR_TEXTO }
       : { ...fondo, value: 'No', align: 'center', textColor: GRIS },
-    pesos(mes.tomada, fondo),
+    exacta ?? pesos(mes.tomada, fondo),
     // El coeficiente llega con 12 decimales: la celda los guarda todos y muestra 6.
     { ...fondo, value: Number(mes.coeficiente), type: Number, format: '0.000000' },
     ...(conRenta ? [pesos(mes.renta_autonoma, fondo), pesos(mes.excedente_descontado, fondo)] : []),
@@ -317,6 +324,11 @@ function notaDelExcedente({ meses_con_excedente: meses, tope_al_cese: tope }: De
   return `«Excedente descontado»: en ese mes también aportó como autónomo y la suma pasaba la base imponible máxima del cese (${formatPesos(tope)}). El excedente se descuenta de las dos, en proporción, y la última columna es lo que queda (Decreto 679/95 art. 24 ap. 5 c); Res. SSS 3/2021 art. 4 ap. 7).`
 }
 
+function notaDeLaMoneda({ meses }: Detalle) {
+  const cuantos = meses.filter(({ originales }) => originales).length
+  return cuantos && `${cuantos === 1 ? 'En 1 mes, lo declarado está' : `En ${cuantos} meses, lo declarado está`} en la moneda de su época. Se pasó a pesos con la paridad de cada cambio de moneda y sin redondear: por eso lo que se toma tiene más decimales.`
+}
+
 /** La hoja «Remuneraciones»: el promedio mes por mes, con la marca, los datos del caso y las notas. */
 export function hojaRemuneraciones({ result, request, nombre, criterio, vista }: DatosDelDetalle, hoy = new Date()) {
   const detalle = result.detalle_promedio
@@ -368,6 +380,7 @@ export function hojaRemuneraciones({ result, request, nombre, criterio, vista }:
       paso?.formula ? `Cómo se actualiza: ${paso.formula}.` : '',
       'Cada importe está redondeado al centavo. La suma y el promedio se calculan con los valores sin redondear, así la columna puede diferir en unos centavos.',
       'Un mes sin remuneración en relación de dependencia no entra en el promedio. Desde 02/1994, cada mes se toma hasta la base imponible máxima.',
+      notaDeLaMoneda(detalle),
       notaDelTopeAlCese(detalle),
       notaDelExcedente(detalle),
       `Generado con Iusia el ${hoy.toLocaleDateString('es-AR')} · Datos de ${formatPeriodo(result.version_datos)}. Cada valor lo calculó Iusia; la planilla no recalcula nada.`,
@@ -440,6 +453,7 @@ export function hojaCalendarioRemuneraciones({ result, request, nombre, criterio
     ...[
       paso?.formula ? `Cómo se actualiza: ${paso.formula}.` : '',
       'Los meses sin remuneración en relación de dependencia no entran en el promedio y muestran si corresponden a otro régimen, falta de carga o bache de servicios.',
+      notaDeLaMoneda(detalle),
       notaDelTopeAlCese(detalle),
       notaDelExcedente(detalle),
       `Generado con Iusia el ${hoy.toLocaleDateString('es-AR')} · Datos de ${formatPeriodo(result.version_datos)}. Cada valor lo calculó Iusia; la planilla no recalcula nada.`,

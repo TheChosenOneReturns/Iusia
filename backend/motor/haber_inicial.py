@@ -318,6 +318,7 @@ def _promedios(
             f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, con tope "
             f"mensual ({topeados} por la base imponible máxima) y actualizadas al cese"
             f"{texto_sin_sac(dep.meses_con_sac)}"
+            f"{detalle.conversion.texto}"
             f"{texto_tope_al_cese(dep.meses_con_tope_al_cese, detalle.tope_al_cese)}"
             f"{texto_excedente(detalle.meses_con_excedente, detalle.tope_al_cese)}"
         )
@@ -331,6 +332,7 @@ def _promedios(
         norma = con_norma_del_tope(
             norma, s.fecha_cese, bool(dep.meses_con_tope_al_cese), bool(detalle.meses_con_excedente)
         )
+        norma += detalle.conversion.norma
         cita = getattr(fuente, "cita_indice", None)
         texto_fuente, fuente_url = (
             cita(s.fecha_cese)
@@ -358,7 +360,8 @@ def _promedios(
                     con_base_del_cese=bool(
                         detalle.meses_con_tope_al_cese or detalle.meses_con_excedente
                     ),
-                ),
+                )
+                + detalle.conversion.insumos,
             )
         )
     if "autonomo" in tipos:
@@ -1126,7 +1129,7 @@ def calcular_haber_inicial(
         criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
         advertencias.append(aviso)
     if promedios.detalle is not None and (
-        aviso := aviso_de_moneda_anterior(promedios.detalle, montos.base_imponible_maxima)
+        aviso := aviso_de_moneda_anterior(promedios.detalle.meses, montos.base_imponible_maxima)
     ):
         advertencias.append(aviso)
     if recortado:

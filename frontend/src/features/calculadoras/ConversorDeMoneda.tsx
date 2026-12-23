@@ -12,7 +12,7 @@ import {
   appendRows, importCurrencyRows, issuesByPath, parseCurrency,
   type CurrencyRequest, type CurrencyResult, type CurrencyRow,
 } from './calculatorDrafts'
-import { currencies, currencyLabels } from './monedas'
+import { currencies, currencyLabels } from '../../lib/monedas'
 import { ApiMessage, Kpi, ResultLayout, RowsEditor, SubmitButton } from './PiezasDeCalculadora'
 
 const blankRow = (): Omit<CurrencyRow, 'id'> => ({ periodo: '', moneda: '', monto: '', concepto: '' })

@@ -8,6 +8,7 @@ import { StepTraceList } from '../../components/ui/StepTraceList'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { formatOriginales, formatPesosExacto } from '../../lib/monedas'
 import { usePersistentDensity } from '../../lib/usePersistentDensity'
 import {
   etiquetaDeCausa, grupoDe, gruposDeCausas, textoDeProcedencia, tiposDelMes,
@@ -166,7 +167,11 @@ function Fila({ mes, oculta }: { mes: MesConciliado; oculta: boolean }) {
       <td className="tabular-amount text-end" data-label="Remuneración en el documento">{dato(informado?.remuneracion, formatPesos)}</td>
       <td className="tabular-amount text-end" data-label="Coeficiente en el documento">{dato(informado?.coeficiente, formatDecimal)}</td>
       <td className="tabular-amount text-end" data-label="Actualizada en el documento">{dato(informado?.actualizada, formatPesos)}</td>
-      <td className="tabular-amount text-end conciliacion-iusia" data-label="Remuneración en Iusia">{dato(calculado?.tomada ?? calculado?.remuneracion, formatPesos)}</td>
+      <td className="tabular-amount text-end conciliacion-iusia" data-label="Remuneración en Iusia">
+        {calculado?.originales
+          ? <>{formatPesosExacto(calculado.tomada_exacta!)}<small className="block">{formatOriginales(calculado.originales)}</small></>
+          : dato(calculado?.tomada ?? calculado?.remuneracion, formatPesos)}
+      </td>
       <td className="tabular-amount text-end conciliacion-iusia" data-label="Coeficiente en Iusia">{dato(calculado?.coeficiente, formatDecimal)}</td>
       <td className="tabular-amount text-end conciliacion-iusia" data-label="Actualizada en Iusia">{dato(calculado?.actualizada, formatPesos)}</td>
     </tr>

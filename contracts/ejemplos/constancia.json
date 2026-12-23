@@ -12,15 +12,15 @@
       "id": "usr_4f8k2m9q",
       "nombre": "Laura Ficticia"
     },
-    "version_motor": "1.19.0",
+    "version_motor": "1.20.0",
     "commit": "87d2d87",
     "version_datos": "2026-12",
     "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
     "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
     "huella_respuesta": "sha256:798f6577b0708a9b4544f5a0907f17afa29175dfcbc665708fe5f8c1b39513fc",
     "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-    "huella_registro": "sha256:b78f3300373a43d4d2286c711fbf86443e39856972e35c56cac9711188209a04",
-    "firma": "ed25519:Rs4e7IGC2_lAU2ykGesb_u67IeI3i6JBDPLHisdUQUQLI8B_5-2fvK9J0aOxi_ay8l_rUOysaJUmwG0yOBb8Aw",
+    "huella_registro": "sha256:50c30d3e8e4fa9e6eb5144ddc82349d403635207847e6aac207c04b1dba608a0",
+    "firma": "ed25519:TUQQrMdSKocbi1khfAuMdn3hU3rquClKe1y36HQ5ujR8XUquLzWclh4DReYvbsOQo1vAj1Bx6vnLn_gQ-QcfCw",
     "solicitud": {
       "periodo_alta": "2026-11",
       "fecha_cese": "2026-10-31",

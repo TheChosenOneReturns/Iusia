@@ -1,7 +1,7 @@
 import type { components } from '../../api/schema'
 import { formatIsoDate } from '../../lib/format'
 import type { Insumo } from '../../lib/valoresOficiales'
-import { currencies } from '../calculadoras/monedas'
+import { currencies } from '../../lib/monedas'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'

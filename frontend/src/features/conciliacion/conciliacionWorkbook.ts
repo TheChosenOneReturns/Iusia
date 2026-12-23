@@ -1,4 +1,5 @@
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
+import { formatOriginales, formatPesosExacto } from '../../lib/monedas'
 import { criteriaSheets, type ReportSheet, type WorkbookReport } from '../exportacion/reportData'
 import { etiquetaDeCausa, tiposDelMes, type ConciliacionResultado } from './conciliacionDraft'
 
@@ -52,7 +53,8 @@ export function conciliacionReport(resultado: ConciliacionResultado, mock: boole
       rows: resultado.meses.map(({ periodo, tipo, informado, calculado, diferencia, causa, detalle }) => [
         formatPeriodo(periodo), tiposDelMes[tipo],
         pesos(informado?.remuneracion), coeficiente(informado?.coeficiente), pesos(informado?.actualizada),
-        pesos(calculado?.remuneracion), pesos(calculado?.sac), pesos(calculado?.tomada), coeficiente(calculado?.coeficiente), pesos(calculado?.actualizada),
+        calculado?.originales ? formatOriginales(calculado.originales) : pesos(calculado?.remuneracion), pesos(calculado?.sac),
+        calculado?.tomada_exacta ? formatPesosExacto(calculado.tomada_exacta) : pesos(calculado?.tomada), coeficiente(calculado?.coeficiente), pesos(calculado?.actualizada),
         pesos(diferencia), causa ? etiquetaDeCausa[causa] ?? causa : 'Coincide', detalle ?? '',
       ]),
     })

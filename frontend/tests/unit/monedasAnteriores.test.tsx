@@ -6,17 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ejemploResultado from '../../../contracts/ejemplos/conversion-moneda.resultado.json'
 import ejemploSolicitud from '../../../contracts/ejemplos/conversion-moneda.solicitud.json'
 import haberResultado from '../../../contracts/ejemplos/haber-inicial.resultado.json'
-import casoSolicitud from '../../../contracts/ejemplos/haber-inicial-dos-promedios.solicitud.json'
 import type { components } from '../../src/api/schema'
 import { CalculadorasPage } from '../../src/features/calculadoras/CalculadorasPage'
 import { CurrencyResults } from '../../src/features/calculadoras/ConversorDeMoneda'
 import { importCurrencyRows, parseCurrency, type CurrencyResult, type CurrencyRow } from '../../src/features/calculadoras/calculatorDrafts'
-import { currencyKeys } from '../../src/features/calculadoras/monedas'
-import { CaseWizard } from '../../src/features/caso/CaseWizard'
-import type { CaseRequest } from '../../src/features/caso/caseDraft'
+import { currencyKeys } from '../../src/lib/monedas'
 import { currencyReport } from '../../src/features/exportacion/reportData'
 import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
-import { loadIntoWizard } from '../../src/features/inicio/quickCase'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 
 /** T-236: importes en monedas anteriores, contra el ejemplo dorado de T-234. Datos ficticios. */
@@ -144,26 +140,5 @@ describe('El resultado del haber', () => {
   it('sin ese aviso no aparece', () => {
     conCaso(<HaberInicialPage calculation={{ result: haber }} />)
     expect(screen.queryByRole('link', { name: 'Abrir el conversor de monedas' })).not.toBeInTheDocument()
-  })
-})
-
-describe('La carga del caso', () => {
-  function enLasRemuneraciones(periodo: string, tipo = 'dependencia') {
-    const store = new CaseStore()
-    loadIntoWizard(store, casoSolicitud.value as CaseRequest)
-    store.load({ ...store.snapshot(), 'carga.paso': 2, 'carga.modo': 'mensual', 'carga.remuneraciones': [{ id: 0, periodo, monto: '500.00', tipo }] })
-    conCaso(<CaseWizard onCalculated={vi.fn()} />, store)
-    return store
-  }
-
-  it('avisa que una remuneración anterior a 1992 va en pesos y lleva al conversor', async () => {
-    const store = enLasRemuneraciones('1991-12')
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Pasá los importes a pesos en Calculadoras' }))
-    expect(store.get('calculadoras.vista')).toBe('monedas')
-  })
-
-  it.each([['1992-01', 'dependencia'], ['1991-12', 'autonomo'], ['', 'dependencia']])('no avisa con %s como %s', (periodo, tipo) => {
-    enLasRemuneraciones(periodo, tipo)
-    expect(screen.queryByRole('link', { name: 'Pasá los importes a pesos en Calculadoras' })).not.toBeInTheDocument()
   })
 })

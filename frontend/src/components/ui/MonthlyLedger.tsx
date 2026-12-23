@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import { ChevronDown, Trash2, X } from 'lucide-react'
 import { MonthInput } from './MonthInput'
-import { formatPeriodo, formatPesos } from '../../lib/format'
+import { formatPeriodo } from '../../lib/format'
+import { conSuMoneda, formatEnMoneda, llevaMoneda, monedasDelMes, nombreDeMoneda, type Currency } from '../../lib/monedas'
 
 export interface LedgerRow {
   id: number
@@ -10,6 +11,8 @@ export interface LedgerRow {
   tipo?: string
   /** Aguinaldo incluido en `monto`, tal como lo informa el documento importado. */
   sac?: string
+  /** Moneda de `monto` y de `sac` en una remuneración anterior a 1992. Sin ella, pesos; `''` falta elegirla. */
+  moneda?: Currency | ''
   /** Montos cobrados aparte del haber, cada uno en su columna opcional (liquidación, contrato T-46). */
   suplemento?: string
   subsidios?: string
@@ -58,6 +61,7 @@ export function MonthlyLedger({
   typeOptions,
   amountColumns = [],
   amountOptional = false,
+  withCurrency = false,
   rowNote,
   onEdit,
   onRemove,
@@ -75,6 +79,8 @@ export function MonthlyLedger({
   amountColumns?: readonly LedgerAmountColumn[]
   /** `monto` puede faltar si el mes trae otro importe. */
   amountOptional?: boolean
+  /** Cada fila anterior a 1992 en relación de dependencia dice en qué moneda está (contrato T-237). */
+  withCurrency?: boolean
   /** Vacía, la fila no lleva nota. */
   rowNote?: (index: number) => string
   onEdit: (id: number, change: Partial<Omit<LedgerRow, 'id'>>) => void
@@ -88,7 +94,7 @@ export function MonthlyLedger({
   if (rows.length === 0) return null
 
   const errorOf = (index: number, field: string) => errors[`${errorPath}.${index}.${field}`]
-  const fields = ['periodo', 'monto', 'tipo', ...amountColumns.map(({ key }) => key)]
+  const fields = ['periodo', 'monto', 'tipo', 'moneda', ...amountColumns.map(({ key }) => key)]
   const hasErrors = rows.some((_, index) => fields.some((field) => errorOf(index, field)))
   const collapsed = !expanded && !hasErrors && rows.length > visibleByDefault
   const shown = collapsed ? rows.slice(0, visibleByDefault) : rows
@@ -141,8 +147,12 @@ export function MonthlyLedger({
           const tipoValido = typeOptions && row.tipo && Object.hasOwn(typeOptions, row.tipo)
           const errorId = `${idPrefix}-fila-${row.id}-error`
           const nota = rowNote?.(index)
+          const currencyError = errorOf(index, 'moneda')
           const extraErrors = amountColumns.map(({ key }) => errorOf(index, key))
-          const message = [periodError, amountError, typeError, ...extraErrors].filter(Boolean).join(' ')
+          const message = [periodError, amountError, typeError, currencyError, ...extraErrors].filter(Boolean).join(' ')
+          const conMoneda = withCurrency && llevaMoneda(row)
+          const edit = (change: Partial<Omit<LedgerRow, 'id'>>) =>
+            onEdit(row.id, withCurrency ? conSuMoneda(row, change) : change)
           return (
             <li key={row.id}>
               <div role="group" aria-label={`${text.group} ${n}`} className="payment-ledger-row" data-invalid={message ? '' : undefined}>
@@ -155,7 +165,7 @@ export function MonthlyLedger({
                   ariaInvalid={Boolean(periodError)}
                   ariaDescribedBy={periodError ? errorId : undefined}
                   value={row.periodo}
-                  onChange={(periodo) => onEdit(row.id, { periodo })}
+                  onChange={(periodo) => edit({ periodo })}
                   className={`${control} tabular-amount`}
                 />
                 <input
@@ -179,7 +189,7 @@ export function MonthlyLedger({
                       aria-invalid={Boolean(typeError)}
                       aria-describedby={typeError ? errorId : undefined}
                       value={tipoValido ? row.tipo : ''}
-                      onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
+                      onChange={(event) => edit({ tipo: event.target.value })}
                       className={control}
                     >
                       {!tipoValido && <option value="">Elegí el tipo</option>}
@@ -207,9 +217,33 @@ export function MonthlyLedger({
                 <button type="button" className="payment-ledger-remove" aria-label={`${text.remove} ${n}`} title="Quitar" onClick={() => onRemove(row.id)}>
                   <X aria-hidden="true" size={16} />
                 </button>
+                {conMoneda && (
+                  <div className="payment-ledger-currency">
+                    <span aria-hidden="true">Moneda</span>
+                    <div className="campo-desplegable">
+                      <select
+                        id={`${idPrefix}-moneda-${row.id}`}
+                        aria-label={`Moneda de la ${text.group.toLowerCase()} ${n}`}
+                        aria-invalid={Boolean(currencyError)}
+                        aria-describedby={currencyError ? errorId : undefined}
+                        value={row.moneda ?? 'pesos'}
+                        onChange={(event) => onEdit(row.id, { moneda: event.target.value as Currency | '' })}
+                        className={control}
+                      >
+                        {row.moneda === '' && <option value="">Elegí la moneda</option>}
+                        {monedasDelMes(row.periodo).map((key) => <option key={key} value={key}>{nombreDeMoneda(key)}</option>)}
+                        {row.moneda && row.moneda !== 'pesos' && !monedasDelMes(row.periodo).includes(row.moneda) && (
+                          <option value={row.moneda}>{nombreDeMoneda(row.moneda)}</option>
+                        )}
+                        <option value="pesos">Pesos: ya está convertida</option>
+                      </select>
+                      <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+                    </div>
+                  </div>
+                )}
                 {row.sac && (
                   <p className="payment-ledger-note">
-                    Incluye {formatPesos(row.sac)} de aguinaldo, que no entra en el promedio.{' '}
+                    Incluye {formatEnMoneda(row.sac, row.moneda)} de aguinaldo, que no entra en el promedio.{' '}
                     <button type="button" className="payment-ledger-ghost" onClick={() => onEdit(row.id, { sac: undefined })}>
                       No es aguinaldo
                     </button>
