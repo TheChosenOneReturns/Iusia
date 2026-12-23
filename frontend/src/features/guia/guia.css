@@ -150,6 +150,7 @@
     padding: 0.875rem 1rem 1rem;
   }
 
+  .guia[data-arriba] .guia-tarjeta { inset-block: 4.75rem auto; }
   .guia-cuerpo h2 { font-size: 1.25rem; }
   .guia-pausa { inset-block-end: calc(4.5rem + env(safe-area-inset-bottom)); }
 }

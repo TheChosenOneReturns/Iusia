@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { BookOpen, MousePointerClick, Route } from 'lucide-react'
 import { ShellLink } from '../../components/layout/ShellLink'
@@ -11,14 +11,15 @@ export function AyudaMenu({ id, onClose }: { id: string; onClose: () => void }) 
   const { pathname } = useLocation()
   const menu = useRef<HTMLDivElement>(null)
   const deLaPantalla = porPantalla[pathname]
-  const cerrar = useEffectEvent(onClose)
+  const alCerrar = useRef(onClose)
+  useEffect(() => { alCerrar.current = onClose })
 
   useEffect(() => {
     menu.current?.querySelector<HTMLElement>('button, a')?.focus()
-    const alTeclado = (event: KeyboardEvent) => { if (event.key === 'Escape') cerrar() }
+    const alTeclado = (event: KeyboardEvent) => { if (event.key === 'Escape') alCerrar.current() }
     // El botón que la abre también la cierra: el clic en él no cuenta como afuera.
     const alTocar = (event: PointerEvent) => {
-      if (!menu.current?.parentElement?.contains(event.target as Node)) cerrar()
+      if (!menu.current?.parentElement?.contains(event.target as Node)) alCerrar.current()
     }
     document.addEventListener('keydown', alTeclado)
     document.addEventListener('pointerdown', alTocar)

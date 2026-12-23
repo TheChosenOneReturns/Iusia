@@ -433,7 +433,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <kbd className="app-search-kbd">Ctrl K</kbd>
               </button>
               <div className="app-ayuda">
-                <button ref={botonAyuda} type="button" className="app-search-btn" aria-expanded={ayuda} aria-controls="ayuda-menu" onClick={() => setAyuda((abierta) => !abierta)}>
+                <button ref={botonAyuda} type="button" className="app-search-btn" aria-label="Guía" aria-expanded={ayuda} aria-controls="ayuda-menu" onClick={() => setAyuda((abierta) => !abierta)}>
                   <Compass aria-hidden="true" size={16} strokeWidth={1.9} />
                   <span className="app-search-label">Guía</span>
                 </button>

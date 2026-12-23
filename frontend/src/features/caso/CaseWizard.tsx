@@ -927,18 +927,30 @@ export function CaseWizard({
 
       {step === 0 && (
         <>
-          <fieldset className="min-w-0" data-guia="datos">
+          {/* Primero la persona y sus fechas, que es lo que se tiene a mano; el criterio, al final. */}
+          <div className="grid gap-5" data-guia="datos">
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-sm font-bold text-slate-700">Datos del afiliado</legend>
+            <div className={fieldGrid}>
+              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required ayuda={ayudas.sexo}
+                value={caseDetails.afiliado.sexo} error={errors['afiliado.sexo']} onChange={(value) => changeAffiliate('sexo', value)} />
+              <CaseInput id="fecha_nacimiento" label="Fecha de nacimiento" type="date" required
+                value={caseDetails.afiliado.fecha_nacimiento} error={errors['afiliado.fecha_nacimiento']}
+                onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
+            </div>
+          </fieldset>
+          <fieldset className="min-w-0">
             <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
             <div className={fieldGrid}>
               <CaseSelect id="prestacion" label="Prestación" options={benefits} required ayuda={ayudas.prestacion}
                 hint={isLey27675 ? 'Pide 50 años de edad, 20 de servicios y 10 desde el diagnóstico. El haber es el general; con un régimen especial suma su suplemento.' : undefined}
                 value={caseDetails.prestacion} onChange={changeBenefit} />
-              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required ayuda={ayudas.criterio}
-                value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
-              <CaseInput id="periodo_alta" label="Período de alta" type="month" required ayuda={ayudas.periodoAlta}
-                value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
               <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required ayuda={ayudas.fechaCese}
                 value={caseDetails.fecha_cese} error={errors.fecha_cese} onChange={(value) => changeDetails('fecha_cese', value)} />
+              <CaseInput id="periodo_alta" label="Período de alta" type="month" required ayuda={ayudas.periodoAlta}
+                value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
+              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required ayuda={ayudas.criterio}
+                value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
               {isLey27675 && (
                 <>
                   <CaseInput id="fecha_solicitud" label="Fecha de la solicitud" type="date" required
@@ -953,16 +965,7 @@ export function CaseWizard({
               )}
             </div>
           </fieldset>
-          <fieldset className="min-w-0">
-            <legend className="mb-3 text-sm font-bold text-slate-700">Datos del afiliado</legend>
-            <div className={fieldGrid}>
-              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required ayuda={ayudas.sexo}
-                value={caseDetails.afiliado.sexo} error={errors['afiliado.sexo']} onChange={(value) => changeAffiliate('sexo', value)} />
-              <CaseInput id="fecha_nacimiento" label="Fecha de nacimiento" type="date" required
-                value={caseDetails.afiliado.fecha_nacimiento} error={errors['afiliado.fecha_nacimiento']}
-                onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
-            </div>
-          </fieldset>
+          </div>
           {showRegime && (
             <FoldedField title="Régimen de jubilación" value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
               <SpecialRegimeFields part="selector" draft={regime} errors={errors} onChange={changeRegime} />
@@ -1013,8 +1016,6 @@ export function CaseWizard({
 
       {step === 1 && (
         <>
-          <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
-          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busy || calculation.isPending} onAgregar={agregarSicam} />
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-guia="servicios" data-open={showServicesList || undefined} aria-label="Servicios cargados">
               <div className="wizard-collection-head">
@@ -1118,7 +1119,10 @@ export function CaseWizard({
                             <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
                               className="size-5 accent-accent"
                               onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
-                            Con aportes
+                            <span>
+                              Con aportes
+                              {!service.con_aportes && <span className="block text-xs text-slate-600">Sin aportes, no suma años.</span>}
+                            </span>
                           </label>
                           {!service.caja && (
                             <label className="flex min-h-12 items-center gap-2 self-end">
@@ -1160,6 +1164,9 @@ export function CaseWizard({
             </button>
           )}
           <ControlDeServicios control={control} onCargarImportes={() => changeStep(2)} />
+          {/* Después de los servicios: son otras maneras de sumarlos, para cuando la Historia Laboral no alcanza. */}
+          <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
+          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busy || calculation.isPending} onAgregar={agregarSicam} />
           <PlanillaInput id="csv-servicios" label="Elegir un archivo CSV de servicios"
             columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
             example={'01/03/1990	31/12/1999	dependencia	sí'}
@@ -1181,11 +1188,17 @@ export function CaseWizard({
           <fieldset className="min-w-0 grid gap-2" data-guia="importes">
             <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>
             <div className="wizard-radio-grid">
-              {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
-                <label key={key} className="wizard-radio-card" data-activo={mode === key || undefined}>
-                  <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
-                    className="size-4.5 shrink-0 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
-                  <span className="font-medium text-slate-900">{text}</span>
+              {([
+                ['mensual', 'Remuneraciones mensuales', 'El cálculo completo, con los sueldos de cada mes.'],
+                ['simulacion', 'Simular con promedio ya actualizado', 'Una estimación rápida, con un solo importe.'],
+              ] as const).map(([key, text, detalle]) => (
+                <label key={key} className="wizard-radio-card items-start" data-activo={mode === key || undefined}>
+                  <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy} aria-describedby={`modo-${key}`}
+                    className="mt-0.5 size-4.5 shrink-0 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
+                  <span>
+                    <span className="font-medium text-slate-900">{text}</span>
+                    <span id={`modo-${key}`} className="block text-xs text-slate-600">{detalle}</span>
+                  </span>
                 </label>
               ))}
             </div>

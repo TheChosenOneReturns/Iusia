@@ -16909,6 +16909,9 @@ html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60
 .inicio-casos .reciente { grid-template-columns: minmax(0, 1fr) auto; }
 .inicio-casos :is(.reciente-icono, .reciente-flecha) { display: none; }
 .inicio-casos .inicio-recientes { align-content: start; }
+.inicio-casos .reciente-detalle { display: block; }
+.inicio-empezar .atajo-detalle { color: var(--text-secondary); }
+.case-thread-rotulo { color: var(--text-muted); font-weight: 500; }
 
 .primer-caso-pasos { display: grid; gap: 0.875rem; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
 .primer-caso-pasos li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0 0.75rem; counter-increment: paso; }
@@ -16935,4 +16938,8 @@ html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60
 @container inicio (width < 36rem) {
   .preguntas { grid-template-columns: minmax(0, 1fr); }
   .inicio-empezar .atajos { grid-template-columns: minmax(0, 1fr); }
+  .inicio-empezar .atajo-contenido { grid-template-columns: auto minmax(0, 1fr); gap: 0.125rem 0.875rem; }
+  .inicio-empezar .atajo-icono { grid-row: span 2; align-self: center; }
+  .inicio-empezar .atajo-titulo { margin: 0; }
+  .inicio-casos { min-block-size: 0; }
 }

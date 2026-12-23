@@ -17,9 +17,9 @@ import { preguntas } from './preguntas'
 /** Lo que alguien trae a la consulta. Cada uno abre la pantalla que lo recibe (DESIGN.md §11.2). */
 const papeles: { to: string; state?: object; titulo: string; detalle: string; icono: LucideIcon; modulo: Modulo; grabado: GrabadoVineta }[] = [
   { to: '/caso', state: { importar: true }, titulo: 'Tengo la Historia Laboral', detalle: 'El PDF de Mi ANSES completa los trabajos y los sueldos. Es lo más rápido.', icono: FileText, modulo: 'carga', grabado: 'pluma' },
-  { to: '/caso', titulo: 'Tengo solo los datos', detalle: 'Cargalos a mano. Con un promedio alcanza para estimar.', icono: ClipboardList, modulo: 'haber', grabado: 'balanza' },
+  { to: '/caso', titulo: 'Tengo solo los datos', detalle: 'Cargalos a mano. Con un promedio alcanza para estimar.', icono: ClipboardList, modulo: 'carga', grabado: 'legajos' },
   { to: '/liquidacion', titulo: 'Tengo una sentencia', detalle: 'Diferencias e intereses, mes por mes.', icono: Gavel, modulo: 'liquidacion', grabado: 'sello' },
-  { to: '/liquidacion', state: { recibo: true }, titulo: 'Tengo un recibo', detalle: 'Leelo y sumá lo cobrado a la liquidación.', icono: ReceiptText, modulo: 'calculadoras', grabado: 'monedas' },
+  { to: '/liquidacion', state: { recibo: true }, titulo: 'Tengo un recibo', detalle: 'Leelo y sumá lo cobrado a la liquidación.', icono: ReceiptText, modulo: 'liquidacion', grabado: 'monedas' },
 ]
 
 const fechaLarga = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })

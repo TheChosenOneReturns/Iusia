@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
-import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { allNavItems } from '../../components/layout/navigation'
 import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
@@ -34,9 +34,9 @@ function llevarALaVista(el: HTMLElement, suave: boolean) {
   const angosto = window.innerWidth < ANGOSTO
   const limite = angosto ? window.innerHeight * 0.52 : window.innerHeight - MARGEN
   if (top >= DEBAJO_DE_LA_BARRA && bottom <= limite) return
-  // Lo que flota (el menú, la barra del caso) no se mueve con la página.
+  // Lo que flota (la barra de arriba, la del caso) no se mueve con la página.
   for (let nodo: HTMLElement | null = el; nodo && nodo !== document.body; nodo = nodo.parentElement) {
-    if (['fixed', 'sticky'].includes(getComputedStyle(nodo).position)) return
+    if (getComputedStyle(nodo).position === 'fixed') return
   }
   const lugar = limite - DEBAJO_DE_LA_BARRA
   const arriba = angosto || height > lugar ? DEBAJO_DE_LA_BARRA + AIRE : DEBAJO_DE_LA_BARRA + (lugar - height) / 2
@@ -54,7 +54,7 @@ function lugarDeLaTarjeta(caja: Caja, ancho: number, alto: number) {
   if (caja.right + SEPARACION + ancho + MARGEN <= w) return { x: caja.right + SEPARACION, y }
   if (caja.left - SEPARACION - ancho >= MARGEN) return { x: caja.left - SEPARACION - ancho, y }
   if (caja.bottom + SEPARACION + alto + MARGEN <= h) return { x, y: caja.bottom + SEPARACION }
-  if (caja.top - SEPARACION - alto >= MARGEN) return { x, y: caja.top - SEPARACION - alto }
+  if (caja.top - SEPARACION - alto >= MARGEN) return { x, y: dentro(caja.top - SEPARACION - alto, h - alto) }
   return { x: dentro(caja.right - ancho - SEPARACION, w - ancho), y: dentro(h - alto - MARGEN, h - alto) }
 }
 
@@ -170,6 +170,8 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       if (clave === ultima) return
       ultima = clave
       caja.toggleAttribute('data-iluminado', Boolean(r))
+      // En el teléfono la tarjeta va al pie, salvo que lo que se señala esté ahí.
+      caja.toggleAttribute('data-arriba', Boolean(r && innerWidth < ANGOSTO && r.top > innerHeight * 0.5))
       if (!r) return
       const marco = { left: Math.max(4, r.left - AIRE), top: Math.max(4, r.top - AIRE), right: Math.min(innerWidth - 4, r.right + AIRE), bottom: Math.min(innerHeight - 4, r.bottom + AIRE) }
       caja.style.setProperty('--gx', `${marco.left}px`)
@@ -187,12 +189,13 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   }, [listo, fuera, paso, pathname, suave])
 
   // «Tocá acá»: hacerlo de verdad también pasa al paso siguiente.
-  const alTocar = useEffectEvent(() => siguiente())
+  const alTocar = useRef(siguiente)
+  useEffect(() => { alTocar.current = siguiente })
   useEffect(() => {
     if (!paso.tocar || !paso.objetivo || fuera) return
     const oir = (event: MouseEvent) => {
       const boton = buscar(paso.objetivo!)
-      if (boton?.contains(event.target as Node)) alTocar()
+      if (boton?.contains(event.target as Node)) alTocar.current()
     }
     document.addEventListener('click', oir, true)
     return () => document.removeEventListener('click', oir, true)
@@ -201,7 +204,8 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   // Cada paso lleva el foco a su título: con teclado o con lector de pantalla se lee y se sigue desde ahí.
   useLayoutEffect(() => {
     if (listo && !fuera) titulo.current?.focus({ preventScroll: true })
-  }, [listo, fuera, indice, faltaCaso])
+    // Una pantalla nueva se lleva el foco a su encabezado: cuando aparece lo iluminado, vuelve a la tarjeta.
+  }, [listo, fuera, indice, faltaCaso, busqueda])
 
   if (!listo) return null
 

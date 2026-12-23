@@ -55,6 +55,8 @@ export function ResumenDeDatos({ destino, registros, haber, periodo, origen, liq
   const sinBase = !contractMonth.safeParse(periodo).success || (!comparacion && !contractMoney.safeParse(haber).success)
   const sinCobros = !movilidad && !estimar && !cobros.detalle.length
   const revisar = sinBase || sinCobros || cotejo?.pendiente || (!estimar && (pendientes || cobros.huecos.length))
+  // Con el formulario vacío todavía no hay datos que revisar: un aviso ahí solo asusta.
+  if (sinBase && !periodo && !haber && !registros.length && !cobros.detalle.length && !cotejo) return null
   const tituloBase = comparacion?.fuente ?? (origen?.modificado ? 'Base editada a mano' : origen?.etiqueta ?? 'Base sin origen registrado')
   const version = comparacion?.version ?? origen?.versionDatos
   return (
