@@ -25,12 +25,12 @@ function resolver(desde: string, a: string) {
 function leerModulo(ruta: string): Modulo {
   const codigo = leer(ruta)
   const rutas = (expresion: RegExp) => [...codigo.matchAll(expresion)].map((m) => resolver(ruta, m[1])).filter((r) => r !== undefined)
-  // Una clase va siempre adentro de un texto. Con un punto adelante es un selector que la busca (la guía), no quien la usa.
+  // Una clase va siempre adentro de un texto. Con un punto o un numeral adelante es un selector que la busca (la guía), no quien la usa.
   const textos = codigo.match(/'[^'\n]*'|"[^"\n]*"|`[^`]*`/g) ?? []
   return {
     fijas: rutas(/^(?:import|export)(?! type)(?:[^'"]*? from)? ?['"](\.[^'"]+)['"]/gm),
     diferidas: rutas(/import\(['"](\.[^'"]+)['"]\)/g),
-    palabras: new Set(textos.flatMap((t) => t.match(/(?<![.\w-])[a-z][\w-]*/g) ?? [])),
+    palabras: new Set(textos.flatMap((t) => t.match(/(?<![.#\w-])[a-z][\w-]*/g) ?? [])),
   }
 }
 

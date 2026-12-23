@@ -1,6 +1,8 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
-import { BookOpen, Calculator, Check, ClipboardList, Compass, Play, PlayCircle, Send, TrendingUp, type LucideIcon } from 'lucide-react'
+import {
+  BookOpen, Calculator, CalendarDays, Check, ClipboardList, Compass, ContactRound, FolderOpen, Play, PlayCircle, Send, TrendingUp, UserRound, type LucideIcon,
+} from 'lucide-react'
 import { allNavItems } from '../../components/layout/navigation'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -42,6 +44,14 @@ const camino: { nombre: string; icono: LucideIcon }[] = [
   { nombre: 'Entender', icono: BookOpen },
   { nombre: 'Seguir', icono: TrendingUp },
   { nombre: 'Entregar', icono: Send },
+]
+
+/** Lo que no responde una pregunta: donde se guarda y se organiza el trabajo. */
+const delEstudio: { to: string; titulo: string; nombre: string; explica: string; icono: LucideIcon }[] = [
+  { to: '/casos', titulo: '¿Dónde quedó ese caso?', nombre: 'Casos y papelera', explica: 'Buscarlo, seguirlo donde quedó, moverlo a la papelera o recuperarlo.', icono: FolderOpen },
+  { to: '/clientes', titulo: '¿Qué tiene cada persona?', nombre: 'Clientes', explica: 'La ficha de cada cliente, con su contacto y todos sus casos.', icono: ContactRound },
+  { to: '/agenda', titulo: '¿Qué hay que hacer esta semana?', nombre: 'Agenda', explica: 'Las tareas del estudio, para cuándo son y quién se ocupa.', icono: CalendarDays },
+  { to: '/cuenta', titulo: '¿Cómo cambio mis datos?', nombre: 'Tu cuenta', explica: 'Tu perfil, el estudio, una copia de todo y cómo se ve Iusia.', icono: UserRound },
 ]
 
 /** La guía de herramientas (DESIGN.md §11.20): qué responde cada una, qué necesita y cómo se usa, sobre la pantalla real. */
@@ -114,23 +124,25 @@ export function GuiaPage() {
             {items.map(({ to, pregunta }) => {
               const { label, icon: Icono, modulo } = allNavItems.find((item) => item.to === to)!
               const ficha = fichas[to]!
-              // El haber sale de la carga del caso: sin un cálculo, se empieza por ahí.
+              const seMuestra = (vivo || !enVivo[to]?.ejemplo) && to in enVivo
+              // El haber sale de la carga del caso: con algo propio cargado y sin un cálculo, se empieza por ahí.
               const abre = to === '/haber-inicial' && !calculo ? '/caso' : to
+              const guia = seMuestra ? to : abre
               return (
                 <li key={to} data-ficha={to}>
                   <article className="guia-ficha" data-modulo={modulo}>
                     <div className="guia-ficha-cabeza">
                       <span className="guia-ficha-icono" aria-hidden="true"><Icono size={21} strokeWidth={1.8} /></span>
                       <div><h3>{pregunta}</h3><span className="guia-ficha-nombre">{label}</span></div>
-                      {vistos.includes(abre) && <span className="guia-ficha-vista"><Check aria-hidden="true" size={13} strokeWidth={2.4} /> Vista</span>}
+                      {vistos.includes(guia) && <span className="guia-ficha-vista"><Check aria-hidden="true" size={13} strokeWidth={2.4} /> Vista</span>}
                     </div>
                     <dl>
                       <dt>Necesita</dt><dd>{ficha.necesitas}</dd>
                       <dt>Te da</dt><dd>{ficha.obtenes}</dd>
                     </dl>
                     <div className="guia-ficha-pie">
-                      <button type="button" className="inicio-secundario" onClick={() => mostrar(abre)} aria-label={`Ver cómo se usa ${label}`}>
-                        {vivo && abre in enVivo && <Play aria-hidden="true" size={14} />} Ver cómo se usa
+                      <button type="button" className="inicio-secundario" onClick={() => mostrar(guia)} aria-label={`Ver cómo se usa ${label}`}>
+                        {seMuestra && <Play aria-hidden="true" size={14} />} Ver cómo se usa
                       </button>
                       <ShellLink to={abre} className="inicio-secundario" aria-label={`Abrir ${label}`}>Abrir</ShellLink>
                     </div>
@@ -141,6 +153,30 @@ export function GuiaPage() {
           </ul>
         </section>
       ))}
+
+      {!papel && (
+        <section aria-labelledby="guia-estudio" className="guia-momento">
+          <h2 id="guia-estudio">Para organizar el estudio</h2>
+          <ul role="list" className="guia-lista">
+            {delEstudio.map(({ to, titulo, nombre, explica, icono: Icono }) => (
+              <li key={to} data-ficha={to}>
+                <article className="guia-ficha" data-modulo={allNavItems.find((item) => item.to === to)?.modulo ?? 'inicio'}>
+                  <div className="guia-ficha-cabeza">
+                    <span className="guia-ficha-icono" aria-hidden="true"><Icono size={21} strokeWidth={1.8} /></span>
+                    <div><h3>{titulo}</h3><span className="guia-ficha-nombre">{nombre}</span></div>
+                    {vistos.includes(to) && <span className="guia-ficha-vista"><Check aria-hidden="true" size={13} strokeWidth={2.4} /> Vista</span>}
+                  </div>
+                  <p>{explica}</p>
+                  <div className="guia-ficha-pie">
+                    <button type="button" className="inicio-secundario" onClick={() => mostrar(to)} aria-label={`Ver cómo se usa ${nombre}`}>Ver cómo se usa</button>
+                    <ShellLink to={to} className="inicio-secundario" aria-label={`Abrir ${nombre}`}>Abrir</ShellLink>
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

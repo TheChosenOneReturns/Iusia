@@ -196,6 +196,89 @@ dialog[data-guiado]:popover-open {
 .guia-opcion[aria-pressed="true"] { border-color: transparent; background: var(--action-primary); color: var(--action-on-primary); }
 .guia-probar[aria-busy="true"] .guia-opcion[aria-pressed="true"] { opacity: 0.7; }
 
+/* Las escenas chicas: lo que pasa con un caso o una tarea, dibujado. La pluma mueve las piezas y la fase dice en qué quedó. */
+.escenita {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 5rem;
+  margin-block-start: 0.5rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: color-mix(in oklab, var(--hue) 8%, var(--surface-recessed));
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.escenita svg { flex: none; color: var(--hue); }
+.escenita :is([data-pieza], .escenita-carpeta, .escenita-persona, .escenita-texto, .escenita-aviso > span, .escenita-sello, .escenita-nombres > span) { transition: opacity 260ms, translate 420ms var(--ease-out), scale 420ms var(--ease-out), filter 300ms, background-color 260ms, color 260ms; }
+
+.escenita-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.75rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.625rem;
+  background: var(--surface-paper);
+  box-shadow: 0 6px 14px -10px rgb(10 6 32 / 0.5);
+  white-space: nowrap;
+}
+
+.escenita-lugar { display: grid; justify-items: center; gap: 0.25rem; min-inline-size: 5.25rem; padding: 0.5rem 0.625rem; border: 1.5px dashed color-mix(in oklab, var(--hue) 45%, transparent); border-radius: 0.75rem; }
+.escenita-lugar small { color: var(--text-muted); font-size: 0.75rem; font-weight: 500; }
+.escenita-lugar.is-hoja { border-style: solid; background: var(--surface-paper); }
+.escenita-boton { position: absolute; inset: auto 50% 1.375rem auto; translate: 50% 0; padding: 0.5rem 0.75rem; border-radius: 9999px; background: var(--action-primary); color: var(--action-on-primary); opacity: 0; }
+
+/* Mientras la pluma lleva una pieza, va pegada a ella: el cambio de fase es lo que se suaviza. */
+.guia[data-pluma] .escenita:not([data-fase="vuelve"]) [data-pieza]:is([data-pieza="caso"], [data-pieza="uno"], [data-pieza="dos"]) { transition: opacity 260ms; }
+.escenita[data-escena="papelera"][data-fase="adentro"] { [data-pieza="caso"] { opacity: 0; } .escenita-boton { opacity: 1; } .escenita-lugar { background: color-mix(in oklab, var(--hue) 16%, transparent); } }
+.escenita[data-escena="cliente"] { justify-content: flex-start; flex-wrap: wrap; padding-inline-end: 7.5rem; }
+.escenita[data-escena="cliente"] .escenita-lugar { position: absolute; inset-block: 0.75rem; inset-inline-end: 1rem; align-content: center; }
+.escenita[data-escena="cliente"]:is([data-fase="uno"], [data-fase="juntos"]) [data-pieza="uno"] { opacity: 0; }
+.escenita-carpeta { position: absolute; inset-inline-start: 1.125rem; display: grid; gap: 0.25rem; opacity: 0; translate: 1.5rem 0; }
+.escenita-carpeta > span { color: var(--text-muted); font-weight: 500; }
+.escenita[data-escena="cliente"][data-fase="juntos"] { [data-pieza="dos"] { opacity: 0; } .escenita-lugar { border-style: solid; background: var(--surface-paper); } .escenita-carpeta { opacity: 1; translate: none; } }
+
+.escenita-tarea { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; inline-size: 100%; padding: 0.625rem 0.75rem; border: 1px solid var(--panel-border); border-radius: 0.625rem; background: var(--surface-paper); }
+.escenita-marca { display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border: 2px solid var(--border-strong); border-radius: 0.4375rem; }
+.escenita .escenita-marca svg { color: transparent; }
+.escenita-aviso { display: grid; justify-items: end; }
+.escenita-aviso > span { grid-area: 1 / 1; padding: 0.1875rem 0.5rem; border-radius: 9999px; background: var(--tone-warning-bg); color: var(--tone-warning-text); font-size: 0.75rem; }
+.escenita-aviso > span:last-child { background: var(--tone-positive-bg); color: var(--tone-positive-text); opacity: 0; }
+.escenita[data-fase="hecha"], .guia:not([data-pluma]) .escenita[data-escena="agenda"] {
+  .escenita-marca { border-color: transparent; background: var(--action-primary); }
+  .escenita-marca svg { color: var(--action-on-primary); }
+  .escenita-texto { color: var(--text-muted); text-decoration: line-through; }
+  .escenita-aviso > span:first-child { opacity: 0; }
+  .escenita-aviso > span:last-child { opacity: 1; }
+}
+
+.escenita-gente { display: flex; gap: 0.375rem; }
+.escenita-persona { display: grid; place-items: center; inline-size: 2.125rem; block-size: 2.125rem; border: 1.5px solid color-mix(in oklab, var(--hue) 40%, transparent); border-radius: 9999px; background: var(--surface-paper); }
+.escenita[data-fase="reservado"], .guia:not([data-pluma]) .escenita[data-escena="acceso"] {
+  .escenita-persona:nth-child(n + 3) { opacity: 0.25; scale: 0.82; }
+  [data-pieza="candado"] { background: var(--action-primary); color: var(--action-on-primary); }
+  [data-pieza="candado"] svg { color: inherit; }
+}
+
+.escenita[data-escena="constancia"] { justify-content: center; gap: 1.25rem; }
+.escenita-sello { display: inline-flex; align-items: center; gap: 0.4375rem; padding: 0.5rem 0.75rem; border-radius: 9999px; background: var(--action-primary); color: var(--action-on-primary); }
+.escenita .escenita-sello svg { color: inherit; }
+.guia[data-pluma] .escenita:not([data-fase]) .escenita-sello { opacity: 0; scale: 1.5; }
+
+.escenita-nombres { display: grid; justify-items: end; gap: 0.4375rem; }
+.escenita[data-fase="privado"], .guia:not([data-pluma]) .escenita[data-escena="privado"] {
+  .escenita-nombres > span { filter: blur(5px); }
+  [data-pieza="ojo"] { background: var(--action-primary); color: var(--action-on-primary); }
+  [data-pieza="ojo"] svg { color: inherit; }
+}
+
 .guia-cierre { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 0.5rem 0.125rem; }
 .guia-firma { flex: 0 1 11rem; min-inline-size: 0; }
 
@@ -294,6 +377,8 @@ dialog[data-guiado]:popover-open {
   .guia-reproducir { justify-content: center; min-inline-size: 2.75rem; }
   .guia-reproducir > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .guia-pausa { inset-block-end: calc(4.5rem + env(safe-area-inset-bottom)); }
+  /* Con las dos salidas no entra el aviso: queda para el lector de pantalla. */
+  .guia-pausa-titulo:has(~ button ~ button ~ button) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -311,6 +396,7 @@ dialog[data-guiado]:popover-open {
 @keyframes guia-aparece { from { opacity: 0; } }
 @keyframes guia-entra { from { opacity: 0; scale: 0.94; } }
 @keyframes guia-corre { from { scale: 0 1; } }
+@keyframes guia-aparece { from { opacity: 0; } }
 @keyframes guia-paso { from { opacity: 0; translate: 0 0.375rem; } }
 
 @media (forced-colors: active) {
@@ -355,12 +441,20 @@ dialog[data-guiado]:popover-open {
 .ayuda-opcion strong { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
 .ayuda-opcion small { display: block; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.4; }
 
+/* Las partes de la pantalla a las que se llega directo. */
+.ayuda-atajos { display: flex; flex-wrap: wrap; gap: 0.375rem; padding: 0.125rem 0.75rem 0.75rem 2.75rem; }
+.ayuda-atajos button { min-block-size: 2.25rem; padding: 0.25rem 0.75rem; border: 1px solid var(--panel-border); border-radius: 9999px; color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.ayuda-atajos button:is(:hover, :focus-visible) { border-color: transparent; background: var(--action-primary); color: var(--action-on-primary); }
+
 @media (width < 48rem) {
+  .ayuda-atajos button { min-block-size: 2.5rem; }
   .ayuda-menu { position: fixed; inset: 4.25rem 0.875rem auto; inline-size: auto; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .ayuda-menu { animation: guia-paso 200ms var(--ease-out); }
+  /* Casi siempre llega antes de que haga falta avisar. */
+  .guia-preparando { animation: guia-aparece 200ms 450ms backwards; }
 
   /* El camino se traza de la carga a la entrega, y cada momento se enciende cuando la línea llega. */
   :root:not([data-movimiento="liviano"]) {
@@ -457,6 +551,7 @@ dialog[data-guiado]:popover-open {
 .guia-ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.5rem 0.875rem; margin: 0; font-size: 0.875rem; line-height: 1.45; }
 .guia-ficha dt { color: var(--text-muted); }
 .guia-ficha dd { margin: 0; }
+.guia-ficha > p { margin: 0; color: var(--text-secondary, var(--text-primary)); font-size: 0.875rem; line-height: 1.5; }
 .guia-ficha-pie { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 @container guia-pagina (width < 56rem) {

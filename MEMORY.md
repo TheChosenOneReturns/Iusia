@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t247-guia-e-inicio · la guía en todas las pantallas (T-247, pedido por el humano)
+
+- **Contexto:** al humano le gustó que la guía cambie según la pantalla y la pidió en todas, también en la cuenta y la papelera. Sigue en local, sin subir, por pedido suyo.
+- **Decisión:** las doce herramientas se ven funcionando. «Comparar con ANSES» y Haber inicial usan el ejemplo del contrato (`conciliacion.solicitud.json`).
+- **Decisión:** en casos, clientes, agenda, entrega y cuenta (`recorridosDelEstudio.ts`) la guía abre pestañas y menús, y no crea, mueve ni borra nada. Lo que no conviene probar con un caso real va en una escena chica (`Escenita.tsx`).
+- **Decisión:** un paso dice en qué pestaña o sección plegada está (`vista`). Al cerrar la guía, la pantalla vuelve a como estaba. Con la papelera abierta, el menú «Guía» empieza por ella (`tema`).
+- **Decisión:** de un caso o de un cliente se anota solo la forma de la dirección (`/casos/:id`), nunca cuál fue.
+- **Arreglo (también está en `main`):** en el teléfono, el menú de la cuenta salía de 170 px, porque el `backdrop-filter` de la barra lo encerraba. El vidrio va ahora en un `::before`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** una pantalla nueva necesita su recorrido en `porPantalla` y, si es una herramienta, en `enVivo`. Lo controlan `guia.test.tsx` y `guia.spec.ts`.
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía escribe el caso con una pluma (T-247, pedido por el humano)
 
 - **Contexto:** el humano pidió una guía más dinámica y explorar librerías de animación. La rama ya incluye los estilos por pantalla (`humano/estilos-por-pantalla`), unidos en local. Sigue sin subirse, por pedido suyo.

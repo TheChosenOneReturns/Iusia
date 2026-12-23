@@ -178,7 +178,7 @@ export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; 
       )}
 
       {resultado.servicios_propuestos.length > 0 && onSumar && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-guia="sumar-meses" className="flex flex-wrap items-center gap-3">
           <button type="button" className="inicio-primario" onClick={onSumar}>Sumar los meses del plan al caso</button>
           <span className="text-sm text-slate-700">Se agregan como servicios por moratoria y después recalculás el haber.</span>
         </div>

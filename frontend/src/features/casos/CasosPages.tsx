@@ -203,6 +203,7 @@ export function CasosPage() {
               type="button"
               role="tab"
               aria-selected={vista === 'activos'}
+              data-guia="pestana-casos"
               className="casos-pestana"
               onClick={() => setVista('activos')}
             >
@@ -213,6 +214,7 @@ export function CasosPage() {
               type="button"
               role="tab"
               aria-selected={vista === 'papelera'}
+              data-guia="pestana-papelera"
               className="casos-pestana"
               onClick={() => setVista('papelera')}
             >

@@ -125,7 +125,7 @@ export function ConciliacionPage() {
             procedencias: { ...borrador.procedencias, ...leido.procedencias },
             meses: conMeses ? leido.meses : borrador.meses,
           })} />
-          <fieldset className="grid min-w-0 gap-3">
+          <fieldset data-guia="detalle" className="grid min-w-0 gap-3">
             <legend className="mb-2 text-sm font-semibold text-slate-900">El haber y sus partes</legend>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {campo('haber_inicial', { hint: 'El del alta, con los topes.' })}

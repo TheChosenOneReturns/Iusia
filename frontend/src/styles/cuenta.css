@@ -212,6 +212,8 @@
     justify-content: center;
   }
   .cuenta-seccion > :last-child { text-align: center; }
+  .cuenta-seccion { padding-inline: 0.25rem; }
+  .cuenta-seccion-rotulo { font-size: 0.875rem; }
 }
 
 .cuenta-seccion {

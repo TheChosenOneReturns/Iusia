@@ -11,13 +11,16 @@ import { useEmpezarCaso } from '../casos/caseActions'
 import type { CaseRequest } from '../caso/caseDraft'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { preguntaDe } from '../inicio/preguntas'
-import { casoCon, casoEntero, parteEntera, trazosDe } from './demostracion'
+import { showToast } from '../../lib/toast'
+import { casoCon, casoEntero, completarPantalla, parteEntera, preparar, trazosDe } from './demostracion'
 import { devolverLoPropio, esElEjemplo, hayAlgoPropio, useCasoDeEjemplo } from './ejemplo'
-import { buscar, cambiarDeHoja, Escena } from './escena'
+import { buscar, cambiarDeHoja, Escena, estaElegida } from './escena'
+import { escenas } from './escenas'
+import { Escenita } from './Escenita'
 import { Lacre } from './Lacre'
 import { Pluma } from './Pluma'
 import { Probar } from './Probar'
-import { enVivo, PRIMER_CASO, recorridoDe, type Paso } from './recorridos'
+import { enVivo, pantallaDe, PRIMER_CASO, recorridoDe, type Paso } from './recorridos'
 import './guia.css'
 
 const ESPERA_NORMAL_MS = 4000
@@ -36,12 +39,21 @@ type Busqueda = 'buscando' | 'encontrado' | 'ausente'
 const grabados: Record<string, GrabadoVineta> = {
   Cargar: 'pluma', Calcular: 'abaco', Entender: 'balanza', Seguir: 'reloj', Entregar: 'sello',
   '/derecho': 'escudo', '/encuadre': 'escudo', '/movilidad': 'reloj', '/comparativo': 'sello', '/liquidacion': 'monedas', '/calculadoras': 'abaco',
+  '/haber-inicial': 'balanza', '/conciliacion': 'balanza', '/retiro-invalidez': 'faro', '/pension': 'arbol', '/moratoria': 'reloj-arena', '/indices': 'abaco',
+  '/casos': 'legajos', '/casos/:id': 'legajos', '/casos/:id/entregas/:entrega': 'sello', '/clientes': 'legajos', '/clientes/:id': 'legajos', '/agenda': 'reloj', '/entrega': 'sello',
 }
 
 /** Con qué seguir al terminar: dos herramientas que todavía no se vieron funcionando. */
+/** Con qué sigue el trabajo después de cada una. */
+const despuesDe: Record<string, string[]> = {
+  '/derecho': ['/encuadre', '/moratoria'], '/encuadre': ['/haber-inicial', '/derecho'], '/moratoria': ['/derecho', '/haber-inicial'],
+  '/haber-inicial': ['/conciliacion', '/movilidad'], '/conciliacion': ['/comparativo', '/liquidacion'], '/movilidad': ['/comparativo', '/liquidacion'],
+  '/comparativo': ['/liquidacion', '/movilidad'], '/liquidacion': ['/calculadoras', '/comparativo'], '/calculadoras': ['/indices', '/liquidacion'],
+  '/retiro-invalidez': ['/pension', '/derecho'], '/pension': ['/retiro-invalidez', '/movilidad'],
+}
 const sugeridas = (clave: string) => {
   const vistos = recorridosVistos()
-  return ['/liquidacion', '/derecho', '/comparativo', '/movilidad', '/encuadre', '/calculadoras']
+  return [...new Set([...despuesDe[clave] ?? [], '/liquidacion', '/derecho', '/conciliacion', '/haber-inicial', '/comparativo', '/pension', '/movilidad', '/moratoria', '/encuadre', '/retiro-invalidez', '/calculadoras', '/indices'])]
     .filter((ruta) => ruta in enVivo && ruta !== clave && !vistos.includes(ruta)).slice(0, 2)
 }
 
@@ -118,12 +130,20 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       // Lo que se mostró con datos de ejemplo tiene un cierre con salidas; lo demás termina en su último paso.
       if (!recorrido.ejemplo) {
         cerrar()
-        return marcarVisto(clave)
+        return marcarVisto(pantallaDe(clave))
       }
       marcarVisto(clave)
     }
     irAlPaso(indice + 1)
   }
+
+  // Si lo que faltaba era opcional y no está en la pantalla, un recorrido sin ejemplo termina ahí: no tiene cierre propio.
+  const seAcabo = enFinal && !recorrido.ejemplo
+  useLayoutEffect(() => {
+    if (!seAcabo) return
+    marcarVisto(pantallaDe(clave))
+    cerrar()
+  }, [seAcabo, cerrar, clave])
 
   function avanzar() {
     const boton = paso.tocar && paso.objetivo ? buscar(paso.objetivo) : undefined
@@ -137,8 +157,26 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   useEffect(() => {
     if (listo || pedido.current) return
     pedido.current = true
-    void cargarEjemplo().then((cargado) => cargado ? setListo(true) : cerrarGuia())
-  }, [listo, cargarEjemplo])
+    void (async () => {
+      // Primero se calcula: si no llega, no queda un ejemplo a medio cargar.
+      const calculado = await preparar(clave)
+      if (!calculado) showToast('No llegó el cálculo del ejemplo. Probá de nuevo en un momento.', 'error')
+      if (!calculado || !(await cargarEjemplo())) return cerrarGuia()
+      store?.load({ ...casoEntero(clave), ...calculado })
+      setListo(true)
+    })()
+  }, [listo, cargarEjemplo, clave, store])
+
+  /** Lo que tocó la guía en cada grupo de pestañas u opciones, y la que estaba elegida. */
+  const [tocadas] = useState(() => new Map<Element, { tocada: HTMLElement; antes?: HTMLElement }>())
+  // Al cerrarse, la pantalla queda como estaba: vuelve la que había o, si era una opción suelta, se saca.
+  useEffect(() => () => {
+    for (const { tocada, antes } of tocadas.values()) {
+      const vuelve = antes ?? tocada
+      if (vuelve.isConnected && estaElegida(vuelve) === !antes) vuelve.click()
+    }
+    tocadas.clear()
+  }, [tocadas])
 
   // Llega a la pantalla del paso. Si la persona se va sola después de haber llegado, la guía queda en pausa.
   useEffect(() => {
@@ -178,12 +216,13 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   useEffect(() => {
     const actual = escena.current
     if (!listo || fuera || !actual) return
-    const { objetivo, escribe, incluye, tocar, recorre, lleva, abre, muestra, prueba, hoja } = paso
+    const { objetivo, escribe, incluye, tocar, recorre, lleva, abre, muestra, prueba, hoja, vista, escenita } = paso
     setActuado(false)
     let vigente = true
     let cuadro = 0
     let empezo = 0
-    const desde = performance.now()
+    let desde = performance.now()
+    let enSuPestana = !vista
     const limite = paso.espera ? ESPERA_CALCULO_MS : !paso.opcional ? ESPERA_NORMAL_MS : asentada.current === pathname ? ESPERA_ASENTADA_MS : ESPERA_OPCIONAL_MS
 
     async function actuar(selector: string) {
@@ -196,7 +235,10 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
         // La hoja se lee una vez: al volver atrás, lo que trajo ya está.
         hoja: hoja && (!escribe || falta),
         prueba: prueba ? '.guia-opcion:nth-of-type(2)[aria-pressed="false"]' : undefined,
+        actos: escenita && escenas[escenita],
       }
+      // Sin la pluma, lo que va en la pantalla se completa de una vez; lo del caso ya está.
+      if (!suave && escribe) completarPantalla(clave, escribe)
       const completa = await actual!.actuar(guion, (campos) => { if (vigente) store?.load(campos) },
         // Lo que se abre se lleva el foco: vuelve a la tarjeta, que es desde donde se sigue.
         () => window.setTimeout(() => { if (vigente) titulo.current?.focus({ preventScroll: true }) }, 60))
@@ -209,11 +251,33 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       if (escritas.has(parte) || !store || !esElEjemplo(store)) return
       escritas.add(parte)
       store.load(parteEntera(clave, parte))
+      completarPantalla(clave, parte)
+    }
+
+    /** Si lo del paso está en otra pestaña, la pluma la toca. */
+    async function irASuPestana(boton: HTMLElement) {
+      if (!estaElegida(boton)) {
+        // Si la persona toca la pantalla, la pluma se corre, pero la pestaña se abre igual.
+        await actual!.pulsar(vista!)
+        if (!vigente) return
+        const grupo = boton.parentElement!
+        const antes = [...grupo.children].find(estaElegida) as HTMLElement | undefined
+        if (!tocadas.has(grupo)) tocadas.set(grupo, { tocada: boton, antes })
+        boton.click()
+        // Una sección que se despliega crece de a poco: se la mira cuando ya está entera.
+        if (suave && boton.hasAttribute('aria-expanded')) await new Promise((sigue) => window.setTimeout(sigue, 420))
+        if (!vigente) return
+      }
+      enSuPestana = true
+      desde = performance.now()
+      cuadro = requestAnimationFrame(mirar)
     }
 
     const mirar = () => {
       const aca = !paso.ruta || paso.ruta === window.location.pathname || paso.ruta === pathname
-      if (objetivo && aca && buscar(objetivo)) {
+      const pestana = aca && !enSuPestana ? buscar(vista!) : undefined
+      if (pestana) return void irASuPestana(pestana)
+      if (objetivo && aca && enSuPestana && buscar(objetivo)) {
         asentada.current = pathname
         setBusqueda('encontrado')
         void actuar(objetivo)
@@ -234,7 +298,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       }
       cuadro = requestAnimationFrame(mirar)
     }
-    if (!(objetivo && buscar(objetivo))) actual.apagar()
+    if (!(objetivo && buscar(objetivo)) && enSuPestana) actual.apagar()
     mirar()
 
     // Si la persona toca la pantalla, la pluma le deja el lugar y lo que faltaba queda escrito.
@@ -255,7 +319,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       if (abierto?.getAttribute('aria-expanded') === 'true') abierto.click()
       if (muestra) buscar(muestra)?.dispatchEvent(new Event('cancel', { cancelable: true }))
     }
-  }, [listo, fuera, paso, pathname, store, suave, clave, escritas])
+  }, [listo, fuera, paso, pathname, store, suave, clave, escritas, tocadas])
 
   // El texto entra desde el lado hacia el que se avanza.
   const anterior = useRef({ indice: -1, alto: 0 })
@@ -312,30 +376,33 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
 
   const siguen = useMemo(() => enFinal ? sugeridas(clave) : [], [enFinal, clave])
 
-  if (!listo) return null
+  if (!listo) return <p role="status" className="guia-pausa guia-preparando no-print">Preparando el ejemplo…</p>
 
   if (fuera) {
     return (
       <div className="guia-pausa no-print" role="group" aria-label="Recorrido en pausa">
-        <span>Recorrido en pausa</span>
+        <span className="guia-pausa-titulo">Recorrido en pausa</span>
         <button type="button" onClick={() => { llegado.current = -1; navigateWithTransition((to) => void navigate(to), pathname, paso.ruta!) }}>Volver al recorrido</button>
+        {recorridoDe(pathname) && <button type="button" onClick={() => empezarGuia(pathname)}>Ver esta pantalla</button>}
         <button type="button" className="guia-cerrar" aria-label="Terminar el recorrido" onClick={cerrar}><X aria-hidden="true" size={17} /></button>
       </div>
     )
   }
 
   const esperando = busqueda === 'buscando' && Boolean(paso.espera)
-  const modulo = allNavItems.find(({ to }) => to === paso.ruta)?.modulo ?? 'inicio'
+  const modulo = allNavItems.find(({ to }) => paso.ruta === to || paso.ruta?.startsWith(`${to}/`))?.modulo ?? 'inicio'
   const numero = Math.min(indice + 1, pasos.length)
   const momento = faltaCaso || enFinal ? undefined : paso.capitulo
-  const grabado = grabados[momento ?? (enFinal && completo ? 'Entregar' : clave)]
+  const grabado = grabados[momento ?? (enFinal && completo ? 'Entregar' : pantallaDe(clave))]
 
   /** Saca los datos de ejemplo y deja la pantalla lista para los propios. */
+  /** El haber sale de la carga: con lo propio, se empieza por ahí. */
+  const desdeLaCarga = completo || clave === '/haber-inicial'
   async function conLoMio() {
     if (!(await empezarCaso({ descartar: true }))) return
     devolverLoPropio(store)
     cerrarGuia()
-    if (completo) navigateWithTransition((to, opciones) => void navigate(to, opciones), pathname, '/caso')
+    if (desdeLaCarga) navigateWithTransition((to, opciones) => void navigate(to, opciones), pathname, '/caso')
     else requestAnimationFrame(() => document.getElementById('main-heading')?.focus({ preventScroll: true }))
   }
 
@@ -401,6 +468,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
                 : paso.texto}
           </p>
           {paso.prueba && <Probar />}
+          {paso.escenita && <Escenita key={paso.escenita} nombre={paso.escenita} />}
           {enFinal && completo && (
             <div className="guia-cierre">
             <svg className="guia-firma" viewBox="0 0 232 60" aria-hidden="true" focusable="false">
@@ -432,7 +500,7 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
           ) : enFinal ? (
             <>
               <button type="button" className="inicio-secundario" onClick={cerrar}>Seguir mirando</button>
-              <button type="button" className="inicio-primario" onClick={() => void conLoMio()}>{completo ? 'Empezar un caso mío' : 'Usarla con lo mío'}</button>
+              <button type="button" className="inicio-primario" onClick={() => void conLoMio()}>{desdeLaCarga ? 'Empezar un caso mío' : 'Usarla con lo mío'}</button>
             </>
           ) : (
             <>

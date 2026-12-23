@@ -257,7 +257,7 @@ export function PensionPage() {
               </fieldset>
             )
           })}
-          <button type="button" className={secondaryButton + ' justify-self-start'} disabled={beneficiarios.length >= 20}
+          <button type="button" data-guia="sumar-beneficiario" className={secondaryButton + ' justify-self-start'} disabled={beneficiarios.length >= 20}
             onClick={addBeneficiary}>Agregar beneficiario</button>
           {beneficiarios.length >= 20 && <p className="m-0 text-sm text-slate-700">Alcanzaste el máximo de 20 beneficiarios.</p>}
         </fieldset>

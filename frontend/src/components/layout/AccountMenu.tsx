@@ -5,6 +5,7 @@ import {
   Building2,
   ChevronDown,
   ChevronRight,
+  Compass,
   EyeOff,
   KeyRound,
   LogOut,
@@ -16,6 +17,7 @@ import {
 import { apiEnv } from '../../api/client'
 import { useDataVersion } from '../../api/useDataVersion'
 import { antesDeDejarElCaso } from '../../lib/casos/salida'
+import { empezarGuia } from '../../lib/guia'
 import { useSession } from '../../lib/casos/session'
 import { useMiRetrato } from '../../lib/retrato'
 import { formatPeriodo } from '../../lib/format'
@@ -217,6 +219,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
                 <Renglon icono={SunMoon} titulo="Pantalla y sonido" valor={tema.short} flecha
                   onClick={() => setVista({ nombre: 'pantalla', vuelve: false })} />
                 <Renglon icono={Search} titulo="Buscar en Iusia" kbd="Ctrl K" onClick={() => { cerrar(false); onSearch() }} />
+                <Renglon icono={Compass} titulo="Cómo funciona tu cuenta" onClick={() => { cerrar(true); empezarGuia('/cuenta') }} />
               </ul>
               <ul role="list" className="cuenta-menu-lista is-final">
                 <Renglon icono={LogOut} titulo="Salir" onClick={() => void salir()} />

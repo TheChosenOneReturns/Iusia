@@ -22,6 +22,8 @@ Tarea T-247, diciembre de 2026. Se recorrió Iusia entera como lo haría alguien
 | Textos con «la API», «el motor», «JSON» y «AAAA-MM» | Dicen qué hacer, con las palabras de quien los lee |
 | Un mes vacío mostraba «---------- de ----» | Dice «mes y año» |
 | La guía explicaba con carteles sobre un caso ya cargado | Una pluma escribe el caso en la pantalla de verdad, y se puede reproducir sola |
+| Nada explicaba la papelera, quién ve un caso ni las constancias | Cada pantalla tiene su guía, con un dibujo de lo que no conviene probar con un caso real |
+| En el teléfono, el menú de la cuenta salía angosto y con el texto cortado | Usa todo el ancho |
 | Una herramienta vacía no decía para qué servía | Se la puede ver funcionando con datos de ejemplo, hasta el resultado |
 | Haber inicial terminaba con un hueco en blanco | Termina donde termina el contenido |
 | Derecho a jubilarse pedía todo junto, con el botón muy abajo | Dos pasos: la persona y sus trabajos |

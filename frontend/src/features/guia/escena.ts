@@ -112,7 +112,24 @@ export interface Trazo {
   letras?: { campo: string; texto: string }
   /** Es un botón o una opción: lo toca en lugar de escribir. */
   toca?: boolean
+  /** Lo que queda en ese campo, si la pantalla lo guarda ella y no el caso. */
+  pone?: string
 }
+
+/** Un acto de la escena chica de la tarjeta (`Escenita.tsx`): lleva una pieza a otra, o toca una. Después, cambia la fase. */
+export interface Acto { toma?: string; hasta?: string; toca?: string; fase: string; espera?: number }
+
+/** Completa un campo como si lo escribiera la persona: React se entera igual. */
+export function completarCampo(selector: string, valor: string) {
+  const campo = buscar(selector) as HTMLInputElement | HTMLSelectElement | undefined
+  if (!campo || campo.value === valor) return
+  const esLista = campo instanceof HTMLSelectElement
+  Object.getOwnPropertyDescriptor((esLista ? HTMLSelectElement : HTMLInputElement).prototype, 'value')!.set!.call(campo, valor)
+  campo.dispatchEvent(new Event(esLista ? 'change' : 'input', { bubbles: true }))
+}
+
+/** Una pestaña o una opción que ya está elegida, o una sección ya abierta. */
+export const estaElegida = (el: Element) => ['aria-selected', 'aria-pressed', 'aria-expanded'].some((estado) => el.getAttribute(estado) === 'true')
 
 export interface Guion {
   trazos?: readonly Trazo[]
@@ -130,6 +147,8 @@ export interface Guion {
   hoja?: boolean
   /** Al final señala lo que la persona va a tocar. */
   invita?: boolean
+  /** Lo que la pluma representa en la tarjeta. */
+  actos?: readonly Acto[]
 }
 
 export interface Piezas {
@@ -408,8 +427,10 @@ export class Escena {
     const { marco } = this.piezas
     if (!(await this.viajar(() => { const [x, y] = this.luz.donde ?? [0, 0]; return { x: x + 16, y } }))) return false
     const listo = await this.seguir(620, (p) => {
-      const punto = marco.getPointAtLength(marco.getTotalLength() * suavizar(p))
-      return { x: punto.x, y: punto.y }
+      const largo = marco.getTotalLength()
+      if (!largo) return undefined
+      const { x, y } = marco.getPointAtLength(largo * suavizar(p))
+      return { x, y }
     }, (p) => { marco.style.strokeDashoffset = String(1 - suavizar(p)) })
     marco.style.strokeDashoffset = '0'
     return listo
@@ -440,7 +461,43 @@ export class Escena {
     return forma
   }
 
-  private async hacer({ en, escribe, letras, toca }: Trazo, escribir: (campos: Record<string, unknown>) => void) {
+  /** Toca una pestaña, para mostrar lo que hay adentro. */
+  async pulsar(selector: string) {
+    this.iluminar(selector)
+    const el = this.objetivo
+    return !this.suave || !el || ((await this.durante(140)) && this.tocar(el))
+  }
+
+  /** La escena chica de la tarjeta: la pluma lleva una pieza a otra, la suelta o la toca. */
+  private async representar(actos: readonly Acto[]) {
+    const escenita = this.piezas.tarjeta.querySelector<HTMLElement>('.escenita')
+    if (!escenita) return true
+    const pieza = (nombre?: string) => nombre ? escenita.querySelector<HTMLElement>(`[data-pieza="${nombre}"]`) : null
+    for (const { toma, hasta, toca, fase, espera = 700 } of actos) {
+      if (!(await this.durante(espera))) return false
+      const boton = pieza(toca)
+      if (boton && !(await this.tocar(boton))) return false
+      const [el, destino] = [pieza(toma), pieza(hasta)]
+      if (el && destino) {
+        if (!(await this.viajar(this.sobre(el, 0.5, 0.6)))) return false
+        const centro = (uno: Element) => { const r = uno.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+        const [a, b, marco] = [centro(el), centro(destino), escenita.getBoundingClientRect()]
+        const llevado = (p: number) => { const e = suavizar(p); return { x: (b.x - a.x) * e, y: (b.y - a.y) * e - Math.sin(e * Math.PI) * 14 } }
+        const llego = await this.seguir(620, (p) => {
+          const ahora = escenita.getBoundingClientRect()
+          const { x, y } = llevado(p)
+          return { x: a.x + x + ahora.left - marco.left, y: a.y + y + ahora.top - marco.top }
+        }, (p) => { const { x, y } = llevado(p); el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; el.style.scale = String(1 - 0.3 * suavizar(p)) })
+        if (!llego) return false
+      }
+      escenita.dataset.fase = fase
+      // Lo que se soltó ya es parte del destino; si después vuelve, vuelve a su lugar.
+      escenita.querySelectorAll<HTMLElement>('[data-pieza]').forEach((una) => { if (una !== el) una.style.translate = una.style.scale = '' })
+    }
+    return true
+  }
+
+  private async hacer({ en, escribe, letras, toca, pone }: Trazo, escribir: (campos: Record<string, unknown>) => void) {
     const el = en ? buscar(en) : undefined
     if (!el) {
       if (escribe) escribir(escribe)
@@ -466,6 +523,7 @@ export class Escena {
       } else if (p >= 0.6 && !hecho) {
         hecho = 1
         if (escribe) escribir(escribe)
+        if (pone !== undefined) completarCampo(en!, pone)
       }
     })
     if (listo && el.isConnected) this.remarcar(el)
@@ -502,6 +560,7 @@ export class Escena {
       if (!(await this.durante(900))) return false
     }
     if (guion.recorre && !(await this.recorrer(guion.recorre, Boolean(guion.lleva)))) return false
+    if (guion.actos && !(await this.representar(guion.actos))) return false
     if (guion.trazos || guion.recorre) this.encuadrar()
     if (guion.invita && this.objetivo) return this.tocar(this.objetivo)
     return this.viajar(this.esquina)

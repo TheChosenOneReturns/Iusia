@@ -8,11 +8,11 @@ import { AppRoutes } from '../../src/App'
 import { allNavItems } from '../../src/components/layout/navigation'
 import comparativo from '../../../contracts/ejemplos/comparativo.solicitud.json'
 import { casoEntero, parteEntera } from '../../src/features/guia/demostracion'
-import { enVivo, porPantalla, PRIMER_CASO, recorridoDe } from '../../src/features/guia/recorridos'
+import { enVivo, pantallaDe, porPantalla, PRIMER_CASO, recorridoDe } from '../../src/features/guia/recorridos'
 import { preguntas } from '../../src/features/inicio/preguntas'
 import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import type { Repositorio } from '../../src/lib/casos/types'
-import { cerrarGuia, irAlPaso, marcarVisto, tomarLoApartado } from '../../src/lib/guia'
+import { irAlPaso, marcarVisto, olvidarGuia, tomarLoApartado } from '../../src/lib/guia'
 import { preloadAllRoutes, preloadRoute } from '../../src/routes'
 
 /** T-247: la guía viva, la guía de herramientas y el Inicio de quien todavía no tiene casos (DESIGN.md §11.2 y §11.20). */
@@ -45,13 +45,23 @@ async function abrir(ruta: string, repo?: Repositorio) {
 
 const tarjeta = () => screen.findByRole('dialog')
 
+/** Con un dato propio, la guía no carga el ejemplo sola: señala lo que hay o lo ofrece. */
+async function abrirConLoPropio(menu: string, repo?: Repositorio) {
+  const user = await abrir('/calculadoras', repo)
+  await user.type(await screen.findByLabelText(/^Importe 1/), '4567')
+  await user.click(within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', { name: menu }))
+  await screen.findByRole('heading', { level: 1, name: menu })
+  return user
+}
+
 beforeAll(async () => {
   preloadAllRoutes()
-  await Promise.all(['/inicio', '/guia', '/caso', '/calculadoras', '/conciliacion', '/movilidad'].map(preloadRoute))
+  await Promise.all(['/inicio', '/guia', '/caso', '/casos', '/cuenta', '/calculadoras', '/conciliacion', '/movilidad'].map(preloadRoute))
   await Promise.all([import('../../src/features/guia/GuiaViva'), import('../../src/features/guia/AyudaMenu')])
 })
 afterEach(() => {
-  act(() => cerrarGuia())
+  // Como al salir de la cuenta: lo que una prueba apartó no puede volver en la que sigue.
+  act(() => olvidarGuia())
   localStorage.clear()
 })
 
@@ -74,7 +84,10 @@ describe('Los recorridos', () => {
   })
 
   it('cada herramienta que se ve funcionando tiene sus datos de ejemplo y llega a un resultado', () => {
+    // Las doce de la guía de herramientas. Los índices son públicos: se muestran como están.
+    expect(Object.keys(enVivo).sort()).toEqual(preguntas.flatMap(({ items }) => items.map(({ to }) => to)).sort())
     for (const [ruta, { pasos, ejemplo }] of Object.entries(enVivo)) {
+      if (ruta === '/indices') continue
       expect(ejemplo, ruta).toBe(true)
       expect(pasos.some(({ tocar }) => tocar) && pasos.some(({ espera }) => espera), ruta).toBe(true)
       for (const { escribe } of pasos) if (escribe) expect(Object.keys(parteEntera(ruta, escribe)), `${ruta} ${escribe}`).not.toHaveLength(0)
@@ -83,6 +96,67 @@ describe('Los recorridos', () => {
     const { criterio_actualizacion, ...solicitud } = casoEntero('/comparativo')['carga.solicitud'] as Record<string, unknown>
     expect(criterio_actualizacion).toBe('oficial')
     expect(solicitud).toEqual(comparativo.value.haber_inicial)
+  })
+
+  it('las pantallas de un caso, una entrega o un cliente tienen el suyo', () => {
+    expect(['/casos', '/casos/abc', '/casos/abc/entregas/9', '/clientes/abc', '/cuenta'].map(pantallaDe))
+      .toEqual(['/casos', '/casos/:id', '/casos/:id/entregas/:entrega', '/clientes/:id', '/cuenta'])
+    for (const ruta of ['/casos/abc', '/casos/abc/entregas/9', '/clientes/abc', '/cuenta', '/entrega', '/guia']) {
+      expect(recorridoDe(ruta)!.pasos.every((paso) => paso.ruta === ruta), ruta).toBe(true)
+    }
+    expect(recorridoDe('/verificacion')).toBeUndefined()
+  })
+})
+
+describe('La guía de lo que se está mirando', () => {
+  const guia = () => screen.getByRole('button', { name: 'Guía' })
+
+  it('con la papelera abierta, empieza por ella; con un atajo la abre y después la deja como estaba', async () => {
+    const user = await abrir('/casos')
+    const [casos, papelera] = await Promise.all(['Casos', 'Papelera'].map((nombre) => screen.findByRole('tab', { name: new RegExp(`^${nombre}`) })))
+    await user.click(guia())
+    await user.click(await screen.findByRole('button', { name: 'La papelera' }))
+    const dialogo = within(await tarjeta())
+    expect(await dialogo.findByRole('heading', { name: 'La papelera guarda 10 días' })).toBeInTheDocument()
+    await waitFor(() => expect(papelera).toHaveAttribute('aria-selected', 'true'))
+    await user.click(dialogo.getByRole('button', { name: 'Terminar el recorrido' }))
+    expect(casos).toHaveAttribute('aria-selected', 'true')
+
+    await user.click(papelera)
+    await user.click(guia())
+    await user.click(await screen.findByRole('button', { name: /Cómo funciona la papelera/ }))
+    await user.click(await within(await tarjeta()).findByRole('button', { name: 'Entendido' }))
+    expect(papelera).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('el menú de la cuenta lleva a su guía', async () => {
+    const user = await abrir('/inicio')
+    await user.click(await screen.findByRole('button', { name: /Cuenta de Laura Ficticia/ }))
+    await user.click(screen.getByRole('button', { name: 'Cómo funciona tu cuenta' }))
+    expect(await within(await tarjeta()).findByRole('heading', { name: 'Tu cuenta, desde cualquier pantalla' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Preferencias/ })).toBeInTheDocument()
+  })
+
+  it('si lo que falta es opcional y no está, termina ahí', async () => {
+    // Sin ningún resultado, la entrega tiene un solo paso que mostrar.
+    const user = await abrir('/entrega')
+    await user.click(guia())
+    await user.click(await screen.findByRole('button', { name: /Cómo se usa esta pantalla/ }))
+    const dialogo = within(await tarjeta())
+    expect(await dialogo.findByRole('heading', { name: 'Primero hace falta un resultado' })).toBeInTheDocument()
+    await user.click(dialogo.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 6000 })
+    expect(screen.queryByText('Así funciona')).not.toBeInTheDocument()
+  }, 12_000)
+
+  it('al terminar la de un caso no queda anotado cuál era', async () => {
+    const user = await abrir('/casos/caso-calculado')
+    await screen.findByRole('heading', { level: 2, name: /Constancias de cálculo/ })
+    await user.click(guia())
+    await user.click(await screen.findByRole('button', { name: 'Constancias' }))
+    await user.click(await within(await tarjeta()).findByRole('button', { name: 'Entendido' }))
+    expect(JSON.stringify({ ...localStorage })).toContain('/casos/:id')
+    expect(JSON.stringify({ ...localStorage })).not.toContain('caso-calculado')
   })
 })
 
@@ -168,7 +242,7 @@ describe('La guía sobre la pantalla', () => {
   })
 
   it('saltea lo que no está en la pantalla y sigue con lo que sí', async () => {
-    const user = await abrir('/haber-inicial')
+    const user = await abrirConLoPropio('Haber inicial')
     await user.click(screen.getByRole('button', { name: 'Guía' }))
     await user.click(await screen.findByRole('button', { name: /Cómo se usa esta pantalla/ }))
     // Sin un cálculo no hay conclusión, fundamento ni «cómo sigue»: queda el paso que explica por qué está vacía.
@@ -177,10 +251,20 @@ describe('La guía sobre la pantalla', () => {
     expect(dialogo.getByRole('button', { name: 'Entendido' })).toBeInTheDocument()
   }, 12_000)
 
+  it('si no llega el cálculo del ejemplo, lo dice y no deja nada a medio cargar', async () => {
+    // Acá la API no responde a los cálculos.
+    const user = await abrir('/haber-inicial')
+    await user.click(screen.getByRole('button', { name: 'Guía' }))
+    await user.click(await screen.findByRole('button', { name: /Cómo se usa esta pantalla/ }))
+    expect(await screen.findByText(/No llegó el cálculo del ejemplo/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText('Caso de ejemplo')).not.toBeInTheDocument()
+  })
+
   it('una herramienta que parte de un caso ofrece el de ejemplo, que no se guarda', async () => {
     const repo = await conSesion()
     const crear = vi.spyOn(repo.casos, 'crear')
-    const user = await abrir('/conciliacion', repo)
+    const user = await abrirConLoPropio('Comparar con ANSES', repo)
     await user.click(screen.getByRole('button', { name: 'Guía' }))
     await user.click(await screen.findByRole('button', { name: /Cómo se usa esta pantalla/ }))
     const dialogo = within(await tarjeta())
@@ -199,11 +283,11 @@ describe('La guía de herramientas', () => {
     const user = await abrir('/guia')
     await screen.findByRole('heading', { level: 1, name: 'Guía de herramientas' })
     const nombres = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(nombres()).toHaveLength(12)
+    expect(nombres()).toHaveLength(16)
     await user.click(screen.getByRole('button', { name: 'Lo que otorgó ANSES' }))
     expect(nombres()).toEqual(['¿ANSES lo calculó bien?', '¿Cuánto tendría que cobrar hoy?', '¿Conviene reclamar?'])
     await user.click(screen.getByRole('button', { name: 'Ver todas' }))
-    expect(nombres()).toHaveLength(12)
+    expect(nombres()).toHaveLength(16)
   })
 
   it('un recorrido que se dejó a medias se puede seguir', async () => {

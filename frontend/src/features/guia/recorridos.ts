@@ -1,4 +1,6 @@
 import type { Guion } from './escena'
+import type { NombreDeEscenita } from './escenas'
+import { delEstudio } from './recorridosDelEstudio'
 
 /**
  * Los recorridos de la guía (DESIGN.md §11.20). Cada paso señala algo real de la pantalla: `objetivo` es un selector, y
@@ -27,6 +29,14 @@ export interface Paso extends Pick<Guion, 'recorre' | 'lleva' | 'abre' | 'muestr
   prueba?: boolean
   /** Si no está en la pantalla (el menú lateral en el teléfono), se saltea. */
   opcional?: boolean
+  /** La pestaña o la sección plegada donde está: la pluma la toca si no es la elegida. Al terminar, vuelve a como estaba. */
+  vista?: string
+  /** De qué habla esa pestaña: con ella a la vista, la guía empieza por acá («Cómo funciona la papelera»). */
+  tema?: string
+  /** El nombre corto con que se llega directo a este paso desde el menú «Guía». */
+  atajo?: string
+  /** Una escena chica, en la tarjeta, de lo que no conviene hacer con los datos de la persona. */
+  escenita?: NombreDeEscenita
 }
 
 export interface Recorrido {
@@ -95,6 +105,17 @@ const primerCaso: Recorrido = {
       ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', abre: '.pagina-encabezado .entregar-boton', incluye: '.pagina-encabezado .entregar-menu', recorre: '.pagina-encabezado .entregar-opcion', titulo: 'Entregalo', capitulo: 'Entregar',
       texto: 'En PDF o Excel, con las normas. Un caso guardado lleva además un código para que cualquiera compruebe el cálculo.',
     },
+  ],
+}
+
+/** Los índices son públicos: se muestran siempre funcionando, haya o no un caso cargado. */
+const indices: Recorrido = {
+  titulo: 'Índices oficiales',
+  pasos: [
+    { objetivo: '.indices-controles', recorre: '.indices-series button', titulo: 'Siete series oficiales', texto: 'Son las mismas que usa Iusia para calcular. Elegí una y cuántos meses querés ver.' },
+    { objetivo: '.indices-datos', recorre: '.indices-datos > div', titulo: 'El último dato y su fuente', texto: 'Con el enlace al organismo que la publica, para citarla en un escrito.' },
+    { vista: '.indices-chip[aria-label="Comparar con RIPTE"]', objetivo: '.indices-grafico', opcional: true, titulo: 'Se comparan en el mismo gráfico', texto: 'Sumá otra serie y mirá cuál subió más cada mes. Recorré el gráfico para ver los valores.' },
+    { objetivo: '[aria-labelledby="indices-tabla"]', titulo: 'Mes por mes', texto: 'El valor y la variación de cada mes, del más nuevo al más viejo.' },
   ],
 }
 
@@ -203,35 +224,16 @@ export const porPantalla: Record<string, Recorrido> = {
       { objetivo: 'main form', titulo: 'No necesitan un caso', texto: 'Cargá los importes a mano o pegalos desde una planilla.' },
     ],
   },
-  '/indices': {
-    titulo: 'Índices oficiales',
-    pasos: [
-      { objetivo: '.indices-controles', titulo: 'Elegí la serie y el período', texto: 'Son las mismas que usa Iusia para calcular.' },
-      { objetivo: '[aria-labelledby="indices-tabla"]', titulo: 'Mes por mes', texto: 'Con la fuente oficial de cada una, para citarla en un escrito.' },
-    ],
-  },
-  '/casos': {
-    titulo: 'Casos guardados',
-    pasos: [
-      { objetivo: '.casos-controles', opcional: true, titulo: 'Buscar y filtrar', texto: 'Por nombre, por estado o por quién lo lleva.' },
-      { objetivo: '[aria-labelledby="casos-lista"]', titulo: 'Los casos del estudio', texto: 'Al abrir uno, volvés a donde quedó. «Desactualizado» quiere decir que hay datos oficiales más nuevos que su cálculo.' },
-    ],
-  },
-  '/clientes': {
-    titulo: 'Clientes',
-    pasos: [
-      { objetivo: '[aria-labelledby="clientes-lista"]', titulo: 'Una persona, todos sus casos', texto: 'La ficha guarda el contacto y junta los casos de la misma persona.' },
-    ],
-  },
-  '/agenda': {
-    titulo: 'Agenda',
-    pasos: [
-      { objetivo: '[aria-labelledby="agenda-lista"]', titulo: 'Qué hay que hacer y para cuándo', texto: 'Cada tarea puede ser de un caso y de una persona. Las fechas las ponés vos: Iusia no calcula plazos.' },
-    ],
-  },
+  '/indices': indices,
+  ...delEstudio,
 }
 
 const FORM_DERECHO = '[aria-label="Evaluación de derecho previsional"]'
+const moduloDelHaber = (id: string) => `[data-anchor="${id}"] > .haber-modulo-cabeza`
+const FORM_RETIRO = '[aria-labelledby="retiro-form"]'
+const FORM_PENSION = '[aria-labelledby="pension-form"]'
+const FORM_ANSES = '[aria-label="Datos del detalle del beneficio"]'
+const FORM_MORATORIA = '[aria-label="Datos para la moratoria"]'
 
 /**
  * Las herramientas que se muestran funcionando: con datos ficticios que la pluma carga y calcula. Solo si la persona no
@@ -302,14 +304,79 @@ export const enVivo: Record<string, Recorrido> = {
       { espera: 'Calculando los intereses…', objetivo: '[aria-labelledby="calc-resultado-intereses"] .result-primary', titulo: 'El total, con su fuente', texto: 'Debajo queda cada importe con su coeficiente, para copiarlo en un escrito.' },
     ],
   },
+  '/haber-inicial': {
+    titulo: 'El haber inicial',
+    ejemplo: true,
+    pasos: [
+      { objetivo: '#haber-veredicto .result-primary', recorre: '#haber-veredicto .liquidacion-cadena-eslabon', escribe: 'caso', titulo: 'Cuánto va a cobrar', texto: 'Acá, alguien con tres años de sueldos cargados: el haber, el aporte a PAMI y lo que le queda en la mano.' },
+      { vista: moduloDelHaber('fechas-cese-section'), objetivo: '#fechas-cese-section button', tocar: 'Comparar', titulo: '¿Y si deja de trabajar otro mes?', texto: 'La fecha de cese cambia el índice que actualiza los sueldos. Iusia prueba los doce meses anteriores.' },
+      { espera: 'Probando cada fecha…', vista: moduloDelHaber('fechas-cese-section'), objetivo: '.fechas-cese-veredicto', titulo: 'Un mes puede cambiar el haber', texto: 'Dice qué fecha paga más, cuánto más por mes y por qué.' },
+      { vista: moduloDelHaber('remuneraciones-section'), objetivo: '#remuneraciones-section', opcional: true, titulo: 'Los sueldos que entraron', texto: 'Cada uno con su coeficiente y su importe actualizado. Se bajan en Excel, listos para presentar.' },
+      { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES. Los datos pasan solos.' },
+    ],
+  },
+  '/conciliacion': {
+    titulo: 'Comparar con ANSES',
+    ejemplo: true,
+    pasos: [
+      { objetivo: '[data-guia="detalle"]', hoja: true, escribe: 'detalle', titulo: 'Lo que otorgó ANSES', texto: 'Con el PDF del detalle del beneficio se completa solo. También se copia a mano, y alcanza con lo que tengas.' },
+      { objetivo: `${FORM_ANSES} button[type="submit"]`, tocar: 'Comparar', titulo: 'Un solo botón', texto: 'Iusia hace la misma cuenta con los datos del caso.' },
+      { espera: 'Comparando las dos cuentas…', objetivo: '[aria-labelledby="conciliacion-veredicto"] .result-primary', titulo: 'Si ANSES pagó de menos', texto: 'Las dos cifras y la diferencia por mes.' },
+      { objetivo: '.surface:has(> div > #conciliacion-causas)', titulo: 'De dónde sale', texto: 'Cuánto pesa cada causa. Acá falta un mes, hay un aguinaldo sin restar y se contó un año menos.' },
+      { objetivo: '#conciliacion-meses', opcional: true, titulo: 'En qué mes empieza', texto: 'Los que no coinciden van marcados, con el motivo. Eso es lo que se reclama.' },
+    ],
+  },
+  '/retiro-invalidez': {
+    titulo: 'Retiro por invalidez',
+    ejemplo: true,
+    pasos: [
+      { campos: { 'retiro.paso': 0 }, objetivo: `${FORM_RETIRO} .paso-panel`, escribe: 'persona', titulo: 'Quién es y desde cuándo', texto: 'La fecha de la invalidez decide qué sueldos cuentan. El porcentaje sale del dictamen de la comisión médica.' },
+      { campos: { 'retiro.paso': 1 }, objetivo: `${FORM_RETIRO} .paso-panel`, hoja: true, escribe: 'sueldos', titulo: 'Los últimos cinco años', texto: 'Los sueldos de los 60 meses anteriores, desde la Historia Laboral o una planilla, y si aportaba con regularidad.' },
+      { objetivo: `${FORM_RETIRO} button[type="submit"]`, tocar: 'Calcular', titulo: 'Y se calcula', texto: 'No hace falta tener un caso cargado.' },
+      { espera: 'Calculando el retiro…', objetivo: '#retiro-veredicto .result-primary', titulo: 'Cuánto cobraría', texto: 'El 70 % del promedio si aportaba con regularidad, o el 50 % si era irregular con derecho.' },
+      { objetivo: '[aria-labelledby="retiro-requirements"]', titulo: 'Si cumple lo que se exige', texto: 'La incapacidad, la edad y los aportes, cada uno con su norma.' },
+    ],
+  },
+  '/pension': {
+    titulo: 'Pensión por fallecimiento',
+    ejemplo: true,
+    pasos: [
+      { objetivo: `${FORM_PENSION} fieldset:has(#situacion)`, escribe: 'causante', titulo: 'Quién falleció', texto: 'Si ya estaba jubilado, alcanza con lo que cobraba. Si trabajaba, se cargan sus sueldos.' },
+      { objetivo: `${FORM_PENSION} fieldset:has(> [data-guia="sumar-beneficiario"])`, escribe: 'familia', titulo: 'Quiénes quedan', texto: 'Cónyuge o conviviente, y cada hijo con su fecha de nacimiento.' },
+      { objetivo: `${FORM_PENSION} button[type="submit"]`, tocar: 'Calcular', titulo: 'Y se reparte', texto: 'Con los porcentajes de la ley, según quiénes tienen derecho.' },
+      { espera: 'Calculando la pensión…', objetivo: '#pension-veredicto .result-primary', titulo: 'Lo que cobra la familia', texto: 'La suma de las partes, en el mes de alta.' },
+      { objetivo: '#pension-beneficiarios-sec', titulo: 'La parte de cada persona', texto: 'Quién tiene derecho, cuánto le toca y por qué. Un hijo mayor de 18 queda afuera, salvo que no pueda trabajar.' },
+    ],
+  },
+  '/moratoria': {
+    titulo: 'Moratoria',
+    ejemplo: true,
+    pasos: [
+      { objetivo: `${FORM_MORATORIA} > .grid`, escribe: 'persona', titulo: 'Los trabajos ya están', texto: 'Los toma de la carga del caso. Solo faltan la fecha en que se pediría y la persona.' },
+      { objetivo: `${FORM_MORATORIA} button[type="submit"]`, tocar: 'Calcular', titulo: 'Qué se puede regularizar', texto: 'Busca los meses sin aportes que cada ley permite pagar.' },
+      { espera: 'Buscando los meses…', objetivo: '[aria-labelledby="moratoria-resumen"]', titulo: 'Cuánto falta para los 30 años', texto: 'En la barra, lo que ya tiene y lo que suma el plan.' },
+      { objetivo: '.moratoria-opciones', recorre: '.moratoria-opciones > *', titulo: 'Qué ley sirve', texto: 'Las que corresponden, con sus meses. De las otras dice por qué no.' },
+      { objetivo: '[data-guia="sumar-meses"]', opcional: true, titulo: 'Y se suman al caso', texto: 'Un botón agrega esos meses a los servicios. Después se vuelve a calcular el haber.' },
+    ],
+  },
+  '/indices': indices,
 }
 
+/** A qué recorrido corresponde una dirección: la de un caso o la de un cliente lleva su identificador. */
+export const pantallaDe = (ruta: string) => ruta
+  .replace(/^\/casos\/[^/]+\/entregas\/[^/]+$/, '/casos/:id/entregas/:entrega')
+  .replace(/^\/(casos|clientes)\/(?!:id)[^/]+$/, '/$1/:id')
+
 // Se arman una sola vez: la guía recuerda por identidad qué pasos opcionales no estaban en la pantalla.
-const conRuta = (grupo: Record<string, Recorrido>) => new Map(Object.entries(grupo)
-  .map(([ruta, { pasos, ...resto }]): [string, Recorrido] => [ruta, { ...resto, pasos: pasos.map((paso) => ({ ruta, ...paso })) }]))
-const quietos = conRuta(porPantalla)
-const vivos = conRuta(enVivo)
+const armados = new Map<string, Recorrido>()
 
 /** El recorrido de una clave: el del primer caso o el de una pantalla. `vivo`: se puede mostrar con datos de ejemplo. */
-export const recorridoDe = (clave: string, vivo = false) =>
-  clave === PRIMER_CASO ? primerCaso : (vivo ? vivos.get(clave) : undefined) ?? quietos.get(clave)
+export function recorridoDe(clave: string, vivo = false): Recorrido | undefined {
+  if (clave === PRIMER_CASO) return primerCaso
+  const pantalla = pantallaDe(clave)
+  const enSuEstado = (vivo ? enVivo[pantalla] : undefined) ?? porPantalla[pantalla]
+  if (!enSuEstado) return undefined
+  const id = `${clave} ${enSuEstado.ejemplo ?? false}`
+  if (!armados.has(id)) armados.set(id, { ...enSuEstado, pasos: enSuEstado.pasos.map((paso) => ({ ruta: clave, ...paso })) })
+  return armados.get(id)
+}

@@ -1,9 +1,14 @@
+import ejemploDeAnses from '../../../../contracts/ejemplos/conciliacion.solicitud.json'
 import { emptyCaseDetails, type CaseDetails, type CaseRequest } from '../caso/caseDraft'
 import { borradorVacio } from '../comparativo/comparativoDraft'
+import { detalleVacio, type CampoDelDetalle, type DetalleBorrador, type Procedencia } from '../conciliacion/conciliacionDraft'
 import { sinDatos } from '../encuadre/encuadreDraft'
+import { calculateInitial } from '../haber-inicial/initialCalculation'
 import { camposDelWizard, exampleRequest } from '../inicio/quickCase'
 import { liquidacionVacia, type LiquidationDraft } from '../liquidacion/liquidationDraft'
-import type { Trazo } from './escena'
+import { emptyIncomeBase, type IncomeBaseDraft } from '../prestaciones/incomeBase'
+import { emptyBeneficiary, type BeneficiaryDraft } from '../prestaciones/pensionDraft'
+import { completarCampo, type Trazo } from './escena'
 
 /**
  * Los datos de ejemplo, escritos en vivo (DESIGN.md §11.20): cada parte arranca vacía y la pluma la completa sobre la
@@ -66,6 +71,49 @@ const jubilado = casoCargado({
   remuneraciones: Array.from({ length: 120 }, (_, i) => ({ periodo: `${2005 + Math.floor((i + 8) / 12)}-${String((i + 8) % 12 + 1).padStart(2, '0')}`, monto: '2000.00' })),
 })
 const comparacion = (fecha_reclamo: string, fecha_liquidacion: string) => ({ 'comparativo.borrador': { ...borradorVacio, fecha_reclamo, fecha_liquidacion } })
+
+/** Alguien por jubilarse, con sus sueldos mes a mes, y lo que ANSES le otorgó con tres errores. Es el ejemplo del contrato. */
+const porJubilarse = casoCargado(ejemploDeAnses.value.haber_inicial as CaseRequest)
+const leido: Procedencia = { fuente: 'documento', pagina: 1 }
+const { meses: mesesDeAnses, ...datosDeAnses } = ejemploDeAnses.value.detalle_beneficio
+const detalleDeAnses: DetalleBorrador = {
+  datos: { ...detalleVacio.datos, ...Object.fromEntries(Object.entries(datosDeAnses).map(([campo, valor]) => [campo, String(valor)])) },
+  procedencias: Object.fromEntries(Object.keys(datosDeAnses).map((campo) => [campo as CampoDelDetalle, leido])),
+  meses: mesesDeAnses.map(({ periodo, remuneracion, coeficiente, actualizada }, id) => ({ id, periodo, tipo: 'dependencia', monto: remuneracion, coeficiente, actualizada, procedencia: leido })),
+}
+
+const retiro = (campos: Partial<Record<'periodo_alta' | 'fecha_invalidez' | 'porcentaje_incapacidad', string>>, afiliado: { sexo?: string; fecha_nacimiento?: string } = {}) => ({
+  'retiro.datos': {
+    periodo_alta: '', fecha_invalidez: '', porcentaje_incapacidad: '', otras_prestaciones: '', zona_austral: '', ...campos,
+    afiliado: { sexo: '', fecha_nacimiento: '', ...afiliado },
+  },
+})
+const invalidez = { periodo_alta: '2026-11', fecha_invalidez: '2026-09-30' }
+/** Los sesenta meses anteriores a la invalidez, con un sueldo que sube de a poco. */
+const sesentaSueldos: IncomeBaseDraft['remuneraciones'] = Array.from({ length: 60 }, (_, id) => ({
+  id, periodo: `${2021 + Math.floor((id + 9) / 12)}-${String((id + 9) % 12 + 1).padStart(2, '0')}`, monto: (120000 * 1.05 ** id).toFixed(2), tipo: 'dependencia',
+}))
+const ingreso = (campos: Partial<IncomeBaseDraft>) => ({ 'retiro.ingreso': { ...emptyIncomeBase, ...campos } })
+
+const familiar = (id: number, campos: Partial<BeneficiaryDraft>): BeneficiaryDraft => ({ ...emptyBeneficiary, id, ...campos })
+const familia = [
+  familiar(0, { tipo: 'conyuge', etiqueta: 'Cónyuge' }),
+  familiar(1, { etiqueta: 'Hija menor', fecha_nacimiento: '2016-08-20' }),
+  familiar(2, { etiqueta: 'Hijo menor', fecha_nacimiento: '2012-05-01' }),
+  familiar(3, { etiqueta: 'Hijo mayor', fecha_nacimiento: '2004-03-01' }),
+]
+const causante = { 'pension.fechas': { periodo_alta: '2026-11', fecha_fallecimiento: '2026-10-15' }, 'pension.situacion': 'jubilado' }
+
+/** A quien le faltan dos años y pico, con un hueco antes de 1993 que la Ley 24.476 deja regularizar. */
+const conHueco = casoCargado({
+  periodo_alta: '2026-12', fecha_cese: '2026-10-31', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
+  afiliado: { sexo: 'mujer', fecha_nacimiento: '1962-05-10' },
+  servicios: [
+    { desde: '1985-03-01', hasta: '1990-12-31', tipo: 'dependencia', con_aportes: true },
+    { desde: '2005-01-01', hasta: '2026-10-31', tipo: 'dependencia', con_aportes: true },
+  ],
+  promedio_actualizado: '1200000.00',
+})
 
 const demostraciones = {
   'primer-caso': {
@@ -175,12 +223,83 @@ const demostraciones = {
       ],
     },
   },
+  '/haber-inicial': {
+    caso: { vacia: porJubilarse, entera: porJubilarse, trazos: [] },
+  },
+  '/conciliacion': {
+    detalle: {
+      vacia: { ...porJubilarse, 'conciliacion.borrador': detalleVacio, 'conciliacion.resultado': undefined },
+      entera: { ...porJubilarse, 'conciliacion.borrador': detalleDeAnses },
+      trazos: [{ escribe: { 'conciliacion.borrador': detalleDeAnses } }],
+    },
+  },
+  '/retiro-invalidez': {
+    persona: {
+      vacia: { ...retiro({}), 'retiro.resultado': undefined },
+      entera: retiro({ ...invalidez, porcentaje_incapacidad: '70' }, { sexo: 'varon', fecha_nacimiento: '1975-03-10' }),
+      trazos: [
+        { en: '#periodo_alta', escribe: retiro({ periodo_alta: invalidez.periodo_alta }) },
+        { en: '#fecha_invalidez', escribe: retiro(invalidez) },
+        { en: '#sexo', escribe: retiro(invalidez, { sexo: 'varon' }) },
+        { en: '#fecha_nacimiento', escribe: retiro(invalidez, { sexo: 'varon', fecha_nacimiento: '1975-03-10' }) },
+        { en: '#porcentaje_incapacidad', escribe: retiro({ ...invalidez, porcentaje_incapacidad: '70' }, { sexo: 'varon', fecha_nacimiento: '1975-03-10' }) },
+      ],
+    },
+    sueldos: {
+      vacia: ingreso({}),
+      entera: ingreso({ condicion_aportante: 'regular', remuneraciones: sesentaSueldos }),
+      trazos: [
+        { escribe: ingreso({ remuneraciones: sesentaSueldos }) },
+        { en: '#condicion_aportante', escribe: ingreso({ condicion_aportante: 'regular', remuneraciones: sesentaSueldos }) },
+      ],
+    },
+  },
+  '/pension': {
+    causante: {
+      vacia: { 'pension.fechas': { periodo_alta: '', fecha_fallecimiento: '' }, 'pension.situacion': 'jubilado', 'pension.haber': '', 'pension.resultado': undefined },
+      entera: { ...causante, 'pension.haber': '1500000' },
+      trazos: [
+        { en: '#periodo_alta', escribe: { 'pension.fechas': { periodo_alta: '2026-11', fecha_fallecimiento: '' } } },
+        { en: '#fecha_fallecimiento', escribe: causante },
+        { en: '#haber', letras: { campo: 'pension.haber', texto: '1500000' } },
+      ],
+    },
+    familia: {
+      vacia: { 'pension.beneficiarios': [familiar(0, {})] },
+      entera: { 'pension.beneficiarios': familia },
+      trazos: [
+        { en: '#tipo-0', escribe: { 'pension.beneficiarios': familia.slice(0, 1) } },
+        ...[2, 3, 4].map((cuantos): Trazo => ({ en: '[data-guia="sumar-beneficiario"]', toca: true, escribe: { 'pension.beneficiarios': familia.slice(0, cuantos) } })),
+      ],
+    },
+  },
+  '/moratoria': {
+    persona: {
+      vacia: conHueco,
+      entera: conHueco,
+      trazos: [
+        { en: '#moratoria-fecha', pone: '2026-11-16' },
+        { en: '#moratoria-nacimiento', pone: '1962-05-10' },
+        { en: '#moratoria-sexo', pone: 'mujer' },
+      ],
+    },
+  },
 } satisfies Record<string, Record<string, Parte>>
 
 const partesDe = (recorrido: string): Record<string, Parte> => (demostraciones as Record<string, Record<string, Parte>>)[recorrido] ?? {}
 
 export const trazosDe = (recorrido: string, parte: string) => partesDe(recorrido)[parte]?.trazos
 export const parteEntera = (recorrido: string, parte: string) => partesDe(recorrido)[parte]?.entera ?? {}
+/** Lo que esa parte completa en la pantalla y no en el caso. */
+export const completarPantalla = (recorrido: string, parte: string) =>
+  trazosDe(recorrido, parte)?.forEach(({ en, pone }) => { if (en && pone !== undefined) completarCampo(en, pone) })
+
+/** Lo que hay que calcular antes de empezar: el haber se muestra ya hecho, y lo hace el motor. `undefined` si no llegó. */
+export async function preparar(recorrido: string): Promise<Record<string, unknown> | undefined> {
+  if (recorrido !== '/haber-inicial') return {}
+  const respuesta = await calculateInitial(porJubilarse['carga.solicitud'], false).catch(() => undefined)
+  return respuesta && 'calculation' in respuesta ? { 'haber.calculo': respuesta.calculation } : undefined
+}
 
 /** El caso como tiene que verse: lo que ya se escribió, entero; lo demás, vacío. */
 export const casoCon = (recorrido: string, escritas: ReadonlySet<string>): Record<string, unknown> =>

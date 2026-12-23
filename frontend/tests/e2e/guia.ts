@@ -81,7 +81,13 @@ export async function recorrerElPrimerCaso(page: Page, alProbar?: () => Promise<
 
 export const pantallas = Object.keys(porPantalla)
 
-export const queFuncionan = Object.keys(enVivo)
+/** Las que se muestran con datos de ejemplo. Los índices son públicos: no cargan ni sacan nada. */
+export const queFuncionan = Object.keys(enVivo).filter((ruta) => enVivo[ruta].ejemplo)
+
+/** Las que llevan un identificador, con uno de la demostración. */
+const conId: Record<string, string> = {
+  '/casos/:id': '/casos/caso-calculado', '/casos/:id/entregas/:entrega': '/casos/caso-desactualizado/entregas/entrega-01', '/clientes/:id': '/clientes/cliente-01',
+}
 
 /** La herramienta con datos de ejemplo: la pluma los carga, se calcula de verdad y al final se van. */
 export async function verFuncionando(page: Page, ruta: string) {
@@ -100,10 +106,12 @@ export async function verFuncionando(page: Page, ruta: string) {
     await expect(titulo).not.toHaveText(actual)
   }
   expect(vistos).toEqual(expect.arrayContaining(enVivo[ruta].pasos.filter(({ opcional }) => !opcional).map((paso) => paso.titulo)))
-  await expect(page.getByText('Caso de ejemplo', { exact: true })).toBeVisible()
-  await tarjeta(page).getByRole('button', { name: 'Usarla con lo mío' }).click()
+  await expect(page.getByText('Caso de ejemplo', { exact: true }).first()).toBeVisible()
+  // El haber sale de la carga: con lo propio, se empieza por ahí.
+  const desdeLaCarga = ruta === '/haber-inicial'
+  await tarjeta(page).getByRole('button', { name: desdeLaCarga ? 'Empezar un caso mío' : 'Usarla con lo mío' }).click()
   await expect(tarjeta(page)).toHaveCount(0)
-  await expect(page).toHaveURL(new RegExp(`${ruta}$`))
+  await expect(page).toHaveURL(new RegExp(`${desdeLaCarga ? '/caso' : ruta}$`))
   await expect(page.getByText('Caso de ejemplo', { exact: true })).toHaveCount(0)
 }
 
@@ -115,8 +123,8 @@ export async function recorrerLaPantalla(page: Page, ruta: string) {
     await page.goto('/calculadoras')
     await page.locator('#calc-monto-0').fill('4567')
     if (ruta !== '/calculadoras') await page.getByRole('navigation', { name: 'Principal' }).locator(`a[href="${ruta}"]`).click()
-  } else await page.goto(ruta)
-  await expect(page).toHaveURL(new RegExp(`${ruta}$`))
+  } else await page.goto(conId[ruta] ?? ruta)
+  await expect(page).toHaveURL(new RegExp(`${conId[ruta] ?? ruta}$`))
   await abrirGuia(page, /Cómo se usa esta pantalla/)
   if (conCaso) await tarjeta(page).getByRole('button', { name: 'Usar el caso de ejemplo' }).click()
 
@@ -134,7 +142,11 @@ export async function recorrerLaPantalla(page: Page, ruta: string) {
       break
     }
     await tarjeta(page).getByRole('button', { name: 'Siguiente' }).click()
-    await expect(titulo).not.toHaveText(vistos.at(-1)!)
+    // Si los que faltan son opcionales y no están, el recorrido termina ahí. Mientras los busca, todavía no los muestra.
+    await expect.poll(async () => await page.locator('.guia').count() === 0
+      || (await page.locator('.guia[data-busqueda="encontrado"] .guia-tarjeta').getByRole('heading').allInnerTexts()).some((actual) => actual !== vistos.at(-1)),
+    { timeout: 15_000 }).toBe(true)
+    if (!await tarjeta(page).count()) break
   }
   await expect(tarjeta(page)).toHaveCount(0)
   const obligatorios = pasos.filter(({ opcional }) => !opcional).map(({ titulo }) => titulo)

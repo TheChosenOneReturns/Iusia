@@ -96,7 +96,7 @@ test.describe('con movimiento reducido', () => {
 test.describe('en el teléfono', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  for (const ruta of ['/inicio', '/caso']) {
+  for (const ruta of ['/inicio', '/caso', '/casos', '/casos/:id', '/cuenta', '/agenda']) {
     test(`la guía de ${ruta} ilumina cada paso, también en las barras`, async ({ page }) => {
       await recorrerLaPantalla(page, ruta)
     })
@@ -119,6 +119,56 @@ test.describe('en el teléfono', () => {
     await expect(tarjeta.getByRole('button', { name: 'Empezar un caso mío' })).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
+})
+
+test('la guía empieza por lo que se está mirando, y deja la pantalla como estaba', async ({ page }) => {
+  await page.goto('/casos')
+  const [casos, papelera] = ['Casos', 'Papelera'].map((name) => page.getByRole('tab', { name: new RegExp(`^${name}`) }))
+  const guia = page.getByRole('button', { name: 'Guía', exact: true })
+  const tarjeta = page.locator('.guia-tarjeta')
+
+  // Con un atajo, la pluma abre la pestaña; al cerrar, vuelve la que estaba.
+  await expect(casos).toHaveAttribute('aria-selected', 'true')
+  await guia.click()
+  await page.getByRole('group', { name: 'Ir directo a una parte' }).getByRole('button', { name: 'La papelera' }).click()
+  await expect(tarjeta.getByRole('heading', { name: 'La papelera guarda 10 días' })).toBeFocused({ timeout: 20_000 })
+  await expect(papelera).toHaveAttribute('aria-selected', 'true')
+  // La escena chica muestra que un caso se puede recuperar. Los de verdad no se tocan.
+  await expect(page.locator('.escenita')).toHaveAttribute('data-fase', 'vuelve', { timeout: 15_000 })
+  await expect(papelera).toContainText('0')
+  await page.keyboard.press('Escape')
+  await expect(casos).toHaveAttribute('aria-selected', 'true')
+
+  // Con la papelera a la vista, es lo primero que ofrece.
+  await papelera.click()
+  await guia.click()
+  await page.getByRole('button', { name: /Cómo funciona la papelera/ }).click()
+  await tarjeta.getByRole('button', { name: 'Entendido' }).click()
+  await expect(papelera).toHaveAttribute('aria-selected', 'true')
+
+  // El menú de la cuenta lleva a la suya, que lo vuelve a abrir para mostrarlo.
+  await page.locator('.app-account').click()
+  await page.getByRole('button', { name: 'Cómo funciona tu cuenta' }).click()
+  await expect(page).toHaveURL(/\/cuenta$/)
+  await expect(page.locator('.cuenta-menu')).toBeVisible({ timeout: 15_000 })
+  await esperarLuz(page)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cuenta-menu')).toHaveCount(0)
+})
+
+test('la entrega de un caso guardado también tiene su guía', async ({ page }) => {
+  await page.goto('/casos/caso-calculado')
+  await page.getByRole('button', { name: 'Ver resultado' }).or(page.getByRole('link', { name: 'Ver resultado' })).first().click()
+  await expect(page).toHaveURL(/\/haber-inicial$/)
+  await page.evaluate(() => { history.pushState(null, '', '/entrega'); dispatchEvent(new PopStateEvent('popstate')) })
+  await page.getByRole('button', { name: 'Guía', exact: true }).click()
+  await page.getByRole('button', { name: /Cómo se usa esta pantalla/ }).click()
+  const tarjeta = page.locator('.guia-tarjeta')
+  await expect(tarjeta.getByRole('heading', { name: 'Para el cliente o para el expediente' })).toBeVisible({ timeout: 20_000 })
+  await esperarLuz(page)
+  await tarjeta.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(tarjeta.getByRole('heading', { name: 'Imprimir o guardar en PDF' })).toBeVisible()
+  await esperarLuz(page)
 })
 
 test('la guía de herramientas filtra por lo que se tiene y muestra la pantalla elegida', async ({ page }) => {

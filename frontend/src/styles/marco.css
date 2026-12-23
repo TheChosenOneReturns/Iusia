@@ -462,6 +462,8 @@
 }
 
 .app-topbar-actions {
+  position: relative;
+  isolation: isolate;
   margin-inline-start: auto;
   pointer-events: auto;
   display: inline-flex;
@@ -472,10 +474,19 @@
   border: 1px solid light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.14));
   border-radius: 9999px;
   background: light-dark(rgb(255 255 255 / 0.48), rgb(18 14 42 / 0.5));
-  backdrop-filter: blur(10px) saturate(1.2);
   box-shadow:
     0 10px 30px -12px light-dark(rgb(20 24 60 / 0.18), rgb(0 0 0 / 0.55)),
     0 2px 8px -2px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.34));
+}
+
+/* El vidrio va en una capa aparte: en la barra misma, los menús que se abren desde ella medirían lo que mide la barra. */
+.app-topbar-actions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: blur(10px) saturate(1.2);
 }
 
 .app-topbar-actions .app-search-btn {
