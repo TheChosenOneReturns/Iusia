@@ -1,10 +1,13 @@
 """La moneda de cada remuneración (T-237 y T-238, #579)."""
 
+import json
 from decimal import Decimal
 
 import pytest
 
-from tests.contrato import ejemplo, errores_contra
+from documentos.pdf import documento_pdf
+from documentos.planilla import documento_xlsx, libro
+from tests.contrato import RAIZ_CONTRATOS, ejemplo, errores_contra
 
 SOLICITUD = "haber-inicial-monedas.solicitud.json"
 RESULTADO = "haber-inicial-monedas.resultado.json"
@@ -367,3 +370,18 @@ def test_la_conciliacion_reconoce_el_importe_en_su_moneda(cliente):
     assert otra["detalle"] == (
         "La remuneración es $ 1.500,00 en el documento y 2.960,00 australes en el caso."
     )
+
+
+def test_la_constancia_en_pdf_y_en_excel():
+    """Los documentos sellados imprimen las paridades, que tienen día y no mes."""
+    detalle = json.loads((RAIZ_CONTRATOS / "ejemplos/constancia.json").read_text("utf-8"))["value"]
+    detalle |= {
+        "calculo": "haber_inicial",
+        "solicitud": ejemplo(SOLICITUD),
+        "resultado": ejemplo(RESULTADO),
+    }
+    assert documento_pdf(detalle).startswith(b"%PDF-")
+    assert documento_xlsx(detalle).startswith(b"PK")
+    textos = [str(celda.valor) for hoja in libro(detalle) for fila in hoja.filas for celda in fila]
+    assert "15/06/1985" in textos
+    assert any("de pesos ley, pesos argentinos y australes a pesos" in t for t in textos)
