@@ -1,0 +1,108 @@
+{
+  "summary": "Dorado: con el índice de salarios, $ 1.000,00 de diciembre 2001 son $ 1.885,65 en diciembre 2006",
+  "value": {
+    "serie": "salarios_indec_2001",
+    "descripcion": "Índice de salarios, nivel general, serie anterior",
+    "unidad": "índice base cuarto trimestre de 2001 = 100",
+    "periodo_destino": "2006-12",
+    "valor_destino": "188.32",
+    "importes": [
+      {
+        "periodo": "2001-12",
+        "monto": "1000.00",
+        "concepto": "Haber de diciembre 2001",
+        "valor_origen": "99.87",
+        "coeficiente": "1.885651",
+        "variacion": "88.57",
+        "actualizado": "1885.65"
+      },
+      {
+        "periodo": "2003-12",
+        "monto": "1000.00",
+        "valor_origen": "120.42",
+        "coeficiente": "1.563860",
+        "variacion": "56.39",
+        "actualizado": "1563.86"
+      },
+      {
+        "periodo": "2005-12",
+        "monto": "1250.50",
+        "valor_origen": "158.39",
+        "coeficiente": "1.188964",
+        "variacion": "18.90",
+        "actualizado": "1486.80"
+      }
+    ],
+    "totales": {
+      "original": "3250.50",
+      "actualizado": "4936.31"
+    },
+    "trazabilidad": [
+      {
+        "paso": "Valor de la serie en diciembre 2006",
+        "valor": "188.32",
+        "unidad": "coeficiente",
+        "formula": "Índice de salarios, nivel general, serie anterior (índice base cuarto trimestre de 2001 = 100)",
+        "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
+        "fuente": "INDEC, Índices de salarios desde octubre 2001",
+        "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+        "insumos": [
+          {
+            "dato": "indice_salarios",
+            "concepto": "Índice de salarios, nivel general",
+            "unidad": "indice",
+            "fuente": "INDEC, Índices de salarios desde octubre 2001",
+            "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+            "valores": [
+              {
+                "desde": "2006-12",
+                "valor": "188.32"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "paso": "Importes actualizados",
+        "valor": "4936.31",
+        "unidad": "pesos",
+        "formula": "Por importe: monto × (valor de diciembre 2006 / valor de su período), con el coeficiente a seis decimales y el resultado al centavo",
+        "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
+        "fuente": "INDEC, Índices de salarios desde octubre 2001",
+        "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+        "insumos": [
+          {
+            "dato": "indice_salarios",
+            "concepto": "Índice de salarios, nivel general",
+            "unidad": "indice",
+            "fuente": "INDEC, Índices de salarios desde octubre 2001",
+            "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls",
+            "valores": [
+              {
+                "desde": "2001-12",
+                "valor": "99.87"
+              },
+              {
+                "desde": "2003-12",
+                "valor": "120.42"
+              },
+              {
+                "desde": "2005-12",
+                "valor": "158.39"
+              },
+              {
+                "desde": "2006-12",
+                "valor": "188.32"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "advertencias": [
+      "La actualización por índice es una herramienta de cálculo: no es la movilidad legal ni un criterio judicial. Para el haber, usá la movilidad o la liquidación."
+    ],
+    "version_datos": "2026-12",
+    "criterios": []
+  }
+}

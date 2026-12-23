@@ -1,0 +1,22 @@
+{
+  "summary": "Actualizador de importes: un haber de diciembre 2001 y otros dos importes llevados a diciembre 2006, con el índice de salarios que usó la Corte en Badaro (datos ficticios)",
+  "value": {
+    "serie": "salarios_indec_2001",
+    "periodo_destino": "2006-12",
+    "importes": [
+      {
+        "periodo": "2001-12",
+        "monto": "1000.00",
+        "concepto": "Haber de diciembre 2001"
+      },
+      {
+        "periodo": "2003-12",
+        "monto": "1000.00"
+      },
+      {
+        "periodo": "2005-12",
+        "monto": "1250.50"
+      }
+    ]
+  }
+}
