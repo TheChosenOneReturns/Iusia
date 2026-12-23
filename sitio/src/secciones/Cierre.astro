@@ -1,5 +1,6 @@
 ---
 /** Las preguntas que hace cualquiera y el final: la pluma firma. */
+import Firma from '../componentes/Firma.astro'
 import Grabado from '../componentes/Grabado.astro'
 import Pluma from '../componentes/Pluma.astro'
 import { PREGUNTAS_GENERALES } from '../contenido/preguntas'
@@ -16,7 +17,7 @@ const elegidas = ['¿Es difícil de usar?', '¿De dónde salen los montos, los �
   <Grabado dibujo="biblioteca" class="biblioteca" />
   <div class="centro">
     <h2 id="cierre-titulo">Empezá por el caso que tenés sobre el escritorio</h2>
-    <svg class="rubrica" viewBox="0 0 520 90" aria-hidden="true"><path pathLength="1" d="M8 62C40 20 70 8 78 24S50 82 66 80 116 22 132 24 112 74 128 74 168 34 182 38 172 72 190 70 226 40 236 44 232 68 250 66C330 58 380 30 512 40 420 46 300 60 210 84" /></svg>
+    <Firma aclaracion="Ariel Balmaceda, por Iusia" />
     <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href={urlIngresar()} class="boton es-linea">Ingresar</a></div>
     <Pluma />
   </div>
@@ -25,11 +26,11 @@ const elegidas = ['¿Es difícil de usar?', '¿De dónde salen los montos, los �
 <script>
   import { esperar, Pluma, seMueve, unaVez } from '../guiones/pluma'
   const cierre = document.querySelector<HTMLElement>('[data-cierre]')!
-  if (seMueve()) unaVez(cierre.querySelector('.rubrica')!, async () => {
+  if (seMueve()) unaVez(cierre.querySelector('[data-firma-manuscrita]')!, async () => {
     await esperar(250)
     const centro = cierre.querySelector<HTMLElement>('.centro')!
     const pluma = new Pluma(cierre.querySelector<SVGSVGElement>('[data-pluma]')!, centro)
-    await pluma.trazar(cierre.querySelector<SVGPathElement>('.rubrica path')!, 1900, 'cubic-bezier(0.4, 0.1, 0.4, 1)')
+    await pluma.firmar(cierre.querySelector<SVGSVGElement>('[data-firma-manuscrita] svg')!)
   }, '0px 0px -10% 0px')
 </script>
 
@@ -44,8 +45,7 @@ const elegidas = ['¿Es difícil de usar?', '¿De dónde salen los montos, los �
   .cierre :global(.biblioteca) { position: absolute; z-index: -1; inset: 0; mask-size: cover; color: var(--lila); opacity: 0.24; }
   .cierre::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(46rem 24rem at 50% 50%, #26165e 18%, transparent 74%); z-index: 0; }
   .centro { position: relative; z-index: 1; max-width: 56rem; } .centro h2 { font-size: clamp(2.6rem, 1.3rem + 5vw, 5.6rem); }
-  .rubrica { width: min(24rem, 74vw); margin: 1.4rem auto 0; overflow: visible; } .rubrica path { fill: none; stroke: var(--oro); stroke-width: 3; stroke-linecap: round; } :global([data-mueve]) .rubrica path:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .acciones { justify-content: center; }
+  .acciones { justify-content: center; margin-top: 2rem; }
   @supports (animation-timeline: view()) { :global([data-mueve]) .cierre :global(.biblioteca) { animation: acerca linear both; animation-timeline: view(); } @keyframes acerca { from { scale: 1.22; } to { scale: 1; } } }
   @media (width < 56rem) { .preguntas .ancho { grid-template-columns: minmax(0, 1fr); } }
 </style>

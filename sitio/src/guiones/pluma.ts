@@ -59,21 +59,32 @@ export class Pluma {
     texto.dataset.escrito = ''
   }
 
-  /** Dibuja una línea siguiéndola con la punta. */
-  async trazar(linea: SVGPathElement, ms = 900, easing = 'cubic-bezier(0.45, 0, 0.25, 1)') {
+  /** Dibuja una línea siguiéndola con la punta. `llega`: cuánto tarda en apoyar la pluma. */
+  async trazar(linea: SVGPathElement, ms = 900, easing = 'cubic-bezier(0.45, 0, 0.25, 1)', llega = 480) {
     const largo = linea.getTotalLength()
-    const a = linea.getScreenCTM()
+    // Una guía adentro de una máscara no se dibuja: su lugar en la pantalla es el del dibujo entero.
+    const a = (linea.closest('mask') ? linea.ownerSVGElement! : linea).getScreenCTM()
     if (!a) return
     const cuadros = Array.from({ length: 41 }, (_, i) => {
       const p = linea.getPointAtLength((largo * i) / 40).matrixTransform(a)
       return this.relativo(p)
     })
     const marco = this.marco.getBoundingClientRect()
-    await this.ir({ x: cuadros[0]!.x + marco.left, y: cuadros[0]!.y + marco.top }, 480)
+    await this.ir({ x: cuadros[0]!.x + marco.left, y: cuadros[0]!.y + marco.top }, llega)
     const tinta = linea.animate({ strokeDashoffset: [1, 0] }, { duration: ms, easing, fill: 'forwards' })
     await this.mover(cuadros, ms, easing)
     tinta.cancel()
     linea.dataset.escrito = ''
+  }
+
+  /** Firma: un trazo detrás de otro, levantando apenas la pluma, y se retira. */
+  async firmar(dibujo: SVGSVGElement) {
+    const guias = [...dibujo.querySelectorAll<SVGPathElement>('mask path')]
+    for (const [i, guia] of guias.entries()) {
+      const ms = Math.max(90, guia.getTotalLength() * (i === guias.length - 1 ? 0.24 : 0.36))
+      await this.trazar(guia, ms, i === guias.length - 1 ? 'cubic-bezier(0.3, 0, 0.3, 1)' : 'linear', i ? 90 : 620)
+    }
+    if (this.en) await this.ir({ x: this.marco.getBoundingClientRect().left + this.en.x + 34, y: this.marco.getBoundingClientRect().top + this.en.y + 26 }, 500)
   }
 
   /** Aprieta un botón: baja, espera y sube. */
