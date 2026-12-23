@@ -254,7 +254,8 @@ paths:
         Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
         Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
         Con servicios en dependencia y como autónomo, `promedio_autonomo` informa el segundo promedio (T-218).
-        Si no llega ninguno de los dos, responde 422.
+        Si no llega ninguno de los dos, responde 422. Una remuneración anterior a 1992 puede ir en la moneda de su
+        época, con `Remuneracion.moneda` (T-237).
 
         Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
         haber del régimen general (H_gen = PBU + PC + PAP), se lo acota por el mínimo y el máximo del alta y se
@@ -369,6 +370,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-simultaneos.solicitud.json'
               dos_promedios:
                 $ref: './ejemplos/haber-inicial-dos-promedios.solicitud.json'
+              monedas_anteriores:
+                $ref: './ejemplos/haber-inicial-monedas.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -450,6 +453,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-simultaneos.resultado.json'
                 dos_promedios:
                   $ref: './ejemplos/haber-inicial-dos-promedios.resultado.json'
+                monedas_anteriores:
+                  $ref: './ejemplos/haber-inicial-monedas.resultado.json'
         '401':
           $ref: '#/components/responses/SinSesion'
         '404':
@@ -5378,13 +5383,20 @@ components:
         monto:
           $ref: '#/components/schemas/Monto'
           description: |
-            `dependencia`: remuneración sujeta a aportes del mes, sin actualizar y en pesos; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`. Los índices ya están en pesos, así que una remuneración anterior a 1992 va convertida (`POST /v1/conversion-moneda`): si parece estar en la moneda de su época, la respuesta lo advierte y calcula igual.
+            `dependencia`: remuneración sujeta a aportes del mes, sin actualizar y en la moneda que dice `moneda` (en pesos, si no llega); la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`. Si es anterior a 1992, no trae `moneda` y parece estar en la de su época, la respuesta lo advierte y calcula igual, en pesos.
             `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
         sac:
           $ref: '#/components/schemas/Monto'
           description: |
             Parte de `monto` que es SAC (aguinaldo), tal como figura en el documento; por ejemplo, la columna S.A.C. de la Historia Laboral de ANSES cuando REM. IMP. SS la incluye. La API la resta antes de topear y promediar, porque el promedio no computa el SAC (Ley 24.241 art. 24 inc. a), y lo informa en la trazabilidad.
             Solo con `tipo: dependencia` y entre 0 y `monto`; si no, 422. Sin `sac`, `monto` se toma completo, como hasta ahora.
+        moneda:
+          $ref: '#/components/schemas/Moneda'
+          description: |
+            Moneda de `monto` y de `sac` (T-237). Sin el campo, pesos.
+            - Con una moneda anterior, la API pasa el importe a pesos con la paridad de cada cambio, sin redondear, y después lo actualiza: A 3.500 de 1988 son $ 0,35 y $a 25.000 de 1984, $ 0,0025. Los índices ya están en pesos. El paso del promedio de `trazabilidad` informa las normas y las paridades.
+            - Tiene que haber regido algún día de `periodo`; si no, 422. En junio de 1985 pueden ser pesos argentinos o australes. `pesos` vale siempre, para un importe ya convertido.
+            - Solo con `tipo: dependencia`: la renta de referencia ya va a valores del cese. Con `autonomo` y otra moneda que `pesos`, 422.
         tipo:
           type: string
           enum: [dependencia, autonomo]
@@ -6886,7 +6898,17 @@ components:
           description: Tiene remuneración en relación de dependencia y entra en el promedio.
         remuneracion:
           $ref: '#/components/schemas/Monto'
-          description: Suma de las remuneraciones del mes, tal como llegaron (con el SAC, si lo incluyen).
+          description: |
+            Suma de las remuneraciones del mes, tal como llegaron (con el SAC, si lo incluyen). Si alguna llegó en una
+            moneda anterior, ya en pesos y al centavo, así que puede ser "0.00": el importe cargado está en `originales`.
+        originales:
+          type: array
+          minItems: 1
+          description: |
+            Lo que se cargó en el mes, sumado por moneda y tal como llegó (T-237). Viene solo si alguna remuneración llegó
+            en una moneda anterior (`Remuneracion.moneda`).
+          items:
+            $ref: '#/components/schemas/ImporteOriginal'
         sac:
           $ref: '#/components/schemas/Monto'
           description: SAC informado del mes (`Remuneracion.sac`). Falta si no hay.
@@ -6902,11 +6924,16 @@ components:
         tomada:
           $ref: '#/components/schemas/Monto'
           description: La computable, o el tope si es menor.
+        tomada_exacta:
+          $ref: '#/components/schemas/Decimal'
+          description: |
+            `tomada` sin redondear, en pesos: con una moneda anterior, el valor al centavo no alcanza para rehacer la
+            cuenta. Viene con `originales`.
         coeficiente:
           $ref: '#/components/schemas/Decimal'
           description: |
             Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
-            dé al centavo `actualizada` más `excedente_descontado`, o `actualizada_sin_tope` si vino. Su fórmula está en
+            (`tomada_exacta`, si vino) dé al centavo `actualizada` más `excedente_descontado`, o `actualizada_sin_tope` si vino. Su fórmula está en
             el paso «Promedio de remuneraciones actualizado» de `trazabilidad`.
         actualizada_sin_tope:
           $ref: '#/components/schemas/Monto'
@@ -6926,6 +6953,23 @@ components:
           description: |
             tomada × coeficiente o, si lo supera, `DetallePromedio.tope_al_cese`, menos `excedente_descontado`. Es lo
             que entra en el promedio.
+
+    ImporteOriginal:
+      type: object
+      required: [moneda, remuneracion, unidades_por_peso]
+      description: Las remuneraciones de un mes que llegaron en la misma moneda, sin convertir.
+      properties:
+        moneda:
+          $ref: '#/components/schemas/Moneda'
+        remuneracion:
+          $ref: '#/components/schemas/Monto'
+          description: Suma de los `monto` en esa moneda, con el SAC si lo incluyen.
+        sac:
+          $ref: '#/components/schemas/Monto'
+          description: Suma de los `sac` en esa moneda. Falta si no hay.
+        unidades_por_peso:
+          $ref: '#/components/schemas/Decimal'
+          description: Cuántas unidades de `moneda` hacen un peso.
 
     NetoEstimado:
       type: object
@@ -7480,7 +7524,7 @@ components:
         remuneraciones:
           type: array
           description: |
-            Los 60 meses previos a la invalidez, con el mismo significado de `monto` que en `Remuneracion`;
+            Los 60 meses previos a la invalidez, con el mismo significado de `monto` y `moneda` que en `Remuneracion`;
             las filas anteriores se ignoran. Los meses sin remuneración no se computan: el IB divide por
             los meses con remuneración (`meses_computados`).
           items:
