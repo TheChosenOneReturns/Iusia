@@ -10,6 +10,13 @@ export const currencies: Record<Currency, { name: string; when: string; aliases:
   pesos_moneda_nacional: { name: 'pesos moneda nacional', when: 'hasta 1969', aliases: ['pesos_moneda_nacional', 'peso_moneda_nacional', 'm$n'] },
   pesos: { name: 'pesos', when: 'desde 1992', aliases: ['pesos', 'peso', '$'] },
 }
+/**
+ * El aviso del haber cuando una remuneración anterior a 1992 parece cargada en la moneda de su época (T-235). La API lo
+ * manda entre las advertencias; con el importe mal, tiene que verse sin abrir nada.
+ */
+export const avisoDeMonedaAnterior = (advertencias: readonly string[]) =>
+  advertencias.find((aviso) => aviso.includes('en la moneda de su época'))
+
 export const currencyKeys = Object.keys(currencies) as [Currency, ...Currency[]]
 
 /** Las opciones del formulario, con los años a la vista. `''` es la moneda del mes, y la pone la API. */

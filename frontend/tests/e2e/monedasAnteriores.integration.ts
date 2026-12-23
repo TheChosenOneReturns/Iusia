@@ -51,7 +51,9 @@ test('el haber avisa si los sueldos de 1991 están en australes, y convertidos y
   }
 
   await abrir('5000000.00')
-  await expect(page.getByText(/24 remuneraciones anteriores a 1992 parecen estar en la moneda de su época/)).toBeVisible()
+  // Arriba del importe, sin abrir ninguna sección.
+  await expect(page.locator('#haber-moneda')).toContainText('24 remuneraciones anteriores a 1992 parecen estar en la moneda de su época')
+  await expect(page.locator('#haber-moneda').getByRole('link', { name: 'Abrir el conversor de monedas' })).toBeVisible()
   expect((await abrir('500.00')).haber_inicial).toBe('8021.28')
-  await expect(page.getByText(/parecen estar en la moneda de su época/)).toHaveCount(0)
+  await expect(page.locator('#haber-moneda')).toHaveCount(0)
 })

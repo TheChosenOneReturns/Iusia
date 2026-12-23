@@ -54,6 +54,7 @@ import { AccessRoutes, HaberChain } from './HaberAnalysis'
 import { viaDelRegimenGeneral } from './haberLabels'
 import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { useCaseField } from '../../lib/caso/caseStore'
+import { avisoDeMonedaAnterior } from '../calculadoras/monedas'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { useSession } from '../../lib/casos/session'
@@ -447,6 +448,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
   nombre?: string
 }) {
   const result = calculation?.result
+  const avisoDeMoneda = result && avisoDeMonedaAnterior(result.advertencias)
+  const [, setVistaCalculadoras] = useCaseField('calculadoras.vista', 'intereses')
   const criterion = calculation?.criterion
   const comparison = calculation?.comparison
   const heading = useRef<HTMLHeadingElement>(null)
@@ -622,6 +625,17 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
             <div id="comparison-error" className="callout-banner is-warning m-0">
               <p className="m-0 font-medium">
                 Comparación incompleta · {criteria[comparison.criterion]}. {comparison.error}
+              </p>
+            </div>
+          )}
+
+          {avisoDeMoneda && (
+            <div id="haber-moneda" className="callout-banner is-warning m-0">
+              <p className="m-0 font-medium">
+                {avisoDeMoneda}{' '}
+                <ShellLink to="/calculadoras" className="no-print text-link font-semibold" onClick={() => setVistaCalculadoras('monedas')}>
+                  Abrir el conversor de monedas
+                </ShellLink>
               </p>
             </div>
           )}

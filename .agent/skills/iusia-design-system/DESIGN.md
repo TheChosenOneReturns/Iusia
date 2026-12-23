@@ -2208,6 +2208,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Con el mes alcanza.** La moneda viene en «La que regía en el mes» y la pone la API. En junio de 1985 cambió el día 15: la API pide cuál, y «Corregir» lleva al campo.
 - **El valor exacto siempre está a la vista,** porque un importe viejo suele dar menos de un centavo. En el teléfono va debajo del redondeado.
 - **En la carga del caso,** una remuneración anterior a 1992 muestra una línea: va en pesos, y un enlace abre esta pestaña.
+- **En el resultado del haber,** si una parece cargada en la moneda de su época, el aviso va arriba del importe y no solo entre las advertencias plegadas: el número está mal.
 - **Piezas comunes:** las filas, los avisos y el resultado de las calculadoras están en `PiezasDeCalculadora.tsx`. Una calculadora nueva las usa.
 
 ### 21.2 Pendiente

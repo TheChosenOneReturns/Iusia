@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ejemploResultado from '../../../contracts/ejemplos/conversion-moneda.resultado.json'
 import ejemploSolicitud from '../../../contracts/ejemplos/conversion-moneda.solicitud.json'
+import haberResultado from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import casoSolicitud from '../../../contracts/ejemplos/haber-inicial-dos-promedios.solicitud.json'
+import type { components } from '../../src/api/schema'
 import { CalculadorasPage } from '../../src/features/calculadoras/CalculadorasPage'
 import { CurrencyResults } from '../../src/features/calculadoras/ConversorDeMoneda'
 import { importCurrencyRows, parseCurrency, type CurrencyResult, type CurrencyRow } from '../../src/features/calculadoras/calculatorDrafts'
@@ -13,6 +15,7 @@ import { currencyKeys } from '../../src/features/calculadoras/monedas'
 import { CaseWizard } from '../../src/features/caso/CaseWizard'
 import type { CaseRequest } from '../../src/features/caso/caseDraft'
 import { currencyReport } from '../../src/features/exportacion/reportData'
+import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
 import { loadIntoWizard } from '../../src/features/inicio/quickCase'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 
@@ -119,6 +122,28 @@ describe('El resultado', () => {
       expect.objectContaining({ decimal: '100000000000' }), expect.objectContaining({ decimal: '0.0000125' }), expect.objectContaining({ decimal: '0.00' })])
     expect(importes.rows[5].at(-1)).toMatchObject({ decimal: '500.13' })
     expect(sheets.map(({ name }) => name)).toContain('Trazabilidad')
+  })
+})
+
+describe('El resultado del haber', () => {
+  // El texto es el de motor/actualizacion.py. El recorrido contra FastAPI comprueba que siga siendo este.
+  const AVISO = '24 remuneraciones anteriores a 1992 parecen estar en la moneda de su época: la primera, $ 5.000.000,00 en 01/1990.'
+  const haber = haberResultado.value as components['schemas']['HaberInicialResultado']
+
+  it('muestra el aviso arriba del importe, sin abrir nada, y lleva al conversor', async () => {
+    const store = new CaseStore()
+    const user = conCaso(<HaberInicialPage calculation={{ result: { ...haber, advertencias: [AVISO, ...haber.advertencias] } }} />, store)
+    const enlace = screen.getByRole('link', { name: 'Abrir el conversor de monedas' })
+    const importe = screen.getByRole('heading', { name: 'Haber inicial bruto informado' })
+    expect(enlace.parentElement).toHaveTextContent(AVISO)
+    expect(enlace.compareDocumentPosition(importe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(enlace)
+    expect(store.get('calculadoras.vista')).toBe('monedas')
+  })
+
+  it('sin ese aviso no aparece', () => {
+    conCaso(<HaberInicialPage calculation={{ result: haber }} />)
+    expect(screen.queryByRole('link', { name: 'Abrir el conversor de monedas' })).not.toBeInTheDocument()
   })
 })
 
