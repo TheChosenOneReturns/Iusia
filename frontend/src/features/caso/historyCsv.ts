@@ -56,7 +56,10 @@ export function importServiceRows(text: string): ServiceInput[] {
 
 export function importPayRows(text: string): PayInput[] {
   return readCsvRows(text, ['periodo', 'monto'], ['tipo', 'moneda']).map((row, index) => {
-    const moneda = monedaDePlanilla(row.moneda ?? '')
+    let moneda: ReturnType<typeof monedaDePlanilla>
+    try { moneda = monedaDePlanilla(row.moneda ?? '') } catch (error) {
+      throw new Error('Fila de remuneraciones ' + (index + 1) + ': ' + (error as Error).message)
+    }
     const result = paySchema.safeParse({
       periodo: periodoDePlanilla(row.periodo), monto: importeDePlanilla(row.monto), tipo: row.tipo ? tipoDePlanilla(row.tipo) : 'dependencia',
       ...(moneda ? { moneda } : {}),
