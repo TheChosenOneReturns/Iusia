@@ -34,6 +34,7 @@ Reglas:
 - **Decisión:** `features/guia/escena.ts` mueve la luz, la tarjeta y la pluma en un solo `requestAnimationFrame`, sin renders. Un paso dice qué hace la pluma con `recorre`, `abre`, `lleva`, `hoja` o `escribe` (`recorridos.ts`).
 - **Decisión:** el caso de ejemplo arranca vacío y se escribe en la pantalla real (`demostracion.ts`). Si la persona sigue, cierra o toca la pantalla antes, queda completo. Con movimiento reducido o en modo liviano ya está escrito y no hay pluma.
 - **Decisión:** «Reproducir» pasa los pasos solo. Las herramientas ya vistas se marcan en `/guia` con `iusia-guia-vistos`, en el equipo: no guarda nada del caso.
+- **Arreglos:** «Entregar» y la lista de etapas del caso se abrían cortados contra el borde en teléfono y tableta. Los controla `desplegables.spec.ts`.
 - **Decisión:** Derecho a jubilarse va en dos pasos (`derecho.paso`): la persona y sus trabajos. Si el caso ya tiene los trabajos, se evalúa desde el primero.
 - **Arreglos:** el hueco en blanco al pie de Haber inicial (un texto oculto se escapaba de un plegado) y el desenfoque de las barras, que en la versión final no se veía.
 - **Para un estilo nuevo:** escribir solo `backdrop-filter`, sin `-webkit-`: el build agrega el otro. Un contenedor que se pliega lleva `position: relative`.

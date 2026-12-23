@@ -792,11 +792,11 @@
 .entregar-menu {
   position: absolute;
   inset-block-start: calc(100% + 0.375rem);
-  inset-inline-end: 0;
+  /* `inset-inline-start` lo pone ExportToolbar, según el lugar que haya. */
   z-index: 30;
   display: grid;
   gap: 0.125rem;
-  inline-size: min(19rem, 90vw);
+  inline-size: min(19rem, calc(100vw - 1.5rem));
   padding: 0.375rem;
   border: 1px solid var(--panel-border);
   border-radius: 0.75rem;
@@ -841,7 +841,6 @@
 
 @media (width < 40rem) {
   .entregar { justify-items: start; }
-  .entregar-menu { inset-inline: 0 auto; }
 }
 
 /* Pestañas de sección: la que se está leyendo, marcada con el tono del módulo. */

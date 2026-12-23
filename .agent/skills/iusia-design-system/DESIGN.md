@@ -2275,6 +2275,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Salió de recorrer la aplicación como alguien que entra por primera vez.** Lo que se encontró y se corrigió está en `docs/experiencia/recorrido-primer-uso.md`, con lo que queda.
 - **Inicio** (§11.2) parte de lo que se tiene a mano y ordena las herramientas por pregunta.
 - **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas. Después sumó la pluma, que escribe el caso de ejemplo en vivo, y «Reproducir».
+- **Un desplegable no se sale de la pantalla:** si su botón cambia de lado según el ancho, se ubica midiendo (`ExportToolbar`). Al mover una barra, hay que revisar para qué lado crecen sus listas (`desplegables.spec.ts`).
 - **Derecho a jubilarse** va en dos pasos (`derecho.paso`), como Retiro: «La persona» y «Sus trabajos». Sin trabajos cargados, el primero sigue con «Continuar»; si el caso ya los tiene, «Evaluar derecho» está desde el primero, y «Revisar 2 servicios» lleva al segundo. Un error abre el paso donde está.
 - **Un plegado recorta también lo que sale del flujo.** En Haber inicial, un texto para lectores de pantalla se escapaba de una sección plegada y dejaba unos 200 px en blanco al pie. Todo contenedor que se pliega lleva `position: relative`.
 - **El desenfoque de las barras** no se veía en la versión final: con `backdrop-filter` y `-webkit-backdrop-filter` escritos los dos, el empaquetado dejaba solo el segundo. Se escribe solo el primero y el otro lo agrega el empaquetado.

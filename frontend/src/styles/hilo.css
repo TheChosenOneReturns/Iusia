@@ -95,7 +95,8 @@ html:has(.case-bar) {
   position: absolute;
   z-index: 50;
   inset-block-end: calc(100% + 0.625rem);
-  inset-inline-end: 0;
+  /* La barra está abajo a la izquierda: la lista crece hacia la derecha. */
+  inset-inline-start: 0;
   display: grid;
   gap: 0.1875rem;
   min-inline-size: 16.5rem;
@@ -109,7 +110,7 @@ html:has(.case-bar) {
     0 24px 54px -18px light-dark(rgb(20 24 60 / 0.26), rgb(0 0 0 / 0.72)),
     0 4px 12px -6px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.45));
   list-style: none;
-  transform-origin: bottom right;
+  transform-origin: bottom left;
   transition:
     opacity var(--dur-fast) var(--ease-out),
     translate var(--dur-fast) var(--ease-out),
