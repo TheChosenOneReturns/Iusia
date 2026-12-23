@@ -187,7 +187,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
   return (
     <div className="grid gap-4">
       <p className="m-0 text-sm text-slate-700">
-        Revisá la solicitud antes de enviarla al motor. Podés guardar una copia en tu equipo.
+        Revisá los datos antes de calcular. Podés guardar una copia en tu equipo.
       </p>
       <dl className="m-0 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
         <div>
@@ -927,7 +927,7 @@ export function CaseWizard({
 
       {step === 0 && (
         <>
-          <fieldset className="min-w-0">
+          <fieldset className="min-w-0" data-guia="datos">
             <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
             <div className={fieldGrid}>
               <CaseSelect id="prestacion" label="Prestación" options={benefits} required ayuda={ayudas.prestacion}
@@ -1016,7 +1016,7 @@ export function CaseWizard({
           <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
           <SicamServicios servicios={services} remuneraciones={payRows} disabled={busy || calculation.isPending} onAgregar={agregarSicam} />
           {services.length > 0 ? (
-            <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios cargados">
+            <section className="wizard-collection-panel" data-guia="servicios" data-open={showServicesList || undefined} aria-label="Servicios cargados">
               <div className="wizard-collection-head">
                 <div className="wizard-collection-info">
                   <span className="surface-icon"><Briefcase aria-hidden="true" size={18} strokeWidth={1.75} /></span>
@@ -1052,7 +1052,7 @@ export function CaseWizard({
                     type="button"
                     className={secondaryButton + ' inline-flex items-center gap-1.5'}
                     onClick={() => {
-                      addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }, { fuente: 'manual' })], setServices)
+                      addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                       setServiceFilter('todos')
                       setServicesOpen(true)
                     }}
@@ -1152,7 +1152,7 @@ export function CaseWizard({
           ) : (
             <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
               onClick={() => {
-                addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }, { fuente: 'manual' })], setServices)
+                addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                 setServicesOpen(true)
               }}
             >
@@ -1178,7 +1178,7 @@ export function CaseWizard({
 
       {step === 2 && (
         <>
-          <fieldset className="min-w-0 grid gap-2">
+          <fieldset className="min-w-0 grid gap-2" data-guia="importes">
             <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>
             <div className="wizard-radio-grid">
               {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
@@ -1395,7 +1395,7 @@ export function CaseWizard({
             <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} onClick={() => downloadRequest(request)}>
               <Download aria-hidden="true" size={16} /> Descargar solicitud JSON
             </button>
-            <button type="submit" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
+            <button type="submit" data-guia="calcular" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
               {calculation.isPending ? 'Calculando…' : 'Calcular haber inicial'} <ArrowRight aria-hidden="true" size={16} />
             </button>
           </>

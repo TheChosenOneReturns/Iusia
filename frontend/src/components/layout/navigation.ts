@@ -27,7 +27,7 @@ export const navGroups = [
     group: 'Cálculo inicial',
     items: [
       { to: '/derecho', modulo: 'derecho', label: 'Derecho a jubilarse', short: 'Derecho', pageTitle: 'Derecho a jubilarse', icon: ShieldCheck },
-      { to: '/encuadre', modulo: 'derecho', label: 'Comparar regímenes', short: 'Regímenes', pageTitle: 'En qué régimen encuadra', icon: Signpost },
+      { to: '/encuadre', modulo: 'derecho', label: 'En qué régimen encuadra', short: 'Régimen', pageTitle: 'En qué régimen encuadra', icon: Signpost },
       { to: '/haber-inicial', modulo: 'haber', label: 'Haber inicial', short: 'Haber', pageTitle: 'Haber inicial', icon: WalletCards },
       { to: '/conciliacion', modulo: 'haber', label: 'Comparar con ANSES', short: 'ANSES', pageTitle: 'Comparar con ANSES', icon: GitCompareArrows },
       { to: '/retiro-invalidez', modulo: 'retiro', label: 'Retiro por invalidez', short: 'Retiro', pageTitle: 'Retiro por invalidez', icon: HeartPulse },

@@ -5,11 +5,13 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronLeft,
+  Compass,
   FolderCheck,
   LockKeyhole,
   LayoutGrid,
   Menu,
   Search,
+  Shapes,
   UserRound,
   X,
 } from 'lucide-react'
@@ -25,7 +27,8 @@ import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
 import { CaseThread } from './CaseThread'
 import { EncabezadoDeHoja } from './EncabezadoDeHoja'
-import { useGeneracionDelCaso } from '../../lib/caso/caseStore'
+import { useCaseField, useGeneracionDelCaso } from '../../lib/caso/caseStore'
+import { useGuia } from '../../lib/guia'
 import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
@@ -35,7 +38,7 @@ import { movimientoPermitido } from '../../lib/movimiento'
 import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { useAutoguardado, useConflictoEnRevision } from '../../lib/casos/autoguardado'
 import { usePreguntaDeSalida } from '../../lib/casos/salida'
-import { CommandPalette, DialogosDelCaso, SaveCase } from '../../routes'
+import { AyudaMenu, CommandPalette, DialogosDelCaso, GuiaViva, SaveCase } from '../../routes'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -236,6 +239,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   // Pantallas fuera del menú: la miga de pan dice dónde se está, no «Inicio».
   const extraPages: Record<string, { group: string; label: string; pageTitle: string; modulo: Modulo }> = {
     '/entrega': { group: 'Caso', label: 'Entrega del expediente', pageTitle: 'Entrega del expediente', modulo: 'carga' },
+    '/guia': { group: 'Inicio', label: 'Guía de herramientas', pageTitle: 'Guía de herramientas', modulo: 'inicio' },
     '/cuenta': { group: 'Cuenta', label: 'Cuenta', pageTitle: 'Cuenta', modulo: 'cuenta' },
   }
   const active = allNavItems.find(({ to }) => pathname === to)
@@ -255,6 +259,10 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const [railCollapsed, setRailCollapsed] = useState(readRailCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [ayuda, setAyuda] = useState(false)
+  const botonAyuda = useRef<HTMLButtonElement>(null)
+  const guia = useGuia()
+  const [esEjemplo] = useCaseField<boolean | undefined>('carga.ejemplo', undefined)
   const railNav = useRailSlider(pathname, railCollapsed)
   const railInner = useRef<HTMLDivElement>(null)
   useGrabadoDelRiel(railInner, railNav)
@@ -406,7 +414,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 </ShellLink>
               )}
               {session.privado && <span className="status-pill tone-warning">Modo privado</span>}
-              {!session.casoAbierto && activeResult && pathname !== '/haber-inicial' && (
+              {esEjemplo && <span className="app-case-chip"><Shapes aria-hidden="true" size={13} strokeWidth={1.9} /><span>Caso de ejemplo</span></span>}
+              {!session.casoAbierto && !esEjemplo && activeResult && pathname !== '/haber-inicial' && (
                 <ShellLink to="/haber-inicial" className="app-case-chip tabular-amount">
                   <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
                   <span>
@@ -423,6 +432,13 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <span className="app-search-label">Buscar</span>
                 <kbd className="app-search-kbd">Ctrl K</kbd>
               </button>
+              <div className="app-ayuda">
+                <button ref={botonAyuda} type="button" className="app-search-btn" aria-expanded={ayuda} aria-controls="ayuda-menu" onClick={() => setAyuda((abierta) => !abierta)}>
+                  <Compass aria-hidden="true" size={16} strokeWidth={1.9} />
+                  <span className="app-search-label">Guía</span>
+                </button>
+                {ayuda && <Suspense fallback={null}><AyudaMenu id="ayuda-menu" onClose={() => { setAyuda(false); botonAyuda.current?.focus() }} /></Suspense>}
+              </div>
               {/* El tema, siempre a mano, junto a quien soy (v5.5). */}
               <ThemeSwitcher barra />
               {session.estado === 'activa' && session.sesion ? (
@@ -513,6 +529,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
 
       {drawerOpen && <NavDrawer onClose={() => setDrawerOpen(false)} />}
       {paletteOpen && <Suspense fallback={null}><CommandPalette onClose={() => setPaletteOpen(false)} /></Suspense>}
+      {guia && <Suspense fallback={null}><GuiaViva /></Suspense>}
       {conDialogo && <Suspense fallback={null}><DialogosDelCaso /></Suspense>}
     </div>
   )

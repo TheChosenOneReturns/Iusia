@@ -18,6 +18,7 @@ const loaders = {
   '/moratoria': () => import('./features/moratoria/MoratoriaPage'),
   '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
   '/ingresar': () => import('./features/acceso/AccesoPages'),
+  '/guia': () => import('./features/guia/GuiaPage'),
   '/casos': () => import('./features/casos/CasosPages'),
   '/clientes': () => import('./features/clientes/ClientesPages'),
   '/agenda': () => import('./features/agenda/AgendaPage'),
@@ -47,6 +48,7 @@ export const RecuperarPage = lazy(() => loaders['/ingresar']().then((m) => ({ de
 export const VerificarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.VerificarPage })))
 export const InvitacionPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.InvitacionPage })))
 export const IngresoGooglePage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresoGooglePage })))
+export const GuiaPage = lazy(() => loaders['/guia']().then((m) => ({ default: m.GuiaPage })))
 export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
 export const ClientesPage = lazy(() => loaders['/clientes']().then((m) => ({ default: m.ClientesPage })))
@@ -72,6 +74,17 @@ export const ReauthDialog = lazy(() => reingreso().then((m) => ({ default: m.Rea
 /** Guardar, al pie del caso: aparte del paquete principal, con su lugar reservado mientras llega. */
 const guardarCasoAlPie = () => import('./features/casos/SaveCase')
 export const SaveCase = lazy(() => guardarCasoAlPie().then((m) => ({ default: m.SaveCase })))
+
+/** La guía (DESIGN.md §11.18): el menú de la barra y la que ilumina la pantalla. */
+const guiaViva = () => import('./features/guia/GuiaViva')
+const ayudaMenu = () => import('./features/guia/AyudaMenu')
+export const GuiaViva = lazy(() => guiaViva().then((m) => ({ default: m.GuiaViva })))
+export const AyudaMenu = lazy(() => ayudaMenu().then((m) => ({ default: m.AyudaMenu })))
+
+/** Lo que Inicio muestra después: abrir una solicitud descargada y los casos del estudio. */
+export const AbrirSolicitud = lazy(() => import('./features/inicio/AbrirSolicitud').then((m) => ({ default: m.AbrirSolicitud })))
+export const ResumenDeAgenda = lazy(() => import('./features/agenda/ResumenDeAgenda').then((m) => ({ default: m.ResumenDeAgenda })))
+export const TusCasos = lazy(() => import('./features/casos/RecentCases').then((m) => ({ default: m.TusCasos })))
 
 /** Ctrl+K: se precarga con el resto, así abre sin espera. */
 const paleta = () => import('./components/layout/CommandPalette')
@@ -105,4 +118,6 @@ export function preloadAllRoutes() {
   void reingreso().catch(() => undefined)
   void guardarCasoAlPie().catch(() => undefined)
   void paleta().catch(() => undefined)
+  void guiaViva().catch(() => undefined)
+  void ayudaMenu().catch(() => undefined)
 }

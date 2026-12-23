@@ -23,6 +23,7 @@ import {
   EncuadrePage,
   EntregadaPage,
   EntregaPage,
+  GuiaPage,
   IngresarPage,
   IngresoGooglePage,
   InvitacionPage,
@@ -134,6 +135,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/liquidacion" element={<LiquidacionPage />} />
           <Route path="/calculadoras" element={<CalculadorasPage />} />
           <Route path="/indices" element={<IndicesPage />} />
+          <Route path="/guia" element={<GuiaPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />
           <Route path="/casos/:id/entregas/:entregaId" element={<EntregadaPage />} />

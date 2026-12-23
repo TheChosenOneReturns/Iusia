@@ -89,8 +89,8 @@ const topeAplicado = {
 }
 
 function GuardarResultadoAction() {
-  const { session, store, naming, setNaming, busy, save, create, soloEnCopia, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
-  if (!store || session.estado !== 'activa') return null
+  const { session, store, naming, setNaming, busy, save, create, soloEnCopia, tieneResultadosSinGuardar, esEjemplo, canSave, defaultName } = useSaveCaseAction()
+  if (!store || session.estado !== 'activa' || esEjemplo) return null
 
   const guardadoEnCaso = Boolean(session.casoAbierto && !tieneResultadosSinGuardar)
   return (

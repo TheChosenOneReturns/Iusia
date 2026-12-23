@@ -1,10 +1,11 @@
-import { ArrowRight, FolderOpen } from 'lucide-react'
+import { ArrowRight, Compass, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { useSession } from '../../lib/casos/session'
+import { empezarGuia } from '../../lib/guia'
 import { caseState, type Caso } from '../../lib/casos/types'
 import { lastStage, tramiteLabels, useOpenCase } from './caseActions'
 import { marcaReservado } from './piezas'
@@ -18,15 +19,38 @@ function whenModified(iso: string) {
   return relative.format(days, 'day')
 }
 
+const primerCaso = [
+  ['Cargá los datos', 'Con la Historia Laboral o a mano.'],
+  ['Calculá el haber', 'Cada importe sale con su norma.'],
+  ['Guardalo', 'Queda en el estudio, con su constancia.'],
+  ['Entregalo', 'En PDF o Excel, con las normas.'],
+] as const
+
+/** Sin ningún caso todavía: qué se hace primero y un recorrido para practicarlo (DESIGN.md §11.18). */
+function PrimerCaso() {
+  return (
+    <section aria-labelledby="inicio-primer-caso" className="inicio-recientes primer-caso">
+      <h2 id="inicio-primer-caso" className="inicio-seccion-titulo">Tu primer caso</h2>
+      <ol role="list" className="primer-caso-pasos">
+        {primerCaso.map(([titulo, detalle]) => <li key={titulo}><strong>{titulo}</strong><span>{detalle}</span></li>)}
+      </ol>
+      <button type="button" className="inicio-primario" onClick={() => empezarGuia('primer-caso')}>
+        <Compass aria-hidden="true" size={17} strokeWidth={1.9} /> Practicar con un ejemplo
+      </button>
+    </section>
+  )
+}
+
 /**
- * Los tres casos más recientes del estudio, al pie de Inicio (DESIGN.md §11.2). Solo con sesión; si no hay casos o
- * la lista falla, no aparece. No pide reingresar: es un atajo, no una pantalla.
+ * Los casos del estudio en Inicio (DESIGN.md §11.2): los tres más recientes o, si todavía no hay ninguno, cómo hacer el
+ * primero. Solo con sesión; si la lista falla, no aparece. No pide reingresar: es un atajo, no una pantalla.
  */
-export function RecentCases() {
+export function TusCasos() {
   const session = useSession()
   const openCase = useOpenCase()
   const vigente = useDataVersion()
   const [casos, setCasos] = useState<Caso[]>()
+  const [estrena, setEstrena] = useState(false)
   const { estado, conSesion } = session
 
   useEffect(() => {
@@ -35,6 +59,8 @@ export function RecentCases() {
     conSesion((repo) => repo.casos.listar())
       .then((lista) => {
         if (!vigenteLista) return
+        // Con casos archivados no es el primero.
+        setEstrena(lista.length === 0)
         setCasos([...lista].filter((caso) => !caso.archivado)
           .sort((a, b) => b.modificado.localeCompare(a.modificado)).slice(0, 3))
       })
@@ -42,6 +68,7 @@ export function RecentCases() {
     return () => { vigenteLista = false }
   }, [estado, conSesion])
 
+  if (estrena) return <PrimerCaso />
   if (!casos || casos.length === 0) return null
 
   return (

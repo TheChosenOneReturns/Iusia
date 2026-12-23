@@ -89,7 +89,7 @@ export function CaseThread({ pathname, vigente, actions }: {
             />
           </svg>
           <span className="case-thread-toggle-label">
-            {current ? `${labelOf(current)} · ${position} de ${visibleKeys.length}` : `${doneCount} de ${visibleKeys.length} etapas`}
+            {current ? <><span className="case-thread-rotulo">Etapa</span> {labelOf(current)}</> : `${doneCount} de ${visibleKeys.length} etapas`}
           </span>
           <ChevronUp aria-hidden="true" size={14} className="case-thread-chevron" />
         </button>
