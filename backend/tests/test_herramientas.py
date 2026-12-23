@@ -9,6 +9,7 @@ from motor.herramientas import (
     AVISO_ACTUALIZACION,
     AVISO_INTERESES,
     AVISO_REMUNERACIONES,
+    AVISO_SALARIOS_CON_RESERVAS,
     NORMA_REMUNERACIONES,
     ImporteFechado,
     SolicitudIntereses,
@@ -26,6 +27,7 @@ from tests.contrato import ejemplo, errores_contra
         ("/v1/intereses", "intereses", "InteresesResultado"),
         ("/v1/actualizacion", "actualizacion", "ActualizacionResultado"),
         ("/v1/actualizacion", "actualizacion-remuneraciones", "ActualizacionResultado"),
+        ("/v1/actualizacion", "actualizacion-salarios", "ActualizacionResultado"),
     ],
 )
 def test_reproduce_el_ejemplo_dorado(cliente, ruta, nombre, esquema):
@@ -185,7 +187,7 @@ def test_actualizacion_con_isbic_usa_solo_meses_definitivos(cliente):
 @pytest.mark.parametrize(
     "cuerpo",
     [
-        {"serie": "salarios_indec", "periodo_destino": "2026-10", "importes": []},
+        {"serie": "tasa_pasiva_bcra", "periodo_destino": "2026-10", "importes": []},
         {"serie": "ipc", "periodo_destino": "2026-13", "importes": []},
         {"serie": "ipc", "periodo_destino": "2026-10", "importes": []},
         {
@@ -348,3 +350,83 @@ def test_remuneraciones_fuera_de_la_serie_es_404(cliente, periodo, destino):
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
+
+
+# --- Índice de salarios del INDEC (T-244) ------------------------------------------------------
+
+
+def _con_salarios(cliente, serie, origen, destino):
+    return cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": serie,
+            "periodo_destino": destino,
+            "importes": [{"periodo": origen, "monto": "1000.00"}],
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("serie", "origen", "destino", "actualizado"),
+    [
+        ("salarios_indec", "2016-10", "2026-08", "99735.50"),  # 9.973,55 / 100
+        ("salarios_indec", "2026-07", "2026-08", "1027.29"),  # 9.973,55 / 9.708,64
+        ("salarios_indec_2001", "2001-12", "2004-12", "1318.21"),  # 131,65 / 99,87
+    ],
+)
+def test_actualiza_con_el_indice_de_salarios(cliente, serie, origen, destino, actualizado):
+    cuerpo = _con_salarios(cliente, serie, origen, destino).json()
+
+    assert errores_contra("ActualizacionResultado", cuerpo) == []
+    assert cuerpo["totales"]["actualizado"] == actualizado
+    assert cuerpo["advertencias"] == [AVISO_ACTUALIZACION]
+    (insumo,) = cuerpo["trazabilidad"][1]["insumos"]
+    assert insumo["dato"] == "indice_salarios"
+    assert insumo["fuente_url"].startswith("https://www.indec.gob.ar/ftp/cuadros/sociedad/")
+
+
+@pytest.mark.parametrize(
+    ("serie", "origen", "destino", "pista"),
+    [
+        ("salarios_indec", "2010-05", "2026-08", "Hasta 2015-10 está la serie anterior"),
+        ("salarios_indec", "2016-09", "2026-08", "Hasta 2015-10 está la serie anterior"),
+        ("salarios_indec_2001", "2010-05", "2016-10", "Desde 2016-10 está la serie actual"),
+        ("salarios_indec_2001", "2010-05", "2015-11", "Desde 2016-10 está la serie actual"),
+    ],
+)
+def test_el_indice_de_salarios_no_cruza_de_una_serie_a_la_otra(
+    cliente, serie, origen, destino, pista
+):
+    respuesta = _con_salarios(cliente, serie, origen, destino)
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"
+    assert f"{pista}, y el INDEC no publicó un empalme" in respuesta.json()["mensaje"]
+    assert "salarios_indec" not in respuesta.json()["mensaje"]
+
+
+@pytest.mark.parametrize(
+    ("serie", "periodo"), [("salarios_indec", "2099-01"), ("salarios_indec_2001", "2001-09")]
+)
+def test_fuera_de_las_dos_series_no_manda_a_la_otra(cliente, serie, periodo):
+    origen = "2016-10" if serie == "salarios_indec" else "2001-10"
+    mensaje = _con_salarios(cliente, serie, origen, periodo).json()["mensaje"]
+
+    assert f"no tiene dato para {periodo}" in mensaje
+    assert "empalme" not in mensaje
+
+
+@pytest.mark.parametrize(
+    ("origen", "destino", "avisa"),
+    [
+        ("2001-12", "2006-12", False),
+        ("2001-12", "2007-01", True),
+        ("2007-01", "2006-12", True),  # para atrás, el mes con reservas es el de origen
+        ("2010-05", "2015-10", True),
+    ],
+)
+def test_avisa_si_usa_indices_que_el_indec_pide_tomar_con_reservas(cliente, origen, destino, avisa):
+    cuerpo = _con_salarios(cliente, "salarios_indec_2001", origen, destino).json()
+
+    assert (AVISO_SALARIOS_CON_RESERVAS in cuerpo["advertencias"]) is avisa
+    assert cuerpo["advertencias"][0] == AVISO_ACTUALIZACION

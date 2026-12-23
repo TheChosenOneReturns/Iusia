@@ -173,7 +173,7 @@ def test_formulas_que_dependen_de_la_recaudacion_no_se_recalculan(
 
 def test_sin_ipc_para_el_periodo_faltan_datos(montos, historica, series):
     # Junio 2027 necesita el IPC de diciembre 2026, que todavía no se publicó.
-    with pytest.raises(DatosFaltantes, match="ipc"):
+    with pytest.raises(DatosFaltantes, match="del IPC no tiene dato"):
         calcular_movilidad(
             Decimal("10000.00"),
             "2026-11",

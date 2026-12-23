@@ -8,11 +8,12 @@ Con `tasa` de ARCA (resarcitoria o punitoria, Ley 11.683 arts. 37 y 52), el inte
 la tasa de cada período, como en la calculadora oficial de ARCA (motor/criterios_interes.py).
 
 Actualización: cada importe se lleva de su período al de destino con una serie oficial (IPC, RIPTE,
-ISBIC o el índice de remuneraciones): coeficiente = valor del período de destino / valor del período
-de origen, con seis decimales, y actualizado = monto × coeficiente. Con IPC, RIPTE e ISBIC es
-aritmética sobre la serie: no aplica una norma propia ni un criterio judicial. El índice de
-remuneraciones es el que usa el haber inicial (Ley 24.241 art. 24 inc. a): con el mes que sigue al
-cese como destino, el coeficiente es el de cada remuneración, redondeado a seis decimales.
+ISBIC, el índice de salarios del INDEC o el de remuneraciones): coeficiente = valor del período de
+destino / valor del período de origen, con seis decimales, y actualizado = monto × coeficiente. Con
+todas menos la última es aritmética sobre la serie: no aplica una norma propia ni un criterio
+judicial. El índice de remuneraciones es el que usa el haber inicial (Ley 24.241 art. 24 inc. a):
+con el mes que sigue al cese como destino, el coeficiente es el de cada remuneración, redondeado a
+seis decimales.
 """
 
 from dataclasses import dataclass, replace
@@ -38,14 +39,27 @@ from motor.criterios_interes import (
 from motor.insumos import Insumo, Uso, insumo
 from motor.movilidad import nombre_de_periodo
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
-from tablas.indices import Serie
+from tablas.indices import SALARIOS_CON_RESERVAS_DESDE, Serie
 from tablas.remuneraciones import disposicion_del_periodo
 from tablas.tasa_pasiva import FUENTE, FUENTE_URL, TasaPasiva
 from tablas.tasas_arca import TablaTasasArca
 
 MAXIMO_IMPORTES = 600
 DIGITOS_COEFICIENTE = Decimal("0.000001")
-SERIES_ACTUALIZACION = ("ipc", "ripte", "isbic", "remuneraciones")
+SERIES_ACTUALIZACION = (
+    "ipc",
+    "ripte",
+    "isbic",
+    "remuneraciones",
+    "salarios_indec",
+    "salarios_indec_2001",
+)
+DATO_DE_LA_SERIE = {
+    "remuneraciones": "indice_remuneraciones",
+    "salarios_indec": "indice_salarios",
+    "salarios_indec_2001": "indice_salarios",
+}
+"""El nombre de la serie en los insumos, cuando no es el mismo."""
 NORMA_ACTUALIZACION = "Cálculo aritmético sobre la serie oficial; no aplica una norma propia"
 NORMA_REMUNERACIONES = (
     "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS "
@@ -69,6 +83,10 @@ AVISO_REMUNERACIONES = (
     "el mes del día siguiente al cese (un cese el 30/11/2026 toma 2026-12). El haber inicial, "
     "además, topea cada remuneración con la base imponible máxima y no redondea el coeficiente, "
     "así que puede diferir en centavos. No es la movilidad del haber ya otorgado."
+)
+AVISO_SALARIOS_CON_RESERVAS = (
+    "La cuenta usa índices de salarios de 2007 a 2015. El INDEC pide tomar con reservas las series "
+    "que publicó después del primer trimestre de 2007 y hasta fin de 2015."
 )
 
 
@@ -436,9 +454,13 @@ def actualizar_importes(
         disposicion = disposicion_del_periodo(s.periodo_destino)
         norma, fuente, fuente_url = NORMA_REMUNERACIONES, disposicion.fuente, disposicion.fuente_url
         aviso = AVISO_REMUNERACIONES
+    avisos = (aviso,)
+    usados = {s.periodo_destino, *(i.periodo for i in s.importes)}
+    if s.serie == "salarios_indec_2001" and max(usados) >= SALARIOS_CON_RESERVAS_DESDE:
+        avisos += (AVISO_SALARIOS_CON_RESERVAS,)
 
     def de_la_serie(*periodos: str) -> tuple[Insumo, ...]:
-        dato = "indice_remuneraciones" if s.serie == "remuneraciones" else s.serie
+        dato = DATO_DE_LA_SERIE.get(s.serie, s.serie)
         usos = [Uso(p, serie.valor(p)) for p in periodos]
         return insumo(dato, usos, fuente=fuente, fuente_url=fuente_url)
 
@@ -473,6 +495,6 @@ def actualizar_importes(
         valor_destino=destino,
         importes=tuple(calculados),
         trazabilidad=pasos,
-        advertencias=(aviso,),
+        advertencias=avisos,
         version_datos=version_datos,
     )

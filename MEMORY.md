@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · claude/t244-backend-indice-salarios · datos y descarga del índice de salarios (T-244, #587)
+
+- **Datos:** `salarios_indec.csv` (121 meses, hasta octubre 2026) y `salarios_indec_2001.csv` (169 meses). La fuente y las decisiones están en `backend/data/README.md`.
+- **Decisión:** la serie anterior va con su base original y dos decimales, como la publicaba el INDEC. Así da los diciembres de `badaro.csv` y el 88,57 % del fallo.
+- **Decisión:** `scripts/actualizar_series.py` baja la actual del INDEC, que la publica unos dos meses antes que datos.gob.ar. Si falla, usa datos.gob.ar sin perder lo ya cargado.
+- **Decisión:** si la cuenta usa meses desde enero 2007 de la serie anterior, el actualizador avisa que el INDEC pide tomarlos con reservas.
+- **Cambio menor:** los avisos de un mes sin dato nombran la serie como la diría una persona («La serie del IPC…»).
+- **Decisión:** `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Pendiente para la otra parte:** la pantalla de T-245 puede llamar al backend real.
+
 ### 2026-12-23 · claude/t243-contrato-indice-salarios · el índice de salarios del INDEC como serie (T-243, #587)
 
 - **Contexto:** el último pendiente de B-25. `salarios_indec` estaba en el contrato y respondía 404.

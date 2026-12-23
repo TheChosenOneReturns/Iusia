@@ -157,7 +157,7 @@ jobs:
         # ramas. La lógica está en scripts/pr_de_datos.sh.
         run: bash scripts/pr_de_datos.sh seguir
 
-      - name: Descargar IPC, RIPTE y tasa pasiva
+      - name: Descargar IPC, RIPTE, índice de salarios y tasa pasiva
         id: series
         continue-on-error: true
         run: python scripts/actualizar_series.py

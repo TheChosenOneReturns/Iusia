@@ -132,7 +132,7 @@ publicar() {
     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
     git add data
     git commit -q -m "chore(backend): series oficiales al $(date -u +%F)" \
-      -m "IPC y RIPTE de datos.gob.ar y tasa pasiva del BCRA, del job datos de backend-ci."
+      -m "IPC, RIPTE, índice de salarios y tasa pasiva, del job datos de backend-ci."
     git push -q origin "$RAMA"
   fi
   if [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then

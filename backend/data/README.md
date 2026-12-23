@@ -45,6 +45,7 @@ Los tests no fijan el último mes cargado: la API responde con `version_datos` d
 | --- | --- | --- |
 | `tasa_pasiva_bcra.csv` | BCRA, cada día hábil | Sola: `scripts/actualizar_series.py` |
 | `ipc_nacional.csv` | INDEC, a mediados del mes siguiente | Sola: `scripts/actualizar_series.py` |
+| `salarios_indec.csv` | INDEC, unos dos meses y medio después | Sola: `scripts/actualizar_series.py` |
 | `ripte.csv` | SSS, con unos dos meses de rezago | Sola, o una fila a mano con la publicación de la SSS si datos.gob.ar se atrasa |
 | `montos_mensuales.csv` | ANSES, una resolución por mes | `datos_del_mes montos`, con la fila calculada antes de que salga |
 | `bono_previsional.csv` | Un decreto por mes | `datos_del_mes bono` (repite el máximo anterior, o `--maximo`) |
@@ -53,7 +54,7 @@ Los tests no fijan el último mes cargado: la API responde con `version_datos` d
 
 El job `datos` de `.github/workflows/backend-ci.yml` corre los días hábiles a las 10:30 de Argentina (y a mano desde Actions):
 
-- baja las tres series, corre `pytest` y abre un PR desde `claude/datos-al-dia-AAAA-MM-DD-HHMM` (o suma un commit al que ya está abierto), que mergea el humano;
+- baja las cuatro series, corre `pytest` y abre un PR desde `claude/datos-al-dia-AAAA-MM-DD-HHMM` (o suma un commit al que ya está abierto), que mergea el humano;
 - si GitHub no deja que Actions abra el PR, deja el issue «Datos: series para revisar» (etiqueta `datos`) con el enlace para abrirlo a mano y cómo habilitarlo. La corrida siguiente suma los datos a la misma rama, en lugar de empezar otra, y el issue se cierra cuando el PR existe. La lógica está en `scripts/pr_de_datos.sh`;
 - si una API no responde, esa tabla queda como estaba, las demás se actualizan igual, el PR lo avisa y la corrida queda en rojo;
 - abre el issue «Datos para cargar a mano», con la etiqueta `datos` y el informe de `datos_del_mes`, y lo cierra cuando todas las tablas quedan al día.
@@ -225,6 +226,21 @@ Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente
 - **RIPTE de agosto 2026:** datos.gob.ar repetía el valor de junio. Agosto y septiembre 2026 se toman de la página de la SSS, que coincide al centavo con la API de enero 2025 a julio 2026.
 - **Validación:** con estas series, la fórmula de la Ley 27.426 reproduce los 8 ajustes oficiales de 2018-2019 y la del DNU 274/2024 reproduce los 30 de julio 2024 a diciembre 2026. Además, la Ley 27.609 acumulada de junio 2021 a marzo 2024 da 553,55 %, la misma cifra que cita la sentencia *Galleta*.
 
+## `salarios_indec.csv` y `salarios_indec_2001.csv`
+
+Índice de salarios del INDEC, nivel general, con columnas `periodo`, `valor` y `fuente`. Son dos series y no se unen.
+
+| Serie | Meses | Fuente | Unidad |
+| --- | --- | --- | --- |
+| `salarios_indec` (actual) | Desde octubre 2016 | [`indice_salarios.csv`](https://www.indec.gob.ar/ftp/cuadros/sociedad/indice_salarios.csv), columna `IS_indice_total` | Índice octubre 2016 = 100 |
+| `salarios_indec_2001` (anterior) | De octubre 2001 a octubre 2015 | [`serie_is_2012.xls`](https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls), hoja «Serie histórica IS», columna «Nivel general» | Índice cuarto trimestre de 2001 = 100 |
+
+- **Por qué no se unen:** el INDEC no publicó el nivel general entre noviembre 2015 y septiembre 2016, porque faltaba el sector no registrado. Tampoco hay un empalme: no está en las planillas, en el informe de prensa de diciembre 2026 ni en la [metodología](https://www.indec.gob.ar/ftp/cuadros/sociedad/cvs_metodologia.pdf). El total del sector registrado sí cubre ese año, pero encadenarlo sería un criterio de Iusia.
+- **Con reservas:** el informe de prensa dice que las series publicadas después del primer trimestre de 2007 y hasta fin de 2015 hay que tomarlas con reservas. La API lo dice en la `nota` de la serie anterior, y el actualizador, si la cuenta usa meses desde enero 2007. El INDEC habla de la fecha de publicación; tomar los meses desde enero es la lectura prudente.
+- **Serie actual:** se actualiza con `scripts/actualizar_series.py`. Si el INDEC no responde, sale de datos.gob.ar (`149.1_TL_INDIIOS_OCTU_0_21`), que trae los mismos valores unos dos meses después. El 23/12/2026 coincidían los 119 meses en común.
+- **Serie anterior:** está cerrada. El archivo la trae con todos los decimales y base abril 2012 = 100. Cada valor se dividió por su coeficiente de empalme (0,17339436815092246) y se redondeó a dos decimales, que es como el INDEC la publicaba mes a mes. Archivo leído el 23/12/2026, SHA-256 `edbacc4257884e9c74c28e25c7f3b615b7fe215c73281cbf1e0dd57831e2e7bc`.
+- **Validación:** los diciembres de 2001 a 2006 son los de `badaro.csv`, y de punta a punta suben el 88,57 % que cita el fallo. Diciembre 2004 da el 31,65 % del [informe de prensa del 07/02/2005](https://biblioteca.indec.gob.ar/bases/minde/salarios_02_05.pdf).
+
 ## `tasa_pasiva_bcra.csv`
 
 Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un valor por día desde el 01/04/1995 (primer mes con movilidad cargada). Es la tasa de *Spitale* (CSJN, 2004) para los intereses de las deudas previsionales.
@@ -393,4 +409,3 @@ Bases imponibles mínima y máxima (Ley 24.241 art. 9) de febrero 1994, cuando e
 - Haber máximo de abril 1995 a agosto 2004 ($ 3.100) en la liquidación, que hoy empieza en septiembre 2004.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
 - Revisión jurídica de los montos de 1995 a 2009 (PBU actualizada o no, suplementos y complementos de 2004-2008) y montos de altas de julio 1994 a marzo 1995, antes de la Ley 24.463.
-- Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).
