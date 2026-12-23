@@ -1052,10 +1052,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.14 Índices oficiales
 
-- **Propósito:** ver las series con que calcula el motor (IPC, RIPTE, tasa pasiva del BCRA e ISBIC), con su fuente, para explicar de dónde sale un coeficiente o una movilidad.
+- **Propósito:** ver las series con que calcula el motor (IPC, RIPTE, tasa pasiva del BCRA, ISBIC, remuneraciones e índice de salarios del INDEC), con su fuente, para explicar de dónde sale un coeficiente o una movilidad.
 - **En el riel**, al final de «Reajuste y cobro», con su denominación índigo (`--hue-indices`) y la viñeta del ábaco.
 - **Controles:** la serie en un grupo de botones (`aria-pressed`) y el período en un desplegable: 12 meses, 24 (por defecto), 5 años o toda la serie. Cada serie se pide una vez (`GET /v1/indices/{serie}`) y el período solo recorta lo que se muestra.
-- **Resumen:** la descripción de la serie, para qué la usa el motor, el último dato con su mes, la variación del mes, la cobertura, la unidad y la fuente con su enlace, en una fila propia.
+- **Resumen:** la descripción de la serie, para qué la usa el motor, el último dato con su mes, la variación del mes, la cobertura, la unidad y la fuente con su enlace, en una fila propia. Si la API manda una `nota` (dónde se corta la serie, qué aclara el organismo), va debajo de para qué se usa, tal cual.
 - **Gráfico:** los valores del período en una línea con su área en el color del módulo, que se descubre de izquierda a derecha. Solo ubica los valores de la API en la pantalla; la tabla es la versión accesible.
 - **Mes por mes:** período, valor y variación mensual, de lo más nuevo a lo más viejo, tal como los devuelve la API (`formatDecimal`, sin pasar por un número). Se ven 12 y el resto a pedido.
 
@@ -1080,7 +1080,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Cuatro herramientas** en un selector segmentado, «Intereses», «Actualizar importes», «Monedas anteriores» (§21.1bl) y «Montos de un período»; cada una guarda su borrador y su resultado en el caso.
   - **Intereses** (`POST /v1/intereses`): fecha de liquidación, la tasa (`TasaInteresSelector`, T-102) y filas de fecha, importe y concepto opcional. La ayuda remite a la liquidación cuando hay sentencia.
   - **La tasa** es un grupo de opciones: la pasiva del BCRA (por defecto), la resarcitoria y la punitoria de ARCA. Cada opción muestra su nombre, la norma que la funda y una línea de para qué sirve (`features/intereses/tasasInteres.ts`). La norma de cada período aplicado y la tasa vigente llegan en la trazabilidad de la API, no en la pantalla.
-  - **Actualizar importes** (`POST /v1/actualizacion`): serie (IPC, RIPTE o ISBIC, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
+  - **Actualizar importes** (`POST /v1/actualizacion`): serie (las seis que acepta la API, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
   - Las filas se cargan a mano o se pegan desde una planilla («Desde una planilla»), hasta 600. Cada fila es un grupo «Fila N» para que su nombre no se confunda con el del campo «Importe N».
   - **Montos de un período** (`GET /v1/montos/{periodo}`, contrato T-94; `MontosDelPeriodo.tsx`): un mes, desde abril 1995. El resultado muestra el haber mínimo, el máximo y la PBU como tres indicadores, las notas de la tabla y una tabla con concepto, monto, norma (enlace a la fuente) y «Rige desde». Suma la PUAM (desde 2016-07), la movilidad con su IPC de referencia (desde 2024-07), el bono y el SMVM solo si la API los manda. Al pie, la norma general y el sitio donde se leyó. Fuera de la cobertura, el aviso de datos faltantes con el mensaje de la API. No calcula ni valida la cobertura: el rango lo dice la API.
 - **Resultado:** veredicto con el total y el sello de la tasa (su nombre y la fecha) o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
@@ -2227,6 +2227,14 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Cada mes dice de dónde salió:** «Estimación por movilidad · desde 08/2026 · haber mínimo». La serie sigue contando como estimada o mixta (E3-03).
 - **Lo que no se sabe queda sin cargar,** con el motivo que manda la API y entre qué importes está. Si dos recibos no coinciden, el aviso dice cuánto difieren y pide otro del medio.
 - **La pantalla no calcula:** los importes, las diferencias y los porcentajes llegan de la API.
+
+### 21.1bo Índice de salarios del INDEC (T-245, #587)
+
+- **Dos series, dos botones.** «Salarios» y «Salarios 2001-2015» en Índices, y las dos en «Actualizar importes». No se ofrece una sola serie unida: el INDEC no publicó un empalme.
+- **La `nota` de la API va a la vista** en Índices, sin plegar: dice dónde se corta la serie y qué pide tomar con reservas.
+- **La anterior es la de *Badaro*,** y la ayuda de la calculadora manda a Movilidad para mover un haber: el tramo Badaro no es la misma cuenta.
+- **El sello usa un nombre corto** (`sello` en `updateSeries`): el de la lista no entra en el anillo.
+- **También se ofrece el índice de remuneraciones,** que la API aceptaba desde T-92.
 
 ### 21.2 Pendiente
 

@@ -84,6 +84,16 @@ export interface paths {
          *       `variacion_mensual` es "0.00".
          *     - No tiene base fija: solo vale el cociente entre dos meses. El coeficiente de una remuneración es el valor
          *       del mes de adquisición del derecho (el del día siguiente al cese) dividido por el del mes devengado.
+         *
+         *     El índice de salarios del INDEC son dos series (T-243). La API no las une, porque el INDEC no publicó el
+         *     nivel general entre 2015-11 y 2016-09 ni un empalme entre las dos:
+         *     - `salarios_indec`: la actual, con el total de los salarios, desde 2016-10.
+         *     - `salarios_indec_2001`: la anterior, con el nivel general, de 2001-10 a 2015-10. Es el índice de *Badaro*
+         *       (CSJN, 26/11/2007). Va con la base original (cuarto trimestre de 2001 = 100) y dos decimales, como lo
+         *       publicaba el INDEC mes a mes. De 2001-12 a 2006-12 sube el 88,57 % que cita el fallo.
+         *
+         *     `nota` trae lo que el INDEC aclara de cada una. De la anterior, pide tomar con reservas lo que publicó
+         *     después del primer trimestre de 2007 y hasta fin de 2015.
          */
         get: operations["obtenerIndice"];
         put?: never;
@@ -760,11 +770,14 @@ export interface paths {
          *     - `ripte`: RIPTE de la Secretaría de Seguridad Social;
          *     - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan);
          *     - `remuneraciones` (T-91): el índice combinado de la SSS con que el haber inicial actualiza cada
-         *       remuneración, desde 1970-01 (ver `GET /v1/indices/{serie}`).
+         *       remuneración, desde 1970-01 (ver `GET /v1/indices/{serie}`);
+         *     - `salarios_indec` y `salarios_indec_2001` (T-243): el índice de salarios del INDEC, desde 2016-10 y de
+         *       2001-10 a 2015-10. Un importe de una con un destino de la otra responde 404: no hay un empalme oficial.
+         *       Si la cuenta usa meses desde 2007 de la anterior, la respuesta suma la aclaración del INDEC.
          *
          *     coeficiente = valor de `periodo_destino` / valor del período del importe, con seis decimales; actualizado =
          *     monto × coeficiente, al centavo. Un período de destino anterior al del importe da un coeficiente menor que
-         *     uno. Con `ipc`, `ripte` e `isbic` es aritmética sobre la serie: no es la movilidad legal ni un criterio
+         *     uno. Con todas menos `remuneraciones` es aritmética sobre la serie: no es la movilidad legal ni un criterio
          *     judicial, y la respuesta lo advierte. Un período sin dato en la serie responde 404.
          *
          *     Con `remuneraciones` y el mes de adquisición del derecho (el del día siguiente al cese) como
@@ -2481,14 +2494,16 @@ export interface components {
         /**
          * @description - `ipc`: IPC nacional del INDEC.
          *     - `ripte`: RIPTE de la Secretaría de Seguridad Social.
-         *     - `salarios_indec`: índice de salarios del INDEC (todavía no cargado: 404).
+         *     - `salarios_indec`: índice de salarios del INDEC, total, desde 2016-10 (T-243).
+         *     - `salarios_indec_2001`: índice de salarios del INDEC, nivel general, de 2001-10 a 2015-10. Es el de *Badaro*
+         *       (T-243).
          *     - `isbic`: ISBIC de personal no calificado, solo meses definitivos.
          *     - `tasa_pasiva_bcra`: índice de la tasa pasiva del BCRA al último día de cada mes.
          *     - `remuneraciones`: índice combinado de la SSS con que el haber inicial actualiza cada remuneración, desde
          *       1970-01 (T-91).
          * @enum {string}
          */
-        SerieIndice: "ipc" | "ripte" | "salarios_indec" | "isbic" | "tasa_pasiva_bcra" | "remuneraciones";
+        SerieIndice: "ipc" | "ripte" | "salarios_indec" | "salarios_indec_2001" | "isbic" | "tasa_pasiva_bcra" | "remuneraciones";
         SerieDeIndice: {
             serie: components["schemas"]["SerieIndice"];
             descripcion: string;
@@ -2501,6 +2516,11 @@ export interface components {
             fuente: string;
             /** Format: uri */
             fuente_url?: string;
+            /**
+             * @description Lo que hay que saber para usar la serie, para mostrar tal cual: dónde se corta y qué aclara el organismo
+             *     que la publica (T-243). Falta si no hay nada que aclarar.
+             */
+            nota?: string;
             puntos: {
                 periodo: components["schemas"]["Periodo"];
                 valor: components["schemas"]["Decimal"];
@@ -6992,7 +7012,7 @@ export interface components {
         };
         ActualizacionSolicitud: {
             /** @enum {string} */
-            serie: "ipc" | "ripte" | "isbic" | "remuneraciones";
+            serie: "ipc" | "ripte" | "isbic" | "remuneraciones" | "salarios_indec" | "salarios_indec_2001";
             /** @description Período al que se llevan los importes. */
             periodo_destino: components["schemas"]["Periodo"];
             importes: components["schemas"]["ImporteMensual"][];
@@ -7005,7 +7025,7 @@ export interface components {
         };
         ActualizacionResultado: {
             /** @enum {string} */
-            serie: "ipc" | "ripte" | "isbic" | "remuneraciones";
+            serie: "ipc" | "ripte" | "isbic" | "remuneraciones" | "salarios_indec" | "salarios_indec_2001";
             descripcion: string;
             unidad: string;
             periodo_destino: components["schemas"]["Periodo"];

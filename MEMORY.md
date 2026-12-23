@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t245-frontend-indice-salarios · el índice de salarios en Índices y Calculadoras (T-245, #587)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-243 (#588) y T-244 (#589): es la que se mergea, con «Create a merge commit». Con esto queda cerrado B-25.
+- **Decisión:** dos botones y dos opciones, una por serie, con la `nota` de la API a la vista (DESIGN.md §21.1bo).
+- **Decisión:** la calculadora también ofrece el índice de remuneraciones, que la API aceptaba desde T-92.
+- **Para una serie nueva:** sumarla a `series` (`IndicesPage.tsx`) y a `updateSeries` (`calculatorDrafts.ts`), con su `sello` corto. `tsc` avisa si falta en la segunda.
+- **No verificado:** si el INDEC responde al job diario de GitHub.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-23 · claude/t244-backend-indice-salarios · datos y descarga del índice de salarios (T-244, #587)
 
 - **Datos:** `salarios_indec.csv` (121 meses, hasta octubre 2026) y `salarios_indec_2001.csv` (169 meses). La fuente y las decisiones están en `backend/data/README.md`.

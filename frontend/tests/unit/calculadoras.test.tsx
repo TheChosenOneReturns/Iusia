@@ -7,10 +7,12 @@ import actualizacionRequest from '../../../contracts/ejemplos/actualizacion.soli
 import actualizacionResult from '../../../contracts/ejemplos/actualizacion.resultado.json'
 import { InterestResults, UpdateResults } from '../../src/features/calculadoras/CalculadorasPage'
 import {
-  MAX_IMPORTES, importInterestRows, importUpdateRows, parseInterest, parseUpdate,
+  MAX_IMPORTES, importInterestRows, importUpdateRows, offeredUpdateSeries, parseInterest, parseUpdate, updateExample, updateSeries,
   type InterestResult, type UpdateResult,
 } from '../../src/features/calculadoras/calculatorDrafts'
 import { interestReport, updateReport } from '../../src/features/exportacion/reportData'
+import salariosRequest from '../../../contracts/ejemplos/actualizacion-salarios.solicitud.json'
+import salariosResult from '../../../contracts/ejemplos/actualizacion-salarios.resultado.json'
 
 // T-81: calculadoras de intereses y actualización contra los ejemplos dorados de T-79.
 
@@ -92,5 +94,36 @@ describe('T-81 · resultados', () => {
     expect(intereses.sheets[1].rows).toHaveLength(3 + 1)
     const actualizacion = updateReport(actualizacionResult.value as UpdateResult, false)
     expect(actualizacion.sheets[1].headers).toContain('Valor de la serie')
+  })
+})
+
+describe('T-245 · todas las series del actualizador', () => {
+  it('ofrece las seis que acepta la API, cada una con su cobertura', () => {
+    expect([...offeredUpdateSeries].sort()).toEqual(Object.keys(updateSeries).sort())
+    expect(updateSeries.salarios_indec.help).toContain('desde octubre 2016')
+    expect(updateSeries.salarios_indec_2001.help).toContain('De octubre 2001 a octubre 2015')
+    expect(updateSeries.salarios_indec_2001.help).toContain('usá un tramo Badaro en Movilidad')
+  })
+
+  it('arma la solicitud del índice de salarios como el ejemplo del contrato', () => {
+    const value = salariosRequest.value
+    for (const serie of offeredUpdateSeries) {
+      const parsed = parseUpdate({ serie, periodo_destino: value.periodo_destino, importes: value.importes.map((importe, id) => ({ id, concepto: '', ...importe })) })
+      expect(parsed.success && parsed.data).toEqual({ ...value, serie })
+    }
+  })
+
+  it('el sello usa el nombre corto de la serie y el resultado, los valores de la API', () => {
+    const { container } = render(<MemoryRouter><UpdateResults result={salariosResult.value as UpdateResult} /></MemoryRouter>)
+    expect(container).toHaveTextContent('Salarios del INDEC de 12/2006')
+    expect(container).not.toHaveTextContent('2001 a 2015 de 12/2006')
+    const filas = within(screen.getByRole('table', { name: 'Cada importe actualizado' })).getAllByRole('row')
+    expect(filas[1]).toHaveTextContent('88,57 %')
+    expect(filas[1]).toHaveTextContent('$ 1.885,65')
+    expect(filas.at(-1)).toHaveTextContent('$ 4.936,31')
+  })
+
+  it('en la demostración pide el ejemplo de la serie elegida', () => {
+    expect(offeredUpdateSeries.map(updateExample)).toEqual([undefined, undefined, 'salarios_2001', 'salarios_2001', undefined, 'remuneraciones'])
   })
 })

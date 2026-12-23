@@ -24,7 +24,7 @@ vi.mock('../../src/api/client', async (importOriginal) => {
     return {
       data: {
         serie, descripcion: `Serie ficticia ${serie}`, unidad: 'índice', fuente: 'Fuente ficticia',
-        fuente_url: 'https://www.ejemplo.test/serie', puntos,
+        fuente_url: 'https://www.ejemplo.test/serie', puntos, ...(serie.startsWith('salarios') ? { nota: `Nota ficticia de ${serie}` } : {}),
       },
       response: new Response(null),
     }
@@ -96,5 +96,21 @@ describe('Índices oficiales (§11.14)', () => {
     expect(await screen.findByRole('heading', { name: 'Serie ficticia ipc' })).toBeInTheDocument()
     // Volver a una serie ya leída no la pide de nuevo.
     expect(pedidas).toEqual(['ipc', 'tasa_pasiva_bcra'])
+  })
+
+  it('muestra las dos series del índice de salarios con la nota que manda la API (T-245)', async () => {
+    const user = userEvent.setup()
+    await renderIndices()
+    await screen.findByRole('heading', { name: 'Serie ficticia ipc' })
+    expect(screen.queryByText(/Nota ficticia/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Salarios' }))
+    expect(await screen.findByText('Nota ficticia de salarios_indec')).toBeInTheDocument()
+    expect(screen.getByText(/Ningún haber se calcula con esta serie/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Salarios 2001-2015' }))
+    expect(await screen.findByText('Nota ficticia de salarios_indec_2001')).toBeInTheDocument()
+    expect(screen.getByText(/que fijó la Corte en Badaro/)).toBeInTheDocument()
+    expect(pedidas).toEqual(['ipc', 'salarios_indec', 'salarios_indec_2001'])
   })
 })
