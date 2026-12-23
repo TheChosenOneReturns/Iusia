@@ -46,7 +46,7 @@ Reglas:
 - **Contexto:** sigue a #575, a pedido del humano. Las remuneraciones iban en pesos con dos decimales, y un sueldo de 1984 da $ 0,0027: se redondeaba a cero.
 - **Contratos:** cambio aditivo en v1. Vale donde hay `Remuneracion`: haber inicial (y lo que lo usa), encuadre, retiro y pensión.
   - `Remuneracion.moneda`, opcional. Sin el campo, pesos, como hasta ahora.
-  - `MesDelPromedio` suma `originales` (lo cargado, por moneda) y `tomada_exacta` (el valor en pesos sin redondear, para rehacer la cuenta).
+  - `MesDelPromedio` suma `originales` (lo cargado, por moneda) y `tomada_exacta` (el valor en pesos sin redondear, para rehacer la cuenta). El mes de la conciliación también.
   - Ejemplo dorado `haber-inicial-monedas`, con su control en Prism.
 - **Decisión:** se convierte sin redondear, como el resto de la cuenta del promedio, que se redondea al final.
 - **Decisión:** la moneda tiene que haber regido en el mes; si no, 422. `pesos` vale siempre, para un importe ya convertido.
