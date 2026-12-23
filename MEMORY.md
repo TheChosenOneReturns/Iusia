@@ -27,6 +27,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · humano/t239-frontend-moneda-remuneracion · cada sueldo en la moneda de su época (T-239, #579)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-237 (#580) y T-238 (#581): es la que se mergea, con «Create a merge commit».
+- **Decisión:** en la carga, el retiro y la pensión, una remuneración anterior a 1992 muestra su moneda (DESIGN.md §21.1bm). Se completa con el mes. En junio de 1985 hay dos y la persona elige.
+- **Decisión:** lo que ya estaba cargado sin moneda sigue en pesos. La pantalla pregunta si está en la moneda de su época y no lo cambia sola.
+- **Decisión:** las monedas y sus fechas están en `frontend/src/lib/monedas.ts`, que usan también las calculadoras. Es ayuda para cargar: la conversión y el control los hace la API.
+- **Decisión:** el expediente, la planilla de las 120 remuneraciones y la comparación con ANSES muestran el importe que se cargó y el que se toma en pesos, sin redondear.
+- **No verificado:** contra una liquidación de ANSES con sueldos anteriores a 1992, ni la planilla abierta en Excel.
+- **Pendiente para la otra parte:** revisar el PR. Un libro nuevo de remuneraciones usa `MonthlyLedger` con `withCurrency`.
+
 ### 2026-12-22 · claude/t238-backend-moneda-remuneracion · el motor calcula con la moneda de cada sueldo (T-238, #579)
 
 - **Decisión:** `motor/moneda_original.py` pasa cada importe a pesos sin redondear. El promedio, el ingreso base y la conciliación siguen con su cuenta: reciben pesos.

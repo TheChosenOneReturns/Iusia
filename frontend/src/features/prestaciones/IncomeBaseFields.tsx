@@ -6,6 +6,7 @@ import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { criteria, serviceTypes, type PayInput } from '../caso/caseDraft'
 import { importPayRows } from '../caso/historyCsv'
+import { MonedaDeLasAnteriores } from '../caso/MonedaDeLasAnteriores'
 import { contributorLabels, type IncomeBaseDraft } from './incomeBase'
 import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
@@ -25,8 +26,9 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors, regularidad 
   const lastRow = useRef(Math.max(-1, ...value.remuneraciones.map(({ id }) => id)) + 1)
   // Las remuneraciones de la carga del caso (T-66): con un botón, sin volver a importarlas.
   const [delCaso] = useCaseField<(PayInput & { id: number })[]>('carga.remuneraciones', [])
-  const yaEstan = new Set(value.remuneraciones.map((row) => `${row.periodo}|${row.monto}|${row.tipo}`))
-  const nuevasDelCaso = delCaso.filter((row) => row.periodo && row.monto && !yaEstan.has(`${row.periodo}|${row.monto}|${row.tipo}`))
+  const clave = ({ periodo, monto, tipo, moneda }: PayInput) => [periodo, monto, tipo, moneda ?? 'pesos'].join('|')
+  const yaEstan = new Set(value.remuneraciones.map(clave))
+  const nuevasDelCaso = delCaso.filter((row) => row.periodo && row.monto && !yaEstan.has(clave(row)))
 
   function add(rows: PayInput[]) {
     onChange({ remuneraciones: [...value.remuneraciones, ...rows.map((row) => ({ ...row, id: lastRow.current++ }))] })
@@ -72,7 +74,7 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors, regularidad 
                 {' '}El cálculo toma las de los 60 meses que terminan en el mes de la invalidez o del fallecimiento.
               </p>
               <button type="button" className={secondaryButton + ' shrink-0'}
-                onClick={() => add(nuevasDelCaso.map(({ periodo, monto, tipo, sac }) => ({ periodo, monto, tipo, ...(sac ? { sac } : {}) })))}>
+                onClick={() => add(nuevasDelCaso.map(({ periodo, monto, tipo, sac, moneda }) => ({ periodo, monto, tipo, ...(sac ? { sac } : {}), ...(moneda === undefined ? {} : { moneda }) })))}>
                 Usar las de la carga
               </button>
             </div>
@@ -88,17 +90,19 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors, regularidad 
             errorPath="remuneraciones"
             idPrefix="income"
             text={remunerationText}
-            hint="Importes en pesos, sin separador de miles."
+            hint="Importes sin separador de miles. Antes de 1992, cada fila dice su moneda."
             typeOptions={serviceTypes}
+            withCurrency
             onEdit={(id, change) => edit(id, change as Parameters<typeof edit>[1])}
             onRemove={(id) => onChange({ remuneraciones: value.remuneraciones.filter((row) => row.id !== id) })}
             onRemoveAll={() => onChange({ remuneraciones: [] })}
           />
+          <MonedaDeLasAnteriores filas={value.remuneraciones} onChange={(remuneraciones) => onChange({ remuneraciones })} />
           <button type="button" className={secondaryButton + ' justify-self-start'}
             onClick={() => add([{ periodo: '', monto: '', tipo: 'dependencia' }])}
           >Agregar remuneración</button>
           <PlanillaInput id="income-csv" label="Elegir un archivo CSV de remuneraciones"
-            columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
+            columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia) y moneda (si falta, pesos)."
             example={'10/2026	1.250.000,00'}
             onBusy={onBusy} onImport={(text) => add(importPayRows(text))} />
         </>

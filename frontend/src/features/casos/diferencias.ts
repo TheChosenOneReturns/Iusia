@@ -84,6 +84,7 @@ const NOMBRES: Record<string, string> = {
   meses_computados: 'Meses computados',
   minimo_garantizado: 'Haber mínimo garantizado',
   modo_promedio: 'Cómo se arma el promedio',
+  moneda: 'Moneda',
   monto: 'Monto',
   moratoria: 'Por moratoria',
   movilidad: 'Movilidad',

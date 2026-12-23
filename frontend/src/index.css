@@ -4196,6 +4196,35 @@ a.case-thread-link:hover {
   font-size: 0.8125rem;
 }
 
+/* La moneda de una remuneración anterior a 1992 (T-239): un renglón debajo de su importe. */
+.payment-ledger-currency {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  color: var(--color-slate-700);
+  font-size: 0.8125rem;
+}
+
+.payment-ledger-currency .campo-desplegable {
+  flex: 0 1 18rem;
+  min-inline-size: 0;
+}
+
+/* El aviso de las que no dicen su moneda: la pregunta arriba y las dos respuestas abajo. */
+.atajo-carga.moneda-anterior {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.moneda-anterior-acciones {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
 /* Importar la Historia Laboral: zona para soltar el archivo y contadores de la lectura. */
 .historia-drop {
   display: grid;
@@ -4423,6 +4452,10 @@ a.case-thread-link:hover {
   .payment-ledger[data-with-type] .payment-ledger-type {
     grid-column: 2 / 4;
     grid-row: 2;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-currency {
+    grid-column: 2 / 4;
   }
 
   .payment-ledger[data-with-type] .payment-ledger-row {

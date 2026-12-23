@@ -54,7 +54,7 @@ import { AccessRoutes, HaberChain } from './HaberAnalysis'
 import { viaDelRegimenGeneral } from './haberLabels'
 import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { useCaseField } from '../../lib/caso/caseStore'
-import { avisoDeMonedaAnterior } from '../calculadoras/monedas'
+import { avisoDeMonedaAnterior, llevaMoneda } from '../../lib/monedas'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { useSession } from '../../lib/casos/session'
@@ -450,6 +450,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
   const result = calculation?.result
   const avisoDeMoneda = result && avisoDeMonedaAnterior(result.advertencias)
   const [, setVistaCalculadoras] = useCaseField('calculadoras.vista', 'intereses')
+  const [cargadas] = useCaseField<{ periodo: string }[]>('carga.remuneraciones', [])
+  // La primera que puede estar en la moneda de su época. Si el caso no pasó por la carga, no hay fila que corregir.
+  const filaSinMoneda = calculation?.request?.remuneraciones?.findIndex((fila) => llevaMoneda(fila) && (fila.moneda ?? 'pesos') === 'pesos') ?? -1
   const criterion = calculation?.criterion
   const comparison = calculation?.comparison
   const heading = useRef<HTMLHeadingElement>(null)
@@ -633,9 +636,16 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
             <div id="haber-moneda" className="callout-banner is-warning m-0">
               <p className="m-0 font-medium">
                 {avisoDeMoneda}{' '}
-                <ShellLink to="/calculadoras" className="no-print text-link font-semibold" onClick={() => setVistaCalculadoras('monedas')}>
-                  Abrir el conversor de monedas
-                </ShellLink>
+                {filaSinMoneda >= 0 && cargadas[filaSinMoneda] ? (
+                  <ShellLink to="/caso" className="no-print text-link font-semibold"
+                    state={{ corregir: { campo: `remuneraciones.${filaSinMoneda}.moneda`, problema: 'Elegí su moneda: el importe parece estar en la de su época.' } }}>
+                    Elegir la moneda en la carga
+                  </ShellLink>
+                ) : (
+                  <ShellLink to="/calculadoras" className="no-print text-link font-semibold" onClick={() => setVistaCalculadoras('monedas')}>
+                    Abrir el conversor de monedas
+                  </ShellLink>
+                )}
               </p>
             </div>
           )}

@@ -2207,9 +2207,17 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Pestaña de Calculadoras** (`ConversorDeMoneda.tsx`, `POST /v1/conversion-moneda`): importes en australes, pesos argentinos, pesos ley o pesos moneda nacional, llevados a pesos.
 - **Con el mes alcanza.** La moneda viene en «La que regía en el mes» y la pone la API. En junio de 1985 cambió el día 15: la API pide cuál, y «Corregir» lleva al campo.
 - **El valor exacto siempre está a la vista,** porque un importe viejo suele dar menos de un centavo. En el teléfono va debajo del redondeado.
-- **En la carga del caso,** una remuneración anterior a 1992 muestra una línea: va en pesos, y un enlace abre esta pestaña.
 - **En el resultado del haber,** si una parece cargada en la moneda de su época, el aviso va arriba del importe y no solo entre las advertencias plegadas: el número está mal.
 - **Piezas comunes:** las filas, los avisos y el resultado de las calculadoras están en `PiezasDeCalculadora.tsx`. Una calculadora nueva las usa.
+
+### 21.1bm La moneda de cada remuneración (T-239, #579)
+
+- **En el libro de remuneraciones** (`MonthlyLedger` con `withCurrency`), una fila anterior a 1992 en relación de dependencia suma un renglón con su moneda. Desde 1992 no aparece. Vale en la carga, el retiro y la pensión.
+- **Se completa sola con el mes** (`conSuMoneda`, en `lib/monedas.ts`) y ofrece solo las que rigieron, más «Pesos: ya está convertida». En junio de 1985 hay dos y queda por elegir.
+- **Una fila que no la dice sigue en pesos:** puede ser de un borrador anterior o de una planilla. `MonedaDeLasAnteriores` pregunta una vez, con dos respuestas. Nada cambia sin que la persona lo diga.
+- **La pantalla no convierte.** Muestra el importe con el signo de su moneda (`formatEnMoneda`) y, en el resultado, lo que la API toma en pesos sin redondear (`tomada_exacta`).
+- **En lo que se entrega** (expediente, planilla de las 120 remuneraciones y comparación con ANSES) va lo que se cargó: «$a 27.000,00» se toma como «$ 0,0027».
+- **El aviso del resultado** lleva a la fila que falta corregir. Si el caso no pasó por la carga, al conversor.
 
 ### 21.2 Pendiente
 

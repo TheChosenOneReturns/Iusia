@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
 import { useLlegaPorCorregir } from '../../lib/corregir'
+import { formatEnMoneda } from '../../lib/monedas'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { contar, formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -22,6 +23,7 @@ import { useDifferentialDraft } from './useDifferentialDraft'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { CertificadoServicios, FuenteServicio, type CotejoServicios } from './CertificadoServicios'
+import { MonedaDeLasAnteriores } from './MonedaDeLasAnteriores'
 import { SicamServicios } from './SicamServicios'
 import { conOrigen, resolverCertificado, siguienteDocumento } from './certificados'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
@@ -75,6 +77,7 @@ const mockExampleNotes = {
   magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
   magistrado_prorrata_tempore: 'Con menos de 10 años continuos o 15 discontinuos en el cargo, muestra el ejemplo del juez con 6 años de cámara, que cobra el suplemento a prorrata.',
   servicios_simultaneos: 'Con trabajo en dependencia y como autónomo, muestra el ejemplo de 24 meses con las dos actividades.',
+  monedas_anteriores: 'Con sueldos anteriores a 1992 en su moneda, muestra el ejemplo de un varón de 65 años con siete meses en pesos ley, pesos argentinos, australes y pesos.',
   dos_promedios: 'Con un promedio en dependencia y otro de autónomo, muestra el ejemplo de un varón de 65 años con 36 años de servicios, los últimos dos también como autónomo.',
   universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
@@ -334,7 +337,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
           <ul className="m-0 grid gap-2 ps-5 text-sm">
             {request.remuneraciones.map((pay, index) => (
               <li key={index}>
-                {formatPeriodo(pay.periodo)} · {serviceTypes[pay.tipo ?? 'dependencia']} · {formatPesos(pay.monto)}
+                {formatPeriodo(pay.periodo)} · {serviceTypes[pay.tipo ?? 'dependencia']} · <span className="tabular-amount whitespace-nowrap">{formatEnMoneda(pay.monto, pay.moneda)}</span>
               </li>
             ))}
           </ul>
@@ -383,7 +386,6 @@ export function CaseWizard({
   const [servicesOpen, setServicesOpen] = useState(false)
   const [serviceFilter, setServiceFilter] = useState<'todos' | 'con_aportes' | 'sin_aportes' | 'especiales'>('todos')
   const [paysOpen, setPaysOpen] = useState(false)
-  const [, setVistaCalculadoras] = useCaseField('calculadoras.vista', 'intereses')
   const [payFilter, setPayFilter] = useState('')
   const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
   const revisable = solicitudRevisable(savedRequest)
@@ -1302,8 +1304,9 @@ export function CaseWizard({
                           errorPath="remuneraciones"
                           idPrefix="remuneracion"
                           text={remunerationText}
-                          hint="Importes en pesos, sin separador de miles."
+                          hint="Importes sin separador de miles. Antes de 1992, cada fila dice su moneda."
                           typeOptions={serviceTypes}
+                          withCurrency
                           onEdit={(id, change) => changePay(payRows.findIndex((row) => row.id === id), change as Parameters<typeof changePay>[1])}
                           onRemove={(id) => { setPayRows((rows) => rows.filter((row) => row.id !== id)); setErrors({}) }}
                           onRemoveAll={() => { setPayRows([]); setErrors({}) }}
@@ -1322,19 +1325,12 @@ export function CaseWizard({
                   <Plus aria-hidden="true" size={16} /> Agregar remuneración
                 </button>
               )}
+              <MonedaDeLasAnteriores filas={payRows} disabled={busy} onChange={(filas) => { setPayRows(filas); setPaysOpen(true); setErrors({}) }} />
               {control && (control.rentasPendientes.length > 0 || control.remuneracionesPendientes.length > 0) && (
                 <ControlDeServicios control={control} />
               )}
-              {payRows.some(({ periodo, tipo }) => tipo !== 'autonomo' && /^\d{4}-\d{2}$/.test(periodo) && periodo < '1992-01') && (
-                <p className="callout-banner m-0 text-sm">
-                  Las remuneraciones anteriores a 1992 van en pesos: A 10.000 de entonces son $ 1.{' '}
-                  <ShellLink to="/calculadoras" className="text-link font-semibold" onClick={() => setVistaCalculadoras('monedas')}>
-                    Pasá los importes a pesos en Calculadoras
-                  </ShellLink>
-                </p>
-              )}
               <PlanillaInput id="csv-remuneraciones" label="Elegir un archivo CSV de remuneraciones"
-                columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
+                columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia) y moneda (si falta, pesos)."
                 example={'10/2026	1.250.000,00'}
                 onBusy={setBusy} onImport={(text) => {
                   const count = addRows(importPayRows(text), setPayRows)

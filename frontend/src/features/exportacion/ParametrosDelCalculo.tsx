@@ -1,5 +1,6 @@
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { formatDecimal, formatPeriodo, formatPesos } from '../../lib/format'
+import { formatEnMoneda, formatOriginales, formatPesosExacto } from '../../lib/monedas'
 import { parametrosDe, type Parametros } from './parametros'
 
 function Tabla({ nombre, columnas, filas }: Parametros['tablas'][number]) {
@@ -32,7 +33,7 @@ type Mes = NonNullable<InitialCalculation['result']['detalle_promedio']>['meses'
 
 function observacion(mes: Mes) {
   return [
-    ...(mes.sac ? [`sin el SAC (${formatPesos(mes.sac)})`] : []),
+    ...(mes.sac ? [`sin el SAC (${mes.originales?.filter(({ sac }) => sac).map(({ sac, moneda }) => formatEnMoneda(sac!, moneda)).join(' + ') || formatPesos(mes.sac)})`] : []),
     ...(mes.topeada && mes.tope ? [`base máxima del mes (${formatPesos(mes.tope)})`] : []),
     ...(mes.excedente_descontado ? [`excedente por la renta de autónomo (${formatPesos(mes.excedente_descontado)})`] : []),
     ...(mes.actualizada_sin_tope ? [`base máxima del cese (sin ella, ${formatPesos(mes.actualizada_sin_tope)})`] : []),
@@ -66,8 +67,8 @@ export function RemuneracionesDelPromedio({ detalle, solicitud }: {
             {detalle.meses.map((mes) => (
               <tr key={mes.periodo}>
                 <th scope="row" className="tabular-amount">{formatPeriodo(mes.periodo)}</th>
-                <td className="es-numero">{mes.remuneracion ? formatPesos(mes.remuneracion) : 'Sin remuneración'}</td>
-                <td className="es-numero">{mes.tomada && formatPesos(mes.tomada)}</td>
+                <td className="es-numero">{mes.originales ? formatOriginales(mes.originales) : mes.remuneracion ? formatPesos(mes.remuneracion) : 'Sin remuneración'}</td>
+                <td className="es-numero">{mes.tomada_exacta ? formatPesosExacto(mes.tomada_exacta) : mes.tomada && formatPesos(mes.tomada)}</td>
                 <td className="es-numero">{mes.coeficiente && formatDecimal(mes.coeficiente)}</td>
                 <td className="es-numero">{mes.actualizada && formatPesos(mes.actualizada)}</td>
                 <td>{observacion(mes)}</td>
@@ -77,6 +78,11 @@ export function RemuneracionesDelPromedio({ detalle, solicitud }: {
           <tfoot><tr><th scope="row" colSpan={4}>Promedio de {detalle.meses_computados} meses</th><td className="es-numero">{formatPesos(detalle.promedio)}</td><td /></tr></tfoot>
         </table>
       </div>
+      {detalle.meses.some(({ originales }) => originales) && (
+        <p className="m-0 text-sm text-slate-700">
+          Lo que se cargó en una moneda anterior se pasó a pesos con la paridad de cada cambio, sin redondear. Las normas están en la trazabilidad.
+        </p>
+      )}
     </section>
   )
 }

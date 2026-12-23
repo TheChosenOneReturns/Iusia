@@ -179,7 +179,8 @@ export interface paths {
          * @description Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
          *     Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
          *     Con servicios en dependencia y como autónomo, `promedio_autonomo` informa el segundo promedio (T-218).
-         *     Si no llega ninguno de los dos, responde 422.
+         *     Si no llega ninguno de los dos, responde 422. Una remuneración anterior a 1992 puede ir en la moneda de su
+         *     época, con `Remuneracion.moneda` (T-237).
          *
          *     Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
          *     haber del régimen general (H_gen = PBU + PC + PAP), se lo acota por el mínimo y el máximo del alta y se
@@ -2866,7 +2867,7 @@ export interface components {
         Remuneracion: {
             periodo: components["schemas"]["Periodo"];
             /**
-             * @description `dependencia`: remuneración sujeta a aportes del mes, sin actualizar y en pesos; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`. Los índices ya están en pesos, así que una remuneración anterior a 1992 va convertida (`POST /v1/conversion-moneda`): si parece estar en la moneda de su época, la respuesta lo advierte y calcula igual.
+             * @description `dependencia`: remuneración sujeta a aportes del mes, sin actualizar y en la moneda que dice `moneda` (en pesos, si no llega); la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`. Si es anterior a 1992, no trae `moneda` y parece estar en la de su época, la respuesta lo advierte y calcula igual, en pesos.
              *     `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
              */
             monto: components["schemas"]["Monto"];
@@ -2875,6 +2876,13 @@ export interface components {
              *     Solo con `tipo: dependencia` y entre 0 y `monto`; si no, 422. Sin `sac`, `monto` se toma completo, como hasta ahora.
              */
             sac?: components["schemas"]["Monto"];
+            /**
+             * @description Moneda de `monto` y de `sac` (T-237). Sin el campo, pesos.
+             *     - Con una moneda anterior, la API pasa el importe a pesos con la paridad de cada cambio, sin redondear, y después lo actualiza: A 3.500 de 1988 son $ 0,35 y $a 25.000 de 1984, $ 0,0025. Los índices ya están en pesos. El paso del promedio de `trazabilidad` informa las normas y las paridades.
+             *     - Tiene que haber regido algún día de `periodo`; si no, 422. En junio de 1985 pueden ser pesos argentinos o australes. `pesos` vale siempre, para un importe ya convertido.
+             *     - Solo con `tipo: dependencia`: la renta de referencia ya va a valores del cese. Con `autonomo` y otra moneda que `pesos`, 422.
+             */
+            moneda?: components["schemas"]["Moneda"];
             /**
              * @default dependencia
              * @enum {string}
@@ -3895,8 +3903,16 @@ export interface components {
             periodo: components["schemas"]["Periodo"];
             /** @description Tiene remuneración en relación de dependencia y entra en el promedio. */
             computa: boolean;
-            /** @description Suma de las remuneraciones del mes, tal como llegaron (con el SAC, si lo incluyen). */
+            /**
+             * @description Suma de las remuneraciones del mes, tal como llegaron (con el SAC, si lo incluyen). Si alguna llegó en una
+             *     moneda anterior, ya en pesos y al centavo, así que puede ser "0.00": el importe cargado está en `originales`.
+             */
             remuneracion?: components["schemas"]["Monto"];
+            /**
+             * @description Lo que se cargó en el mes, sumado por moneda y tal como llegó (T-237). Viene solo si alguna remuneración llegó
+             *     en una moneda anterior (`Remuneracion.moneda`).
+             */
+            originales?: components["schemas"]["ImporteOriginal"][];
             /** @description SAC informado del mes (`Remuneracion.sac`). Falta si no hay. */
             sac?: components["schemas"]["Monto"];
             /** @description remuneracion − sac. */
@@ -3908,8 +3924,13 @@ export interface components {
             /** @description La computable, o el tope si es menor. */
             tomada?: components["schemas"]["Monto"];
             /**
+             * @description `tomada` sin redondear, en pesos: con una moneda anterior, el valor al centavo no alcanza para rehacer la
+             *     cuenta. Viene con `originales`.
+             */
+            tomada_exacta?: components["schemas"]["Decimal"];
+            /**
              * @description Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
-             *     dé al centavo `actualizada` más `excedente_descontado`, o `actualizada_sin_tope` si vino. Su fórmula está en
+             *     (`tomada_exacta`, si vino) dé al centavo `actualizada` más `excedente_descontado`, o `actualizada_sin_tope` si vino. Su fórmula está en
              *     el paso «Promedio de remuneraciones actualizado» de `trazabilidad`.
              */
             coeficiente?: components["schemas"]["Decimal"];
@@ -3930,6 +3951,16 @@ export interface components {
              *     que entra en el promedio.
              */
             actualizada?: components["schemas"]["Monto"];
+        };
+        /** @description Las remuneraciones de un mes que llegaron en la misma moneda, sin convertir. */
+        ImporteOriginal: {
+            moneda: components["schemas"]["Moneda"];
+            /** @description Suma de los `monto` en esa moneda, con el SAC si lo incluyen. */
+            remuneracion: components["schemas"]["Monto"];
+            /** @description Suma de los `sac` en esa moneda. Falta si no hay. */
+            sac?: components["schemas"]["Monto"];
+            /** @description Cuántas unidades de `moneda` hacen un peso. */
+            unidades_por_peso: components["schemas"]["Decimal"];
         };
         /**
          * @description Lo que llega al bolsillo en el mes de alta: `total_mensual` menos el aporte al INSSJP (PAMI) que ANSES
@@ -4368,7 +4399,7 @@ export interface components {
             /** @description Sexo y fecha de nacimiento, para verificar que no haya alcanzado la edad de la jubilación ordinaria (art. 48 inc. b). */
             afiliado: components["schemas"]["Afiliado"];
             /**
-             * @description Los 60 meses previos a la invalidez, con el mismo significado de `monto` que en `Remuneracion`;
+             * @description Los 60 meses previos a la invalidez, con el mismo significado de `monto` y `moneda` que en `Remuneracion`;
              *     las filas anteriores se ignoran. Los meses sin remuneración no se computan: el IB divide por
              *     los meses con remuneración (`meses_computados`).
              */
@@ -6591,9 +6622,13 @@ export interface components {
             calculado?: {
                 /** @description Como está cargada o, como autónomo, la renta de referencia. */
                 remuneracion: components["schemas"]["Monto"];
+                /** @description Lo cargado, por moneda, si alguna remuneración llegó en una moneda anterior (T-237). */
+                originales?: components["schemas"]["ImporteOriginal"][];
                 sac?: components["schemas"]["Monto"];
                 /** @description Sin el SAC y con la base imponible máxima del mes. Solo en relación de dependencia. */
                 tomada?: components["schemas"]["Monto"];
+                /** @description `tomada` en pesos y sin redondear. Viene con `originales`. */
+                tomada_exacta?: components["schemas"]["Decimal"];
                 coeficiente?: components["schemas"]["Decimal"];
                 /** @description Lo que entra en el promedio. */
                 actualizada: components["schemas"]["Monto"];

@@ -3,6 +3,7 @@ import type { ProcedenciaServicio } from './certificados'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
+import { currencyKeys, FALTA_LA_MONEDA, problemaDeMoneda, type Currency } from '../../lib/monedas'
 import { zonasAustrales, type ZonaAustral } from './caseLabels'
 import {
   differentialActivitySchema, differentialRegimeSchema, differentialThresholdSchema, flightCategorySchema, requiresDeclaredThresholds,
@@ -20,7 +21,8 @@ export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_difere
   procedencia?: ProcedenciaServicio
 }
 export type FlightHoursInput = NonNullable<ServiceInput['horas_vuelo']>
-export type PayInput = z.input<typeof paySchema>
+/** En el borrador, la moneda puede estar sin elegir (`''`): en junio de 1985 hay dos. */
+export type PayInput = Omit<z.input<typeof paySchema>, 'moneda'> & { moneda?: Currency | '' }
 export type CaseDetails = z.input<typeof detailsSchema>
 
 // Las etiquetas viven aparte, sin zod, para que el marco y el inicio no carguen las reglas del formulario.
@@ -186,6 +188,11 @@ export const paySchema = z.object({
   tipo: serviceType,
   /** Parte de `monto` que es aguinaldo, como la informa el documento: la API la descuenta (contrato T-37). */
   sac: money.optional(),
+  /** Moneda de `monto` y de `sac`, antes de 1992: la API la pasa a pesos sin redondear (contrato T-237). */
+  moneda: z.enum(currencyKeys, { message: FALTA_LA_MONEDA }).optional(),
+}).superRefine((fila, context) => {
+  const message = problemaDeMoneda(fila)
+  if (message) context.addIssue({ code: 'custom', path: ['moneda'], message })
 })
 
 export const servicesSchema = z.object({

@@ -1,3 +1,4 @@
+import { monedaDePlanilla } from '../../lib/monedas'
 import { claveDePlanilla, fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 import { paySchema, serviceSchema, type PayInput, type ServiceInput } from './caseDraft'
 
@@ -54,9 +55,11 @@ export function importServiceRows(text: string): ServiceInput[] {
 }
 
 export function importPayRows(text: string): PayInput[] {
-  return readCsvRows(text, ['periodo', 'monto'], ['tipo']).map((row, index) => {
+  return readCsvRows(text, ['periodo', 'monto'], ['tipo', 'moneda']).map((row, index) => {
+    const moneda = monedaDePlanilla(row.moneda ?? '')
     const result = paySchema.safeParse({
       periodo: periodoDePlanilla(row.periodo), monto: importeDePlanilla(row.monto), tipo: row.tipo ? tipoDePlanilla(row.tipo) : 'dependencia',
+      ...(moneda ? { moneda } : {}),
     })
     if (!result.success) {
       throw new Error('Fila de remuneraciones ' + (index + 1) + ': ' + result.error.issues[0].message)
