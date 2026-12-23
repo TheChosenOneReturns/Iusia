@@ -1,0 +1,274 @@
+{
+  "summary": "Lo cobrado desde un recibo (resultado): el de noviembre 2026 y los meses de alrededor (datos ficticios)",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2025-11",
+        "haber": "456090.87",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.08",
+        "norma": "DNU 274/2024 · Res. ANSES 338/2025",
+        "fuente": "IPC INDEC, septiembre 2025",
+        "haber_minimo": "333085.39",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2025-12",
+        "haber": "466763.40",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.34",
+        "norma": "DNU 274/2024 · Res. ANSES 359/2025",
+        "fuente": "IPC INDEC, octubre 2025",
+        "haber_minimo": "340879.59",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-01",
+        "haber": "478292.46",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.47",
+        "norma": "DNU 274/2024 · Res. ANSES 381/2025",
+        "fuente": "IPC INDEC, noviembre 2025",
+        "haber_minimo": "349299.32",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-02",
+        "haber": "491923.80",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.85",
+        "norma": "DNU 274/2024 · Res. ANSES 21/2026",
+        "fuente": "IPC INDEC, diciembre 2025",
+        "haber_minimo": "359254.35",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-03",
+        "haber": "506091.21",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.88",
+        "norma": "DNU 274/2024 · Res. ANSES 38/2026",
+        "fuente": "IPC INDEC, enero 2026",
+        "haber_minimo": "369600.88",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-04",
+        "haber": "520767.86",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.90",
+        "norma": "DNU 274/2024 · Res. ANSES 74/2026",
+        "fuente": "IPC INDEC, febrero 2026",
+        "haber_minimo": "380319.31",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-05",
+        "haber": "538369.81",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "3.38",
+        "norma": "DNU 274/2024 · Res. ANSES 110/2026",
+        "fuente": "IPC INDEC, marzo 2026",
+        "haber_minimo": "393174.10",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-06",
+        "haber": "552259.75",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.58",
+        "norma": "DNU 274/2024 · Res. ANSES 139/2026",
+        "fuente": "IPC INDEC, abril 2026",
+        "haber_minimo": "403317.99",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-07",
+        "haber": "564133.33",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.15",
+        "norma": "DNU 274/2024 · Res. ANSES 186/2026",
+        "fuente": "IPC INDEC, mayo 2026",
+        "haber_minimo": "411989.33",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-08",
+        "haber": "574795.45",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "1.89",
+        "norma": "DNU 274/2024 · Res. ANSES 232/2026",
+        "fuente": "IPC INDEC, junio 2026",
+        "haber_minimo": "419775.93",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-09",
+        "haber": "586923.63",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.11",
+        "norma": "DNU 274/2024 · Res. ANSES 257/2026",
+        "fuente": "IPC INDEC, julio 2026",
+        "haber_minimo": "428633.20",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-10",
+        "haber": "596666.56",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "1.66",
+        "norma": "DNU 274/2024 · Res. ANSES 284/2026",
+        "fuente": "IPC INDEC, agosto 2026",
+        "haber_minimo": "435748.51",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-11",
+        "haber": "608182.22",
+        "origen": "recibo",
+        "recibo": "2026-11",
+        "movilidad": "1.93",
+        "norma": "DNU 274/2024 · Res. ANSES 304/2026",
+        "fuente": "IPC INDEC, septiembre 2026",
+        "haber_minimo": "444158.46",
+        "bono_previsional": "0.00"
+      },
+      {
+        "periodo": "2026-12",
+        "haber": "621379.77",
+        "origen": "movilidad",
+        "recibo": "2026-11",
+        "movilidad": "2.17",
+        "norma": "DNU 274/2024 · Res. ANSES 327/2026",
+        "fuente": "IPC INDEC, octubre 2026",
+        "haber_minimo": "453796.70",
+        "bono_previsional": "0.00"
+      }
+    ],
+    "controles": [],
+    "trazabilidad": [
+      {
+        "paso": "Haber de los meses sin recibo",
+        "valor": "13 meses",
+        "unidad": "texto",
+        "formula": "Para adelante: haber del mes anterior × (1 + movilidad) + suma fija. Para atrás: (haber del mes siguiente − suma fija) / (1 + movilidad). Al centavo en cada mes",
+        "norma": "Movilidad legal de cada mes",
+        "insumos": [
+          {
+            "dato": "movilidad",
+            "concepto": "Movilidad",
+            "unidad": "porcentaje",
+            "valores": [
+              {
+                "desde": "2025-12",
+                "valor": "2.34",
+                "norma": "Res. ANSES 359/2025",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-359-2025/"
+              },
+              {
+                "desde": "2026-01",
+                "valor": "2.47",
+                "norma": "Res. ANSES 381/2025",
+                "fuente_url": "https://ligadelconsorcista.org/anses-resolucion-381-2025-haberes-previsionales-para-enero-2026"
+              },
+              {
+                "desde": "2026-02",
+                "valor": "2.85",
+                "norma": "Res. ANSES 21/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337725/20260126"
+              },
+              {
+                "desde": "2026-03",
+                "valor": "2.88",
+                "norma": "Res. ANSES 38/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338571/20260220"
+              },
+              {
+                "desde": "2026-04",
+                "valor": "2.90",
+                "norma": "Res. ANSES 74/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-74-2026/"
+              },
+              {
+                "desde": "2026-05",
+                "valor": "3.38",
+                "norma": "Res. ANSES 110/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-110-2026/"
+              },
+              {
+                "desde": "2026-06",
+                "valor": "2.58",
+                "norma": "Res. ANSES 139/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+              },
+              {
+                "desde": "2026-07",
+                "valor": "2.15",
+                "norma": "Res. ANSES 186/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+              },
+              {
+                "desde": "2026-08",
+                "valor": "1.89",
+                "norma": "Res. ANSES 232/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+              },
+              {
+                "desde": "2026-09",
+                "valor": "2.11",
+                "norma": "Res. ANSES 257/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+              },
+              {
+                "desde": "2026-10",
+                "valor": "1.66",
+                "norma": "Res. ANSES 284/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+              },
+              {
+                "desde": "2026-11",
+                "valor": "1.93",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+              },
+              {
+                "desde": "2026-12",
+                "valor": "2.17",
+                "norma": "Res. ANSES 327/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "advertencias": [
+      "Los meses sin recibo suponen que el haber cambió solo con la movilidad legal. Un reajuste, una sentencia o un descuento de esos meses no se ve: si tenés otro recibo, sumalo.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Meses sin recibo completados con la movilidad legal»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "HABER_COBRADO_RECONSTRUIDO",
+        "nombre": "Meses sin recibo completados con la movilidad legal",
+        "descripcion": "Lo cobrado en un mes sin recibo sale del recibo más cercano: para adelante se aplica la movilidad oficial y para atrás se deshace, al centavo en cada mes. Se paga el mínimo si el haber propio queda debajo. Dos recibos coinciden si, llevados al mismo mes, difieren hasta un centavo por cada ajuste; si no, los meses del medio no se completan.",
+        "norma": "Ley 24.241 arts. 32 y 125 · movilidad legal de cada mes",
+        "estado": "pendiente",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm",
+        "issue": 15
+      }
+    ]
+  }
+}

@@ -161,6 +161,9 @@ jobs:
           post /v1/actualizacion actualizacion.solicitud.json | jq -e '.importes[0].actualizado == "441152.97" and .totales.actualizado == "983973.72"'
           # T-234: importes de monedas anteriores, en pesos.
           post /v1/conversion-moneda conversion-moneda.solicitud.json | jq -e '.importes[1].convertido_exacto == "0.0000125" and .totales.convertido == "500.13" and (.trazabilidad | length) == 5'
+          # T-240: lo cobrado mes por mes, desde los recibos que se tienen.
+          post /v1/haberes-cobrados haberes-cobrados.solicitud.json | jq -e '(.meses | length) == 14 and .meses[0].haber == "456090.87" and .meses[-2].origen == "recibo" and .meses[-1].haber == "621379.77" and .controles == []'
+          jq -c .value contracts/ejemplos/haberes-cobrados-para-revisar.solicitud.json | curl -sf -X POST "$base/v1/haberes-cobrados" -H 'Content-Type: application/json' -H 'Prefer: example=recibos_que_no_coinciden' --data @- | jq -e '.controles[0].coincide == false and .controles[0].variacion == "27.16" and ([.meses[] | select(has("haber") | not) | .motivo] | unique) == ["haber_propio_desconocido", "recibos_no_coinciden"]'
           post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           sesion POST /v1/cuentas/invitacion/aceptacion token.solicitud.json | jq -e '.rol == "integrante"'
           sesion PATCH /v1/cuenta cuenta.modificacion.json | jq -e '.nombre == "Laura Ficticia de Prueba"'
@@ -213,7 +216,7 @@ jobs:
           # La versión sale del motor: si sube y no se rehacen los ejemplos, este control falla.
           version=$(sed -n 's/^VERSION_MOTOR = "\(.*\)"/\1/p' backend/motor/__init__.py)
           curl -sf "$base/v1/salud" | jq -e --arg v "$version" '$v != "" and .version_motor == $v and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 71 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 72 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

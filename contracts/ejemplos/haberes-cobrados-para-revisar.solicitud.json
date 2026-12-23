@@ -1,0 +1,17 @@
+{
+  "summary": "Lo cobrado con recibos que no coinciden (solicitud): uno en el mínimo y otro después de un reajuste (datos ficticios)",
+  "value": {
+    "recibos": [
+      {
+        "periodo": "2009-06",
+        "haber": "980.00"
+      },
+      {
+        "periodo": "2008-08",
+        "haber": "690.00"
+      }
+    ],
+    "desde": "2007-12",
+    "hasta": "2009-09"
+  }
+}
