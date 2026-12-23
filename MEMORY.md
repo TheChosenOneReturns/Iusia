@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-22 · claude/t235-backend-conversion-moneda · el conversor y un aviso en el haber (T-235, #575)
+
+- **Hallazgo:** una remuneración anterior a 1992 cargada en australes se tomaba como pesos y nadie avisaba. En un caso ficticio, 24 meses de A 5.000.000 (son $ 500) llevan el haber de $ 8.021,28 a $ 23.675,54.
+- **Decisión:** el haber lo avisa y calcula igual. Avisa si la remuneración, actualizada, pasa 100 veces la base imponible máxima: un sueldo en australes la pasa aunque valga el 1 % de ella, y uno en pesos nunca llega. Es un control de carga, no un criterio jurídico.
+- **Decisión:** la tabla `data/monedas.csv` guarda cada cambio con su norma, y `motor/conversion_moneda.py` hace la cuenta. Las paridades son potencias de diez: el valor exacto no se redondea nunca.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.19.0, por el aviso. Ningún importe cambia.
+- **Pendiente:** cargar cada remuneración en su moneda. Hoy va en pesos con dos decimales, y un sueldo anterior a 1989 da centavos o cero: ese caso no se puede calcular con historia laboral.
+- **Pendiente para la otra parte:** la pantalla de T-236 puede llamar al backend real.
+
 ### 2026-12-22 · claude/t234-contrato-conversion-moneda · convertir monedas anteriores a pesos (T-234, #575)
 
 - **Contexto:** B-25 de la guía del backend, pedido por el humano.

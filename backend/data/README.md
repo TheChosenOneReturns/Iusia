@@ -176,6 +176,24 @@ Coeficiente de la bonificación por zona austral (Ley 19.485 art. 1), una fila p
 - **Meses de inicio:** la tabla toma el primer mes completo de vigencia. La Pampa y Patagones, diciembre 2004. El 1,40, octubre 2008: el decreto no fija vigencia, así que rige a los ocho días de publicado (Código Civil art. 2). No se verificó en qué mes lo liquidó ANSES.
 - **Fuera de la tabla:** la bonificación en el retiro por invalidez, la pensión y la liquidación de sentencias.
 
+## `monedas.csv`
+
+Las monedas de curso legal desde 1881, una fila por moneda. Con ellas el conversor (`POST /v1/conversion-moneda`, T-235) lleva un importe viejo a pesos.
+
+| Columna | Contenido |
+| --- | --- |
+| `desde` | Primer día en que rige |
+| `moneda` | El código del contrato (`Moneda`) |
+| `unidades_anterior` | Cuántas unidades de la moneda anterior hacen una de esta; vacío en la primera |
+| `norma`, `fuente_url`, `nota` | La norma del cambio, su texto y de dónde sale la fecha |
+
+- **Textos leídos el 22/12/2026, en argentina.gob.ar:** Ley 18.188, Ley 22.707, Decreto 1096/85 y Decreto 2128/91.
+- **Fechas:** las leyes 18.188 y 22.707 dejaron la fecha a un decreto, cuyo texto no se leyó. Las que rigieron, 01/01/1970 y 01/06/1983, son las de la [historia de los billetes del BCRA](https://www.bcra.gob.ar/billetes-y-monedas-emisiones-anteriores/). Los dos decretos fijan la suya.
+- **Junio de 1985:** rigieron dos monedas, pesos argentinos hasta el 14 y australes desde el 15. La API pide que se diga cuál.
+- **Fuera de la tabla:** la escala de conversión del Decreto 1096/85 (arts. 4 a 6), para deudas a plazo. El art. 7 dejó afuera de ella a las remuneraciones y las prestaciones previsionales de junio de 1985.
+- **Los índices ya están en pesos:** el de remuneraciones y el ISBIC no saltan en los cambios de moneda. Por eso una remuneración anterior a 1992 tiene que ir convertida.
+- **Regla de frescura:** `por_norma`: cambia solo con una norma nueva.
+
 ## `actividades_diferenciales.csv`
 
 Actividades del régimen de tareas penosas que no son del Decreto 4257/68: una fila por actividad, con la edad y los años de su norma (`docs/regimenes-especiales.md`, 5.4). Todas usan prorrateo y el haber general. Las lee `tablas/actividades_diferenciales.py` y el motor las suma al catálogo después del Decreto 4257/68 (T-122). Las del Decreto 4257/68, construcción, rural, discapacidad y ceguera tienen reglas propias y siguen en `motor/regimenes_diferenciales.py`.

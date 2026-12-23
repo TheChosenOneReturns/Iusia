@@ -23,7 +23,6 @@ from api.estudio import estudio
 from api.exportacion import exportacion
 from api.google import google
 from api.observabilidad import Observabilidad
-from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import calculos, rutas
 from api.sesion import Servicios
@@ -38,6 +37,7 @@ from tablas.frescura import estado_general, evaluar_frescura
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.indices import cargar_series
 from tablas.manifiesto import generar_manifiesto
+from tablas.monedas import cargar_monedas
 from tablas.montos_historicos import (
     cargar_bases_anteriores,
     cargar_montos_anteriores,
@@ -64,6 +64,7 @@ RUTAS_DE_CALCULO = frozenset(
         "moratoria",
         "intereses",
         "actualizacion",
+        "conversion-moneda",
         "recibo",
     )
 )
@@ -122,6 +123,7 @@ def crear_app(
     )
     app.state.tasa_pasiva = cargar_tasa_pasiva()
     app.state.tasas_arca = cargar_tasas_arca()
+    app.state.monedas = cargar_monedas()
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
         "isbic": isbic.serie(),
@@ -148,7 +150,6 @@ def crear_app(
         app.state.servicios.almacen.preparar()
     app.include_router(rutas)
     app.include_router(calculos)
-    app.include_router(pendientes)
     app.include_router(rutas_criterios)
     app.include_router(cuentas)
     app.include_router(google)

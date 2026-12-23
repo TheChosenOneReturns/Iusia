@@ -32,6 +32,7 @@ Dato = Literal[
     "tasa_pasiva_bcra",
     "tasa_arca",
     "zona_austral",
+    "paridad_monetaria",
 ]
 Monto = Literal[
     "haber_minimo", "haber_maximo", "pbu", "base_imponible_minima", "base_imponible_maxima"
@@ -55,6 +56,7 @@ CONCEPTOS: dict[str, tuple[str, str]] = {
     "tasa_pasiva_bcra": ("Índice de la tasa pasiva", "indice"),
     "tasa_arca": ("Tasa mensual de ARCA", "porcentaje"),
     "zona_austral": ("Coeficiente por zona austral", "coeficiente"),
+    "paridad_monetaria": ("Unidades de la moneda anterior por cada una de la nueva", "coeficiente"),
 }
 """El nombre y la unidad de cada dato."""
 

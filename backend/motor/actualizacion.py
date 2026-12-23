@@ -35,6 +35,8 @@ MESES_PROMEDIO_DEPENDENCIA = 120
 DOCE_DECIMALES = Decimal("0.000000000001")
 """Así se informa el coeficiente de cada mes en el detalle del promedio (T-85)."""
 INICIO_TOPE_REMUNERACIONES = "1994-02"
+PRIMER_MES_EN_PESOS = "1992-01"
+VECES_LA_BASE_MAXIMA = 100
 """Las remuneraciones anteriores al 01/02/1994 no tienen tope (Res. SSS 3/2021, ap. 4 y 5)."""
 
 GUIA_SIMULACION = "Usá el promedio ya actualizado (modo simulación)."
@@ -658,6 +660,37 @@ def _sin_remuneraciones_en_ventana(
         f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}. "
         "Cargá las remuneraciones o calculá con el promedio ya actualizado.",
         "remuneraciones",
+    )
+
+
+def aviso_de_moneda_anterior(detalle: DetallePromedio, base_maxima: Decimal) -> str | None:
+    """Avisa si una remuneración anterior a 1992 parece cargada en la moneda de su época (T-235).
+
+    Los índices ya vienen en pesos: A 5.000.000 de 1991 son $ 500, y sin convertir dan un promedio
+    10.000 veces mayor. Un sueldo en australes, actualizado, pasa entonces 100 veces la base
+    imponible máxima aunque valga el 1 % de ella; en pesos, ninguno llega. Hasta 01/1994 no hay
+    tope que lo frene.
+    """
+    raros = [
+        m
+        for m in detalle.computados
+        if m.periodo < PRIMER_MES_EN_PESOS
+        and m.actualizada_sin_tope > VECES_LA_BASE_MAXIMA * base_maxima
+    ]
+    if not raros:
+        return None
+    anio, mes = raros[0].periodo.split("-")
+    primero = f"{formato.pesos(raros[0].remuneracion or Decimal(0))} en {mes}/{anio}"
+    cuales = (
+        f"Una remuneración anterior a 1992 parece estar en la moneda de su época: {primero}. El "
+        "cálculo la toma"
+        if len(raros) == 1
+        else f"{len(raros)} remuneraciones anteriores a 1992 parecen estar en la moneda de su "
+        f"época: la primera, {primero}. El cálculo las toma"
+    )
+    return (
+        f"{cuales} en pesos, así que el promedio sale mucho mayor. Pasá esos importes a pesos con "
+        "el conversor de monedas y volvé a calcular: A 10.000 son $ 1."
     )
 
 

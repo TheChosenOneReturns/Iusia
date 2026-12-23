@@ -76,7 +76,7 @@ def _coeficiente(valor: Decimal) -> Decimal:
     return valor.quantize(DIGITOS_COEFICIENTE, rounding=ROUND_HALF_UP)
 
 
-def _validar_importes(importes: tuple) -> None:
+def validar_importes(importes: tuple) -> None:
     if not importes:
         raise ErrorDeSolicitud("Falta al menos un importe.", "importes")
     if len(importes) > MAXIMO_IMPORTES:
@@ -176,7 +176,7 @@ def calcular_intereses(
     """
     if s.tasa not in TASAS:
         raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.", "tasa")
-    _validar_importes(s.importes)
+    validar_importes(s.importes)
     for i, importe in enumerate(s.importes):
         if importe.fecha > s.fecha_liquidacion:
             raise ErrorDeSolicitud(
@@ -415,7 +415,7 @@ def actualizar_importes(
     """
     if s.serie not in SERIES_ACTUALIZACION:
         raise ErrorDeSolicitud(f"Serie desconocida para actualizar: {s.serie}.", "serie")
-    _validar_importes(s.importes)
+    validar_importes(s.importes)
     destino = serie.valor(s.periodo_destino)
     calculados = []
     for importe in s.importes:
