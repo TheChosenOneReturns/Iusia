@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/estilos-por-pantalla · una hoja de estilos por pantalla (pedido por el humano)
+
+- **Contexto:** `index.css` tenía 17.000 líneas y frenaba el primer dibujo de cualquier pantalla. Lo hizo claude, en una rama `humano/` porque toca `frontend/`, encima de T-247.
+- **Decisión:** `src/index.css` solo ordena las doce hojas del arranque. Las otras diecinueve de `src/styles/` las importa el componente que las usa. El CSS inicial baja de 70,9 a 33,9 kB comprimidos.
+- **Para un estilo nuevo:** va en la hoja de su pantalla, o en la del componente compartido. Dos hojas de pantalla no pueden pelearse por el mismo elemento, porque llegan en cualquier orden. `tests/unit/estilos.test.ts` avisa si a una pantalla le falta una hoja.
+- **Decisión:** salieron 166 selectores muertos, 103 declaraciones pisadas y 13 animaciones sin uso.
+- **Verificación:** antes y después, los estilos de 306 estados guardados (diálogos, errores, resultados, papel, colores forzados), 153 fotos de las páginas reales con y sin caso, 15 PDF y 105 fotos del sitio. Cambia una sola cosa: en producción, la tarjeta flotante de errores recupera el fondo desenfocado que en desarrollo siempre tuvo.
+- **No verificado:** en Safari ni en Firefox.
+- **Encontrado, sin tocar:** en producción, la barra de arriba y el pie del caso no desenfocan lo que tienen detrás. Tienen `backdrop-filter` y después `-webkit-backdrop-filter`, y el build deja solo el segundo, que Chrome no usa. Se arregla borrando la línea con `-webkit-`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-23 · humano/t247-guia-e-inicio · guía viva, nuevo Inicio y pantallas más claras (T-247, pedido por el humano)
 
 - **Contexto:** el humano pidió una guía interactiva sobre la aplicación, una guía de las herramientas, cambios en Inicio y sacar lo que confunde en vano. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Qué confundía, qué cambió y qué sigue: `docs/experiencia/recorrido-primer-uso.md`.
