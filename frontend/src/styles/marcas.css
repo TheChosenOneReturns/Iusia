@@ -1,5 +1,5 @@
 /*
- * Las marcas: casillas, opciones e interruptores (DESIGN.md §12.3). Se marcan como en un papel: la tinta hace la tilde de
+ * Las marcas: casillas, opciones e interruptores (DESIGN.md §12.1). Se marcan como en un papel: la tinta hace la tilde de
  * un trazo y se pasa apenas del cuadro; la opción elegida queda encerrada a mano. La fila entera se tiñe desde la marca.
  * Vale para todo `input` de la plataforma: no hace falta una clase.
  */
@@ -240,4 +240,8 @@ label:is(.flex, .inline-flex, .opcion):has(> input:disabled) { cursor: default; 
     transition: block-size 360ms var(--ease-out), opacity 260ms, content-visibility 360ms allow-discrete;
   }
   .app-content details[open]:not(.app-connection, .fila-menu, .entregar-menu)::details-content { block-size: auto; opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .casos-pestana:is([aria-pressed="true"], [aria-selected="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
 }

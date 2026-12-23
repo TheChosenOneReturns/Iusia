@@ -1,6 +1,7 @@
 import '../../styles/conciliacion.css'
 import { CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Marcado } from '../../components/ui/Marcado'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { DataTableControls } from '../../components/ui/DataTableControls'
 import { DataTableRegion } from '../../components/ui/DataTableRegion'
@@ -78,7 +79,10 @@ function Conceptos({ resultado, procedencias }: { resultado: ConciliacionResulta
                     <span className="conciliacion-valor">{valorDe(calculado, unidad)}{origen && <small>{origen}</small>}</span>
                   </td>
                   <td className="tabular-amount text-end font-semibold" data-label="Diferencia">
-                    {diferencia === undefined ? '—' : unidad === 'pesos' ? conSigno(diferencia)
+                    {diferencia === undefined ? '—' : concepto.concepto === 'haber_inicial' && estado === 'difiere' && !esCero(diferencia)
+                      // La diferencia que importa, encerrada a mano.
+                      ? <Marcado forma="rodea" clave="conciliacion" espera={300}>{conSigno(diferencia)}</Marcado>
+                      : unidad === 'pesos' ? conSigno(diferencia)
                       : `${diferencia.startsWith('-') || esCero(diferencia) ? '' : '+'}${valorDe(diferencia, unidad)}`}
                   </td>
                   <td data-label="Estado">{estados[estado]}</td>

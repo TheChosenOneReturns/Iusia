@@ -1,8 +1,8 @@
 import '../styles/pluma.css'
-import { adornosPermitidos } from './movimiento'
+import { gestosPermitidos } from './movimiento'
 
 /**
- * La pluma suelta (DESIGN.md §9.8): la misma de la guía y de la presentación, que aparece un momento para marcar algo que
+ * La pluma suelta (DESIGN.md §15.7): la misma de la guía y de la presentación, que aparece un momento para marcar algo que
  * acaba de pasar y se va. Es un adorno: la tinta queda igual aunque la pluma no venga, y nada espera a que termine.
  */
 interface Punto { x: number; y: number }
@@ -16,9 +16,11 @@ let en: Punto | undefined
 let marcando: Element | undefined
 /** Un resultado o una tarea van antes que un título. */
 let importante = false
+/** Dónde estaba al empezar: si la página se corre, la pluma quedaría marcando en el aire. */
+let alto = 0
 
-/** La pluma viene solo con las animaciones completas, y nunca mientras la guía usa la suya. */
-export const vienePluma = () => adornosPermitidos() && typeof Element.prototype.animate === 'function' && !document.querySelector('.guia-pluma')
+/** La pluma no viene con movimiento reducido ni con «Livianas», y nunca mientras la guía usa la suya. */
+export const vienePluma = () => gestosPermitidos() && typeof Element.prototype.animate === 'function' && !document.querySelector('.guia-pluma')
 
 function traer(cerca: Element) {
   const casa = cerca.closest('dialog, [popover]') ?? document.body
@@ -46,7 +48,7 @@ async function llevar(p: HTMLElement, cuadros: Punto[], opciones: KeyframeAnimat
 }
 
 async function volar(p: HTMLElement, hasta: Punto, ms: number) {
-  if (!en || !p.dataset.visible) {
+  if (!en || !('visible' in p.dataset)) {
     en = { x: hasta.x + 46, y: hasta.y - 54 }
     p.dataset.visible = ''
   }
@@ -62,13 +64,15 @@ async function volar(p: HTMLElement, hasta: Punto, ms: number) {
 function empezar(elemento: Element, prioridad: boolean) {
   marcando = elemento
   importante = prioridad
+  alto = elemento.getBoundingClientRect().top
+  window.addEventListener('scroll', alCorrerse, { capture: true, passive: true })
   const mio = ++turno
   return () => mio === turno
 }
 
 function irse(sigue: () => boolean) {
   importante = false
-  window.setTimeout(() => { if (sigue() && pluma) delete pluma.dataset.visible }, 160)
+  window.setTimeout(() => { if (sigue() && marcando) soltar(marcando) }, 160)
 }
 
 /** Suelta lo que estaba marcando (la pantalla cambió): la pluma se va en el momento. */
@@ -77,7 +81,13 @@ export function soltar(elemento: Element) {
   marcando = undefined
   importante = false
   turno += 1
+  window.removeEventListener('scroll', alCorrerse, { capture: true })
   if (pluma) delete pluma.dataset.visible
+}
+
+/** Con la página en movimiento la pluma se va, y la tinta se termina sola. */
+function alCorrerse() {
+  if (marcando && Math.abs(marcando.getBoundingClientRect().top - alto) > 12) soltar(marcando)
 }
 
 /** Los puntos de una línea dibujada, en la ventana. */

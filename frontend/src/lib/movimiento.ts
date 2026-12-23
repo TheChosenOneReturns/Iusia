@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { showToast } from './toast'
 
 /** Milisegundos desde que el mazo empieza a moverse hasta el impacto: la animación y el sonido coinciden ahí. */
 export const IMPACTO_MS = 420
@@ -15,17 +16,18 @@ export function movimientoPermitido() {
  * deslizador del menú, los diálogos) sigue.
  *
  * Manda la persona (Cuenta → Preferencias → Animaciones). En automático se activa solo, por el equipo o porque, con la
- * página ya cargada, va lento buena parte del tiempo. Lo medido se recuerda una semana.
+ * página ya cargada, va lento buena parte del tiempo. Lo medido vale una jornada y se avisa: antes duraba una semana y
+ * parecía que las animaciones se habían perdido. Los gestos cortos (la pluma, las casillas, lo que entra al bajar) siguen.
  */
 export type ModoMovimiento = 'completo' | 'liviano'
 export type PreferenciaAnimaciones = 'automaticas' | 'completas' | 'livianas'
 
 /** Lo que eligió la persona: `completas` o `livianas`. Sin valor, automático. */
 export const CLAVE_ANIMACIONES = 'iusia-animaciones'
-/** Lo que se midió en automático. El `-2` descarta lo que guardó la primera versión del detector (2026-12-14). */
-export const CLAVE_MOVIMIENTO = 'iusia-movimiento-2'
-const CLAVE_ANTERIOR = 'iusia-movimiento'
-const VIGENCIA_MS = 7 * 24 * 60 * 60 * 1000
+/** Lo que se midió en automático. El `-3` descarta lo que guardaron las versiones anteriores del detector. */
+export const CLAVE_MOVIMIENTO = 'iusia-movimiento-3'
+const CLAVES_ANTERIORES = ['iusia-movimiento', 'iusia-movimiento-2']
+const VIGENCIA_MS = 10 * 60 * 60 * 1000
 
 /*
  * Qué es un equipo lento. El tiempo medido se parte en tramos de medio segundo: un tramo es lento si el 15 % de sus
@@ -76,6 +78,14 @@ export function modoMovimiento() {
 /** ¿Van los adornos animados? No con movimiento reducido ni en modo liviano. */
 export function adornosPermitidos() {
   return modo === 'completo' && movimientoPermitido()
+}
+
+/**
+ * ¿Van los gestos que contestan algo (la pluma, el subrayado, lo que entra al bajar)? Son cortos y de a uno: también en
+ * modo liviano, salvo que la persona haya elegido «Livianas».
+ */
+export function gestosPermitidos() {
+  return preferencia !== 'livianas' && movimientoPermitido()
 }
 
 export function suscribirMovimiento(oyente: () => void) {
@@ -178,6 +188,7 @@ export function medirCuadros(ms: number, muestra: Muestra = muestraNueva()) {
       terminar()
       recordarLento()
       pasarA('liviano')
+      showToast('Esta computadora va lenta: los dibujos quedan quietos por hoy.', 'info', { label: 'Animarlos igual', onClick: () => elegirAnimaciones('completas') })
       return
     }
     if (t - inicio >= ms || modo === 'liviano') terminar()
@@ -211,7 +222,7 @@ function empezarEnAutomatico() {
 /** Al arrancar la app (main.tsx): primero lo que eligió la persona y, si no eligió, automático. */
 export function iniciarMovimiento() {
   try {
-    window.localStorage.removeItem(CLAVE_ANTERIOR)
+    for (const clave of CLAVES_ANTERIORES) window.localStorage.removeItem(clave)
   } catch {
     // Sin almacenamiento no hay nada que borrar.
   }

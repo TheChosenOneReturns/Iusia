@@ -31,7 +31,7 @@ La pluma que guía dentro de Iusia recorre también el sitio: subraya el titular
 | El estudio (`Estudio`) | Un martes, del amanecer a la noche |
 | Los papeles (`Entrega`) | Cambiar un carácter de la constancia y comprobar la firma |
 | Los datos (`Privacidad`) | Qué cruza y qué no |
-| Preguntas y final (`Cierre`) | La pluma firma |
+| Preguntas y final (`Cierre`) | La pluma firma «Ariel Balmaceda», con su aclaración debajo como en un escrito. El trazo sale de `scripts/firma.mjs`, que dibuja cada letra; otra firma es `node scripts/firma.mjs "Iusia" > src/datos/firma.json` |
 
 ## Movimiento
 

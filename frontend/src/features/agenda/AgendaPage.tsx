@@ -134,6 +134,7 @@ export function AgendaPage() {
             {!datos && !error && <CalculatingState label="Trayendo la agenda" />}
             {datos && filas.length > 0 && (
               <div className="agenda-resumen">
+                {pendientes.length === 0 && <span className="agenda-sello" aria-hidden="true">Al día</span>}
                 <p role="status" className="m-0">{resumen || (pendientes.length > 0 ? 'Nada vencido ni para esta semana.' : 'No queda nada pendiente.')}</p>
                 {varias && sueltas > 0 && de !== SIN_RESPONSABLE && (
                   <button type="button" className="casos-accion" onClick={() => setDe(SIN_RESPONSABLE)}>Ver {cuantas(sueltas, 'tarea', 'tareas')} sin responsable</button>

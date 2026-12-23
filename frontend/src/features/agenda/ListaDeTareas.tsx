@@ -5,7 +5,7 @@ import { Dialogo } from '../../components/ui/Dialogo'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { useSession } from '../../lib/casos/session'
 import { CasosError, puedeGuardar, type Tarea } from '../../lib/casos/types'
-import { adornosPermitidos } from '../../lib/movimiento'
+import { gestosPermitidos } from '../../lib/movimiento'
 import { showToast } from '../../lib/toast'
 import { whenModified } from '../casos/piezas'
 import { RowMenu } from '../casos/RowMenu'
@@ -143,7 +143,7 @@ export function ListaDeTareas({ grupos, hoy, enCaso, onCambio, onBorrada, onReca
   const [abierta, setAbierta] = useState<{ tarea: Tarea; accion: 'editar' | 'borrar' }>()
   const raiz = useRef<HTMLDivElement>(null)
   // La pluma se pide antes, para que llegue junto con el toque.
-  useEffect(() => { if (adornosPermitidos()) import('../../lib/pluma').catch(() => undefined) }, [])
+  useEffect(() => { if (gestosPermitidos()) import('../../lib/pluma').catch(() => undefined) }, [])
   const guarda = puedeGuardar(sesion)
 
   async function marcar(tarea: Tarea, hecha: boolean) {

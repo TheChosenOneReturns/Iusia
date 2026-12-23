@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { adornosPermitidos } from '../../lib/movimiento'
+import { gestosPermitidos } from '../../lib/movimiento'
 
 const FORMAS = {
   /** Un subrayado rápido, con vuelta. */
@@ -12,7 +12,7 @@ const FORMAS = {
 const yaVino = new Set<string>()
 
 /**
- * Algo marcado a mano: subrayado o encerrado (DESIGN.md §9.8). La tinta se dibuja al aparecer; con `clave`, la primera
+ * Algo marcado a mano: subrayado o encerrado (DESIGN.md §15.7). La tinta se dibuja al aparecer; con `clave`, la primera
  * vez de la visita viene la pluma a hacerlo. Solo decoración: el texto se lee igual sin la marca.
  */
 export function Marcado({ forma = 'subraya', clave, espera = 0, className = '', children }: {
@@ -28,7 +28,7 @@ export function Marcado({ forma = 'subraya', clave, espera = 0, className = '', 
 
   useEffect(() => {
     const path = linea.current
-    if (!path || !adornosPermitidos() || typeof path.animate !== 'function') return
+    if (!path || !gestosPermitidos() || typeof path.animate !== 'function') return
     let vigente = true
     let soltar: (() => void) | undefined
     path.style.strokeDashoffset = '1.02'
@@ -36,10 +36,8 @@ export function Marcado({ forma = 'subraya', clave, espera = 0, className = '', 
       path.style.strokeDashoffset = '0'
       path.animate({ strokeDashoffset: [1.02, 0] }, { duration: 560, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' })
     }
-    const reloj = window.setTimeout(() => {
-      const caja = path.getBoundingClientRect()
-      const aLaVista = caja.bottom > 0 && caja.top < window.innerHeight && document.visibilityState === 'visible'
-      if (!clave || yaVino.has(clave) || !aLaVista) return sola()
+    const empezar = () => {
+      if (!clave || yaVino.has(clave) || document.visibilityState !== 'visible') return sola()
       yaVino.add(clave)
       import('../../lib/pluma').then((p) => {
         if (!vigente) return
@@ -47,9 +45,20 @@ export function Marcado({ forma = 'subraya', clave, espera = 0, className = '', 
         soltar = () => p.soltar(path)
         return p.trazar(path)
       }).catch(sola)
-    }, espera)
+    }
+    let reloj = 0
+    const programar = () => { reloj = window.setTimeout(empezar, espera) }
+    // Lo que está más abajo se marca cuando se llega.
+    const vigia = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entradas) => {
+      if (!entradas.some((entrada) => entrada.isIntersecting)) return
+      vigia?.disconnect()
+      programar()
+    }, { rootMargin: '0px 0px -12% 0px' }) : undefined
+    if (vigia) vigia.observe(path.ownerSVGElement!)
+    else programar()
     return () => {
       vigente = false
+      vigia?.disconnect()
       window.clearTimeout(reloj)
       soltar?.()
       path.style.strokeDashoffset = '0'

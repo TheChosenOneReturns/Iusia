@@ -27,6 +27,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t249-movimiento-en-la-app · el estilo de la presentación, en la plataforma (T-249, pedido por el humano)
+
+- **Contexto:** al humano le gustó cómo se mueve la presentación y pidió llevarlo a la plataforma, rehacer las casillas, recuperar animaciones que veía perdidas y una firma legible al final del sitio. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t248-sitio-aparte`. **Está solo en local, por decisión del humano.**
+- **Las animaciones perdidas:** no se borró ninguna. Se compararon 21 pantallas con las de `main`, por tipo de animación, y son las mismas. Lo que las apagaba era el detector de equipos lentos: si una vez medía lento, quedaban quietas una semana y sin avisar. Ahora dura diez horas, avisa con «Animarlos igual» y descarta lo que ya estaba guardado.
+- **Decisión:** los gestos cortos siguen aun en un equipo lento (`gestosPermitidos`), salvo que la persona elija «Livianas».
+- **Decisión:** la pluma de la guía aparece un momento en la plataforma (`lib/pluma.ts`, DESIGN.md §15.7): tilda y tacha una tarea, hace la rúbrica de un resultado, subraya el título la primera vez que se abre una pantalla y encierra la diferencia con ANSES. Nunca hace esperar ni escribe importes.
+- **Decisión:** casillas, opciones e interruptores tienen un solo estilo para toda la plataforma (`styles/marcas.css`), sin clases: vale para cualquier `input` nuevo.
+- **También:** las secciones y las barras entran al bajar, las solapas se deslizan, los plegados se abren de a poco, la entrega muestra los papeles en abanico, la agenda terminada recibe un sello y el cielo de Inicio sigue la hora.
+- **Sitio:** la pluma firma «Ariel Balmaceda», con su aclaración. El dibujo sale de `sitio/scripts/firma.mjs`, letra por letra: no usa ninguna tipografía ajena.
+- **Pendiente para la otra parte:** para marcar algo a mano, usar `Marcado`; para un gesto de la pluma, `lib/pluma.ts`. Uno por pantalla, además del título.
+
 ### 2026-12-23 · humano/t247-guia-e-inicio · presentación comercial en PDF (pedido por el humano)
 
 - **Decisión:** `docs/presentacion/` arma un PDF de diez páginas para vender Iusia, con capturas reales de los ejemplos de la guía. El PDF no se versiona. El README dice cómo rehacerlo y qué no se puede afirmar.

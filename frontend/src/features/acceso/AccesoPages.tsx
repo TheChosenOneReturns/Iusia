@@ -2,6 +2,7 @@ import '../../styles/acceso.css'
 import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, Scale, ShieldCheck, TrendingUp, User, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Marcado } from '../../components/ui/Marcado'
 import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
 import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
 import { avisarALaPestana, errorDelFragmento, mensajeErrorGoogle, RUTA_VENTANA_GOOGLE } from '../../lib/casos/google'
@@ -126,7 +127,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
             <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={104} className="acceso-mazo" />
             <span className="acceso-eyebrow">Acceso profesional</span>
           </div>
-          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{title}</h1>
+          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave={title} espera={700}>{title}</Marcado></h1>
           <p className="m-0 text-slate-700">{intro}</p>
           {children}
         </div>

@@ -13,6 +13,9 @@ import {
   suscribirMovimiento,
 } from '../../src/lib/movimiento'
 
+const avisar = vi.hoisted(() => vi.fn())
+vi.mock('../../src/lib/toast', () => ({ showToast: avisar }))
+
 /** Un `requestAnimationFrame` que avanza a mano: cada cuadro llega con el tiempo que diga el test. */
 function cuadrosManuales() {
   let pendiente: FrameRequestCallback | undefined
@@ -66,7 +69,7 @@ describe('Modo liviano (DESIGN.md §15.5)', () => {
     expect(equipoModesto(equipo({ connection: { saveData: true } }))).toBe(true)
   })
 
-  it('pasa a liviano si va lento buena parte del tiempo, lo marca en la raíz y lo recuerda una semana', () => {
+  it('pasa a liviano si va lento buena parte del tiempo, lo marca en la raíz, avisa y lo recuerda por la jornada', () => {
     sinPreferenciaDelSistema()
     const cuadros = cuadrosManuales()
     const oyente = vi.fn()
@@ -82,8 +85,13 @@ describe('Modo liviano (DESIGN.md §15.5)', () => {
     expect(adornosPermitidos()).toBe(false)
     expect(document.documentElement.dataset.movimiento).toBe('liviano')
     expect(oyente).toHaveBeenCalled()
+    // No se apagan en silencio: se avisa y se puede volver atrás.
+    const [mensaje, tono, accion] = avisar.mock.lastCall!
+    expect([mensaje, tono, accion.label]).toEqual(['Esta computadora va lenta: los dibujos quedan quietos por hoy.', 'info', 'Animarlos igual'])
     const { hasta } = JSON.parse(window.localStorage.getItem(CLAVE_MOVIMIENTO)!)
-    expect(hasta - Date.now()).toBeLessThanOrEqual(7 * 24 * 60 * 60 * 1000)
+    expect(hasta - Date.now()).toBeLessThanOrEqual(10 * 60 * 60 * 1000)
+    accion.onClick()
+    expect(modoMovimiento()).toBe('completo')
   })
 
   it('una carga pesada no hace lento a un equipo rápido: la primera visita con `npm run dev` (2026-12-15)', () => {

@@ -1,11 +1,12 @@
-import { adornosPermitidos } from './movimiento'
+import { gestosPermitidos } from './movimiento'
 
 /**
- * Las secciones entran al bajar, como en la presentación (DESIGN.md §9.8): suben unos píxeles y su ícono se dibuja.
+ * Las secciones entran al bajar, como en la presentación (DESIGN.md §15.3): suben unos píxeles y su ícono se dibuja.
  * Nada se esconde de antemano: la animación empieza cuando la sección asoma por abajo y no deja estilos puestos. Si este
  * archivo no corre, o el navegador no sabe observar, la pantalla se ve igual, quieta.
  */
 const PIEZAS = '.surface, [data-asoma]'
+const BARRAS = ':is(.conciliacion-barra, .comparativo-barra, .derecho-barra, .fechas-cese-barra, .moratoria-barra, .cuenta-dias-barra) > *'
 const SALIDA = 'cubic-bezier(0.22, 1, 0.36, 1)'
 const vistas = new WeakSet<Element>()
 
@@ -13,6 +14,13 @@ const vistas = new WeakSet<Element>()
 export function dibujarIcono(icono: Element | null | undefined, demora = 0) {
   icono?.querySelectorAll('path, line, circle, rect, polyline, polygon, ellipse').forEach((trazo, i) => {
     trazo.animate([{ strokeDasharray: '0 72', opacity: 0 }, { opacity: 1, offset: 0.12 }, { strokeDasharray: '72 0', opacity: 1 }], { duration: 760, delay: demora + i * 70, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'backwards' })
+  })
+}
+
+/** Las barras crecen una vez, hasta su medida: el importe ya está escrito al lado. */
+function crecer(pieza: Element) {
+  pieza.querySelectorAll(BARRAS).forEach((barra, i) => {
+    barra.animate({ clipPath: ['inset(0 100% 0 0)', 'inset(0 0 0 0)'] }, { duration: 900, delay: 160 + i * 80, easing: SALIDA, fill: 'backwards' })
   })
 }
 
@@ -28,8 +36,10 @@ export function vigilarEntradas(raiz: HTMLElement) {
     for (const { isIntersecting, boundingClientRect, target } of entradas) {
       if (!isIntersecting) continue
       vigia.unobserve(target)
+      if (!gestosPermitidos()) continue
+      crecer(target)
       // Solo lo que viene de abajo: lo que ya estaba a la vista entró con la pantalla.
-      if (boundingClientRect.top > window.innerHeight * 0.55 && adornosPermitidos()) asomar(target)
+      if (boundingClientRect.top > window.innerHeight * 0.55) asomar(target)
     }
   })
   const anotar = (nodo: ParentNode) => {

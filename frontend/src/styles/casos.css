@@ -703,6 +703,27 @@
 
 .agenda-resumen .casos-accion, .tareas-hechas > summary { min-block-size: 2.75rem; }
 
+/* Con todo hecho, la agenda queda sellada. */
+.agenda-sello {
+  display: grid;
+  place-items: center;
+  block-size: 4.25rem;
+  aspect-ratio: 1;
+  border: 2px solid currentcolor;
+  border-radius: 48% 52% 50% 50% / 51% 49% 51% 49%;
+  outline: 1px solid currentcolor;
+  outline-offset: -0.4375rem;
+  color: var(--tone-official-accent);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-style: italic;
+  rotate: -9deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agenda-sello { animation: sello-cae 460ms cubic-bezier(0.3, 0, 0.2, 1) 900ms backwards; }
+}
+@keyframes sello-cae { from { opacity: 0; scale: 2.1; rotate: 6deg; } 62% { opacity: 1; scale: 0.94; } }
+
 .tareas { display: grid; gap: 1.5rem; min-inline-size: 0; container: tareas / inline-size; }
 .tareas:focus-visible { outline: none; }
 .tareas-grupo { display: grid; gap: 0.5rem; min-inline-size: 0; }

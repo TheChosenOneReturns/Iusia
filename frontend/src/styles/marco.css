@@ -576,6 +576,8 @@
 
 .app-content {
   padding-block: clamp(0.75rem, 1.8vw, 1.5rem) 3.25rem;
+  /* La viñeta entra desde la derecha: sin esto, en el teléfono ensancha la página mientras llega. */
+  overflow-x: clip;
 }
 
 /* Entre pantallas (DESIGN.md §9.3): el expediente cambia de hoja. Los nombres de View Transition se asignan

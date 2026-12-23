@@ -4,7 +4,7 @@ import { MoneyDisplay } from './TraceabilityPrimitives'
 import { AnimatedAsset } from '../motion/AnimatedAsset'
 import { Mazo } from '../brand/Mazo'
 
-import { adornosPermitidos } from '../../lib/movimiento'
+import { gestosPermitidos } from '../../lib/movimiento'
 import { presented } from '../../lib/presented'
 
 /**
@@ -37,7 +37,7 @@ export function VerdictAmount({ amount, source, seal }: {
   const rubrica = useRef<SVGPathElement>(null)
   useEffect(() => {
     const linea = rubrica.current
-    if (!state.arrive || !linea || !adornosPermitidos()) return
+    if (!state.arrive || !linea || !gestosPermitidos()) return
     let vigente = true
     let soltar: (() => void) | undefined
     const traer = import('../../lib/pluma')

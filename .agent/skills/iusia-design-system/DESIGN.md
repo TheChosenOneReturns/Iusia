@@ -850,6 +850,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   3. **Al costado, los casos** (`TusCasos`): los cuatro más recientes. Quien todavía no tiene ninguno ve **Tu primer caso**: cuatro pasos y **Practicar con un ejemplo**, que abre la guía (§11.20).
   4. **¿Qué necesitás saber?** Las doce herramientas, una sola vez cada una, por la pregunta que responden: «¿Ya se puede jubilar?», «¿Cuánto le deben?». Van en tres momentos: antes de pedir el beneficio, cuando ya cobra y para una consulta suelta. La que parte de un caso lo dice: «con un caso cargado».
 - **La lista de preguntas es una sola** (`features/inicio/preguntas.ts`). La usan Inicio, el buscador y la guía de herramientas. Una pantalla nueva del menú suma ahí su pregunta; un test lo exige.
+- **El cielo sigue la hora** (`features/inicio/cielo.ts`): amanecer, día, atardecer y noche, con el sol o la luna en su arco. El lado del texto queda siempre de noche, así el contraste no cambia.
 - **Reglas:** los montos publicados y el elenco no viven en Inicio. El grabado se imprime una vez por sesión. Lo que llega después de la sesión tiene su lugar reservado (CLS 0).
 
 ### 11.3 Cálculo rápido (retirado)
@@ -1106,7 +1107,7 @@ La presentación de Iusia vive en [`sitio/`](../../../sitio/README.md), un proye
 - **Orden:** Vencidas, Para hoy, En los próximos 7 días, Más adelante y Sin fecha. Un grupo vacío no aparece. Arriba, una línea con las cuentas y «Ver N tareas sin responsable».
 - **Fila:** casilla, título, caso, responsable, nota y, a la derecha, cuándo vence con el día de la semana. En el teléfono, primero la fecha.
 - **La fecha siempre dice quién la puso, cuándo y su origen.** La pantalla avisa que Iusia no calcula plazos, y no propone ninguno.
-- **Completar es en el lugar:** la fila queda tachada donde estaba y se puede desmarcar. Editar, reasignar y borrar van en el menú, solo para quien puede cambiar el caso.
+- **Completar es en el lugar:** la pluma tilda y tacha, y la fila queda donde estaba y se puede desmarcar. Con todo hecho, la agenda recibe el sello «Al día». Editar, reasignar y borrar van en el menú, solo para quien puede cambiar el caso.
 - **En la portada del caso** va la misma lista, sin repetir el caso, con «Hechas» plegado.
 - **En Inicio**, junto a la fecha del día: «2 tareas vencidas y 1 para hoy», solo lo propio y lo que no tiene responsable. Sin nada de eso, no aparece.
 
@@ -1161,6 +1162,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | --- | --- |
 | **Botón** | Primario morado Iusia (uno por zona), secundario con borde, fantasma y peligro. Alto mínimo de 44 px. Sobre la noche: el primario en `--text-on-ink-accent` con texto noche, y el secundario translúcido con borde lila |
 | **Campo de texto** | Etiqueta visible arriba, ayuda debajo y error con ícono. Montos con `inputmode="decimal"`, períodos `AAAA-MM` y validación al salir del campo |
+| **Casilla y opción** (`styles/marcas.css`) | Todo `input` de la plataforma, sin una clase. La casilla se tilda de un trazo que se pasa apenas del cuadro; la opción elegida queda encerrada a mano; la fila se tiñe desde la marca. Al señalarla, la tilde se insinúa. Verde solo para lo hecho (`--marca-tinta`), nunca del color del módulo: en Liquidación se leería como un error |
+| **Interruptor** (`.interruptor`) | La perilla se estira al apretarla, llega con envión y muestra la tilde |
+| **Marcado** (`Marcado`) | Subraya o encierra algo a mano. Con `clave`, la primera vez de la visita viene la pluma (§15.7). Uno por pantalla, además del título |
 | **Campo opcional plegado** (`.campo-opcional`) | `<details>` con rótulo y propósito. Se abre solo con valor o error |
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
 | **Grupo repetible** | Un `fieldset` por fila («Cargo 1», «Período simultáneo 2»), con «Quitar» y un botón «Agregar…» al pie |
@@ -1170,7 +1174,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Desde una planilla** (`PlanillaInput`, `.planilla`) | Plegado al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
 | **Atajo a datos del caso** (`.atajo-carga`) | Una fila con el ícono del módulo, qué hay y un botón: «Usar las de la carga», «Completar los haberes» |
 | **Importar la Historia Laboral** | Zona para soltar el archivo, lectura en el navegador con progreso cancelable y filas lista / para revisar / omitida |
-| **Control segmentado** | Filtros de vista y densidad, con indicador deslizante |
+| **Control segmentado** (`.segmented-group`, `.casos-pestanas`) | Filtros de vista y densidad. La elegida se desliza hasta la nueva; donde el navegador no sabe anclar, cambia en el lugar |
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Resumen de errores** | Recibe el foco y lista los campos por su nombre, con enlaces. El mensaje queda junto al campo |
@@ -1191,7 +1195,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Hilo del caso** | Abajo a la izquierda: etapas con estado y enlaces, y «Guardar caso» |
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
-| **Panel de entrega** | Formato, alcance y vista previa de la portada |
+| **Panel de entrega** | Formato, alcance y la portada arriba de los papeles en abanico; al cambiar el alcance llega otra |
 | **Diálogo** (`Dialogo`) | `<dialog>` nativo, para acciones destructivas, reingresar a la sesión, resolver un conflicto o ver el fundamento. Nunca la primera opción |
 | **Botón de Google** (`BotonGoogle`) | «Continuar con Google» con los colores de las pautas de Google (claro u oscuro según el tema) y la «G» sin tocar. Ancho completo en el acceso, debajo del principal; en el diálogo de reingreso, para las cuentas con Google |
 | **Hoja inferior** (`xs`) y **panel lateral** | Detalle de fila, menú «Más» y entrega |
@@ -1364,7 +1368,9 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - la validación aparece con un fundido, **sin sacudidas**.
 - **Gráfico de movilidad:** la línea legal se dibuja en 900 ms, y la judicial, después.
 - **Cambio de paso** (carga, retiro, liquidación): el panel nuevo entra con un fundido y 12 px desde el costado (`paso-entra`, `--dur-slow`).
-- **Plegados:** `<details>` abre y cierra con su altura (`--dur-base`), y el chevron gira.
+- **Plegados:** todo `<details>` del contenido abre y cierra con su altura (360 ms), y el chevron gira. Lo que aparece al marcar una casilla también se despliega.
+- **Al bajar** (`lib/asomar.ts`): cada `.surface` que asoma por abajo sube 28 px, su ícono se dibuja y sus barras crecen una vez. Nada se esconde de antemano: si no corre, la pantalla se ve igual.
+- **Íconos:** el de la pantalla se dibuja al entrar, y el del menú, al señalarlo.
 - **Mosaicos de Inicio:** al pasar el mouse, el ícono se llena del tono y la tarjeta sube 2 px con una sombra en su denominación.
 - **Cambio de tema:** un círculo que crece desde el botón (400 ms).
 
@@ -1392,7 +1398,7 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
   - las pantallas cambian con un fundido (160 y 200 ms), el acceso entra sin la transición del panel y el tema cambia con un fundido;
   - el menú se pliega sin animar su ancho.
 
-  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones.
+  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones. También los gestos cortos (`gestosPermitidos`): la pluma, las casillas y lo que entra al bajar. Con «Livianas» elegida por la persona, tampoco esos.
 
   **Manda la persona** (Cuenta → Preferencias → Animaciones: `iusia-animaciones`). En automático, que es lo que viene, se activa:
   - con dos núcleos o menos, 2 GB de memoria o menos, o el ahorro de datos pedido;
@@ -1400,7 +1406,7 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 
   Medido con el procesador frenado (2026-12-15), los tramos lentos son hasta el 6 % en una computadora normal o dos veces más lenta; el 44 % en una cuatro veces más lenta, y del 69 al 88 % en una seis veces. La primera versión contaba ocho cuadros lentos: la carga de `npm run dev` en un clon nuevo ya los juntaba, y apagaba las animaciones 30 días en una computadora rápida. Los huecos de 900 ms o más no cuentan: son el sistema que dejó de dibujar la ventana.
 
-  Lo medido se recuerda una semana (`iusia-movimiento-2`).
+  Lo medido vale diez horas (`iusia-movimiento-3`) y se avisa con «Animarlos igual». Antes duraba una semana, en silencio, y parecía que las animaciones se habían perdido (T-249).
 - **Rendimiento:**
   - 60 fps con la liquidación de 300 filas;
   - una sola animación costosa a la vez;
@@ -1496,6 +1502,22 @@ Es el documento de un día, para volver a leerlo. No es el caso.
 - **Es el mismo papel.** `DocumentosDelCaso` arma `/entrega` y la copia: un cambio en el documento va ahí, nunca en una de las dos pantallas.
 - **La comparación pone los dos importes, sin restarlos.** Si coinciden dice «El mismo importe», para que se vea qué cambió.
 - **El margen de cada hoja dice «copia de lo entregado el …».** Un papel viejo no puede pasar por el de hoy.
+
+### 15.7 La pluma suelta (T-249)
+
+La pluma de la guía (§11.20) y del sitio aparece también en la plataforma, un momento y para marcar algo que acaba de pasar (`lib/pluma.ts`):
+
+| Cuándo | Qué hace |
+| --- | --- |
+| Se completa una tarea | Tilda la casilla y tacha el título, renglón por renglón |
+| Llega un resultado | Después del golpe del mazo, hace la rúbrica bajo el importe |
+| Se abre una pantalla por primera vez en la visita | Subraya el título. Las siguientes, el subrayado se dibuja solo |
+| Se compara con ANSES | Encierra la diferencia del haber |
+
+- **Nunca hace esperar.** La tarea se guarda en el momento y el importe ya está escrito con su valor final.
+- **La tinta no depende de la pluma:** si no viene, o se corta, el trazo se dibuja solo. Un resultado o una tarea le ganan a un título.
+- **De a una**, y nunca con la guía abierta, con movimiento reducido o con «Livianas».
+- **No escribe texto ni importes** en la plataforma: solo marca.
 
 ---
 

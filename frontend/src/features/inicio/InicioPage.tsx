@@ -12,6 +12,7 @@ import { formatPeriodo } from '../../lib/format'
 import { usePrimeraVez } from '../../lib/entradas'
 import { AbrirSolicitud, ResumenDeAgenda, TusCasos } from '../../routes'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import { cieloDe } from './cielo'
 import { PorticoIlustracion } from './PorticoIlustracion'
 import { preguntas } from './preguntas'
 
@@ -68,16 +69,18 @@ export function InicioPage({
   onCalculated: (calculation: InitialCalculation) => void
 }) {
   const primeraVez = usePrimeraVez('inicio-portico')
+  const [cielo] = useState(() => cieloDe(new Date()))
   const [solicitud] = useCaseField<object | undefined>('carga.solicitud', undefined)
   const hayCaso = Boolean(calculation?.request ?? solicitud)
   return (
     <div className="inicio">
-      <header className="inicio-portico" data-entra={primeraVez || undefined}>
+      <header className="inicio-portico" data-entra={primeraVez || undefined} data-momento={cielo.momento} style={cielo.estilo}>
         <div className="inicio-portico-texto">
           <div className="inicio-hoy"><Hoy /><Suspense fallback={null}><ResumenDeAgenda /></Suspense></div>
           <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos <Marcado clave="inicio" espera={620} className="inicio-hoy-marca"><em>hoy?</em></Marcado></h1>
           <Continuar calculation={calculation} />
         </div>
+        <span className="portico-astro" aria-hidden="true" />
         <PorticoIlustracion />
       </header>
 

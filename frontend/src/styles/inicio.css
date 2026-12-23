@@ -221,12 +221,42 @@
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 1.25rem;
   color: var(--text-on-ink);
+  --cielo-luz: #6344b3;
+  --cielo-medio: #302063;
+  --cielo-lejos: #251750;
   background:
     var(--grano),
-    radial-gradient(ellipse 44% 115% at 79% 79%, #6344b3, transparent 90%),
-    linear-gradient(120deg, var(--ink-night), #302063 82%, #251750);
+    radial-gradient(ellipse 44% 115% at 79% 79%, var(--cielo-luz), transparent 90%),
+    linear-gradient(120deg, var(--ink-night), var(--cielo-medio) 82%, var(--cielo-lejos));
   box-shadow: 0 18px 38px -26px rgb(16 10 48 / 0.6);
 }
+
+/* El cielo sigue la hora, como en la presentación. El lado del texto queda siempre de noche: se lee igual. */
+.inicio-portico[data-momento="amanecer"] { --cielo-luz: #c2618a; --cielo-medio: #47276b; --cielo-lejos: #6b3568; }
+.inicio-portico[data-momento="dia"] { --cielo-luz: #6f7ee6; --cielo-medio: #35349a; --cielo-lejos: #3d4db0; }
+.inicio-portico[data-momento="atardecer"] { --cielo-luz: #d4763f; --cielo-medio: #4d2566; --cielo-lejos: #7a3350; }
+
+.portico-astro {
+  --arco: calc(1 - 4 * (var(--viaje) - 0.5) * (var(--viaje) - 0.5));
+  position: absolute;
+  z-index: -1;
+  inset-block-start: calc(70% - 38% * var(--arco));
+  inset-inline-start: calc(58% + 36% * var(--viaje));
+  inline-size: clamp(2.25rem, 4.4cqi, 3.5rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff3d6 30%, #ffd58c 68%, #ffb765);
+  box-shadow: 0 0 2.5rem 0.5rem rgb(255 205 130 / 0.45);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.inicio-portico[data-momento="noche"] .portico-astro { background: radial-gradient(circle at 34% 40%, #fbf8ff 30%, #cfc0ff); box-shadow: 0 0 2rem 0.25rem rgb(200 180 255 / 0.4); opacity: 0.8; }
+@container inicio (width < 40rem) { .portico-astro { inset-block-start: calc(58% - 34% * var(--arco)); inset-inline-start: calc(64% + 24% * var(--viaje)); inline-size: 2rem; opacity: 0.6; } }
+@media (prefers-reduced-motion: no-preference) {
+  .inicio-portico[data-entra] .portico-astro { animation: astro-sale 1600ms cubic-bezier(0.16, 1, 0.3, 1) 240ms backwards; }
+}
+@keyframes astro-sale { from { opacity: 0; translate: -3rem 7rem; scale: 0.7; } }
+@media (forced-colors: active) { .portico-astro { display: none; } }
 
 .inicio-portico-texto {
   position: relative;

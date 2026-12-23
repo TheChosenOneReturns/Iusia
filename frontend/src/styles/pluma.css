@@ -1,4 +1,4 @@
-/* La pluma suelta: viene, marca y se va (DESIGN.md §9.8). La punta está en el origen. */
+/* La pluma suelta: viene, marca y se va (DESIGN.md §15.7). La punta está en el origen. */
 .pluma-suelta {
   position: fixed;
   z-index: 80;
