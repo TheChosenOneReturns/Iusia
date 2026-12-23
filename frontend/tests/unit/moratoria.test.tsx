@@ -34,7 +34,7 @@ function renderPage(store: CaseStore, path = '/moratoria') {
   )
 }
 
-describe('Planificador de moratoria', () => {
+describe('Moratoria', () => {
   it('conserva el régimen de cada fila del plan hasta que se desmarca la moratoria', async () => {
     const user = userEvent.setup()
     post.mockReset()

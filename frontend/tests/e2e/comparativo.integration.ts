@@ -12,7 +12,7 @@ test('compara los escenarios con el backend real y Liquidación reproduce el tot
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await expect(page.getByRole('form', { name: 'Datos del comparativo' })).toContainText('120 remuneraciones')
@@ -75,7 +75,7 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByLabel(/^Fecha del reclamo administrativo/).fill('2026-03-31')
   await page.getByLabel(/^Fecha de liquidación/).fill('2026-11-30')

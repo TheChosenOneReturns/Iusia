@@ -6,7 +6,7 @@ import { expect, test } from './fixtures'
 test('compara los escenarios del caso y liquida el que más paga', async ({ page }) => {
   await page.goto('/inicio')
   await abrirEjemplo(page)
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Comparar escenarios' })).toBeVisible()

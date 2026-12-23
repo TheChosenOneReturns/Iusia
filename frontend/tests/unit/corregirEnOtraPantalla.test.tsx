@@ -132,7 +132,7 @@ describe('Abrir una solicitud guardada', () => {
     const { user } = abrir('/inicio', {})
     await abrirArchivo(user)
     const aviso = await screen.findByRole('alert')
-    expect(aviso).toHaveTextContent('El motor no aceptó un dato de «caso.json». Corregilo en el archivo y volvé a abrirlo.')
+    expect(aviso).toHaveTextContent('No se puede calcular con un dato de «caso.json». Corregilo en el archivo y volvé a abrirlo.')
     expect(aviso).toHaveTextContent(`Servicios › 1.º › Hasta: ${problema}`)
   })
 
@@ -141,7 +141,7 @@ describe('Abrir una solicitud guardada', () => {
     const { user } = abrir('/inicio', {})
     await abrirArchivo(user)
     const aviso = await screen.findByRole('alert')
-    expect(aviso).toHaveTextContent('El motor no aceptó 8 datos de «caso.json».')
+    expect(aviso).toHaveTextContent('No se puede calcular con 8 datos de «caso.json».')
     expect(within(aviso).getAllByRole('listitem')).toHaveLength(5)
     expect(aviso).toHaveTextContent('Y 3 más.')
   })

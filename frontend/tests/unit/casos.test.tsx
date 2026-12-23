@@ -119,7 +119,7 @@ describe('Acceso obligatorio (DESIGN.md §3.7)', () => {
     expect(screen.queryByRole('link', { name: 'Seguir sin cuenta' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
     await signIn(user)
-    expect(await screen.findByRole('heading', { name: 'Simulador de movilidad previsional' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Movilidad' })).toBeInTheDocument()
   })
 
   it('salir lleva al acceso sin «volver» y lo avisa', async () => {
@@ -144,7 +144,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })
     await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
     const nombre = 'Expediente 12'
     await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
@@ -176,7 +176,7 @@ describe('Cuenta y casos guardados', () => {
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/casos', repo)
     await user.click(await screen.findByRole('button', { name: 'Abrir Pérez Ficticio, Juan' }))
-    expect(await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toHaveTextContent('$ 1.253.182,22')
   })
@@ -244,7 +244,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })
 
     await user.click(await screen.findByRole('button', { name: 'Guardar caso' }))
     const naming = await screen.findByRole('dialog', { name: 'Guardar el caso' })
@@ -488,7 +488,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })
 
     await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
     const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })

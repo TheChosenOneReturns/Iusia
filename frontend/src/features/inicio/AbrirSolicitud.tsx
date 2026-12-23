@@ -49,7 +49,7 @@ export function AbrirSolicitud({ onCalculated }: { onCalculated: (calculation: I
     try {
       body = JSON.parse(await readText(file))
     } catch {
-      setError(`«${file.name}» no es un JSON válido.`)
+      setError(`«${file.name}» no se puede leer. Tiene que ser una solicitud descargada desde Iusia.`)
       return
     }
     if (!looksLikeRequest(body)) {
@@ -66,7 +66,7 @@ export function AbrirSolicitud({ onCalculated }: { onCalculated: (calculation: I
         const { datosRechazados, mensajeLegible } = await import('../../lib/erroresDelMotor')
         const datos = datosRechazados(apiError)
         if (datos.length > 0) setRechazados({ archivo: file.name, datos })
-        else setError(apiError ? mensajeLegible(apiError.mensaje) : 'El motor no pudo calcular esa solicitud.')
+        else setError(apiError ? mensajeLegible(apiError.mensaje) : 'No se pudo calcular esa solicitud.')
         return
       }
       // El archivo es otro caso: antes su resultado quedaba dentro del que estaba abierto (E1-07).
@@ -93,7 +93,7 @@ export function AbrirSolicitud({ onCalculated }: { onCalculated: (calculation: I
       {rechazados && (
         <div role="alert" className="callout-banner is-danger m-0 grid basis-full gap-1.5">
           <p className="m-0">
-            El motor no aceptó {rechazados.datos.length === 1 ? 'un dato' : `${rechazados.datos.length} datos`} de «{rechazados.archivo}».
+            No se puede calcular con {rechazados.datos.length === 1 ? 'un dato' : `${rechazados.datos.length} datos`} de «{rechazados.archivo}».
             {' '}{rechazados.datos.length === 1 ? 'Corregilo' : 'Corregilos'} en el archivo y volvé a abrirlo.
           </p>
           <ul className="rechazos">

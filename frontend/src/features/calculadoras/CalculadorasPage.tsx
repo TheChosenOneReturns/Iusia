@@ -36,9 +36,7 @@ export function CalculadorasPage() {
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={Calculator} title="Calculadoras" vineta="abaco">
-        Los intereses de una lista de importes con la tasa pasiva del BCRA o las de ARCA, la actualización de importes
-        por IPC, RIPTE o ISBIC, el pase a pesos de importes en australes y otras monedas anteriores, y los montos oficiales
-        de un mes desde 1995. Cada número sale con su fuente.
+        Intereses, importes actualizados, monedas anteriores y los montos oficiales de un mes. Cada número, con su fuente.
       </PageHeader>
       <div role="group" aria-label="Calculadora" className="segmented-group no-print justify-self-start">
         <button type="button" className="segmented-btn" aria-pressed={vista === 'intereses'} onClick={() => setVista('intereses')}>

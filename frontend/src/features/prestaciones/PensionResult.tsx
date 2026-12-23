@@ -148,7 +148,7 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
         {wide && (
           <p className="m-0 text-sm text-slate-700">
             {shares.supplement || shares.bonus
-              ? 'El suplemento y el bono son del grupo: la API los reparte entre los beneficiarios en proporción a su parte.'
+              ? 'El suplemento y el bono son del grupo: se reparten entre los beneficiarios en proporción a su parte.'
               : 'La bonificación por zona austral va por beneficiario, según dónde reside cada uno.'}
             {' '}<a href="#pension-beneficiarios-sec" className="font-semibold text-link underline">Ver la parte de cada uno</a>.
           </p>

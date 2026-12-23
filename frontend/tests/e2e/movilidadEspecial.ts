@@ -92,7 +92,7 @@ export async function abrirDocente(page: Page) {
   await page.locator('input[type="file"][accept*="json"]').setInputFiles({
     name: 'docente.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(comparativoPedido.value.haber_inicial)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
   return haber
 }
 

@@ -99,7 +99,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
   return (
     <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
       <PageHeader icon={Signpost} title="En qué régimen encuadra" vineta="escudo">
-        Todas las vías que los servicios del caso hacen posibles: cuáles se cumplen, qué falta en las demás y cuánto paga cada una.
+        Todas las vías posibles: cuáles se cumplen, qué falta en las demás y cuánto paga cada una.
       </PageHeader>
 
       {!caso ? (
@@ -155,7 +155,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           {encuadre.isError && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-start" aria-disabled={encuadre.isPending}>
+          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={encuadre.isPending}>
             {encuadre.isPending ? 'Comparando…' : 'Comparar regímenes'}
           </button>
         </form>

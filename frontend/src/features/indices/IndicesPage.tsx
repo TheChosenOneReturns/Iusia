@@ -333,7 +333,7 @@ export function IndicesPage() {
   return (
     <div className="indices grid min-w-0 gap-6">
       <PageHeader icon={TrendingUp} title="Índices oficiales" vineta="abaco">
-        Las series con que calcula Iusia, con su fuente: para explicar de dónde sale un coeficiente o una movilidad.
+        Las series con que calcula Iusia, mes por mes y con su fuente.
       </PageHeader>
 
       <div className="indices-controles">

@@ -222,7 +222,7 @@ describe('T-53 · garantías de la pensión', () => {
     expect(bonus).toHaveTextContent('Haber considerado para el bono: $ 490.000,00')
     expect(bonus).toHaveTextContent('$ 24.158,46')
     expect(within(section).getByRole('row', { name: /Total del mes/ })).toHaveTextContent('$ 514.158,46')
-    expect(section).toHaveTextContent('la API los reparte entre los beneficiarios')
+    expect(section).toHaveTextContent('se reparten entre los beneficiarios')
 
     const table = screen.getByRole('table', { name: 'Importe y derecho por beneficiario' })
     expect(within(table).getByRole('columnheader', { name: 'Suplemento' })).toBeInTheDocument()

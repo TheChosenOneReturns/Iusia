@@ -134,7 +134,7 @@ describe('E2-08 · Traspasos', () => {
     expect(leer(store)).toEqual([])
     post.mockResolvedValueOnce({ data: respuesta.value, response: new Response() } as never)
     await userEvent.click(comparar)
-    await waitFor(() => expect(leer(store)[0]?.detalle).toContain('Cobros estimados por el motor'))
+    await waitFor(() => expect(leer(store)[0]?.detalle).toContain('Cobros estimados por Iusia'))
     expect(leer(store)[0].origen).toBe('Carga del caso')
   })
 })

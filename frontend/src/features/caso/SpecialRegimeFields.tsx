@@ -75,7 +75,7 @@ function SimultaneityFields({ draft, errors, onChange }: {
       <legend className="mb-1 text-sm font-bold text-slate-700">Simultaneidad universitaria</legend>
       <p className="m-0 text-sm text-slate-700">
         Para cargos de hasta 20 horas semanales con servicios simultáneos (Res. SSS 33/2009 anexo art. 1 inc. b). En lugar
-        del suplemento, la API suma un adicional por cada año simultáneo sobre la remuneración del mejor cargo. Las
+        del suplemento se suma un adicional por cada año simultáneo sobre la remuneración del mejor cargo. Las
         remuneraciones del haber general van sin el cargo simultáneo.
       </p>
       <div className={fieldGrid}>
@@ -235,7 +235,7 @@ function RegimeData({ regimen, draft, errors, onChange }: {
               value={draft.promedio_remuneraciones} error={errors.promedio_remuneraciones}
               onChange={(value) => onChange('promedio_remuneraciones', value)} />
             <CaseInput id="remuneracion_cargo" label="Remuneración del cargo al cese (opcional)" inputMode="decimal"
-              hint="Fija el límite del haber. Sin ella, el límite no se aplica y la API lo avisa."
+              hint="Fija el límite del haber. Sin ella, el límite no se aplica y el resultado lo avisa."
               value={draft.remuneracion_cargo} error={errors.remuneracion_cargo}
               onChange={(value) => onChange('remuneracion_cargo', value)} />
           </>

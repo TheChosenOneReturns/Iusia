@@ -1408,7 +1408,7 @@ export function CaseWizard({
         {step === 3 && request && (
           <>
             <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} onClick={() => downloadRequest(request)}>
-              <Download aria-hidden="true" size={16} /> Descargar solicitud JSON
+              <Download aria-hidden="true" size={16} /> Descargar solicitud
             </button>
             <button type="submit" data-guia="calcular" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
               {calculation.isPending ? 'Calculando…' : 'Calcular haber inicial'} <ArrowRight aria-hidden="true" size={16} />

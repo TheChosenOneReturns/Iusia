@@ -519,7 +519,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
         onCalculated?.(response.calculation)
         setOpenModules((current) => ({ ...current, 'comparacion-section': true }))
       } else {
-        setCompareError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el otro criterio.')
+        setCompareError(('error' in response && response.error?.mensaje) || 'No se pudo calcular con el otro criterio.')
       }
     } catch {
       setCompareError('No pudimos comunicarnos con el servidor de cálculo.')
@@ -549,7 +549,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
         if (regimenEnCarga?.regimen === solicitud.regimen) setRegimenEnCarga({ ...regimenEnCarga, regimen: 'general' })
         onCalculated?.(response.calculation)
       } else {
-        setErrorDelCambio(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el régimen general.')
+        setErrorDelCambio(('error' in response && response.error?.mensaje) || 'No se pudo calcular el régimen general.')
       }
     } catch {
       setErrorDelCambio('No pudimos comunicarnos con el servidor de cálculo.')
@@ -598,7 +598,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
       {!embedded && (
         <PageHeader
           icon={WalletCards}
-          title="Resultado y trazabilidad del haber inicial"
+          title="Haber inicial"
           headingRef={heading}
           vineta="balanza"
           describedBy={comparison?.error ? 'comparison-error' : undefined}

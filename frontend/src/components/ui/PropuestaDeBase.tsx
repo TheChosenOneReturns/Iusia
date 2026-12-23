@@ -30,7 +30,7 @@ export function PropuestaDeBase({
     <section role="region" aria-label="Propuesta de base y período" className="base-propuesta no-print">
       <div className="base-propuesta-cuerpo">
         <p className="base-propuesta-titulo m-0">
-          <Link2 aria-hidden="true" size={16} />
+          <Link2 aria-hidden="true" size={16} className="shrink-0" />
           <span>
             {tieneDatosPrevios
               ? `Hay una base más reciente en ${origen.etiqueta}`

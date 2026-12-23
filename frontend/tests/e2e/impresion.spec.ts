@@ -7,7 +7,7 @@ async function abrirResultado(page: Page) {
   await page.locator('input[type="file"][accept*="json"]').setInputFiles({
     name: 'caso-ficticio.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(solicitud.value)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 }
 
 test('en papel, el importe va en negro sobre blanco, el desglose abierto y sin controles', async ({ page }) => {

@@ -163,7 +163,7 @@ export function PeriodAmounts({ amounts }: { amounts: Amounts }) {
         Montos de <time dateTime={amounts.periodo} className="tabular-amount">{month}</time>
       </h2>
       {apiEnv.mode === 'mock' && (
-        <p className="callout-banner is-warning m-0 font-medium">Resultado de demostración: Prism devuelve el ejemplo del contrato.</p>
+        <p className="callout-banner is-warning m-0 font-medium">Resultado de demostración: los importes son los de un ejemplo fijo.</p>
       )}
       <div className="surface overflow-hidden">
         <dl className="verdict-kpis m-0 border-0 sm:grid-cols-3">

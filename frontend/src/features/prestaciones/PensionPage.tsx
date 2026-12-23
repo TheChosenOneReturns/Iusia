@@ -132,7 +132,7 @@ export function PensionPage() {
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={Users} title="Pensión por fallecimiento" vineta="arbol">
-        La pensión del grupo y la parte de cada beneficiario, con el derecho y el fundamento de cada uno.
+        Quién tiene derecho, cuánto le toca a cada uno y por qué.
       </PageHeader>
       <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate
         onSubmit={submit} aria-labelledby="pension-form">
@@ -264,7 +264,7 @@ export function PensionPage() {
         <OtherBenefitsField disabled={calculation.isPending || busy} value={otrasPrestaciones}
           error={errors.otras_prestaciones} onChange={setOtrasPrestaciones}
           label="Otras prestaciones del beneficiario con derecho (opcional)"
-          hint="Solo si un único beneficiario tiene derecho: por ejemplo, su jubilación propia. Cuenta solo para el bono previsional. Con dos o más beneficiarios con derecho, la API no la admite." />
+          hint="Solo si un único beneficiario tiene derecho: por ejemplo, su jubilación propia. Cuenta solo para el bono previsional. Con dos o más beneficiarios con derecho, no se puede usar." />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           nombres={{ periodo_alta: 'Período de alta', fecha_fallecimiento: 'Fecha de fallecimiento', 'causante.haber': 'Haber al fallecimiento' }}
           puedeCorregir={['periodo_alta', 'fecha_fallecimiento', 'causante.haber', 'causante.ingreso_base', 'causante.remuneraciones', 'causante.condicion_aportante', 'beneficiarios', 'otras_prestaciones', 'causante.meses_anses', 'causante.otras_cajas', 'causante.porcentaje_anses']}
@@ -280,7 +280,7 @@ export function PensionPage() {
           <PensionResult result={result} focusResult={!calculation.isIdle} siguiente={result.regimen_especial ? (
             <p className="next-step no-print m-0 text-sm text-slate-700">
               Iusia todavía no proyecta la movilidad de una pensión de un régimen especial: sigue a una parte de la remuneración
-              del cargo, y la API solo mueve el haber entero.
+              del cargo, y hoy solo se puede mover el haber entero.
             </p>
           ) : (
             <NextStep to="/movilidad" label="Proyectar con movilidad"

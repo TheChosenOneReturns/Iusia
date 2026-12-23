@@ -33,7 +33,7 @@ test('Movilidad muestra solapamientos, repetición, excepciones activas y restau
   await page.getByRole('checkbox', { name: /Tiene derecho al haber mínimo garantizado/ }).check()
   const excepciones = page.getByRole('region', { name: 'Excepciones y ajustes activos' })
   await expect(excepciones).toContainText('Haber mínimo garantizado')
-  await excepciones.getByText(/Revisar \d+ ajustes sin efecto/).click()
+  await excepciones.getByText(/ver los \d+ que se pueden activar/).click()
   await expect(excepciones).toContainText('Zona austral')
   await excepciones.getByText(/Versiones previas de supuestos/).click()
   await excepciones.getByRole('button', { name: 'Restaurar esta versión' }).first().click()

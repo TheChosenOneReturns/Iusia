@@ -651,10 +651,11 @@ export function DerechoPage() {
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader icon={ShieldCheck} title="Derecho a jubilarse" vineta="escudo" actions={<NuevoCaso />}>
-        Verificá edad, servicios declarados y vías posibles antes de liquidar el primer haber.
+        Si ya cumple, qué le falta y qué otras vías tiene.
       </PageHeader>
 
       <div className="no-print grid min-w-0 gap-6">
+      <h2 className="sr-only">Cargar los datos</h2>
       <HistoryDocumentInput
         existing={{ services, payments: payRows }}
         cotejo={cotejo}
@@ -708,11 +709,7 @@ export function DerechoPage() {
                 {services.length > 0 ? plural(services.length, 'servicio', 'servicios') : 'Servicios opcionales para PUAM'}
               </span>
             </div>
-            <p className="m-0 text-xs text-slate-600">
-              {mutation.isPending
-                ? 'Verificando edad legal, años computados y vías alternativas…'
-                : 'Se verifican edad a la fecha elegida, servicios con o sin aportes y alternativas legales.'}
-            </p>
+            {mutation.isPending && <p className="m-0 text-xs text-slate-600">Verificando la edad, los años y las otras vías…</p>}
           </div>
         </div>
 
@@ -814,8 +811,6 @@ export function DerechoPage() {
         />
 
         <div className="grid min-w-0 gap-3">
-          <CertificadoServicios cotejo={cotejo} disabled={busyImport || mutation.isPending} />
-          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busyImport || mutation.isPending} onAgregar={agregarSicam} />
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios para evaluar el derecho">
               <div className="wizard-collection-head">
@@ -974,6 +969,9 @@ export function DerechoPage() {
             </div>
           )}
 
+          {/* Después de los servicios: son otras maneras de sumarlos, para cuando la Historia Laboral no alcanza. */}
+          <CertificadoServicios cotejo={cotejo} disabled={busyImport || mutation.isPending} />
+          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busyImport || mutation.isPending} onAgregar={agregarSicam} />
           <PlanillaInput
             id="derecho-csv-servicios"
             label="Elegir un archivo CSV de servicios"
@@ -1018,7 +1016,7 @@ export function DerechoPage() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <button type="submit" className="inicio-primario" disabled={mutation.isPending || busyImport}>
             <ShieldCheck aria-hidden="true" size={17} />
             {mutation.isPending ? 'Evaluando derecho…' : 'Evaluar derecho'}

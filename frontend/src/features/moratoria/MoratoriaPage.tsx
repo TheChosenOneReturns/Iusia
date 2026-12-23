@@ -273,8 +273,8 @@ export function MoratoriaPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={CalendarClock} title="Planificador de moratoria" vineta="reloj-arena">
-        Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
+      <PageHeader icon={CalendarClock} title="Moratoria" vineta="reloj-arena">
+        Cuántos meses faltan para los 30 años y cuáles se pueden regularizar con cada ley.
       </PageHeader>
 
       <form noValidate onSubmit={submit} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
@@ -309,7 +309,7 @@ export function MoratoriaPage() {
         {plan.isError && (
           <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
         )}
-        <button type="submit" className="inicio-primario justify-self-start" aria-disabled={plan.isPending}>
+        <button type="submit" className="inicio-primario justify-self-end" aria-disabled={plan.isPending}>
           {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}
         </button>
       </form>

@@ -87,7 +87,7 @@ export function ResumenDeDatos({ destino, registros, haber, periodo, origen, liq
         </div>
         {!movilidad && <div className="grid gap-2">
           <strong className="text-slate-950">Haberes percibidos</strong>
-          {estimar ? <p className="m-0">El motor estima lo cobrado con la movilidad legal. Los cobros de Liquidación quedan fuera por la opción elegida.</p>
+          {estimar ? <p className="m-0">Iusia estima lo cobrado con la movilidad legal. Los cobros de Liquidación quedan fuera por la opción elegida.</p>
             : sinCobros ? <p className="m-0">Faltan los cobros mensuales de Liquidación.</p>
               : <>
                 <div className="flex flex-wrap gap-2">

@@ -46,7 +46,7 @@ test('el haber avisa si los sueldos de 1991 están en australes, y convertidos y
     await page.locator('input[type="file"][accept*="json"]').setInputFiles({
       name: 'caso.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(solicitud(sueldo))),
     })
-    await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
     return (await (await haber).json()) as { haber_inicial: string }
   }
 

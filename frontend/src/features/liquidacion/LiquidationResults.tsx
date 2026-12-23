@@ -188,7 +188,7 @@ function ConceptosYDescuentos({
       <div className="grid gap-1">
         <h3 id="liquidacion-conceptos-titulo" className="surface-heading m-0">Control de conceptos y descuentos</h3>
         <p className="m-0 text-sm text-slate-700 prose-measure">
-          Resumen de los conceptos liquidados y descontados por el motor sin duplicaciones, tomado directamente de la respuesta oficial.
+          Lo que se liquidó y lo que se descontó, una sola vez cada concepto.
         </p>
       </div>
       <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -989,7 +989,7 @@ export function LiquidationResults({
             )}
             {result.tope.supera_umbral && (
               <dd className="m-0 mt-0.5 text-xs font-semibold text-warning">
-                La quita alcanza el umbral informado por el motor.
+                La quita alcanza el umbral informado.
               </dd>
             )}
           </div>

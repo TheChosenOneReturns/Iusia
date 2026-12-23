@@ -289,8 +289,8 @@ export function MovilidadPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <PageHeader icon={ChartNoAxesCombined} title="Simulador de movilidad previsional" vineta="reloj">
-        Proyectá un haber mes a mes y compará la movilidad legal con los tramos de una sentencia o con la remuneración del cargo.
+      <PageHeader icon={ChartNoAxesCombined} title="Movilidad" vineta="reloj">
+        Un haber mes por mes, por ley o como manda una sentencia.
       </PageHeader>
 
       <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/movilidad" />

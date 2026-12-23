@@ -164,9 +164,9 @@ export function FechasDeCeseSection({ request }: { request?: Request }) {
       const respuesta = await compararFechasDeCese(request)
       setEstado('resultado' in respuesta && respuesta.resultado
         ? { fase: 'hecho', resultado: respuesta.resultado }
-        : { fase: 'error', mensaje: respuesta.error ?? 'El motor no devolvió la comparación.' })
+        : { fase: 'error', mensaje: respuesta.error ?? 'No llegó la comparación. Probá de nuevo.' })
     } catch {
-      setEstado({ fase: 'error', mensaje: 'No se pudo conectar con el motor. Probá de nuevo en un momento.' })
+      setEstado({ fase: 'error', mensaje: 'No pudimos comunicarnos con el servidor de cálculo. Probá de nuevo en un momento.' })
     }
   }
 

@@ -10,7 +10,7 @@ test('compara las fechas de cese del caso y destaca la que más paga', async ({ 
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 
   // El módulo llega plegado (#411).
   await page.getByRole('button', { name: /^¿Conviene cesar otro mes\?/ }).click()

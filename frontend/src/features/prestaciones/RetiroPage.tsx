@@ -275,8 +275,7 @@ export function RetiroPage() {
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={HeartPulse} title="Retiro por invalidez" vineta="faro">
-        Determiná el ingreso base de los últimos 60 meses y el haber según la condición de aportante (Ley 24.241 art. 97) y, si
-        corresponde, el régimen especial del cargo.
+        El haber según los sueldos de los últimos 60 meses y los aportes de la persona (Ley 24.241 art. 97).
       </PageHeader>
 
       <form

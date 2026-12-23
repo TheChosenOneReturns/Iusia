@@ -128,7 +128,7 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
         {report}
       </div>
       {apiEnv.mode === 'mock' && (
-        <p className="callout-banner is-warning m-0 font-medium">Resultado de demostración: Prism devuelve el ejemplo del contrato.</p>
+        <p className="callout-banner is-warning m-0 font-medium">Resultado de demostración: los importes son los de un ejemplo fijo.</p>
       )}
       <div className="surface overflow-hidden">
         <div className="result-primary grid gap-2.5">
