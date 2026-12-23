@@ -329,8 +329,6 @@ body {
   font-weight: 650;
 }
 
-/* ── App Shell & Grouped Navigation ────────────────────────────── */
-
 .app-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -341,7 +339,6 @@ body {
 /* El rail solo existe desde 62rem; debajo, panel lateral y barra inferior. */
 .app-rail {
   display: none;
-  background: var(--surface-ink);
   color: var(--text-on-ink);
 }
 
@@ -370,12 +367,6 @@ body {
 .brand-mark {
   display: grid;
   place-items: center;
-  inline-size: 2.375rem;
-  block-size: 2.375rem;
-  border-radius: 0.625rem;
-  background: var(--text-on-ink-accent);
-  color: var(--surface-ink);
-  box-shadow: inset 0 -1px 0 rgb(20 24 60 / 0.18);
 }
 
 .app-navigation {
@@ -396,11 +387,6 @@ body {
 .app-nav-group-label {
   margin: 0;
   padding-inline: 0.625rem;
-  color: var(--text-on-ink-label);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .app-nav-list {
@@ -421,7 +407,6 @@ body {
   padding: 0.4375rem 0.75rem;
   border-radius: 0.5rem;
   color: var(--text-on-ink-soft);
-  font-size: 0.84375rem;
   font-weight: 500;
   line-height: 1.25;
   text-decoration: none;
@@ -885,12 +870,6 @@ body {
   scale: 0.9;
 }
 
-.theme-switch-btn[aria-pressed="true"] {
-  background: var(--surface-paper);
-  color: var(--tone-accent-accent);
-  box-shadow: 0 1px 2px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.4));
-}
-
 .theme-switch-btn svg {
   transition: scale var(--dur-instant) var(--ease-out);
 }
@@ -1213,14 +1192,6 @@ a.case-thread-link:hover {
   .case-autosave {
     display: none;
   }
-
-  .app-workspace:has(.case-bar) .app-content {
-    padding-block-end: calc(9rem + env(safe-area-inset-bottom));
-  }
-}
-
-.app-workspace:has(.case-bar) .app-content {
-  padding-block-end: 5.5rem;
 }
 
 @media print {
@@ -1228,8 +1199,6 @@ a.case-thread-link:hover {
     display: none;
   }
 }
-
-/* ── Hero & Verdict Surfaces (Layer 1 · 3s) ─────────────────────── */
 
 .display-heading {
   margin: 0;
@@ -1275,7 +1244,6 @@ a.case-thread-link:hover {
 
 .result-primary {
   padding: clamp(1.25rem, 2.6vw, 1.875rem);
-  background: linear-gradient(135deg, var(--verdict-from) 0%, var(--verdict-to) 100%);
   color: #fff;
 }
 
@@ -1479,7 +1447,7 @@ a.case-thread-link:hover {
   .remuneraciones-export-accion button { justify-content: center; }
 }
 
-/* ── Sticky Section Anchor Bar ──────────────────────────────────── */
+/* ── Índice de secciones, fijo arriba del resultado ── */
 
 .section-anchors {
   position: sticky;
@@ -1533,7 +1501,7 @@ a.case-thread-link:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Semantic Status Pills & Callouts ───────────────────────────── */
+/* ── Etiquetas de estado y avisos ── */
 
 .status-pill {
   display: inline-flex;
@@ -1618,7 +1586,7 @@ a.case-thread-link:hover {
   color: var(--tone-judicial-text);
 }
 
-/* ── Financial-Legal Data Tables (Layer 2 · 30s) ────────────────── */
+/* ── Tablas de importes ── */
 
 .table-toolbar {
   display: flex;
@@ -1876,7 +1844,7 @@ a.case-thread-link:hover {
 }
 .reclamo-card { box-shadow: inset 3px 0 0 var(--tone-judicial-accent), var(--panel-shadow); }
 
-/* ── Progressive Traceability Accordion (Layer 3 · 300s) ────────── */
+/* ── La cuenta, paso a paso y plegable ── */
 
 .trace-details {
   border: 1px solid var(--panel-border);
@@ -2098,8 +2066,6 @@ a.case-thread-link:hover {
   box-shadow: inset 3px 0 0 var(--tone-positive-accent);
 }
 
-/* ── Case Workspace & Wizard ────────────────────────────────────── */
-
 .case-workspace {
   display: grid;
   align-items: start;
@@ -2188,7 +2154,6 @@ a.case-thread-link:hover {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.375rem;
   margin: 0;
   padding: 0;
@@ -2311,13 +2276,7 @@ a.case-thread-link:hover {
 }
 
 .wizard-control[aria-invalid="true"] {
-  border-color: var(--tone-danger-accent);
   background: var(--surface-field-invalid);
-}
-
-.deferred-ledger-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 24rem;
 }
 
 /* ── Tablas v3: región, prioridad de columnas y detalle por fila ──
@@ -2809,8 +2768,6 @@ a.case-thread-link:hover {
   border-color: var(--tone-judicial-border);
 }
 
-/* ── Motion de la etapa 3 (DESIGN.md §9.3) ─────────────────────── */
-
 /* Entre pantallas (DESIGN.md §9.3): el expediente cambia de hoja. Los nombres de View Transition se asignan
    únicamente mientras navega ([data-nav-direction]), evitando capas compuestas permanentes en reposo. */
 :root[data-nav-direction]:not([data-theme-transition]) .app-content {
@@ -3053,10 +3010,6 @@ a.case-thread-link:hover {
 
 .app-navigation[style*="--slider-h"] .app-nav-slider {
   opacity: 1;
-}
-
-.app-rail .app-nav-link[aria-current="page"] {
-  background: transparent;
 }
 
 /* Cuando no hay View Transition activa (atrás/adelante, plegado de riel o Firefox/Safari), el deslizador se mueve suavemente por CSS. */
@@ -3305,7 +3258,6 @@ a.case-thread-link:hover {
   position: fixed;
   z-index: 60;
   inset-inline-end: 1.25rem;
-  inset-block-end: 1.25rem;
   inline-size: min(24rem, calc(100vw - 2rem));
   pointer-events: none;
 }
@@ -3409,7 +3361,6 @@ a.case-thread-link:hover {
 @media (max-width: 39.99rem) {
   .toaster {
     inset-inline: 1rem;
-    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
     inline-size: auto;
   }
 }
@@ -3516,75 +3467,6 @@ a.case-thread-link:hover {
   }
 }
 
-/* ── Etapa 4: inicio, guilloché e ilustraciones (DESIGN.md §3.3 y §10) ── */
-
-/* Guilloché: los SVG son máscaras; el color sale del tema. */
-.inicio-hero {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 0.625rem;
-  overflow: hidden;
-  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.5rem) clamp(2.5rem, 5vw, 3.75rem);
-  border: 1px solid #2a3070;
-  border-radius: 1rem;
-  background: var(--hero-ink);
-  color: var(--text-on-ink);
-}
-
-.inicio-hero p {
-  color: var(--text-on-ink-soft);
-  font-size: 0.9375rem;
-}
-
-.inicio-hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-block-end: 0;
-  inset-inline-start: 0;
-  inline-size: calc(100% + 900px);
-  block-size: 9rem;
-  background: var(--text-on-ink-accent);
-  opacity: 0.16;
-  mask: url("./assets/guilloche/banda.svg") repeat-x 0 100% / 900px auto;
-}
-
-.inicio-hero::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-block-start: -9rem;
-  inset-inline-end: -7rem;
-  inline-size: 28rem;
-  aspect-ratio: 1;
-  background: var(--text-on-ink-accent);
-  opacity: 0.13;
-  mask: url("./assets/guilloche/roseta.svg") center / contain no-repeat;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .inicio-hero::before {
-    animation: guilloche-deriva 60s linear infinite;
-  }
-
-  .inicio-hero::after {
-    animation: guilloche-gira 240s linear infinite;
-  }
-}
-
-@keyframes guilloche-deriva {
-  to {
-    translate: -900px 0;
-  }
-}
-
-@keyframes guilloche-gira {
-  to {
-    rotate: 1turn;
-  }
-}
-
 /* Veredicto: roseta tenue a la derecha de la cifra. */
 .result-primary {
   position: relative;
@@ -3600,8 +3482,6 @@ a.case-thread-link:hover {
   inset-inline-end: -6rem;
   inline-size: 20rem;
   aspect-ratio: 1;
-  background: var(--text-on-ink-accent);
-  opacity: 0.07;
   mask: url("./assets/guilloche/roseta.svg") center / contain no-repeat;
   pointer-events: none;
 }
@@ -3618,8 +3498,6 @@ a.case-thread-link:hover {
   position: absolute;
   z-index: -1;
   inset: 0 0 0 55%;
-  background: var(--tone-accent-accent);
-  opacity: 0.07;
   mask: url("./assets/guilloche/campo.svg") repeat 0 0 / 240px 240px;
   pointer-events: none;
 }
@@ -3832,127 +3710,9 @@ a.case-thread-link:hover {
   color: var(--tone-accent-accent);
 }
 
-.state-art .acento {
-  stroke: var(--tone-judicial-accent);
-}
-
-.state-art .relleno {
-  fill: var(--surface-recessed);
-}
-
-.state-art .papel {
-  fill: var(--surface-paper);
-}
-
-.state-art .frente {
-  fill: var(--tone-accent-bg);
-}
-
-.state-art .celda {
-  fill: var(--border-subtle);
-  stroke: none;
-}
-
-.state-art .acento-relleno {
-  fill: var(--tone-judicial-accent);
-  stroke: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .state-art .art-hoja {
-    animation: hoja-asienta 600ms var(--ease-out) both;
-  }
-
-  .state-art .art-hoja-2 {
-    animation-delay: 140ms;
-  }
-
-  .state-art .art-lupa-recorre {
-    animation: lupa-recorre 1.6s var(--ease-in-out) 300ms both;
-  }
-
-  .state-art .art-enchufe {
-    animation: enchufe-pulso 1.2s var(--ease-in-out) 3;
-  }
-
-  .state-art .art-chispa {
-    animation: chispa 1.2s steps(2, jump-none) 3;
-  }
-
-  .state-art .art-pila {
-    animation: pila 1.8s var(--ease-in-out) infinite both;
-  }
-
-  .state-art .art-pila-2 {
-    animation-delay: 180ms;
-  }
-
-  .state-art .art-pila-3 {
-    animation-delay: 360ms;
-  }
-
-  .state-art .art-check {
-    stroke-dasharray: 1;
-    animation: check-dibuja 500ms var(--ease-out) 200ms both;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .state-art * {
     animation: none !important;
-  }
-}
-
-@keyframes hoja-asienta {
-  from {
-    opacity: 0;
-    translate: 0 -0.625rem;
-  }
-}
-
-@keyframes lupa-recorre {
-  from {
-    translate: -3.5rem -0.875rem;
-  }
-}
-
-@keyframes enchufe-pulso {
-  50% {
-    translate: 0.25rem 0;
-  }
-}
-
-@keyframes chispa {
-  50% {
-    opacity: 0.2;
-  }
-}
-
-@keyframes pila {
-  0% {
-    opacity: 0;
-    translate: 0 -0.875rem;
-  }
-
-  25%,
-  75% {
-    opacity: 1;
-    translate: 0 0;
-  }
-
-  100% {
-    opacity: 0;
-    translate: 0 0;
-  }
-}
-
-@keyframes check-dibuja {
-  from {
-    stroke-dashoffset: 1;
-  }
-
-  to {
-    stroke-dashoffset: 0;
   }
 }
 
@@ -3975,12 +3735,6 @@ a.case-thread-link:hover {
 .table-empty .state-art {
   display: block;
   margin: 0 auto 0.5rem;
-}
-
-/* Inicio. */
-.inicio-grid {
-  display: grid;
-  gap: 1.5rem;
 }
 
 .inicio-secundario {
@@ -4029,57 +3783,15 @@ a.case-thread-link:hover {
   background: var(--action-primary-hover);
 }
 
-.inicio-primario svg,
-.inicio-opcion > svg:last-child {
+.inicio-primario svg {
   transition: translate var(--dur-fast) var(--ease-out);
 }
 
-.inicio-primario:hover svg,
-.inicio-opcion:hover > svg:last-child {
+.inicio-primario:hover svg {
   translate: 0.1875rem 0;
 }
 
-.inicio-opcion {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  inline-size: 100%;
-  min-block-size: 3.5rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
-  background: var(--surface-paper);
-  color: inherit;
-  font: inherit;
-  font-size: 0.875rem;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
-}
-
-.inicio-opcion:hover {
-  border-color: var(--tone-accent-border);
-  background: var(--table-key-column-bg);
-}
-
-.inicio-opcion:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
-@media (min-width: 76rem) {
-  .inicio-grid {
-    grid-template-columns: minmax(0, 1.45fr) minmax(20rem, 1fr);
-    align-items: start;
-  }
-}
-
 @media (forced-colors: active) {
-  .inicio-hero::before,
-  .inicio-hero::after,
   .result-primary::after,
   .state-empty::after {
     display: none;
@@ -4585,16 +4297,6 @@ a.case-thread-link:hover {
   color: var(--text-primary);
 }
 
-.mobility-swatch {
-  inline-size: 0.875rem;
-  border-block-start: 3px solid var(--chart-legal);
-}
-
-.mobility-swatch.is-judicial {
-  border-block-start-style: dashed;
-  border-color: var(--chart-judicial);
-}
-
 /* Faltan datos oficiales: advertencia, no error del profesional. */
 .no-data-region {
   display: grid;
@@ -4816,7 +4518,6 @@ a.case-thread-link:hover {
     inline-size: 12rem;
     inset-block-end: -5rem;
     inset-inline-end: -4.5rem;
-    opacity: 0.055;
   }
 }
 
@@ -4873,14 +4574,6 @@ a.case-thread-link:hover {
   white-space: nowrap;
 }
 
-/* ── Responsive Breakpoints & Container Queries ─────────────────── */
-
-@container case-wizard (min-width: 35rem) {
-  .wizard-steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 /* Tablet: menú lateral desde la topbar. */
 @media (min-width: 40rem) and (max-width: 61.99rem) {
   .app-menu-btn {
@@ -4910,7 +4603,6 @@ a.case-thread-link:hover {
 /* Móvil: controles flotantes compactos y barra inferior de 4 destinos. */
 @media (max-width: 39.99rem) {
   .app-connection-label,
-  .app-topbar-theme,
   .app-search-label,
   .app-search-btn .app-search-kbd {
     display: none;
@@ -4985,11 +4677,6 @@ a.case-thread-link:hover {
 
   .app-shell[data-rail="collapsed"] .app-rail {
     padding-inline: 0.625rem;
-  }
-
-  .app-rail-inner {
-    position: sticky;
-    inset-block-start: 1.5rem;
   }
 
   /* Escritorio: sin barra superior; buscador, tema, cuenta y estado flotan al seguir el scroll. */
@@ -5190,9 +4877,7 @@ a.case-thread-link:hover {
   .row-sheet,
   .table-region::after,
   .result-primary::after,
-  .state-empty::after,
-  .inicio-hero::before,
-  .inicio-hero::after {
+  .state-empty::after {
     display: none !important;
   }
 
@@ -5238,11 +4923,6 @@ a.case-thread-link:hover {
   .moratoria-no-disponible .campo-opcional-chevron { display: none; }
   .moratoria-no-disponible .moratoria-no-disponible-motivo { white-space: normal; }
 
-  .monthly-payment-more-summary,
-  .montos-detalle-resumen {
-    display: none;
-  }
-
   .trace-details {
     overflow: visible;
   }
@@ -5271,8 +4951,6 @@ a.case-thread-link:hover {
     break-after: avoid;
   }
 }
-
-/* ── V4.3 · Cuenta, casos guardados y acceso (DESIGN.md §3.4, §3.7 y §11.3) ── */
 
 .case-thread-outdated {
   display: inline-flex;
@@ -5700,8 +5378,6 @@ a.case-thread-link:hover {
 
   .casos-tabla tbody tr {
     display: grid;
-    gap: 0.375rem;
-    padding: 0.75rem 0.25rem;
     border-block-end: 1px solid var(--border-subtle);
   }
 
@@ -5709,8 +5385,6 @@ a.case-thread-link:hover {
     position: static;
     padding: 0;
     border: 0;
-    background: none;
-    box-shadow: none;
   }
 }
 
@@ -5722,30 +5396,17 @@ a.case-thread-link:hover {
 
 .portada-etapas {
   display: grid;
-  gap: 0.5rem;
   list-style: none;
 }
 
 .portada-etapas li {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
   color: var(--text-muted);
 }
 
 .portada-etapas li[data-done] {
-  background: var(--tone-accent-bg);
   border-color: var(--tone-accent-border);
-}
-
-.cuenta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: 1.25rem;
 }
 
 /* Acceso: tinta con la roseta a la izquierda y el formulario sobre papel (DESIGN.md §11.3). */
@@ -5762,18 +5423,7 @@ a.case-thread-link:hover {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--surface-ink);
   color: var(--text-on-ink-accent);
-}
-
-.acceso-roseta {
-  position: absolute;
-  z-index: -1;
-  inline-size: min(56rem, 140%);
-  aspect-ratio: 1;
-  background: currentColor;
-  opacity: 0.12;
-  mask: url("./assets/guilloche/roseta.svg") center / contain no-repeat;
 }
 
 .acceso-tinta-contenido {
@@ -5804,14 +5454,6 @@ a.case-thread-link:hover {
   display: grid;
   gap: 1rem;
   inline-size: min(100%, 26rem);
-}
-
-.acceso-nombre {
-  justify-self: start;
-  color: var(--tone-accent-text);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  text-decoration: none;
 }
 
 .acceso-campo {
@@ -5856,44 +5498,11 @@ a.case-thread-link:hover {
     grid-template-rows: auto 1fr;
   }
 
-  .acceso-tinta {
-    min-block-size: 8rem;
-  }
-
   .acceso-papel {
     place-items: start center;
   }
 
   .acceso-lema {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* La roseta deriva lentísimo (60 s por vuelta); la marca se levanta sola (§3.2). */
-  .acceso-roseta {
-    animation: roseta-deriva 60s linear infinite;
-  }
-
-  .acceso-tinta[data-paused] .acceso-roseta {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes marca-traza {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-@keyframes roseta-deriva {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-@media (forced-colors: active) {
-  .acceso-roseta {
     display: none;
   }
 }
@@ -5946,8 +5555,6 @@ a.case-thread-link:hover {
     display: table-cell;
   }
 }
-
-/* ── V4.4 · Entrega del expediente (DESIGN.md §14) ─────────────────── */
 
 .delivery-choice {
   display: grid;
@@ -6012,8 +5619,6 @@ a.case-thread-link:hover {
   position: absolute;
   inset: 0 0 auto;
   block-size: 1.5rem;
-  background: #0b7a60;
-  opacity: 0.18;
   mask: url("./assets/guilloche/banda.svg") center / cover no-repeat;
 }
 
@@ -6041,10 +5646,6 @@ a.case-thread-link:hover {
   margin: 0.5rem 0 0;
   padding-inline-start: 1.25rem;
   font-size: 0.75rem;
-}
-
-.entrega-encabezado {
-  display: none;
 }
 
 .entrega-portada {
@@ -6129,11 +5730,6 @@ a.case-thread-link:hover {
   .entrega-seccion[data-seccion="liquidacion"] {
     page: iusia-wide;
   }
-
-  /* En papel el veredicto es claro: el total del mes no puede quedar en blanco. */
-  .verdict-total a {
-    color: inherit !important;
-  }
 }
 
 /* Lugares reservados mientras carga la sesión: ocupan el espacio y no se ven. */
@@ -6154,25 +5750,7 @@ html {
   overflow-y: scroll;
 }
 
-/* Portada de Inicio: diseño de dos columnas desde tablet. */
-.inicio-hero {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: end;
-}
-
-.inicio-hero-texto {
-  display: grid;
-  gap: 0.625rem;
-}
-
-@media (width >= 48rem) {
-  .inicio-hero {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-block-end: clamp(1.25rem, 3vw, 1.75rem);
-  }
-}
-
-/* ══ v5 · «Valores» (DESIGN.md §5 y §10.2) ═══════════════════════════════
+/* ══ «Valores» (DESIGN.md §5 y §10.2) ═══════════════════════════════
    La interfaz como papel de seguridad: porcelana fría, tinta nocturna y un
    holograma iridiscente como único momento de lujo. Cada módulo tiene su
    denominación de color, solo en íconos, navegación y ornamentos. */
@@ -6194,7 +5772,6 @@ html {
 [data-modulo="cuenta"] { --hue: var(--hue-cuenta); --hue-tinta: #d3cbef; }
 
 /* ── Holograma: las rosetas y bandas de guilloché toman el espectro de las tintas de seguridad. */
-.inicio-hero,
 .result-primary,
 .acceso-tinta {
   background:
@@ -6210,20 +5787,10 @@ html {
     linear-gradient(135deg, var(--verdict-from), var(--verdict-to));
 }
 
-.inicio-hero::after,
-.result-primary::after,
-.acceso-roseta {
+.result-primary::after {
   background: var(--iridiscente);
 }
-
-.inicio-hero::after { opacity: 0.55; }
 .result-primary::after { opacity: 0.42; }
-.acceso-roseta { opacity: 0.32; }
-
-.inicio-hero::before {
-  background: var(--iridiscente-lineal);
-  opacity: 0.3;
-}
 
 .delivery-cover-band,
 .entrega-banda {
@@ -6244,9 +5811,7 @@ html {
 }
 
 .brand-mark {
-  background: var(--brand);
   color: var(--brand-on);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(10 12 31 / 0.35);
 }
 
 .app-nav-group-label {
@@ -6259,7 +5824,6 @@ html {
 
 .app-rail .app-nav-link svg,
 .nav-drawer .app-nav-link svg {
-  color: var(--hue-tinta);
   opacity: 1;
 }
 
@@ -6267,11 +5831,6 @@ html {
 .nav-drawer .app-nav-link[aria-current="page"] {
   background: color-mix(in oklab, var(--hue-tinta) 16%, var(--rail-link-active));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue-tinta) 28%, transparent);
-}
-
-.app-rail .app-nav-link[aria-current="page"] svg,
-.nav-drawer .app-nav-link[aria-current="page"] svg {
-  color: var(--hue-tinta);
 }
 
 .app-bottom-link[aria-current="page"] svg {
@@ -6301,8 +5860,7 @@ html {
   gap: 1rem;
 }
 
-.pagina-modulo,
-.denominacion-icono {
+.pagina-modulo {
   display: grid;
   place-items: center;
   inline-size: 3rem;
@@ -6315,22 +5873,6 @@ html {
 
 .pagina-encabezado .display-heading {
   font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem);
-}
-
-/* ── Inicio v5. */
-.inicio-hero {
-  border-color: #262b6a;
-  padding: clamp(1.75rem, 3.4vw, 3rem) clamp(1.25rem, 3.4vw, 3rem) clamp(2.75rem, 5vw, 4rem);
-}
-
-.inicio-hero .display-heading {
-  font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.5rem);
-}
-
-.inicio-hero-texto {
-  display: grid;
-  gap: 1.5rem;
-  max-inline-size: 44rem;
 }
 
 .inicio-continuar {
@@ -6353,13 +5895,6 @@ html {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-}
-
-.inicio-continuar-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.625rem;
 }
 
 /* El valor facial: la cifra del caso como la de un billete. Viene de la API, tal cual. */
@@ -6417,89 +5952,12 @@ html {
   }
 }
 
-.inicio-hero :focus-visible {
-  outline-color: var(--focus-ring-on-ink);
-}
-
 .inicio-seccion-titulo {
   margin: 0;
   color: var(--text-primary);
   font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.012em;
-}
-
-/* Trámites como denominaciones: un mosaico por módulo. */
-.denominaciones {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (width >= 40rem) {
-  .denominaciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (width >= 76rem) {
-  .denominaciones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-.denominacion {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.875rem;
-  block-size: 100%;
-  padding: 1rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 1rem;
-  background: var(--surface-paper);
-  box-shadow: var(--panel-shadow);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
-}
-
-.denominacion-icono {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-
-.denominacion-titulo {
-  color: var(--text-primary);
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.denominacion-detalle {
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-.denominacion:hover {
-  border-color: color-mix(in oklab, var(--hue) 45%, var(--panel-border));
-  background: color-mix(in oklab, var(--hue) 4%, var(--surface-paper));
-}
-
-.denominacion:hover .denominacion-icono {
-  background: var(--hue);
-  color: var(--surface-paper);
-}
-
-.inicio-grid {
-  align-items: start;
-}
-
-@media (width >= 64rem) {
-  .inicio-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* Montos clave: tres cifras a la vista; la tabla con sus normas, a un clic. */
@@ -6559,7 +6017,6 @@ html {
 
 @media (forced-colors: active) {
   .pagina-modulo,
-  .denominacion-icono,
   .brand-mark {
     border: 1px solid CanvasText;
     background: Canvas;
@@ -7108,31 +6565,12 @@ html {
   color: var(--hue, var(--hue-carga));
 }
 
-/* El holograma del héroe de Inicio, más tenue detrás de las acciones. */
-.inicio-hero::before {
-  opacity: 0.16;
-}
-
 /* En móvil la roseta no puede tapar el texto: más chica, más tenue y en la esquina. */
 @media (width < 48rem) {
-  .inicio-hero::after {
-    inset-block-start: -7rem;
-    inset-inline-end: -9rem;
-    inline-size: 18rem;
-    opacity: 0.3;
-  }
-
   .result-primary::after {
     opacity: 0.22;
   }
 }
-
-/* El nombre de la marca sobre el formulario de acceso: en la familia violeta del sello (v5.1). */
-.acceso-nombre {
-  color: light-dark(#5922b8, var(--brand-lila));
-}
-
-/* ── v5.2 · Marco ──────────────────────────────────────────────────── */
 
 /* La ficha de la marca en documentos: morado plano con la balanza blanca (DESIGN.md §3.2). */
 .marca-ficha {
@@ -7178,7 +6616,6 @@ html {
 /* Acceso en móvil: la franja de tinta suma la banda del holograma al pie. */
 @media (width < 48rem) {
   .acceso-tinta::after {
-    content: "";
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
@@ -7188,8 +6625,6 @@ html {
     mask: url("./assets/guilloche/banda.svg") center bottom / 640px auto repeat-x;
   }
 }
-
-/* ── v5.2 · Resultados ─────────────────────────────────────────────── */
 
 /* «Entregar»: una sola acción junto al título, con su menú. */
 .entregar {
@@ -7324,8 +6759,6 @@ html {
   text-decoration: underline;
 }
 
-/* ── v5.2 · Carga del caso ─────────────────────────────────────────── */
-
 /* Con el caso vacío, la Historia Laboral es la primera opción y ocupa el lugar principal. */
 .historia-drop[data-destacado] {
   grid-template-columns: minmax(0, 1fr);
@@ -7355,12 +6788,6 @@ html {
   justify-content: center;
 }
 
-.historia-destacado-guia {
-  max-inline-size: 52ch;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-}
-
 /* Lo que viene de una sentencia lleva el tono judicial: título de ejecución y tramos (DESIGN.md §5.6). */
 .fieldset-judicial {
   border-color: var(--tone-judicial-border) !important;
@@ -7374,8 +6801,6 @@ html {
 .fieldset-judicial > legend svg {
   color: var(--tone-judicial-accent);
 }
-
-/* ── v5.2 · Formularios en pasos y tarjetas ───────────────────────── */
 
 .wizard-steps {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
@@ -7427,8 +6852,6 @@ html {
 }
 
 .beneficiario-accion:hover { background: var(--surface-canvas); }
-
-/* ── v5.2 · Casos y portada ────────────────────────────────────────── */
 
 .casos-fila { cursor: pointer; }
 .casos-fila:hover > * { background: var(--table-row-hover); }
@@ -7543,23 +6966,6 @@ html {
   gap: 0.75rem;
 }
 
-.inicio-recientes-titulo-grupo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.inicio-recientes-conteo {
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
-  background: var(--surface-recessed);
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 .inicio-recientes-todos {
   display: inline-flex;
   align-items: center;
@@ -7642,22 +7048,6 @@ html {
   transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out);
 }
 
-.reciente-icono {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2.375rem;
-  block-size: 2.375rem;
-  border: 1px solid color-mix(in oklab, var(--reciente-acento) 22%, var(--border-subtle));
-  border-radius: 0.6875rem;
-  background: color-mix(in oklab, var(--reciente-acento) 10%, var(--surface-paper));
-  color: var(--reciente-acento);
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
-}
-
 .reciente-cuerpo {
   display: grid;
   min-inline-size: 0;
@@ -7673,11 +7063,6 @@ html {
 .reciente:is(:hover, :focus-visible)::before {
   opacity: 1;
   scale: 1 1;
-}
-
-.reciente:is(:hover, :focus-visible) .reciente-icono {
-  border-color: color-mix(in oklab, var(--reciente-acento) 38%, var(--border-subtle));
-  background: color-mix(in oklab, var(--reciente-acento) 18%, var(--surface-paper));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -7697,81 +7082,18 @@ html {
   font-size: 0.8125rem;
 }
 
-.reciente-sep {
-  opacity: 0.45;
-}
-
-.reciente-flecha {
-  display: grid;
-  place-items: center;
-  inline-size: 1.875rem;
-  block-size: 1.875rem;
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--text-muted);
-  transition:
-    translate var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-
-.reciente:is(:hover, :focus-visible) .reciente-flecha {
-  background: color-mix(in oklab, var(--reciente-acento) 12%, transparent);
-  color: var(--reciente-acento);
-  translate: 3px 0;
-}
-
 @container inicio (width < 36rem) {
   .reciente {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
     padding: 0.875rem;
   }
-
-  .reciente-icono, .reciente-flecha { display: none; }
   .reciente-cuerpo { display: contents; }
   .reciente-detalle { grid-row: 2; grid-column: 1 / -1; }
   .reciente-nombre { font-size: 0.9375rem; }
   .inicio-recientes { background: none; border: 0; box-shadow: none; padding: 0; }
   .inicio-recientes-cabeza { gap: 0.375rem; }
-  .inicio-recientes-conteo { display: none; }
 }
-
-/* Cuenta: pestañas Perfil, Estudio y Preferencias. */
-.cuenta-pestanas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  border: 1px solid var(--panel-border);
-  border-radius: 0.75rem;
-  background: var(--surface-recessed);
-}
-
-.cuenta-pestana {
-  min-block-size: 2.5rem;
-  padding: 0.375rem 1rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cuenta-pestana[aria-selected="true"] {
-  background: var(--surface-paper);
-  color: var(--text-primary);
-  box-shadow: inset 0 -2px 0 var(--hue-cuenta), 0 1px 2px var(--shadow-color-soft);
-}
-
-.cuenta-grid[hidden] { display: none; }
-
-/* ══ v5.3 · Pulido ═══════════════════════════════════════════════════ */
 
 /* Letra más legible: lo chico nunca baja de 13 px (DESIGN.md §6). */
 @theme {
@@ -7804,26 +7126,6 @@ html {
   .app-rail { --rail-pad: 1rem; }
   .app-shell[data-rail="collapsed"] .app-rail { --rail-pad: 0.625rem; }
 
-  .app-rail-toggle {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 0.5rem;
-    inset-inline-end: calc(-1 * var(--rail-pad) - 0.875rem);
-    display: grid;
-    place-items: center;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    min-block-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--rail-divider);
-    border-radius: 9999px;
-    background: var(--surface-ink);
-    color: var(--text-on-ink-soft);
-    box-shadow: 0 2px 8px rgb(10 12 31 / 0.35);
-    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out);
-  }
-
   .app-rail-toggle:hover {
     background: var(--rail-link-active);
     color: var(--text-on-ink);
@@ -7834,7 +7136,6 @@ html {
 
   .app-shell[data-rail="collapsed"] .app-rail-toggle {
     justify-content: initial;
-    padding: 0;
   }
 }
 
@@ -7940,16 +7241,6 @@ html {
   @starting-style {
     .fila-menu-lista { opacity: 0; translate: 0 -0.25rem; }
   }
-
-  /* Mosaicos: el ícono se llena del tono y la tarjeta se eleva apenas. */
-  .denominacion {
-    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
-  }
-
-  .denominacion:hover {
-    translate: 0 -2px;
-    box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--hue) 55%, transparent);
-  }
 }
 
 /* Encabezado de pantalla con acciones a la derecha (Entregar). */
@@ -8004,8 +7295,6 @@ html {
 }
 
 .moratoria-no-disponible[open] .moratoria-no-disponible-motivo { white-space: normal; }
-
-/* ══ v5.4 · Identidad: la columna, el mazo y los grabados ═══════════ */
 
 /* Grano de papel de valores para las superficies de tinta: textura raster estática en GPU. */
 :root {
@@ -8369,10 +7658,7 @@ html {
 
 @container inicio (width < 27rem) {
   .inicio-portico { padding: 1.25rem 1rem; }
-  .inicio-continuar-acciones { gap: 0.5rem; }
-  .inicio-continuar-acciones a { flex: auto; gap: 0.3125rem; justify-content: center; font-size: 0.8125rem; padding-inline: 0.5rem; }
   .inicio-portico .inicio-secundario { background: rgb(31 20 68 / 0.72); }
-  .inicio-complemento { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; white-space: nowrap; }
   .inicio-portico-arte { inset: 0 -22% 0 auto; inline-size: 82%; mask-image: linear-gradient(to right, transparent 30%, #000 68%); }
 }
 
@@ -8434,15 +7720,6 @@ html {
   :root:not([data-movimiento="liviano"]) .inicio-portico .portico-estrella:nth-child(3) {
     animation-delay: 2.2s;
   }
-
-  :root:not([data-movimiento="liviano"]) .inicio-portico[data-entra] + .inicio-atajos li {
-    animation: veredicto-dato 320ms var(--ease-out) 60ms backwards;
-    &:nth-child(2) { animation-delay: 90ms; }
-    &:nth-child(3) { animation-delay: 120ms; }
-    &:nth-child(4) { animation-delay: 150ms; }
-    &:nth-child(5) { animation-delay: 180ms; }
-    &:nth-child(6) { animation-delay: 210ms; }
-  }
 }
 
 @keyframes portico-pulso {
@@ -8466,12 +7743,6 @@ html {
 @keyframes grabado-entra {
   from { opacity: 0; translate: 0 1rem; scale: 0.98; }
   to { opacity: 1; translate: 0 0; scale: 1; }
-}
-
-.inicio-atajos,
-.inicio-herramientas {
-  display: grid;
-  gap: 0.875rem;
 }
 
 .inicio .inicio-seccion-titulo {
@@ -8506,18 +7777,13 @@ html {
 .inicio-abrir:disabled { opacity: 0.65; cursor: progress; }
 .inicio-atajos-cabeza [role="alert"] { overflow-wrap: anywhere; }
 
-.atajos,
-.herramientas-lista {
+.atajos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(0.75rem, 1.5cqi, 1.125rem);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.herramientas-lista {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .atajo {
@@ -8553,13 +7819,6 @@ html {
   transition: scale 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity var(--dur-fast) var(--ease-out);
 }
 
-.atajo-cabeza {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 .atajo-icono {
   display: grid;
   flex: none;
@@ -8570,21 +7829,6 @@ html {
   border-radius: 0.8125rem;
   background: color-mix(in oklab, var(--hue) 12%, var(--surface-paper));
   color: var(--hue);
-}
-
-.atajo-flecha {
-  display: grid;
-  place-items: center;
-  inline-size: 1.875rem;
-  block-size: 1.875rem;
-  border-radius: 9999px;
-  overflow: hidden;
-  color: var(--text-muted);
-  opacity: 0.55;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
 }
 
 .atajo-titulo {
@@ -8618,12 +7862,6 @@ html {
   background: var(--hue);
   color: light-dark(#fff, var(--ink-night));
   box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--hue) 68%, transparent);
-}
-
-.atajo:is(:hover, :focus-visible) .atajo-flecha {
-  background: color-mix(in oklab, var(--hue) 12%, transparent);
-  color: var(--hue);
-  opacity: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -8682,10 +7920,6 @@ html {
   .atajo[data-modulo="moratoria"]:is(:hover, :focus-visible) .atajo-icono svg {
     animation: atajo-ico-liquidacion 500ms var(--ease-out);
   }
-
-  .atajo:is(:hover, :focus-visible) .atajo-flecha svg {
-    animation: atajo-flecha-vuela 480ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
 }
 
 @keyframes atajo-ico-haber {
@@ -8723,75 +7957,6 @@ html {
   100% { transform: scale(1) rotate(0deg); }
 }
 
-@keyframes atajo-flecha-vuela {
-  0% { transform: translate(0, 0); opacity: 1; }
-  44% { transform: translate(7px, -7px); opacity: 0; }
-  48% { transform: translate(-6px, 6px); opacity: 0; }
-  100% { transform: translate(0, 0); opacity: 1; }
-}
-
-.herramientas-lista {
-  gap: 0;
-  border: 1px solid var(--panel-border);
-  border-radius: 1rem;
-  background: var(--surface-paper);
-}
-
-.herramientas-lista li + li { border-inline-start: 1px solid var(--border-subtle); }
-
-.inicio-herramienta {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(0.625rem, 1.3cqi, 1rem);
-  block-size: 100%;
-  padding: clamp(1rem, 1.75cqi, 1.375rem);
-  border-radius: 0.9375rem;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.inicio-herramienta .herramienta-vineta {
-  inset: -0.25rem 0 -0.25rem auto;
-  inline-size: 8.5rem;
-  block-size: auto;
-  opacity: 0;
-  animation: none;
-  mask-image: linear-gradient(125deg, transparent 22%, rgb(0 0 0 / 0.65) 62%, #000 100%);
-}
-
-.inicio-herramienta .herramienta-vineta::before,
-.inicio-herramienta .herramienta-vineta::after {
-  mask-size: auto 5.75rem;
-  mask-position: right 0.25rem center;
-  animation: none;
-}
-
-.inicio-herramienta .herramienta-vineta::before { opacity: 0.85; }
-.inicio-herramienta:is(:hover, :focus-visible) .herramienta-vineta { opacity: 0.42; }
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-movimiento="liviano"]) .inicio-herramienta {
-    .herramienta-vineta {
-      translate: 0.5rem 0;
-      scale: 0.94;
-      transition: opacity 240ms var(--ease-out), translate 340ms cubic-bezier(0.22, 1, 0.36, 1), scale 340ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    &:is(:hover, :focus-visible) .herramienta-vineta { translate: 0 0; scale: 1; }
-    &:is(:hover, :focus-visible) .herramienta-vineta::after { animation: vineta-brillo 720ms ease-in-out 60ms both; }
-  }
-}
-
-.inicio-herramienta strong { font-size: 1rem; font-weight: 600; }
-.inicio-herramienta .atajo-detalle { margin-block-start: 0.1875rem; font-size: 0.8125rem; }
-.inicio-herramienta > svg:first-of-type { color: var(--hue); }
-.inicio-herramienta > svg:last-of-type { color: var(--text-muted); }
-.inicio-herramienta:is(:hover, :focus-visible) { background: color-mix(in oklab, var(--hue) 7%, var(--surface-paper)); }
-.inicio-herramienta:is(:hover, :focus-visible) > svg:last-of-type { color: var(--hue); }
-
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-movimiento="liviano"]) .inicio {
     .inicio-herramienta, .inicio-herramienta > svg { transition: background-color 180ms, translate 250ms var(--ease-out), rotate 250ms var(--ease-out); }
@@ -8801,26 +7966,8 @@ html {
   }
 }
 
-@container inicio (width < 58rem) {
-  .herramientas-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .herramientas-lista li + li { border-inline-start: none; }
-  .herramientas-lista li:nth-child(even) { border-inline-start: 1px solid var(--border-subtle); }
-  .herramientas-lista li:nth-child(n + 3) { border-block-start: 1px solid var(--border-subtle); }
-}
-
-@container inicio (width < 48rem) {
-  .inicio-herramienta { grid-template-columns: auto 1fr; align-items: start; }
-  .inicio-herramienta > svg:last-of-type { display: none; }
-  .inicio-herramienta strong { font-size: 0.9375rem; }
-}
-
 @container inicio (width < 43rem) {
   .atajos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .herramientas-lista { grid-template-columns: minmax(0, 1fr); }
-  .herramientas-lista li:nth-child(even) { border-inline-start: none; }
-  .herramientas-lista li + li { border-inline-start: none; border-block-start: 1px solid var(--border-subtle); }
-  .inicio-herramienta { grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
-  .inicio-herramienta > svg:last-of-type { display: block; }
 }
 
 @container inicio (width < 31rem) {
@@ -8830,8 +7977,6 @@ html {
     gap: 0.25rem 0.75rem;
     padding: 1rem 0.875rem;
   }
-  .atajo-cabeza { grid-row: span 2; align-self: center; }
-  .atajo-flecha { display: none; }
   .atajo-titulo { margin: 0; }
   .inicio-abrir { font-size: 0.8125rem; }
 }
@@ -8842,23 +7987,6 @@ html {
     var(--grano),
     radial-gradient(80% 55% at 50% 28%, #4a24a3 0%, transparent 70%),
     linear-gradient(180deg, #22124f 0%, var(--ink-night) 70%);
-}
-
-.acceso-roseta { opacity: 0.07; }
-
-/* El tribunal ocupa la mitad de abajo y se desvanece hacia arriba: nunca pasa por debajo del lema. */
-.acceso-grabado {
-  position: absolute;
-  z-index: -1;
-  inset-inline: -6%;
-  inset-block-end: -1%;
-  block-size: 50%;
-  background: var(--grabado-tinta);
-  opacity: 0.32;
-  mask:
-    url("./assets/grabados/tribunal.svg") center bottom / contain no-repeat,
-    linear-gradient(to bottom, transparent 0%, #000 42%);
-  mask-composite: intersect;
 }
 
 @media (width >= 48rem) {
@@ -8879,7 +8007,6 @@ html {
   margin-block-end: -0.5rem;
 }
 
-
 .acceso-identidad {
   display: grid;
   justify-items: center;
@@ -8890,38 +8017,31 @@ html {
   margin: 0;
   color: #fff;
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 1.8rem + 2vw, 3.5rem);
   font-weight: 450;
-  letter-spacing: -0.03em;
   line-height: 1;
 }
 
 @media (width < 48rem) {
   .acceso-identidad { grid-auto-flow: column; align-items: center; gap: 0.75rem; }
   .acceso-identidad .marca { inline-size: 3rem; block-size: 3rem; }
-  .acceso-nombre-grande { font-size: 2rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .acceso-grabado { animation: grabado-entra 1800ms var(--ease-out) 200ms both; }
   .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
   .acceso-lema { animation: veredicto-dato 600ms var(--ease-out) 1240ms both; }
 }
 
 @media print {
-  :is(.mazo, .inicio-portico-arte, .acceso-grabado) { display: none; }
+  :is(.mazo, .inicio-portico-arte) { display: none; }
 }
 
 @media (forced-colors: active) {
-  :is(.inicio-portico-arte, .acceso-grabado) { display: none; }
+  .inicio-portico-arte { display: none; }
 }
 
 .preferencia-sonido {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
 }
 
 .preferencia-sonido-probar {
@@ -8931,20 +8051,8 @@ html {
   padding-inline-start: 0.5rem;
 }
 
-/* ══ v5.5 · Grabados que se estiran, la manija del riel y el menú de la cuenta ══ */
-
 /* ── Acceso: el palacio en panorámica llena el panel a cualquier ancho; el cielo y las alas cubren los costados.
    La altura manda (auto 100%): el edificio crece con la pantalla y los costados nunca quedan vacíos. */
-.acceso-grabado {
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 55%;
-  opacity: 0.36;
-  mask:
-    url("./assets/grabados/palacio.svg") center bottom / auto 100% no-repeat,
-    linear-gradient(to bottom, transparent 0%, #000 34%);
-  mask-composite: intersect;
-}
 
 /* En móvil la franja de tinta crece para el palacio, que reemplaza a la banda del holograma. */
 @media (width < 48rem) {
@@ -8955,7 +8063,6 @@ html {
 
   .acceso-tinta::after { content: none; }
   .acceso-tinta-contenido { padding-block-start: clamp(1.75rem, 6vh, 2.75rem); }
-  .acceso-grabado { block-size: 80%; opacity: 0.44; }
 }
 
 /* ── Riel: ancho que se anima, la columna grabada al pie y una manija a media altura */
@@ -9170,13 +8277,6 @@ html {
   .app-rail-inner[data-grabado="si"] .app-rail-grabado {
     transition: opacity 320ms var(--ease-out) 180ms, translate 340ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
   }
-}
-
-@keyframes manija-empuja {
-  0% { scale: 1; }
-  28% { scale: 0.84 1.1; }
-  62% { scale: 1.08 0.95; }
-  100% { scale: 1; }
 }
 
 /* ── Tema: un deslizador que va hasta el elegido y el gesto de cada ícono */
@@ -9827,12 +8927,7 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   .cuenta-seccion {
     flex-direction: column;
     justify-content: center;
-    gap: 0.25rem;
-    min-block-size: 4.25rem;
-    padding-inline: 0.25rem;
   }
-
-  .cuenta-seccion-rotulo { font-size: 0.8125rem; }
   .cuenta-seccion > :last-child { text-align: center; }
 }
 
@@ -10173,7 +9268,7 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   .avatar { border: 1px solid CanvasText; }
 }
 
-/* ══ v5.6 · Viñetas grabadas de cada pantalla (§3.3.2) ═══════════ */
+/* ══ Viñetas grabadas de cada pantalla (§3.3.2) ═══════════ */
 
 .con-vineta {
   position: relative;
@@ -10341,7 +9436,7 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   user-select: all;
 }
 
-/* ══ v5.6 · Retratos grabados de la cuenta (§3.3.3) ══════════════════ */
+/* ══ Retratos grabados de la cuenta (§3.3.3) ══════════════════ */
 
 .avatar {
   position: relative;
@@ -10510,8 +9605,6 @@ button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; 
   .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-remove { grid-area: quitar; }
   .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-note { grid-column: 2 / -1; }
 }
-
-/* ══ v5.7 · Ornamentos de imprenta de valores (§3.3.4) ═══════════════ */
 
 /*
  * El papel: un grano fino en el lienzo de la página usando textura raster cacheada en GPU (sin filtros SVG en CPU).
@@ -10719,7 +9812,7 @@ body {
   .atajo .atajo-vineta::after { mask-size: auto 6.5rem; }
 }
 
-/* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
+/* ══ El palacio que se construye en el acceso (§11.1) ═══════
    El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
    v5.8 · La luz del lienzo: cada contorno se graba con un cometa en la punta (dibujo.ts reparte las líneas como un frente
    de plumas, 2026-12-08), una luz rasante cruza mientras se construye y
@@ -11095,7 +10188,7 @@ body {
   .aros { display: none; }
 }
 
-/* ══ v5.8 · El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
+/* ══ El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
    IUS va en blanco con un degradé lila, más pesado; IA, más liviano y en el lila de las etiquetas. Un destello cruza
    IUS al pasar el puntero por la marca y, en el acceso, cuando termina de construirse el palacio. */
 .nombre-iusia {
@@ -11185,7 +10278,7 @@ body {
   }
 }
 
-/* ══ v5.9 · Constancias de cálculo (T-60) ═══════════════════════════════
+/* ══ Constancias de cálculo (T-60) ═══════════════════════════════
    Verificación pública, cuenta corriente del caso y códigos en el expediente. El sello se dice con el tono positivo
    y un escudo; lo alterado, con el de peligro. Las huellas van en mono y se cortan donde haga falta. */
 
@@ -11609,7 +10702,7 @@ body {
   .entrega-constancia { border-color: CanvasText; }
 }
 
-/* ══ v5.9 · Índices oficiales (§11.14) ════════════════════════════════
+/* ══ Índices oficiales (§11.14) ════════════════════════════════
    Elegir la serie y el período, un resumen con su fuente y un gráfico en el color del módulo, y la tabla. */
 .indices-controles {
   display: flex;
@@ -11987,7 +11080,7 @@ body {
   .iusia-stack-segment { forced-color-adjust: none; }
 }
 
-/* ══ v5.10 · Carga del caso (T-65) ═══════════════════════════════
+/* ══ Carga del caso (T-65) ═══════════════════════════════
    Con el caso cargado, la Historia Laboral queda como una línea para importar otra; junto a «Guardar», el estado
    del borrador que se guarda solo. */
 .historia-compacta {
@@ -12129,7 +11222,6 @@ body {
   .comparativo-tabla .comparativo-total { grid-column: 1 / -1; justify-items: stretch; }
   .comparativo-tabla .is-no-disponible td { grid-column: 1 / -1; }
   .comparativo-fila[data-mayor] { box-shadow: inset 3px 0 0 var(--hue, var(--accent)); }
-  .comparativo-fila[data-mayor] th[scope="row"] { box-shadow: none; }
 }
 
 .comparativo-nombre {
@@ -13462,20 +12554,9 @@ body {
    los aros del acceso aparecen terminados, el filete, la viñeta y el fondo ya están, y el elenco no respira. Las
    pantallas cambian con un fundido y el menú se pliega sin animar su ancho. Lo que orienta sigue: el deslizador del
    menú, los diálogos y los avisos. */
-:root[data-movimiento="liviano"] :is(
-  .palacio-obra, .palacio-obra *, .aros *, .acceso-roseta, .acceso-tinta .nombre-iusia-ius, .inicio-hero,
-  .filete, .vineta, .pantalla, .inicio-portico[data-entra] .inicio-portico-texto > *,
-  .inicio-portico[data-entra] .inicio-portico-arte, .portico-svg *, .derecho-svg *, .atajo *, .state-art *,
-  .personaje-grabado, .personaje-grabado *,
-  .iusia-chart-draw, .iusia-chart-bars-enter, .iusia-stack-segment,
-  .exp-anillo, .exp-brillo, .exp-guia, .exp-destello
-),
-:root[data-movimiento="liviano"] :is(
-  .pantalla, .vineta, .inicio-hero, .inicio-portico, .result-primary, .cuenta-portada, .nombre-iusia-ius
-)::before,
-:root[data-movimiento="liviano"] :is(
-  .pantalla, .vineta, .inicio-hero, .inicio-portico, .result-primary, .cuenta-portada, .nombre-iusia-ius
-)::after {
+:root[data-movimiento="liviano"] :is(.palacio-obra, .palacio-obra *, .aros *, .acceso-tinta .nombre-iusia-ius, .filete, .vineta, .pantalla, .inicio-portico[data-entra] .inicio-portico-texto > *, .inicio-portico[data-entra] .inicio-portico-arte, .portico-svg *, .derecho-svg *, .atajo *, .state-art *, .personaje-grabado, .personaje-grabado *, .iusia-chart-draw, .iusia-chart-bars-enter, .iusia-stack-segment, .exp-anillo, .exp-brillo, .exp-guia, .exp-destello),
+:root[data-movimiento="liviano"] :is(.pantalla, .vineta, .inicio-portico, .result-primary, .cuenta-portada, .nombre-iusia-ius)::before,
+:root[data-movimiento="liviano"] :is(.pantalla, .vineta, .inicio-portico, .result-primary, .cuenta-portada, .nombre-iusia-ius)::after {
   animation: none !important;
 }
 
@@ -13505,9 +12586,7 @@ body {
   .solo-impresion { display: block; }
 }
 
-/* ══ Rediseño integral v6 · Acceso, errores flotantes, modal Historia Laboral, menús del wizard y Haber modular ══ */
-
-/* ── 1. Stack inferior derecho unificado (.case-bar + .error-summary-floating + .toaster) ── */
+/* ── Lo que flota abajo a la derecha: el pie del caso, los errores y los avisos ── */
 :root {
   --floating-stack-bottom: 1.25rem;
 }
@@ -13537,7 +12616,7 @@ body {
   }
 }
 
-/* ── 2. Acceso (/ingresar): fondo dinámico, pilares y tarjeta elevada ── */
+/* ── El fondo, los pilares y la tarjeta ── */
 .acceso-aurora {
   position: absolute;
   z-index: -2;
@@ -13740,7 +12819,7 @@ body {
   color: var(--tone-accent-accent);
 }
 
-/* ── 3. ErrorSummary flotante y énfasis rojo en campos con error ── */
+/* ── Resumen de errores flotante y campos marcados en rojo ── */
 .error-summary-floating {
   position: fixed;
   z-index: 58;
@@ -13847,8 +12926,6 @@ body {
 
 /* Campos marcados como inválidos: resaltado nítido en rojo */
 .wizard-control[aria-invalid="true"],
-.date-input-trigger[aria-invalid="true"],
-.month-input-trigger[aria-invalid="true"],
 .campo-desplegable:has([aria-invalid="true"]) select {
   border-color: var(--tone-danger-accent);
   background-color: color-mix(in oklab, var(--tone-danger-bg) 52%, var(--surface-paper));
@@ -13856,8 +12933,6 @@ body {
 }
 
 .wizard-control[aria-invalid="true"]:focus-visible,
-.date-input-trigger[aria-invalid="true"]:focus-visible,
-.month-input-trigger[aria-invalid="true"]:focus-visible,
 .campo-desplegable:has([aria-invalid="true"]) select:focus-visible {
   outline-color: var(--tone-danger-accent);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone-danger-accent) 22%, transparent);
@@ -13875,7 +12950,7 @@ body {
   100% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--tone-danger-accent) 24%, transparent); }
 }
 
-/* ── 4. Modal guiado de Historia Laboral ── */
+/* ── El diálogo de la Historia Laboral ── */
 .historia-dialog {
   inline-size: min(70rem, calc(100vw - 1.5rem));
   max-block-size: min(92dvh, 58rem);
@@ -14633,7 +13708,7 @@ body {
   background: var(--tone-accent-bg);
 }
 
-/* ── 5. Menús dinámicos plegables de Servicios y Remuneraciones en /caso ── */
+/* ── Servicios y remuneraciones, plegables ── */
 .wizard-collection-panel {
   border: 1px solid var(--border-subtle);
   border-radius: 0.875rem;
@@ -14989,8 +14064,6 @@ body {
 .case-autosave[data-estado="pendiente"]::before {
   background: var(--tone-warning-accent);
 }
-
-/* ── 6. Haber inicial modular + nueva comparativa Oficial ANSES vs Judicial ISBIC ── */
 .section-anchors {
   justify-content: space-between;
 }
@@ -16264,8 +15337,6 @@ body {
     color: var(--text-muted);
   }
 }
-
-/* ══ E1-07 · Acciones, errores y fundamento ══════════════════════ */
 .campo-rotulo {
   display: flex;
   align-items: center;
@@ -16383,8 +15454,6 @@ body {
 /* El aviso de errores flota sobre el final de la página, donde están los botones: este margen deja correrlos por encima. */
 body:has(.error-summary-floating) .app-workspace .app-content.app-frame { padding-block-end: calc(22rem + env(safe-area-inset-bottom)); }
 html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60dvh) + env(safe-area-inset-bottom)); }
-
-/* ══ E1-08 · Móvil, teclado, impresión y exportación ═════════════ */
 
 /* Con zoom al 200 % las acciones pasan debajo del título: al lado, lo dejaban en una columna de dos letras. */
 @media (40rem <= width < 62rem) {
@@ -16911,7 +15980,6 @@ html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60
 .inicio-otra .inicio-abrir { margin: 0; }
 .inicio-casos { display: grid; min-block-size: 20rem; }
 .inicio-casos .reciente { grid-template-columns: minmax(0, 1fr) auto; }
-.inicio-casos :is(.reciente-icono, .reciente-flecha) { display: none; }
 .inicio-casos .inicio-recientes { align-content: start; }
 .inicio-casos .reciente-detalle { display: block; }
 summary::marker { color: var(--tone-accent-accent); }
