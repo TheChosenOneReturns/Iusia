@@ -7,7 +7,7 @@
 > - **Diagnóstico y mejoras pendientes:** [`docs/experiencia/analisis-ux-v5.md`](../../../docs/experiencia/analisis-ux-v5.md).
 > - **Figma:** [Iusia v5 · Valores](https://www.figma.com/design/aE2qJCr2JWw5bRPPLHD3C1), con variables, assets y capturas de la app.
 >
-> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/index.css` y como variables de Figma. No se escriben a mano en los componentes. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos; la v5.4 da sentido a la marca (la «I» de *ius* como columna), suma el mazo con su sonido y los grabados de fondo, vuelve violeta la acción primaria y deja Inicio casi limpio. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
+> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/styles/tema.css` y como variables de Figma. No se escriben a mano en los componentes. Los estilos de una pantalla van en su hoja de `frontend/src/styles/`: `frontend/src/index.css` explica cómo se ordenan. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos; la v5.4 da sentido a la marca (la «I» de *ius* como columna), suma el mazo con su sonido y los grabados de fondo, vuelve violeta la acción primaria y deja Inicio casi limpio. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
 
 ---
 
@@ -244,7 +244,7 @@ Desde la v5.6, cada pantalla de trabajo tiene su viñeta: **un objeto del oficio
   - **el holograma:** un brillo tornasolado (rosa, violeta y celeste, los del holograma de §3.3) cruza la viñeta una sola vez, a los 0,7 s;
   - **flota:** al bajar la página, la viñeta se mueve más lento que el contenido y se desvanece (`animation-timeline: scroll()`, donde el navegador lo permite).
 - No se imprime, se oculta con colores forzados y nunca va detrás de datos, tablas ni formularios.
-- **Una viñeta nueva:** dibujarla en `generar-vinetas.mjs`, sumar su nombre a `GrabadoVineta` (`components/brand/Vineta.tsx`) y su regla `.vineta[data-grabado="…"]` en `index.css`. Un test controla que cada nombre tenga su archivo y su regla.
+- **Una viñeta nueva:** dibujarla en `generar-vinetas.mjs`, sumar su nombre a `GrabadoVineta` (`components/brand/Vineta.tsx`) y su regla `.vineta[data-grabado="…"]` en `styles/marca.css`. Un test controla que cada nombre tenga su archivo y su regla.
 
 ### 3.3.3 Los retratos de la cuenta
 
@@ -268,7 +268,7 @@ La foto de perfil es un **retrato grabado**: un busto genérico dentro de un med
 
 ### 3.3.4 Los ornamentos de imprenta de valores
 
-Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un título de valores, siempre **alrededor** de los datos. Los dibuja `frontend/scripts/generar-ornamentos.mjs`; el grano y la tinta irregular son ruido SVG en `index.css`.
+Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un título de valores, siempre **alrededor** de los datos. Los dibuja `frontend/scripts/generar-ornamentos.mjs`; el grano y la tinta irregular son ruido SVG en `styles/tema.css`.
 
 | Pieza | Qué es | Dónde | Movimiento (con movimiento permitido) |
 | --- | --- | --- | --- |
@@ -1102,7 +1102,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 #### El sitio público
 
-- **Qué es:** un sitio aparte de la plataforma, en `frontend/sitio/`, para que un buscador encuentre cada función con su norma. Astro genera HTML estático por página, y las islas de React reusan `frontend/src` (la marca, `features/landing/`, `CodigoQr`, `lib/format.ts` y los tokens de `index.css`). El paquete de la plataforma no carga nada del sitio.
+- **Qué es:** un sitio aparte de la plataforma, en `frontend/sitio/`, para que un buscador encuentre cada función con su norma. Astro genera HTML estático por página, y las islas de React reusan `frontend/src` (la marca, `features/landing/`, `CodigoQr`, `lib/format.ts` y las hojas de `index.css`). El paquete de la plataforma no carga nada del sitio.
 - **Direcciones:** se fijan al construir.
   - `PUBLIC_URL_SITIO` da la canónica, el sitemap y `robots.txt`.
   - `PUBLIC_URL_APP` es adonde llevan «Crear cuenta» e «Ingresar».

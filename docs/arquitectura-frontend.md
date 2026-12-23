@@ -94,7 +94,8 @@ frontend/
 │   │   └── format.ts           # presentación es-AR de montos Decimal, fechas y períodos
 │   ├── App.tsx
 │   ├── main.tsx
-│   └── index.css
+│   ├── index.css               # los estilos del arranque: ordena las hojas que se cargan siempre
+│   └── styles/                 # una hoja por tema o por pantalla; las de una pantalla las importa su componente
 └── tests/
     ├── setup.ts
     ├── unit/                   # Vitest + Testing Library
