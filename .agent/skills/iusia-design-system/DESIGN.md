@@ -1182,7 +1182,7 @@ Enseña sobre la aplicación de verdad, no sobre dibujos de la aplicación. Est�
 - **Los recorridos** están en `recorridos.ts`: el del primer caso, de la carga a la entrega, uno corto por pantalla y los que se ven funcionando. Cada paso señala un selector real. `tests/e2e/guia.spec.ts` los recorre todos: si una pantalla cambia y un paso queda señalando la nada, falla.
 - **La guía de herramientas** (`/guia`) lista las doce con su pregunta, qué necesita y qué da. Se filtra por lo que se tiene a mano: las fichas viajan a su lugar nuevo. «Ver cómo se usa» abre la pantalla con su recorrido, y las que la persona ya vio dicen «Vista» (`iusia-guia-vistos`, en el equipo: es una preferencia, no tiene nada del caso).
 - **Motion**: la guía usa `motion/mini` y el resorte `spring`, no `motion/react`. La guía viva pesa 19 kB comprimidos y se baja recién al abrirla. Se descartaron las librerías de recorridos: driver.js y Joyride solo iluminan y muestran un cartel, y Shepherd e Intro.js piden licencia comercial. GSAP y anime.js pesan más y hacen lo mismo que ya da Motion.
-- **Fluidez** medida en la versión final: 155 cuadros por segundo o más en una computadora normal y de 64 a 85 con el procesador frenado cuatro veces (2026-12-23).
+- **Fluidez** medida en la versión final: 155 cuadros por segundo o más en una computadora normal y de 59 a 76 con el procesador frenado cuatro veces (2026-12-23).
 - **Voz:** dice para qué sirve, no cómo está hecho. Nada de «la API», «el motor» ni «JSON».
 
 ---
