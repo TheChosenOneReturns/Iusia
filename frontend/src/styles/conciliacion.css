@@ -35,7 +35,7 @@
 .conciliacion-tabla thead th small { display: block; color: var(--text-muted); font-size: 0.6875rem; font-weight: 500; }
 .conciliacion-tabla .conciliacion-iusia { background: color-mix(in oklab, var(--hue, var(--accent)) 5%, transparent); }
 .conciliacion-tabla :is(th, td):not(.conciliacion-motivo) { white-space: nowrap; }
-.conciliacion-tabla .conciliacion-solo-papel { display: none; }
+@media screen { .conciliacion-tabla .conciliacion-solo-papel { display: none !important; } }
 .conciliacion-motivo { min-inline-size: 17rem; font-size: 0.8125rem; text-align: start; }
 .conciliacion-motivo > span:last-child:not(.status-pill) { display: block; margin-block-start: 0.25rem; }
 

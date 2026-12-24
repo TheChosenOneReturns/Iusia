@@ -167,7 +167,7 @@ describe('Gráficos integrados y comparativos', () => {
 
   it('con un tope, dice cuánto suman las partes sin él', () => {
     const conTope = haberTopes.value as components['schemas']['HaberInicialResultado']
-    expect(pieDelHaber(conTope)).toBe('Las partes suman $ 3.939.531,82 antes de los topes. Haber mínimo $ 444.158,46 · máximo $ 2.988.765,82.')
+    expect(pieDelHaber(conTope).replaceAll('\u00a0', ' ')).toBe('Las partes suman $ 3.939.531,82 antes de los topes. Haber mínimo $ 444.158,46 · máximo $ 2.988.765,82.')
   })
 
   it('la comparativa de criterios y las fechas de cese se leen con el teclado', () => {

@@ -5,6 +5,8 @@ import { pasoDelImporte } from '../../lib/fundamento'
 
 type Haber = components['schemas']['HaberInicialResultado']
 
+/** El signo y el número no se separan al cortar el renglón. */
+const junto = (monto: string) => formatPesos(monto).replace(' ', '\u00a0')
 const esCero = (valor: string) => !/[1-9]/.test(valor)
 
 /** Las partes del haber, con el paso que explica cada una. Salen de la API tal cual: acá no se suma nada. */
@@ -25,6 +27,6 @@ export function partesDelHaber(result: Haber): Parte[] {
 
 /** La relación entre las partes y el importe del veredicto, dicha con los importes de la API. */
 export function pieDelHaber(result: Haber) {
-  const limites = `Haber mínimo ${formatPesos(result.haber_minimo)} · máximo ${formatPesos(result.haber_maximo)}.`
-  return result.haber_sin_topes === result.haber_inicial ? limites : `Las partes suman ${formatPesos(result.haber_sin_topes)} antes de los topes. ${limites}`
+  const limites = `Haber mínimo ${junto(result.haber_minimo)} · máximo ${junto(result.haber_maximo)}.`
+  return result.haber_sin_topes === result.haber_inicial ? limites : `Las partes suman ${junto(result.haber_sin_topes)} antes de los topes. ${limites}`
 }

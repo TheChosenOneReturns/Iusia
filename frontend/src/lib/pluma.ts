@@ -104,6 +104,8 @@ async function quieta(ms: number) {
   return false
 }
 
+const aLaVista = ({ x, y }: Punto) => x > 0 && x < window.innerWidth && y > 0 && y < window.innerHeight
+
 /** Los puntos de una línea dibujada, en la ventana. */
 export function puntosDe(linea: SVGPathElement, cuantos = 28): Punto[] {
   const lugar = linea.getScreenCTM()
@@ -179,9 +181,9 @@ export async function tildarYTachar(casilla: HTMLElement, texto: HTMLElement) {
  * corre la cortina. Si la pluma no llega a tiempo, la línea se descubre sola.
  */
 export async function acompanar(lugar: Element, puntos: () => Punto[], ms: number, easing: string, descubrir: () => void) {
-  if (!(await quieta(900)) || !(await libre(900))) return descubrir()
+  if (!(await quieta(700)) || !(await libre(500))) return descubrir()
   const camino = puntos()
-  if (camino.length < 2) return descubrir()
+  if (camino.length < 2 || !aLaVista(camino[0]!)) return descubrir()
   const sigue = empezar(lugar)
   const p = traer(lugar)
   await volar(p, camino[0]!, 300)
@@ -193,7 +195,7 @@ export async function acompanar(lugar: Element, puntos: () => Punto[], ms: numbe
 
 /** Lleva la punta de una parada a otra; en cada una avisa, para que lo que se arrastra la siga. Devuelve si llegó al final. */
 export async function arrastrar(lugar: Element, paradas: readonly (() => Punto)[], llega: (i: number) => void, puede: () => boolean) {
-  if (!(await quieta(2500)) || !(await libre(2500)) || !puede()) return false
+  if (!(await quieta(2500)) || !(await libre(2500)) || !puede() || !aLaVista(paradas[0]!())) return false
   const sigue = empezar(lugar)
   const p = traer(lugar)
   for (const [i, parada] of paradas.entries()) {
@@ -214,7 +216,10 @@ export async function arrastrar(lugar: Element, paradas: readonly (() => Punto)[
 /** Tilda uno por uno los íconos de «cumple» o «hecho»: el tilde se dibuja con la punta encima. Los que no llega a hacer quedan como estaban. */
 export async function tildar(iconos: readonly Element[]) {
   if (!(await quieta(1500)) || !(await libre(2500)) || document.visibilityState !== 'visible') return
-  const tildes = iconos.flatMap((icono) => [...icono.querySelectorAll('path')].slice(-1)).filter((path) => path.getClientRects().length > 0).slice(0, 5)
+  const tildes = iconos.flatMap((icono) => [...icono.querySelectorAll('path')].slice(-1)).filter((path) => {
+    const { left, top, width } = path.getBoundingClientRect()
+    return width > 0 && aLaVista({ x: left, y: top })
+  }).slice(0, 5)
   if (!tildes.length) return
   const sigue = empezar(tildes[0]!)
   const p = traer(tildes[0]!)

@@ -123,7 +123,9 @@ function Detalle({ resultado, escenario, caso, conPase, mayor, esMayor, esBaseEs
           <i style={{ flexGrow: total > 0 ? Number(totales!.capital) / total : 1 }} /><i style={{ flexGrow: total > 0 ? Number(totales!.intereses) / total : 0 }} />
         </span>
         <span className="carrera-nota">
-          {conSigno(escenario.diferencia_mensual!)} por mes · haber en {formatPeriodo(resultado.periodo_hasta)} {formatPesos(escenario.haber_final!)}
+          <span>
+            <span className="whitespace-nowrap">{conSigno(escenario.diferencia_mensual!)} por mes</span> · <span className="whitespace-nowrap">haber en {formatPeriodo(resultado.periodo_hasta)} {formatPesos(escenario.haber_final!)}</span>
+          </span>
           <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
         </span>
       </summary>

@@ -61,6 +61,8 @@ function Fila({ fecha, escala, comparacion }: { fecha: FechaDeCese; escala: numb
   )
 }
 
+const COMO_SE_COMPARA = 'El índice que actualiza las remuneraciones toma el mes que sigue al cese y sube cada tres meses: un cese el último día de febrero, mayo, agosto o noviembre toma el ajuste nuevo y uno el día anterior, no. Iusia recalcula el haber con el cese el último día de cada uno de los 12 meses que terminan en el del cese cargado, con los mismos datos, y los lleva a un mismo mes para compararlos.'
+
 function Resultado({ resultado }: { resultado: FechasDeCese }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [resultado])
@@ -78,14 +80,8 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
             : 'Ninguna fecha cumple los requisitos'}
         </h3>
         <p className="m-0 text-sm prose-measure">{resultado.explicacion}</p>
-        {mejor && !mejor.cargada && (
-          <dl className="fechas-cese-cifras">
-            <div><dt>Haber en {comparacion}</dt><dd className="tabular-amount">{formatPesos(mejor.haber_comparable)}</dd></div>
-            <div><dt>Contra la cargada</dt><dd className="tabular-amount">{conSigno(mejor.diferencia)} por mes</dd></div>
-            {resultado.primera_con_derecho && (
-              <div><dt>Primera fecha con derecho</dt><dd className="tabular-amount">{formatIsoDate(resultado.primera_con_derecho)}</dd></div>
-            )}
-          </dl>
+        {mejor && !mejor.cargada && resultado.primera_con_derecho && (
+          <p className="m-0 text-sm">Primera fecha con derecho: <strong className="tabular-amount">{formatIsoDate(resultado.primera_con_derecho)}</strong>.</p>
         )}
       </div>
 
@@ -119,6 +115,7 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
         <div className="callout-banner is-warning grid gap-1.5" role="note">
           <span className="flex items-center gap-2 font-semibold"><AlertTriangle aria-hidden="true" size={16} /> Qué se compara</span>
           <ul className="m-0 grid gap-1 ps-5 text-sm">
+            <li>{COMO_SE_COMPARA}</li>
             {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
           </ul>
         </div>
@@ -175,16 +172,11 @@ export function FechasDeCeseSection({ request }: { request?: Request }) {
 
   return (
     <section id="fechas-cese-section" aria-labelledby="fechas-cese-heading" className={`surface ${estado.fase === 'hecho' ? '' : 'no-print'} grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16`}>
-      <div className="flex items-center gap-2.5">
+      <div className={estado.fase === 'hecho' ? 'sr-only' : 'flex items-center gap-2.5'}>
         <span className="surface-icon"><CalendarClock aria-hidden="true" size={18} strokeWidth={1.75} /></span>
         <h2 id="fechas-cese-heading" className="surface-heading m-0">¿Conviene cesar otro mes?</h2>
       </div>
-      <p className="m-0 text-sm text-slate-700 prose-measure">
-        El índice que actualiza las remuneraciones toma el mes que sigue al cese y sube cada tres meses: un cese el último
-        día de febrero, mayo, agosto o noviembre toma el ajuste nuevo y uno el día anterior, no. Iusia recalcula el haber con
-        el cese el último día de cada uno de los 12 meses que terminan en el del cese cargado, con los mismos datos, y los
-        lleva a un mismo mes para compararlos.
-      </p>
+      {estado.fase !== 'hecho' && <p className="m-0 text-sm text-slate-700 prose-measure">{COMO_SE_COMPARA}</p>}
       {estado.fase !== 'hecho' && (
         <div className="flex flex-wrap items-center gap-3 no-print">
           <button type="button" onClick={() => void comparar()} aria-disabled={estado.fase === 'calculando'}
