@@ -106,6 +106,9 @@
 }
 
 @media (max-width: 39.99rem) {
+  /* La barra de abajo queda libre. Con un caso abierto, la altura la da su pie (`hilo.css`). */
+  :root:has(.app-bottom-bar) { --floating-stack-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+
   .toaster {
     inset-inline: 1rem;
     inline-size: auto;
