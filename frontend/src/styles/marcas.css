@@ -245,3 +245,9 @@ label:is(.flex, .inline-flex, .opcion):has(> input:disabled) { cursor: default; 
 @media (forced-colors: active) {
   .casos-pestana:is([aria-pressed="true"], [aria-selected="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* En papel la marca va quieta y sin recortes, que algunos visores dibujan con un borde. */
+@media print {
+  input:is([type="checkbox"], [type="radio"]):checked::before { clip-path: none !important; }
+  .tarea::before, label:has(> input)::before { display: none !important; }
+}

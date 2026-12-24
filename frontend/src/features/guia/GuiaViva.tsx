@@ -126,7 +126,18 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
   }, [origen, store])
 
   const siguiente = () => {
-    if (indice + 1 >= pasos.length) {
+    // Con la pantalla ya armada, un paso opcional que no está se saltea antes de mostrarlo: su título no llega a parpadear.
+    const faltan: Paso[] = []
+    if (asentada.current === pathname) {
+      for (const proximo of pasos.slice(indice + 1)) {
+        const { opcional, objetivo, abre, vista, lleva, ruta, campos } = proximo
+        const enEsta = !ruta || ruta === pathname
+        if (!opcional || !objetivo || !enEsta || abre || vista || lleva || campos || buscar(objetivo)) break
+        faltan.push(proximo)
+      }
+      if (faltan.length) setAusentes((antes) => new Set([...antes, ...faltan]))
+    }
+    if (indice + 1 >= pasos.length - faltan.length) {
       // Lo que se mostró con datos de ejemplo tiene un cierre con salidas; lo demás termina en su último paso.
       if (!recorrido.ejemplo) {
         cerrar()

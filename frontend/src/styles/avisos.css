@@ -110,6 +110,10 @@
     inset-inline: 1rem;
     inline-size: auto;
   }
+
+  /* En el teléfono el aviso cae sobre los botones del pie: solo sus propios botones reciben el toque. */
+  .toast { pointer-events: none; }
+  .toast button { pointer-events: auto; }
 }
 
 .toast-action {

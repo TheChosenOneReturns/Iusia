@@ -87,7 +87,7 @@ describe('Modo liviano (DESIGN.md §15.5)', () => {
     expect(oyente).toHaveBeenCalled()
     // No se apagan en silencio: se avisa y se puede volver atrás.
     const [mensaje, tono, accion] = avisar.mock.lastCall!
-    expect([mensaje, tono, accion.label]).toEqual(['Esta computadora va lenta: los dibujos quedan quietos por hoy.', 'info', 'Animarlos igual'])
+    expect([mensaje, tono, accion.label]).toEqual(['Este equipo va lento: los dibujos quedan quietos por hoy.', 'info', 'Animarlos igual'])
     const { hasta } = JSON.parse(window.localStorage.getItem(CLAVE_MOVIMIENTO)!)
     expect(hasta - Date.now()).toBeLessThanOrEqual(10 * 60 * 60 * 1000)
     accion.onClick()

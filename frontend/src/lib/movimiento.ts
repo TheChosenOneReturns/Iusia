@@ -188,7 +188,7 @@ export function medirCuadros(ms: number, muestra: Muestra = muestraNueva()) {
       terminar()
       recordarLento()
       pasarA('liviano')
-      showToast('Esta computadora va lenta: los dibujos quedan quietos por hoy.', 'info', { label: 'Animarlos igual', onClick: () => elegirAnimaciones('completas') })
+      showToast('Este equipo va lento: los dibujos quedan quietos por hoy.', 'info', { label: 'Animarlos igual', onClick: () => elegirAnimaciones('completas') })
       return
     }
     if (t - inicio >= ms || modo === 'liviano') terminar()
