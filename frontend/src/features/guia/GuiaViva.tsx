@@ -197,6 +197,13 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
       llegado.current = indice
       setFuera(false)
       if (!store) return
+      // Quien avanza muy rápido (un doble clic en «Siguiente») no le da tiempo a la pluma: lo que faltaba queda escrito.
+      if (esElEjemplo(store)) for (const { escribe } of recorrido.pasos.slice(0, indice)) {
+        if (!escribe || escritas.has(escribe)) continue
+        escritas.add(escribe)
+        store.load(parteEntera(clave, escribe))
+        completarPantalla(clave, escribe)
+      }
       // El ejemplo se escribe delante de la persona: lo que todavía no pasó está vacío. Sin adornos, está entero.
       if (recorrido.ejemplo && antesDelResultado.has(paso)) store.load({ ...paso.campos, ...(suave ? casoCon(clave, escritas) : casoEntero(clave)) })
       else if (paso.campos) store.load(paso.campos)

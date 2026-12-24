@@ -59,6 +59,23 @@ test('la pluma escribe el caso en la pantalla real, y al seguir antes de tiempo 
   await expect(page.getByText('Simulación · $ 2.000.000,00')).toBeVisible()
 })
 
+// Un doble clic en «Siguiente» no le da tiempo a la pluma: el ejemplo tiene que quedar escrito igual y calcular.
+for (const [ruta, resultado] of [['/pension', '#pension-veredicto .result-primary'], ['/retiro-invalidez', '#retiro-veredicto .result-primary'], ['/liquidacion', '#liquidacion-veredicto .result-primary']] as const) {
+  test(`${ruta}: avanzar muy rápido no deja el ejemplo a medias`, async ({ page }) => {
+    await page.goto(ruta)
+    await page.getByRole('button', { name: 'Guía', exact: true }).click()
+    await page.getByRole('button', { name: /Cómo se usa esta pantalla/ }).click()
+    await expect(page.locator('.guia-tarjeta h2')).toBeVisible()
+    await page.evaluate(async (resultado) => {
+      for (let i = 0; i < 120 && !document.querySelector(resultado); i += 1) {
+        document.querySelector<HTMLButtonElement>('.guia-tarjeta .guia-pie .inicio-primario:not([disabled])')?.click()
+        await new Promise((sigue) => requestAnimationFrame(sigue))
+      }
+    }, resultado)
+    await expect(page.locator(resultado)).toBeVisible({ timeout: 15_000 })
+  })
+}
+
 test('«Reproducir» avanza sola, se puede pausar y también se pasa con las flechas', async ({ page }) => {
   test.slow()
   await page.goto('/calculadoras')

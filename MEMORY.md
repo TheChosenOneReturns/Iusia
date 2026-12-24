@@ -35,7 +35,10 @@ Reglas:
 - **Decisión:** los gráficos se leen arriba y en grande, sin el globo que seguía al mouse (§21.1br). La pluma los dibuja y acompaña a quien los recorre. También tilda requisitos, pasos y avisos, y escribe mientras se calcula (§15.7).
 - **Publicación:** `sh despliegue/publicar.sh` publica también la presentación, en la entrada del mismo dominio. Con T-248 había quedado afuera. La aplicación lleva `X-Robots-Tag: noindex`.
 - **Arreglo:** en el teléfono, «Mes por mes» mostraba los meses que el filtro esconde.
+- **Arreglo:** un doble clic en «Siguiente» no le daba tiempo a la pluma y la guía quedaba esperando un resultado que no llegaba. Ahora, lo que faltaba queda escrito.
+- **Presentación:** sus capturas son de las pantallas nuevas (`docs/presentacion/capturar.mjs` y `sitio/scripts/fotos.py`).
 - **Contratos:** sin cambios. El backend no cambia.
+- **Verificación:** 1.190 pruebas de la plataforma, 167 recorridos en el navegador y 30 del sitio, sobre las versiones construidas. Contra FastAPI, 109: siete archivos piden que la API esté en `localhost:8000`, y dos de sus casos, además, la página en el 5173. También en papel, con movimiento reducido, con «Livianas», con colores forzados y en oscuro. Las políticas de seguridad de las dos partes, servidas juntas en local, no bloquean nada.
 - **No verificado:** la publicación completa con Docker (la hace `despliegue-ci` en el PR), Safari, Firefox ni un teléfono de verdad.
 - **Pendiente para la otra parte:** para un importe que se reparte, usar `Reparto`; para un gráfico nuevo, los de `components/ui/charts`, que ya traen la lectura y la pluma.
 
