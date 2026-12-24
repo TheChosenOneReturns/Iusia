@@ -29,7 +29,8 @@ Reglas:
 
 ### 2026-12-23 · humano/t250-resultados-como-la-presentacion · los resultados y los gráficos, como en la presentación (T-250, pedido por el humano)
 
-- **Contexto:** el humano pidió que las pantallas muestren la información como las tarjetas de la presentación, más presencia de la pluma, gráficos más dinámicos y dejar todo listo para producción, casi sin tocar el backend. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t249-movimiento-en-la-app`. **Está solo en local**, por pedido del humano.
+- **Cómo se mergea:** esta rama lleva T-247 a T-250 y los estilos por pantalla. Va con «Create a merge commit».
+- **Contexto:** el humano pidió que las pantallas muestren la información como las tarjetas de la presentación, más presencia de la pluma, gráficos más dinámicos y dejar todo listo para producción, casi sin tocar el backend. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t249-movimiento-en-la-app`.
 - **Decisión:** un resultado es una sola tarjeta de tinta: el importe, de qué está hecho, lo que queda en la mano y qué sigue (DESIGN.md §21.1bq). `Reparto` abre la cuenta de cada parte con su paso de la trazabilidad; no suma nada.
 - **Decisión:** los escenarios son renglones que se abren, la diferencia con ANSES es una escalera y la pensión tiene un medallón por persona. Las tablas siguen, plegadas en pantalla y abiertas en papel.
 - **Decisión:** los gráficos se leen arriba y en grande, sin el globo que seguía al mouse (§21.1br). La pluma los dibuja y acompaña a quien los recorre. También tilda requisitos, pasos y avisos, y escribe mientras se calcula (§15.7).
@@ -44,7 +45,7 @@ Reglas:
 
 ### 2026-12-23 · humano/t249-movimiento-en-la-app · el estilo de la presentación, en la plataforma (T-249, pedido por el humano)
 
-- **Contexto:** al humano le gustó cómo se mueve la presentación y pidió llevarlo a la plataforma, rehacer las casillas, recuperar animaciones que veía perdidas y una firma legible al final del sitio. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t248-sitio-aparte`. **Está solo en local, por decisión del humano.**
+- **Contexto:** al humano le gustó cómo se mueve la presentación y pidió llevarlo a la plataforma, rehacer las casillas, recuperar animaciones que veía perdidas y una firma legible al final del sitio. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t248-sitio-aparte`.
 - **Las animaciones perdidas:** no se borró ninguna. Se compararon 21 pantallas con las de `main`, por tipo de animación, y son las mismas. Lo que las apagaba era el detector de equipos lentos: si una vez medía lento, quedaban quietas una semana y sin avisar. Ahora dura diez horas, avisa con «Animarlos igual» y descarta lo que ya estaba guardado.
 - **Decisión:** los gestos cortos siguen aun en un equipo lento (`gestosPermitidos`), salvo que la persona elija «Livianas».
 - **Decisión:** la pluma de la guía aparece un momento en la plataforma (`lib/pluma.ts`, DESIGN.md §15.7): tilda y tacha una tarea, hace la rúbrica de un resultado, subraya el título la primera vez que se abre una pantalla y encierra la diferencia con ANSES. Nunca hace esperar ni escribe importes.
@@ -64,7 +65,7 @@ Reglas:
 
 ### 2026-12-23 · humano/t248-sitio-aparte · el sitio público, aparte de la aplicación y nuevo (T-248, pedido por el humano)
 
-- **Contexto:** el humano pidió separar la landing de la aplicación y rehacerla con los cálculos, el estudio y la guía. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t247-guia-e-inicio`. **Está solo en local, por decisión del humano.**
+- **Contexto:** el humano pidió separar la landing de la aplicación y rehacerla con los cálculos, el estudio y la guía. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t247-guia-e-inicio`.
 - **Decisión:** el sitio es un proyecto propio en `sitio/` (Astro), con sus dependencias, sus pruebas y su control automático (`sitio-ci.yml`). No importa nada de `frontend/`, así que se publica solo. Cómo usarlo: [`sitio/README.md`](sitio/README.md).
 - **Decisión:** en la aplicación, `/` lleva a `/inicio` y, sin sesión, al ingreso. Salieron `features/landing/`, sus grabados, sus pruebas y 330 paquetes de Astro. Ninguna versión de las demás dependencias cambió.
 - **Decisión:** sin React ni Tailwind en el sitio. Las animaciones son del navegador: CSS atado al desplazamiento, View Transitions y la pluma de la guía ([`sitio/DESIGN.md`](sitio/DESIGN.md)).
@@ -80,7 +81,7 @@ Reglas:
 
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía en todas las pantallas (T-247, pedido por el humano)
 
-- **Contexto:** al humano le gustó que la guía cambie según la pantalla y la pidió en todas, también en la cuenta y la papelera. Sigue en local, sin subir, por pedido suyo.
+- **Contexto:** al humano le gustó que la guía cambie según la pantalla y la pidió en todas, también en la cuenta y la papelera.
 - **Decisión:** las doce herramientas se ven funcionando. «Comparar con ANSES» y Haber inicial usan el ejemplo del contrato (`conciliacion.solicitud.json`).
 - **Decisión:** en casos, clientes, agenda, entrega y cuenta (`recorridosDelEstudio.ts`) la guía abre pestañas y menús, y no crea, mueve ni borra nada. Lo que no conviene probar con un caso real va en una escena chica (`Escenita.tsx`).
 - **Decisión:** un paso dice en qué pestaña o sección plegada está (`vista`). Al cerrar la guía, la pantalla vuelve a como estaba. Con la papelera abierta, el menú «Guía» empieza por ella (`tema`).
@@ -90,7 +91,7 @@ Reglas:
 - **Pendiente para la otra parte:** una pantalla nueva necesita su recorrido en `porPantalla` y, si es una herramienta, en `enVivo`. Lo controlan `guia.test.tsx` y `guia.spec.ts`.
 ### 2026-12-23 · humano/t247-guia-e-inicio · la guía escribe el caso con una pluma (T-247, pedido por el humano)
 
-- **Contexto:** el humano pidió una guía más dinámica y explorar librerías de animación. La rama ya incluye los estilos por pantalla (`humano/estilos-por-pantalla`), unidos en local. Sigue sin subirse, por pedido suyo.
+- **Contexto:** el humano pidió una guía más dinámica y explorar librerías de animación. La rama ya incluye los estilos por pantalla (`humano/estilos-por-pantalla`), unidos en local.
 - **Decisión:** Motion, que ya estaba instalada. La guía usa `motion/mini` y `spring`, no `motion/react`: la guía viva pesa 19 kB comprimidos y se baja recién al abrirla. Las librerías de recorridos solo iluminan y muestran un cartel, o piden licencia comercial (Shepherd, Intro.js).
 - **Decisión:** `features/guia/escena.ts` mueve la luz, la tarjeta y la pluma en un solo `requestAnimationFrame`, sin renders. Un paso dice qué hace la pluma con `recorre`, `abre`, `lleva`, `hoja` o `escribe` (`recorridos.ts`).
 - **Decisión:** el caso de ejemplo arranca vacío y se escribe en la pantalla real (`demostracion.ts`). Si la persona sigue, cierra o toca la pantalla antes, queda completo. Con movimiento reducido o en modo liviano ya está escrito y no hay pluma.
