@@ -39,8 +39,9 @@ Reglas:
 - **Arreglo:** un doble clic en «Siguiente» no le daba tiempo a la pluma y la guía quedaba esperando un resultado que no llegaba. Ahora, lo que faltaba queda escrito.
 - **Presentación:** sus capturas son de las pantallas nuevas (`docs/presentacion/capturar.mjs` y `sitio/scripts/fotos.py`).
 - **Contratos:** sin cambios. El backend no cambia.
-- **Verificación:** 1.190 pruebas de la plataforma, 167 recorridos en el navegador y 30 del sitio, sobre las versiones construidas. Contra FastAPI, 109: siete archivos piden que la API esté en `localhost:8000`, y dos de sus casos, además, la página en el 5173. También en papel, con movimiento reducido, con «Livianas», con colores forzados y en oscuro. Las políticas de seguridad de las dos partes, servidas juntas en local, no bloquean nada.
-- **No verificado:** la publicación completa con Docker (la hace `despliegue-ci` en el PR), Safari, Firefox ni un teléfono de verdad.
+- **Verificación:** 1.190 pruebas de la plataforma, 167 recorridos en el navegador y 31 del sitio, sobre las versiones construidas. Contra FastAPI, 109: siete archivos piden que la API esté en `localhost:8000`, y dos de sus casos, además, la página en el 5173. También en papel, con movimiento reducido, con «Livianas», con colores forzados y en oscuro. Las políticas de seguridad de las dos partes, servidas juntas en local, no bloquean nada.
+- **Publicación:** `despliegue-ci` la prueba entera en el PR. Ahí apareció que Caddy no reconocía la entrada con `{path}/`: se busca `{path}/index.html`.
+- **No verificado:** Safari, Firefox ni un teléfono de verdad.
 - **Pendiente para la otra parte:** para un importe que se reparte, usar `Reparto`; para un gráfico nuevo, los de `components/ui/charts`, que ya traen la lectura y la pluma.
 
 ### 2026-12-23 · humano/t249-movimiento-en-la-app · el estilo de la presentación, en la plataforma (T-249, pedido por el humano)
