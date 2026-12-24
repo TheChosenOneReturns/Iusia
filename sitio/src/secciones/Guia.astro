@@ -1,7 +1,5 @@
 ---
 /** La guía interactiva de Iusia: en cada pantalla, la pluma señala y explica. Los textos son los de la aplicación. */
-import Pluma from '../componentes/Pluma.astro'
-
 const PANTALLAS = [
   { id: 'inicio', nombre: 'Inicio', titulo: 'Empezá por lo que tenés', texto: 'Elegí qué te trajeron: Iusia abre la pantalla que corresponde.' },
   { id: 'casos', nombre: 'Casos', titulo: 'Qué está esperando algo', texto: 'Los casos detenidos, sin entregar o calculados con datos anteriores. Tocá un número para ver solo esos.' },
@@ -11,10 +9,12 @@ const PANTALLAS = [
   { id: 'cuenta', nombre: 'Tu cuenta', titulo: 'Para compartir la pantalla', texto: 'El modo privado desenfoca los nombres de los demás casos. Sirve si tenés un cliente al lado.' },
 ] as const
 ---
-<section id="guia" class="seccion es-papel guia" aria-labelledby="guia-titulo" data-guia>
+<section id="guia" class="seccion es-papel es-pantalla guia" aria-labelledby="guia-titulo" data-guia>
   <div class="ancho">
-    <h2 id="guia-titulo">Una pluma te muestra cómo se usa</h2>
-    <p class="bajada">El botón «Guía» explica la pantalla que estés mirando: señala, abre y escribe, sin tocar tus datos. Elegí una y mirá.</p>
+    <div class="cabeza">
+      <h2 id="guia-titulo">Una pluma te muestra cómo se usa</h2>
+      <p class="bajada">El botón «Guía» explica la pantalla que estés mirando: señala, abre y escribe, sin tocar tus datos. Elegí una y mirá.</p>
+    </div>
     <div class="mesa">
       <div class="pantallas" role="tablist" aria-label="Pantallas" aria-orientation="vertical">
         {PANTALLAS.map((p, i) => <button type="button" role="tab" id={`guia-${p.id}`} aria-controls="guia-ventana" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-ver={p.id} data-titulo={p.titulo} data-texto={p.texto}>{p.nombre}</button>)}
@@ -29,7 +29,6 @@ const PANTALLAS = [
           <div class="pantalla" data-id="haber"><div class="veredicto"><small>Haber inicial</small><strong class="display cifra">$ 1.387.099,73</strong><span data-senala>Ver fundamento</span></div><div class="ficha"><b>Ley 24.241 art. 125</b><small>entre el mínimo y el máximo del mes</small></div></div>
           <div class="pantalla" data-id="cuenta"><div class="fila interruptor" data-senala><b>Modo privado</b><i></i></div><p class="t es-chico">Tus casos</p><div class="fila"><b class="nombre">Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila"><b class="nombre">Rodríguez Ficticio, Marta</b><em>Calculado</em></div><div class="fila"><b class="nombre">Pérez Ficticio, Juan</b><em>Calculado</em></div></div>
           <svg class="marca-de-tinta"><path pathLength="1" /></svg>
-          <Pluma />
         </div>
         <div class="dice" aria-live="polite"><h3 data-dice-titulo>{PANTALLAS[0].titulo}</h3><p data-dice-texto>{PANTALLAS[0].texto}</p></div>
       </div>
@@ -38,14 +37,13 @@ const PANTALLAS = [
 </section>
 
 <script>
-  import { esperar, Pluma, seMueve, unaVez } from '../guiones/pluma'
+  import { esperar, pluma, seMueve, unaVez } from '../guiones/pluma'
   const seccion = document.querySelector<HTMLElement>('[data-guia]')!
   const ventana = seccion.querySelector<HTMLElement>('.ventana')!
   const lienzo = seccion.querySelector<HTMLElement>('.lienzo')!
   const botones = [...seccion.querySelectorAll<HTMLButtonElement>('[data-ver]')]
   const dice = seccion.querySelector<HTMLElement>('.dice')!
   const tinta = seccion.querySelector<SVGPathElement>('.marca-de-tinta path')!
-  const pluma = new Pluma(seccion.querySelector<SVGSVGElement>('[data-pluma]')!, lienzo)
 
   /** Un marco a mano alrededor de lo que se señala: no cruza lo que hay adentro. */
   function rodear(pantalla: HTMLElement) {
@@ -59,7 +57,8 @@ const PANTALLAS = [
   async function ver(boton: HTMLButtonElement) {
     elegida = true
     const { ver: id, titulo, texto } = boton.dataset
-    const sigue = pluma.tomar()
+    if (pluma) pluma.pieza = ventana
+    const sigue = pluma?.tomar() ?? (() => true)
     for (const otro of botones) { otro.setAttribute('aria-selected', String(otro === boton)); otro.tabIndex = otro === boton ? 0 : -1 }
     ventana.dataset.pantalla = id
     ventana.setAttribute('aria-labelledby', boton.id)
@@ -68,18 +67,20 @@ const PANTALLAS = [
     dice.querySelector('[data-dice-titulo]')!.textContent = titulo!
     dice.querySelector('[data-dice-texto]')!.textContent = texto!
     const pantalla = lienzo.querySelector<HTMLElement>(`[data-id="${id}"]`)!
-    if (!seMueve()) { rodear(pantalla); tinta.dataset.escrito = ''; ventana.dataset.actuo = ''; return }
+    if (!pluma || !seMueve()) { rodear(pantalla); tinta.dataset.escrito = ''; ventana.dataset.actuo = ''; return }
     dice.animate({ opacity: [0, 1], translate: ['0 0.8rem', '0 0'] }, { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
     await esperar(380)
     if (!sigue()) return
     rodear(pantalla)
-    await pluma.trazar(tinta, 850)
+    await pluma.trazar(tinta, 850, { queda: false })
     if (!sigue()) return
     // Se corre a un costado: lo que señaló tiene que leerse.
     const borde = lienzo.getBoundingClientRect()
     await pluma.ir({ x: borde.right - 34, y: borde.bottom - 22 }, 420)
     if (!sigue()) return
     ventana.dataset.actuo = ''
+    await esperar(1500)
+    if (sigue()) pluma.soltar()
   }
 
   botones.forEach((boton, i) => {
@@ -95,6 +96,10 @@ const PANTALLAS = [
   })
   // Al llegar se muestra la primera, salvo que alguien ya haya elegido.
   unaVez(ventana, () => { if (!elegida) void ver(botones[0]!) })
+  // Si la sección quedó atrás, la pluma sigue viaje.
+  new IntersectionObserver((entradas) => {
+    if (!entradas.at(-1)!.isIntersecting && pluma?.pieza === ventana) { pluma.tomar(); pluma.soltar() }
+  }).observe(ventana)
 </script>
 
 <style>
@@ -125,6 +130,13 @@ const PANTALLAS = [
   .ficha { display: grid; margin-inline: 1.2rem; padding: 0.9rem 1.2rem; border-radius: 0 0 14px 14px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.1), 0 20px 30px -22px rgb(23 15 54 / 0.6); margin-top: -0.6rem; clip-path: inset(0 0 100% 0); translate: 0 -1rem; transition: clip-path 0.6s var(--salida), translate 0.6s var(--salida); } .ficha small { color: var(--suave); font-size: 1rem; } [data-actuo] .ficha { clip-path: inset(0 -2rem -2rem); translate: none; }
   .interruptor i { width: 3rem; height: 1.8rem; border-radius: 99px; background: radial-gradient(circle at 0.9rem 50%, #fff 0.65rem, transparent 0.7rem), #b9aec8; transition: background 0.3s; } [data-actuo] .interruptor i { background: radial-gradient(circle at 2.1rem 50%, #fff 0.65rem, transparent 0.7rem), var(--violeta); } .nombre { transition: filter 0.5s; } [data-actuo] .nombre { filter: blur(6px); }
   .dice { padding: 1.4rem clamp(1.2rem, 3vw, 2.2rem) 1.6rem; border-top: 1px solid rgb(23 15 54 / 0.09); min-height: 8.6rem; } .dice h3 { font: 400 1.75rem/1.15 var(--serif); } .dice p { margin-top: 0.35rem; max-width: 40rem; color: var(--suave); font-size: 1.15rem; }
+  @media (width >= 62rem) and (height >= 35rem) {
+    .ancho { display: grid; grid-template: 'cabeza ventana' auto 'pantallas ventana' 1fr / minmax(0, 0.56fr) minmax(0, 1fr); gap: calc(var(--u) * 2.2) clamp(2rem, 4.4vw, 4.6rem); }
+    .mesa { display: contents; } .cabeza { grid-area: cabeza; } .pantallas { grid-area: pantallas; margin-inline-start: -1.2rem; gap: calc(var(--u) * 0.2); } .ventana { grid-area: ventana; }
+    .pantallas button { padding-block: calc(var(--u) * 0.6); font-size: max(1.1rem, var(--u) * 1.4); }
+    .lienzo { height: calc(var(--u) * 33); } .dice { min-height: calc(var(--u) * 9.4); padding-block: calc(var(--u) * 1.3); } .dice h3 { font-size: max(1.45rem, var(--u) * 1.9); } .dice p { font-size: max(1.05rem, var(--u) * 1.24); }
+    .fila { padding-block: calc(var(--u) * 0.75); }
+  }
   @media (width < 60rem) {
     .mesa { grid-template-columns: minmax(0, 1fr); } .pantallas { display: flex; flex-wrap: wrap; gap: 0.5rem; } .pantallas button { padding: 0.6rem 1.05rem; border-radius: 99px; background: #fff; font-size: 1.05rem; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.1); } .pantallas [aria-selected="true"] { translate: none; }
     .lienzo { height: 21.5rem; } .pantalla { padding-inline: 1.3rem; } .tarjetas span { min-height: 5.6rem; padding: 0.6rem; font-size: 1rem; } .numeros span { padding: 0.6rem; font-size: 1rem; } .dice { min-height: 11rem; } em { font-size: 1rem; }

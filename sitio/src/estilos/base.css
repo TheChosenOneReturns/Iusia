@@ -28,7 +28,9 @@
     --serif: 'Newsreader Variable', Georgia, serif;
     --sans: 'IBM Plex Sans', system-ui, sans-serif;
     --margen: clamp(1.25rem, 5.4vw, 5.5rem);
-    --aire: clamp(5.5rem, 11vw, 10rem);
+    --aire: clamp(5.5rem, 11vw, 9rem);
+    /* La unidad de las secciones que entran justo en la pantalla: sigue al lado que aprieta. */
+    --u: min(1vw, 1.62svh, 1.1rem);
     --resorte: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
     --salida: cubic-bezier(0.22, 1, 0.36, 1);
     color-scheme: light;
@@ -50,6 +52,7 @@
   [data-tono="indices"] { --tono: #4550c8; --tono-luz: #a3abff; }
 
   html { scroll-behavior: smooth; }
+  main { position: relative; }
   body { background: var(--noche); color: var(--tinta); font: 400 1.125rem/1.55 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
   h1, h2, .display { font-family: var(--serif); font-weight: 400; letter-spacing: -0.024em; line-height: 1.02; text-wrap: balance; }
   h1 { font-size: clamp(2.85rem, 1.35rem + 6vw, 6.4rem); }
@@ -73,6 +76,12 @@
   .seccion > .ancho, .ancho { position: relative; width: 100%; max-width: 84rem; margin-inline: auto; }
   .es-papel { background: linear-gradient(180deg, color-mix(in srgb, var(--tono, var(--violeta)) 13%, #fff), color-mix(in srgb, var(--tono, var(--violeta)) 4%, #fff) 60%); }
   .es-noche { background: radial-gradient(90rem 50rem at 82% 0%, #3b2286, transparent 65%), var(--noche); color: #f3eeff; }
+  /* En la computadora, una sección es una pantalla: entra entera, centrada debajo del encabezado. En el resto, mide lo que mide. */
+  @media (width >= 62rem) and (height >= 35rem) {
+    .es-pantalla { display: grid; align-items: center; min-height: 100svh; padding-block: clamp(5.2rem, 10svh, 7rem) clamp(1.4rem, 4.6svh, 3.4rem); }
+    .es-pantalla h2 { font-size: calc(var(--u) * 4.3); }
+    .es-pantalla .bajada { margin-top: calc(var(--u) * 1.1); font-size: max(1.06rem, var(--u) * 1.36); }
+  }
   .bajada { max-width: 38rem; margin-top: 1.4rem; color: var(--suave); font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem); line-height: 1.45; }
   .es-noche .bajada { color: #d3c8f6; }
 
@@ -103,7 +112,7 @@
     .cambia, .pieza { color: var(--tinta); }
     .columnas { background: #dff3ec; color: var(--tinta); }
     .medalla { forced-color-adjust: none; } .medalla .grabado { display: block; }
-    .escalera small { color: CanvasText; }
+    .escalera small { color: CanvasText !important; }
     .boton, .tarjeta, .hoja, .ventana, .medalla { border: 1px solid; }
     [aria-selected="true"], [aria-pressed="true"] { outline: 2px solid Highlight; }
   }

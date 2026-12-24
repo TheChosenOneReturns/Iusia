@@ -27,6 +27,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-24 · humano/t251-presentacion-con-pluma · la presentación, encuadrada y con la pluma de punta a punta (T-251)
+
+- **Contexto:** pedido por el humano. Solo toca `sitio/`. Las reglas están en `sitio/DESIGN.md` («El encuadre» y «La pluma y el hilo»).
+- **Decisión:** en la computadora cada sección mide exactamente una pantalla (`.es-pantalla`). Antes medían una y media, con lo importante cortado abajo.
+- **Decisión:** hay una sola pluma por página. Un hilo de tinta une las secciones, de las preguntas a la firma, y en cada pieza la pluma hace un gesto.
+- **Arreglo:** el compresor de estilos juntaba `animation-timeline` con `animation` y ningún navegador lo entendía. En la versión publicada, el cielo del estudio no cambiaba y la barra de lectura no avanzaba. Se corrige con `cssTarget` en `astro.config.mjs`; la aplicación no tenía el problema.
+- **Verificación:** 37 pruebas del sitio, seis nuevas, y la fluidez al bajar, igual que antes. Mirada de 360 a 1920 px, sin JavaScript, con movimiento reducido y con colores forzados.
+- **No verificado:** Safari, Firefox ni un teléfono real.
+
 ### 2026-12-24 · claude/t252-endurecer-servidor · límites y validaciones de entrada (T-252)
 
 - **Contexto:** el humano pidió probar la seguridad del servidor antes de publicarlo. Sin cambios de contrato ni de resultados: `VERSION_MOTOR` no cambia.

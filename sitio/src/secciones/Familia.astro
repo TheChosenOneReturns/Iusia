@@ -13,7 +13,7 @@ const PERSONAS = [
 const inicio = '1110'
 const forma = familia.formas[inicio]
 ---
-<section class="seccion es-papel familia" data-tono="pension" aria-labelledby="familia-titulo" data-familia data-forma={inicio}>
+<section class="seccion es-papel es-pantalla familia" data-tono="pension" aria-labelledby="familia-titulo" data-familia data-forma={inicio}>
   <Grabado dibujo="arbol" class="lamina" />
   <div class="ancho">
     <h2 id="familia-titulo">¿Cuánto le toca a cada familiar?</h2>
@@ -41,7 +41,7 @@ const forma = familia.formas[inicio]
 <script>
   import familia from '../datos/familia.json'
   import { pesos } from '../contenido/formato'
-  import { seMueve } from '../guiones/pluma'
+  import { esperar, pluma, seMueve } from '../guiones/pluma'
 
   const seccion = document.querySelector<HTMLElement>('[data-familia]')!
   const personas = [...seccion.querySelectorAll<HTMLElement>('[data-persona]')]
@@ -68,7 +68,7 @@ const forma = familia.formas[inicio]
     })
     const cuanto = Number(forma.total) / Number(familia.haber_base) * 100
     resumen.textContent = forma.prorrata
-      ? `Entre todos pasaban del 100 %, así que cada parte baja en la misma proporción. Cobran ${pesos(forma.total)}, ni un centavo más.`
+      ? `Pasaban del 100 %, así que cada parte baja en la misma proporción. Cobran ${pesos(forma.total)}, ni un centavo más.`
       : cuanto === 0 ? 'Así no hay nadie con derecho a la pensión.' : `Entre todos cobran ${pesos(forma.total)}: el ${Math.round(cuanto)} % de lo que cobraba.`
   }
   personas.forEach((persona) => persona.querySelector('button')!.addEventListener('click', (toque) => {
@@ -76,6 +76,18 @@ const forma = familia.formas[inicio]
     boton.setAttribute('aria-pressed', String(boton.getAttribute('aria-pressed') !== 'true'))
     repartir(personas.map((p) => (p.querySelector('button')!.getAttribute('aria-pressed') === 'true' ? '1' : '0')).join(''))
   }))
+
+  // La pluma suma a una persona, deja ver cómo baja cada parte y la vuelve a sacar.
+  const mayor = personas[3]!.querySelector('button')!
+  const alternar = (si: boolean) => { if ((mayor.getAttribute('aria-pressed') === 'true') !== si) mayor.click() }
+  pluma?.gesto(seccion.querySelector<HTMLElement>('.personas')!, async (sigue) => {
+    await esperar(300)
+    if (sigue()) await pluma!.tocar(mayor.querySelector('.cambia')!, 0.2)
+    if (!sigue()) return
+    alternar(true)
+    await esperar(2400)
+    if (sigue()) await pluma!.tocar(mayor.querySelector('.cambia')!, 0.2)
+  }, { alFinal: () => alternar(false), abajo: 40 })
 </script>
 
 <style>
@@ -100,7 +112,15 @@ const forma = familia.formas[inicio]
   .torta i[style*="--p:0"], .torta i[style*="--p: 0"] { border: 0; }
   .torta i:nth-child(2) { background: color-mix(in srgb, var(--tono) 78%, #fff); } .torta i:nth-child(3) { background: color-mix(in srgb, var(--tono) 60%, #fff); } .torta i:nth-child(4) { background: color-mix(in srgb, var(--tono) 78%, #000); }
   .resumen { margin-top: 1rem; max-width: 44rem; min-height: 3.1em; font-size: 1.25rem; font-weight: 500; }
+  @media (width >= 62rem) and (height >= 35rem) {
+    h2 { max-width: none; } .bajada { max-width: 60rem; }
+    .personas { margin-top: calc(var(--u) * 2.2); } button { gap: calc(var(--u) * 0.55); } .medalla { width: calc(var(--u) * 11.4); }
+    .quien { font-size: max(1.12rem, var(--u) * 1.35); } [data-importe] { margin-top: calc(var(--u) * 0.95); font-size: calc(var(--u) * 2.75); }
+    .torta { height: calc(var(--u) * 4.6); margin-top: calc(var(--u) * 1.5); } .resumen { margin-top: calc(var(--u) * 0.8); max-width: none; min-height: 1.5em; font-size: max(1.08rem, var(--u) * 1.3); }
+  }
   @media (width < 60rem) {
+    /* El texto cambia de largo: con el alto reservado, lo de abajo no se corre. */
+    .resumen { min-height: 6.3em; font-size: 1.15rem; }
     .personas { grid-template-columns: minmax(0, 1fr); gap: 0; }
     li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.7rem; align-items: center; padding: 0.9rem 0; border-bottom: 1px solid color-mix(in srgb, var(--tono) 22%, transparent); }
     button { grid-row: 1 / 3; grid-template-columns: 4.2rem minmax(0, 1fr); column-gap: 0.8rem; row-gap: 0.25rem; align-items: center; } .medalla { grid-row: 1 / 3; } .quien { align-self: end; } .cambia { align-self: start; max-width: 11rem; line-height: 1.15; }

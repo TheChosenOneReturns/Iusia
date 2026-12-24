@@ -4,14 +4,17 @@ import Grabado from '../componentes/Grabado.astro'
 interface Props { conEnlace?: boolean }
 const { conEnlace = false } = Astro.props
 ---
-<section class="seccion es-noche privacidad" aria-labelledby="privacidad-titulo">
+<section class="seccion es-noche es-pantalla privacidad" aria-labelledby="privacidad-titulo" data-privacidad>
   <Grabado dibujo="escudo" class="lamina" />
   <div class="ancho">
-    <h2 id="privacidad-titulo">La Historia Laboral se lee en tu computadora</h2>
-    <p class="bajada">El archivo no se sube. A Iusia llegan los datos que elegís guardar, y quedan cifrados.</p>
+    <div class="cabeza">
+      <h2 id="privacidad-titulo">La Historia Laboral se lee en tu computadora</h2>
+      <p class="bajada">El archivo no se sube. A Iusia llegan los datos que elegís guardar, y quedan cifrados.</p>
+      {conEnlace && <p class="mas"><a href="/privacidad-y-seguridad/" class="enlace">Todo lo que Iusia hace con los datos</a></p>}
+    </div>
     <div class="cruce" data-entra aria-hidden="true">
       <div class="lado"><b>Tu computadora</b><div class="archivo"><i></i><i></i><i></i><i></i><i></i><span></span></div></div>
-      <div class="linea"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i></div>
+      <div class="linea"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><svg class="limite" viewBox="0 0 20 300" preserveAspectRatio="none"><path pathLength="1" d="M11 4C4 60 16 110 9 160S14 250 8 296" /></svg></div>
       <div class="lado es-iusia"><b>Iusia</b><div class="caja"><svg viewBox="0 0 48 48"><path d="M15 22v-6a9 9 0 0 1 18 0v6" /><rect x="10" y="22" width="28" height="19" rx="5" /></svg></div></div>
     </div>
     <ul>
@@ -19,9 +22,21 @@ const { conEnlace = false } = Astro.props
       <li><h3>Cada persona ve lo suyo</h3><p>Los casos son del estudio. Los reservados, de quien los lleva y de quienes elija.</p></li>
       <li><h3>Si alguien mira la pantalla</h3><p>El modo privado desenfoca los nombres de los demás casos.</p></li>
     </ul>
-    {conEnlace && <p class="mas"><a href="/privacidad-y-seguridad/" class="enlace">Todo lo que Iusia hace con los datos</a></p>}
   </div>
 </section>
+
+<script>
+  import { esperar, pluma } from '../guiones/pluma'
+  const seccion = document.querySelector<HTMLElement>('[data-privacidad]')!
+  const limite = seccion.querySelector<SVGPathElement>('.limite path')!
+  // La pluma marca el límite que el archivo no cruza y cierra el candado.
+  pluma?.gesto(seccion.querySelector<HTMLElement>('.cruce')!, async (sigue) => {
+    await pluma!.trazar(limite, 800)
+    await esperar(500)
+    if (sigue()) await pluma!.tocar(seccion.querySelector('.caja svg')!, 0.55)
+    await esperar(250)
+  }, { alFinal: () => { limite.dataset.escrito = '' }, abajo: 30 })
+</script>
 
 <style>
   .privacidad :global(.lamina) { position: absolute; z-index: -1; inset: 1rem -7rem auto auto; width: min(40rem, 90vw); aspect-ratio: 1; color: var(--lila); opacity: 0.17; }
@@ -35,8 +50,15 @@ const { conEnlace = false } = Astro.props
   .linea i { position: absolute; top: 50%; left: calc(34% + var(--n) * 24%); width: 3.2rem; height: 1.5rem; margin: -0.75rem 0 0 -1.6rem; border-radius: 8px; background: #63d8b4; } .linea i:nth-child(2) { background: var(--oro); } .linea i:nth-child(3) { background: #ff8aa8; }
   :global([data-mueve]) [data-visto] .linea i { animation: cruza 1.3s var(--salida) calc(1.5s + (2 - var(--n)) * 0.18s) both; }
   @keyframes cruza { from { left: 0; opacity: 0; } 20% { opacity: 1; } }
+  .limite { position: absolute; top: 50%; left: 14%; width: 1.1rem; height: 15rem; translate: -50% -50%; overflow: visible; } .limite path { fill: none; stroke: var(--oro); stroke-width: 3; stroke-linecap: round; } :global([data-mueve]) .limite path:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
   .caja { display: grid; place-items: center; width: 8.4rem; aspect-ratio: 0.78; } .caja svg { width: 7rem; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; } .caja rect { fill: var(--violeta); }
   :global([data-mueve]) [data-visto] .caja path { animation: cierra 0.5s var(--resorte) 3s both; } @keyframes cierra { from { translate: 0 -5px; } }
-  ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem clamp(1.5rem, 4vw, 4rem); margin-top: clamp(2.5rem, 5vw, 4rem); } li p { margin-top: 0.35rem; color: #cfc4f2; } .mas { margin-top: 2.4rem; }
-  @media (width < 52rem) { ul { grid-template-columns: 1fr; } .cruce { grid-template-columns: 1fr minmax(2.6rem, 0.5fr) 1fr; } .lado { min-height: 13rem; padding: 1rem 0.5rem; } .lado b { font-size: 1rem; text-align: center; line-height: 1.2; } .archivo, .caja { width: 5.6rem; padding: 0.7rem; } .caja { padding: 0; } .caja svg { width: 4.8rem; } .linea i { width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; } }
+  ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem clamp(1.5rem, 4vw, 4rem); margin-top: clamp(2.5rem, 5vw, 4rem); } li p { margin-top: 0.35rem; color: #cfc4f2; } .mas { margin-top: 1.6rem; }
+  @media (width >= 62rem) and (height >= 35rem) {
+    .ancho { display: grid; grid-template: 'cabeza cruce' auto 'puntos puntos' auto / minmax(0, 0.86fr) minmax(0, 1fr); gap: calc(var(--u) * 3.6) clamp(2rem, 4.4vw, 4.6rem); align-items: center; }
+    .cabeza { grid-area: cabeza; } .cruce { grid-area: cruce; margin-top: 0; } ul { grid-area: puntos; margin-top: 0; padding-top: calc(var(--u) * 2.4); border-top: 1px solid rgb(201 181 255 / 0.22); }
+    .lado { min-height: calc(var(--u) * 24); } .archivo, .caja { width: calc(var(--u) * 9.6); } .limite { height: calc(var(--u) * 21); } .linea i { width: 2.4rem; margin-left: -1.2rem; }
+    li p { font-size: max(1.04rem, var(--u) * 1.2); }
+  }
+  @media (width < 52rem) { .limite { height: 11rem; } ul { grid-template-columns: 1fr; } .cruce { grid-template-columns: 1fr minmax(2.6rem, 0.5fr) 1fr; } .lado { min-height: 13rem; padding: 1rem 0.5rem; } .lado b { font-size: 1rem; text-align: center; line-height: 1.2; } .archivo, .caja { width: 5.6rem; padding: 0.7rem; } .caja { padding: 0; } .caja svg { width: 4.8rem; } .linea i { width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; } }
 </style>

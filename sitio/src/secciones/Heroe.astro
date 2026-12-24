@@ -1,13 +1,12 @@
 ---
 /**
- * El comienzo: el titular que la pluma subraya y, abajo, Iusia trabajando. Es un solo caso ficticio de punta a punta; la
- * ventana queda quieta y cada paso, al bajar, cambia lo que se ve adentro.
+ * El comienzo: el titular que la pluma subraya y, al lado, Iusia trabajando. Es un solo caso ficticio de punta a punta; la
+ * ventana queda quieta y cada paso, al bajar, cambia lo que se ve adentro. En el teléfono va arriba del texto.
  */
 import haber from '../datos/haber.json'
 import anses from '../datos/anses.json'
 import qr from '../imagenes/qr.webp'
 import Grabado from '../componentes/Grabado.astro'
-import Pluma from '../componentes/Pluma.astro'
 import { diferencia, pesos } from '../contenido/formato'
 import { urlApp } from '../contenido/sitio'
 
@@ -23,19 +22,18 @@ const PASOS = [
 ---
 <section class="heroe es-noche" aria-labelledby="titular" data-heroe>
   <div class="cielo" aria-hidden="true"><Grabado dibujo="palacio" class="palacio" /></div>
-  <div class="ancho texto">
-    <h1 id="titular">Cálculo previsional que se defiende número por número</h1>
-    <svg class="subrayado" viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17C120 6 250 22 400 13S690 3 896 12" /></svg>
-    <p class="bajada">Para abogados, gestores y peritos que trabajan con jubilaciones, pensiones y sentencias.</p>
-    <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href="#preguntas" class="boton es-linea">Ver las doce herramientas</a></div>
-  </div>
-
   <div class="ancho recorrido" data-recorrido data-paso="1">
+    <div class="texto">
+      <h1 id="titular">Cálculo previsional que se defiende número por número</h1>
+      <svg class="subrayado" viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17C120 6 250 22 400 13S690 3 896 12" /></svg>
+      <p class="bajada">Para abogados, gestores y peritos que trabajan con jubilaciones, pensiones y sentencias.</p>
+      <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href="#preguntas" class="boton es-linea">Ver las doce herramientas</a></div>
+    </div>
     <h2 class="oculto">Un caso, de punta a punta</h2>
     <ol class="pasos">
       {PASOS.map(({ titulo, texto }, i) => <li data-n={i + 1}><h3 class="display"><span aria-hidden="true">{i + 1}</span>{titulo}</h3><p>{texto}</p></li>)}
     </ol>
-    <div class="ventana-lugar">
+    <div class="ventana-lugar" data-lugar>
       <div class="ventana" role="img" aria-label={`Iusia con un caso ficticio: el haber es ${pesos(haber.haber_inicial)}, ${pesos(anses.diferencia)} más por mes que lo que otorgó ANSES.`}>
         <div class="barra"><i></i><i></i><i></i><span>Pérez Ficticio, Juan</span></div>
         <div class="escenas">
@@ -71,53 +69,64 @@ const PASOS = [
         </div>
       </div>
     </div>
-    <Pluma />
   </div>
 </section>
 
 <script>
-  import { esperar, Pluma, seMueve } from '../guiones/pluma'
+  import { esperar, pluma, type Sigue } from '../guiones/pluma'
 
   const seccion = document.querySelector<HTMLElement>('[data-heroe]')!
   const recorrido = seccion.querySelector<HTMLElement>('[data-recorrido]')!
+  const lugar = recorrido.querySelector<HTMLElement>('[data-lugar]')!
   const titulos = [...recorrido.querySelectorAll<HTMLElement>('.pasos h3')]
   const escena = (n: number) => recorrido.querySelector<HTMLElement>(`[data-escena="${n}"]`)!
   const subrayado = seccion.querySelector<SVGPathElement>('.subrayado path')!
-  const pluma = seMueve() ? new Pluma(recorrido.querySelector<SVGSVGElement>('[data-pluma]')!, recorrido) : null
 
-  /** Lo que la pluma hace en cada paso. Al salir de un paso, lo que faltaba queda escrito. */
-  async function actuar(n: number, sigue: () => boolean) {
-    const lugar = escena(n)
-    if (!pluma || 'hecha' in lugar.dataset) return
-    await esperar(n === 1 ? 0 : 620)
-    if (n === 1) {
-      for (const texto of lugar.querySelectorAll<HTMLElement>('[data-escribe]')) {
+  /** Lo que la pluma hace en cada paso. Al salir de un paso, lo que faltaba queda escrito. El 0 es la primera pantalla. */
+  async function actuar(n: number, sigue: Sigue) {
+    if (!pluma) return
+    const donde = escena(Math.max(1, n))
+    if ('hecha' in donde.dataset) return
+    // La ventana está quieta mientras el texto pasa: la pluma se queda con ella.
+    pluma.mudar(lugar)
+    if (n < 2) {
+      for (const texto of donde.querySelectorAll<HTMLElement>('[data-escribe]:not([data-escrito])')) {
         if (!sigue()) return
         await pluma.escribir(texto)
       }
-      if (sigue()) await pluma.tocar(lugar.querySelector<HTMLElement>('[data-boton]')!)
-    } else if (sigue()) await pluma.trazar(lugar.querySelector<SVGPathElement>('[data-linea]')!, n === 2 ? 700 : 1300)
-    if (sigue()) lugar.dataset.hecha = ''
+      if (n && sigue()) await pluma.tocar(donde.querySelector<HTMLElement>('[data-boton]')!)
+      return
+    }
+    await esperar(620)
+    if (sigue()) await pluma.trazar(donde.querySelector<SVGPathElement>('[data-linea]')!, n === 2 ? 700 : 1300)
+    if (sigue()) donde.dataset.hecha = ''
   }
 
   let actual = 0
   let listo = false
   function mostrar(n: number) {
     if (n === actual) return
-    if (actual) escena(actual).dataset.hecha = ''
+    if (n > 1) for (let i = 1; i < n; i++) escena(i).dataset.hecha = ''
     actual = n
-    recorrido.dataset.paso = String(n)
-    if (pluma) void actuar(n, pluma.tomar())
+    recorrido.dataset.paso = String(Math.max(1, n))
+    if (!pluma) return
+    pluma.pieza = lugar
+    void actuar(n, pluma.tomar())
   }
 
   async function empezar() {
-    if (pluma && scrollY < innerHeight * 0.5) {
+    const arriba = scrollY < innerHeight * 0.5
+    if (pluma && arriba) {
+      pluma.pieza = lugar
       const sigue = pluma.tomar()
       await esperar(450)
       if (sigue()) await pluma.trazar(subrayado, 1100)
       subrayado.dataset.escrito = ''
-      if (!sigue()) return
-    } else subrayado.dataset.escrito = ''
+      listo = true
+      if (sigue() && !actual) await actuar(0, sigue)
+      return
+    }
+    subrayado.dataset.escrito = ''
     listo = true
     elegir()
   }
@@ -126,35 +135,44 @@ const PASOS = [
   const angosta = matchMedia('(width < 60rem)')
   function elegir() {
     if (!listo && scrollY < innerHeight * 0.5) return
-    const limite = innerHeight * (angosta.matches ? 0.86 : 0.6)
-    mostrar(Math.max(1, titulos.filter((titulo) => titulo.getBoundingClientRect().top < limite).length))
+    // Cuando la ventana se va, la pluma sigue viaje por el resto de la página.
+    if (seccion.getBoundingClientRect().bottom < innerHeight * 0.62) {
+      if (pluma?.pieza === lugar) { escena(4).dataset.hecha = ''; pluma.soltar() }
+      return
+    }
+    const limite = innerHeight * (angosta.matches ? 0.86 : 0.62)
+    mostrar(titulos.filter((titulo) => titulo.getBoundingClientRect().top < limite).length)
   }
   void empezar()
   addEventListener('scroll', elegir, { passive: true })
 </script>
 
 <style>
-  .heroe { position: relative; isolation: isolate; padding: 0 var(--margen) clamp(3rem, 8vw, 7rem); }
-  .cielo { position: absolute; z-index: -1; inset: 0 0 auto; height: 100svh; overflow: clip; }
+  .heroe { position: relative; isolation: isolate; padding: 0 var(--margen); }
+  /* El palacio queda de fondo durante todo el recorrido; después de la primera pantalla baja la luz. */
+  .cielo { position: sticky; z-index: -1; top: 0; height: 100svh; margin: 0 calc(var(--margen) * -1) -100svh; overflow: clip; }
   .cielo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 72%, var(--noche)); }
   .cielo :global(.palacio) { position: absolute; inset: auto auto 0 50%; width: max(100%, 74rem); aspect-ratio: 2400 / 640; translate: -50% 0; color: #8f77e4; opacity: 0.62; }
-  .texto { padding-top: clamp(7rem, 15svh, 9.5rem); }
-  h1 { max-width: 9.7em; }
-  .subrayado { width: min(100%, 47rem); height: 1.6rem; margin-top: 0.2rem; overflow: visible; }
+  .texto { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-top: 3.6rem; }
+  h1 { max-width: 9.7em; font-size: min(4.3vw, 8.4svh, 4.45rem); }
+  .subrayado { width: min(94%, 36rem); height: 1.5rem; margin-top: 0.2rem; overflow: visible; }
   path { fill: none; stroke: var(--lila); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .subrayado path { vector-effect: none; stroke-width: 3.2; }
-  .bajada { margin-top: 0.8rem; }
+  .bajada { margin-top: 0.7rem; max-width: 29rem; }
   .acciones { margin-top: 1.7rem; }
 
-  .recorrido { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5.5rem); margin-top: clamp(2.5rem, 7svh, 5rem); }
-  .pasos li { display: flex; flex-direction: column; justify-content: center; min-height: 82svh; }
-  .pasos li:first-child { min-height: 60svh; }
+  .recorrido { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); column-gap: clamp(2rem, 4.4vw, 4.6rem); }
+  .texto, .pasos { grid-column: 1; }
+  .pasos li { display: flex; flex-direction: column; justify-content: center; min-height: 64svh; }
+  .pasos li:last-child { min-height: 100svh; padding-top: 3.6rem; }
   .pasos li > * { transition: opacity 0.4s; }
   :global([data-js]) [data-paso="1"] li:not([data-n="1"]) > *, :global([data-js]) [data-paso="2"] li:not([data-n="2"]) > *, :global([data-js]) [data-paso="3"] li:not([data-n="3"]) > *, :global([data-js]) [data-paso="4"] li:not([data-n="4"]) > * { opacity: 0.45; }
   .pasos h3 { display: flex; align-items: baseline; gap: 0.9rem; font-size: clamp(2rem, 1.2rem + 1.9vw, 3.1rem); font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; }
   .pasos h3 span { color: var(--lila); }
   .pasos p { max-width: 25rem; margin-top: 0.8rem; color: #d3c8f6; font-size: 1.22rem; }
-  .ventana-lugar { position: sticky; top: max(6rem, 50svh - 17.5rem); align-self: start; }
+  /* La ventana ocupa la pantalla entera, centrada, y no se mueve hasta el último paso. */
+  .ventana-lugar { grid-area: 1 / 2 / span 3; position: sticky; top: 0; align-self: start; display: grid; align-items: center; height: 100svh; padding-top: 3.6rem; }
+  .ventana-lugar > .ventana { width: 100%; }
 
   .ventana { container-type: inline-size; overflow: clip; border-radius: 20px; background: #fff; color: var(--tinta); box-shadow: 0 0 0 1px rgb(201 181 255 / 0.4), 0 60px 120px -40px rgb(6 2 24 / 0.95); }
   .barra { display: flex; align-items: center; gap: 0.45rem; padding: 0.8rem 1.1rem; background: #ece6fb; font-size: 1rem; font-weight: 600; }
@@ -218,16 +236,24 @@ const PASOS = [
   .papel svg { position: absolute; inset: auto 8% 6% auto; width: 62%; overflow: visible; }
   .papel path { stroke: var(--violeta-hondo); stroke-width: 2.6; vector-effect: none; }
 
+  @supports (animation-timeline: scroll()) {
+    :global([data-mueve]) .cielo :global(.palacio) { animation: baja-la-luz linear both; animation-timeline: scroll(root); animation-range: 30svh 100svh; }
+    @keyframes baja-la-luz { to { opacity: 0.3; } }
+  }
   @media (width < 60rem) {
-    .recorrido { display: block; margin-top: 2.5rem; }
-    .recorrido { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0; }
-    .ventana-lugar { top: 4.9rem; z-index: 2; width: 100%; }
+    .recorrido { display: flex; flex-direction: column; }
+    .ventana-lugar { order: 1; } .pasos { order: 2; }
+    /* La primera pantalla es del titular, con el palacio entero abajo; asoma la ventana. */
+    .texto { min-height: calc(100svh - 3.4rem); padding-top: clamp(5.6rem, 13svh, 8rem); justify-content: flex-start; }
+    h1 { font-size: clamp(2.3rem, 11.1vw, 5.2rem); }
+    .subrayado { width: min(100%, 36rem); }
+    .ventana-lugar { top: 4.9rem; z-index: 2; display: block; width: 100%; height: auto; padding-top: 0; }
     /* Lo que sube no se ve por arriba de la ventana. */
     .ventana-lugar::before { content: ''; position: absolute; z-index: -1; inset: -5rem calc(var(--margen) * -1) -2rem; background: linear-gradient(180deg, var(--noche) 92%, transparent); opacity: 0; transition: opacity 0.3s; }
     .recorrido:not([data-paso="1"]) .ventana-lugar::before { opacity: 1; }
-    .pasos li, .pasos li:first-child { min-height: 62svh; justify-content: flex-start; padding-top: 3.4rem; }
+    .pasos li, .pasos li:last-child { min-height: 56svh; justify-content: flex-start; padding-top: 3rem; }
+    .pasos li:last-child { min-height: 46svh; }
     .escenas { height: 21.5rem; }
     .calcula small, .hoja span:nth-of-type(n+7) { display: none; }
   }
-  @media (width < 30rem) { h1 { font-size: clamp(2.6rem, 13.2vw, 3.4rem); } }
 </style>

@@ -1,13 +1,14 @@
 # El diseño del sitio: «De un solo trazo»
 
-La pluma que guía dentro de Iusia recorre también el sitio: subraya el titular, carga un caso, marca la diferencia con ANSES, señala las pantallas y firma al final. Es el único personaje. Lo demás acompaña.
+La pluma que guía dentro de Iusia recorre también el sitio, de punta a punta: subraya el titular, carga un caso, deja un hilo de tinta que une las secciones y firma al final. Es el único personaje. Lo demás acompaña.
 
 ## Principios
 
 1. **Mostrar, no contar.** Cada herramienta aparece con un resultado de verdad, y casi todo se puede tocar.
 2. **Una pregunta por sección.** Los títulos son lo que pregunta un cliente: «¿Cuánto va a cobrar?», «¿ANSES lo calculó bien?».
 3. **Los importes no se animan.** Aparecen enteros. Nunca se ve una cifra intermedia, porque no existe.
-4. **Todo se lee sin moverse.** Sin JavaScript o con movimiento reducido, la página se ve terminada.
+4. **Una sección, una pantalla.** En la computadora cada una entra justa, centrada debajo del encabezado, sin nada cortado.
+5. **Todo se lee sin moverse.** Sin JavaScript o con movimiento reducido, la página se ve terminada.
 
 ## Color y letra
 
@@ -28,15 +29,45 @@ La pluma que guía dentro de Iusia recorre también el sitio: subraya el titular
 | La familia (`Familia`) | Sumar o sacar personas: están las dieciséis combinaciones |
 | Reclamar (`Reclamo`) | Abrir cada criterio |
 | La guía (`Guia`) | Elegir una pantalla y que la pluma la explique |
-| El estudio (`Estudio`) | Un martes, del amanecer a la noche |
+| El estudio (`Estudio`) | Un martes, del amanecer a la noche. En la computadora, un reloj se pone en hora con cada tarjeta |
 | Los papeles (`Entrega`) | Cambiar un carácter de la constancia y comprobar la firma |
 | Los datos (`Privacidad`) | Qué cruza y qué no |
 | Preguntas y final (`Cierre`) | La pluma firma «Ariel Balmaceda», con su aclaración debajo como en un escrito. El trazo sale de `scripts/firma.mjs`, que dibuja cada letra; otra firma es `node scripts/firma.mjs "Iusia" > src/datos/firma.json` |
 
+## El encuadre
+
+- `.es-pantalla` (base.css) hace que una sección mida exactamente lo que se ve, desde 62rem de ancho y 35rem de alto. En el resto, mide lo que mide.
+- Adentro, los tamaños salen de `--u`, que sigue al lado que aprieta: `calc(var(--u) * 4.3)` para un título. Los textos llevan un piso, `max(1.05rem, …)`, para no bajar de 16 px.
+- Título y texto van a un lado y la pieza al otro, o el título en una línea y la pieza abajo. El margen de los costados queda libre: es del hilo.
+- El comienzo y el estudio son más largos: algo queda quieto (la ventana, el reloj) y lo demás pasa.
+- En el teléfono no hay pantallas exactas. Lo que son varias láminas va en fila y se pasa con el dedo (`data-de-lado`).
+
+## La pluma y el hilo
+
+- Hay una sola pluma por página, puesta por el marco. `guiones/pluma.ts` la mueve y `guiones/hilo.ts` la lleva por la portada.
+- **El hilo** tiene un tramo por sección, detrás de lo que se lee y con el color de su tono. Cruza por la franja libre de arriba y baja por el margen, un lado cada vez. Se dibuja al bajar; al subir, lo escrito queda.
+- **Un gesto** es lo que la pluma hace una vez en una pieza: `pluma?.gesto(pieza, async (sigue) => …, { alFinal })`. Deja el hilo, lo hace y vuelve. Se corta si alguien toca la pieza o la pasa de largo, y `alFinal` deja todo terminado.
+- Una sección cambia de alto sin correr a las de abajo: si un texto varía, su lugar va reservado.
+
+| Sección | El gesto |
+| --- | --- |
+| Comienzo | Subraya el titular, completa los datos, aprieta «Calcular», marca la diferencia y firma la hoja |
+| Las doce preguntas | Subraya la pregunta y su respuesta |
+| De dónde sale | Toca un importe y subraya la norma |
+| Otro mes de cese | Corre la fecha hasta el mes que conviene |
+| ANSES | Rodea lo que falta por mes |
+| La familia | Suma a una persona y la vuelve a sacar |
+| Reclamar | Rodea lo más que se puede pedir |
+| La guía | Señala, como en la aplicación |
+| El estudio | Escribe un nombre, tilda una tarea y deja la respuesta |
+| Los papeles | Subraya «dicen lo mismo» y comprueba la firma de verdad |
+| Los datos | Marca el límite que el archivo no cruza y cierra el candado |
+| El final | Firma |
+
 ## Movimiento
 
-- **Al bajar:** CSS (`animation-timeline`), dentro de `@supports`. No hay nada que frene o secuestre el desplazamiento.
-- **La pluma:** `guiones/pluma.ts`, con la animación del navegador (WAAPI). Cada guion corre una vez, cuando se ve, y se corta si la persona toca algo.
+- **Al bajar:** CSS (`animation-timeline`), dentro de `@supports`. No hay nada que frene o secuestre el desplazamiento. `cssTarget` en `astro.config.mjs` es necesario: sin él, el compresor de estilos rompe estas animaciones.
+- **La pluma:** con la animación del navegador (WAAPI). El hilo usa un cuadro por vez solo mientras se baja.
 - **Entre páginas:** View Transitions. El grabado que se toca viaja a la página que abre.
 - **Nada en bucle.** Lo que termina, queda quieto.
 - El `<html>` lleva `data-js` y `data-mueve` solo si corresponde. Lo que espera su entrada se esconde únicamente con `data-mueve`.
@@ -45,4 +76,4 @@ La pluma que guía dentro de Iusia recorre también el sitio: subraya el titular
 
 - Una sección nueva va en `src/secciones/`, con sus estilos adentro. Los colores salen de `src/estilos/base.css`.
 - Los enlaces a la aplicación usan `urlApp()`.
-- Antes de darla por terminada: `npm run build && npm run revisar && npm test`, y mirarla a 360, 820 y 1440 px.
+- Antes de darla por terminada: `npm run build && npm run revisar && npm test`, y mirarla a 360, 820, 1366×633, 1440 y 1920 px.

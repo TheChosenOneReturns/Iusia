@@ -30,3 +30,9 @@ const sitio = Astro.site ?? new URL(Astro.url.origin)
   <Privacidad conEnlace />
   <Cierre />
 </Sitio>
+
+<script>
+  import { empezar } from '../guiones/hilo'
+  // El hilo de tinta va de las preguntas a la firma. Se arma con las letras ya puestas: cambian el alto de las secciones.
+  void document.fonts.ready.then(() => empezar([...document.querySelectorAll<HTMLElement>('main > section:not([data-heroe])')]))
+</script>

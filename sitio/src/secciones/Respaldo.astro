@@ -12,7 +12,7 @@ const TERMINOS = [
   { sigla: 'Haber', nombre: 'Haber inicial, entre el mínimo y el máximo', ...paso('Haber inicial') },
 ]
 ---
-<section class="seccion es-papel respaldo" data-tono="haber" aria-labelledby="respaldo-titulo" data-respaldo>
+<section class="seccion es-papel es-pantalla respaldo" data-tono="haber" aria-labelledby="respaldo-titulo" data-respaldo>
   <Grabado dibujo="balanza" class="lamina" />
   <div class="ancho">
     <h2 id="respaldo-titulo">Si preguntan de dónde sale, se lo mostrás</h2>
@@ -29,7 +29,7 @@ const TERMINOS = [
           <h3>{t.nombre}</h3>
           <dl>
             <div><dt>La cuenta</dt><dd class="cifra">{t.formula.replace('2026-11', 'noviembre de 2026')}</dd></div>
-            <div><dt>La norma</dt><dd>{t.norma}</dd></div>
+            <div><dt>La norma</dt><dd><span data-norma>{t.norma}</span></dd></div>
             <div><dt>La fuente</dt><dd>{t.fuente_url ? <a href={t.fuente_url} class="enlace" rel="noopener" target="_blank">{t.fuente}<span class="oculto"> (se abre en otra pestaña)</span></a> : 'Sale del promedio y de los años del caso'}</dd></div>
           </dl>
         </div>
@@ -39,6 +39,7 @@ const TERMINOS = [
 </section>
 
 <script>
+  import { esperar, marca, pluma } from '../guiones/pluma'
   const seccion = document.querySelector<HTMLElement>('[data-respaldo]')!
   const terminos = [...seccion.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
   const hojas = [...seccion.querySelectorAll<HTMLElement>('[role="tabpanel"]')]
@@ -56,11 +57,22 @@ const TERMINOS = [
       elegir((i + salto + terminos.length) % terminos.length, true)
     })
   })
+
+  // La pluma toca un importe y subraya la norma que lo sostiene.
+  pluma?.gesto(seccion.querySelector<HTMLElement>('.cuenta')!, async (sigue) => {
+    await esperar(250)
+    if (sigue()) await pluma!.tocar(terminos[1]!, 0.5)
+    if (!sigue()) return
+    elegir(1)
+    await esperar(650)
+    if (sigue()) await pluma!.trazar(marca(hojas[1]!.querySelector<HTMLElement>('[data-norma]')!, 'raya'), 620)
+  }, { abajo: 38 })
 </script>
 
 <style>
   .respaldo :global(.lamina) { position: absolute; z-index: -1; inset: 2rem -6rem auto auto; width: min(36rem, 70vw); aspect-ratio: 1; color: var(--tono); opacity: 0.2; }
   h2 { max-width: 13em; }
+  .hoja :global(.a-mano) { --tinta-a-mano: #c22f52; }
   .cuenta { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem clamp(0.4rem, 1vw, 1rem); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   .signo { padding-bottom: 0.9rem; color: var(--tono); font-size: clamp(1.8rem, 3vw, 3rem); }
   button { position: relative; display: grid; padding: 0.7rem 0.2rem 0.9rem; text-align: start; }
@@ -77,6 +89,11 @@ const TERMINOS = [
   dl { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 1.2rem 2.5rem; margin-top: 1.2rem; }
   dt { color: var(--suave); } dd { font-weight: 600; font-size: 1.15rem; line-height: 1.4; } dd.cifra { white-space: normal; }
   :global(html:not([data-js])) .hoja { grid-area: auto; margin-bottom: 1rem; }
+  @media (width >= 62rem) and (height >= 35rem) {
+    h2 { max-width: none; }
+    .cuenta { flex-wrap: nowrap; margin-top: calc(var(--u) * 3.6); } button .display { font-size: min(3.15vw, 6.4svh, 2.85rem); }
+    .hojas { margin-top: calc(var(--u) * 1.8); } .hoja { padding: calc(var(--u) * 2.4) calc(var(--u) * 2.6); } dl { margin-top: calc(var(--u) * 1.4); }
+  }
   @media (width < 52rem) {
     .cuenta { flex-direction: column; align-items: stretch; gap: 0; } .signo { display: none; }
     button { grid-template-columns: 1fr auto; align-items: baseline; border-bottom: 1px solid color-mix(in srgb, var(--tinta) 14%, transparent); } button .display { font-size: 1.95rem; } button::after { height: 3px; inset-block-end: -2px; }
