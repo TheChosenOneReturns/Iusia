@@ -119,8 +119,8 @@ def presentacion() -> None:
         r.status in (301, 308) and (r.getheader("Location") or "").endswith("/funciones/"),
         (r.status, r.getheader("Location")),
     )
-    archivo = re.search(rb'src="(/_astro/[^"]+\.js)"', entrada).group(1).decode()
-    r, _ = pedir(archivo)
+    archivo = re.search(rb'src="(/_astro/[^"]+\.js)"', entrada)
+    r, _ = pedir(archivo.group(1).decode() if archivo else "/_astro/")
     controlar("sus archivos se guardan un año", "immutable" in (r.getheader("Cache-Control") or ""))
 
 

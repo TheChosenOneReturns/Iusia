@@ -48,9 +48,10 @@
 		header Cache-Control no-cache
 
 		# Lo que es de la presentación: la entrada, las herramientas, la trazabilidad, las preguntas.
+		# Con «{path}/», Caddy no reconoce la entrada: se busca la página de cada carpeta.
 		@presentacion file {
 			root /srv/sitio
-			try_files {path} {path}/
+			try_files {path} {path}/index.html
 		}
 		handle @presentacion {
 			root * /srv/sitio
