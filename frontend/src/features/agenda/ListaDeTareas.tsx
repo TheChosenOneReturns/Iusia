@@ -75,7 +75,7 @@ function FilaDeTarea({ tarea, hoy, enCaso, onMarcar, onEditar, onBorrar }: {
     // La pluma acompaña y no hace esperar: la tarea se guarda en el momento.
     if (valor && nombre.current) {
       const texto = nombre.current
-      void import('../../lib/pluma').then((p) => p.vienePluma() && p.tildarYTachar(casilla, texto)).catch(() => undefined)
+      void import('../../lib/pluma').then((p) => (p.vienePluma() ? p.tildarYTachar(casilla, texto) : undefined)).catch(() => undefined)
     }
     setMarcando(valor)
     await onMarcar(valor)

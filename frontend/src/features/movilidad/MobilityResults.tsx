@@ -7,6 +7,7 @@ import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formulaNames } from '../../lib/courtIntervals'
@@ -76,18 +77,14 @@ function MovementTotal({
   const ultimoMes = data.meses.at(-1)
   const icon = special ? (isJudicial ? BriefcaseBusiness : Scale) : isJudicial ? Gavel : Landmark
   return (
-    <div className={`surface scenario-card grid min-w-0 content-start gap-2.5 p-5 ${isJudicial ? 'is-judicial' : 'is-official'}`}>
+    <div className="surface min-w-0 overflow-hidden">
+      <div className={`result-primary grid h-full content-start ${isJudicial ? 'is-judicial' : 'is-official'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold text-slate-800">{label}</h3>
-        <StatusPill tone={isJudicial ? 'judicial' : 'official'} icon={icon}>{stamp}</StatusPill>
+        <h3 className="m-0 text-sm font-semibold text-white/90">{label}</h3>
+        <StatusPill tone="ink" icon={icon}>{stamp}</StatusPill>
       </div>
-      <MoneyDisplay
-        amount={data.haber_final}
-        className={`scenario-total break-words ${
-          isJudicial ? 'text-judicial' : 'text-teal-950'
-        }`}
-      />
-      <VerFundamento tono="papel" titulo={`Haber · ${label}`} importe={data.haber_final}
+      <VerdictAmount amount={data.haber_final} source={data} mazo={false} />
+      <VerFundamento titulo={`Haber · ${label}`} importe={data.haber_final}
         paso={ultimoMes && {
           paso: `De ${formatPeriodo(data.periodo_base)} a ${formatPeriodo(data.periodo_final)}, mes a mes`,
           formula: `${formatPesos(data.haber_base)} con la movilidad de cada mes: ${data.variacion_acumulada.replace('.', ',')} % acumulado`,
@@ -101,7 +98,7 @@ function MovementTotal({
           detalle?.scrollIntoView?.({ block: 'start' })
           detalle?.focus({ preventScroll: true })
         }} />
-      <p className="m-0 text-sm text-slate-700">
+      <p className="m-0 text-sm text-white/85">
         Haber al <time dateTime={data.periodo_final}>{formatPeriodo(data.periodo_final)}</time>
         {' · '}Variación acumulada{' '}
         <span className="font-semibold whitespace-nowrap tabular-amount">
@@ -109,12 +106,13 @@ function MovementTotal({
         </span>
       </p>
       {data.meses_con_minimo !== undefined && (
-        <p className="m-0 text-sm text-slate-700">
+        <p className="m-0 text-sm text-white/85">
           {data.meses_con_minimo === 0
             ? 'El haber no quedó debajo del mínimo en ningún mes.'
             : `En ${data.meses_con_minimo} ${data.meses_con_minimo === 1 ? 'mes' : 'meses'} el haber quedó debajo del mínimo y se paga el mínimo.`}
         </p>
       )}
+      </div>
     </div>
   )
 }

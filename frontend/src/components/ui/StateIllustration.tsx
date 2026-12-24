@@ -1,3 +1,4 @@
+import { PlumaQueEscribe } from './PlumaDibujo'
 import {
   PersonajeGrabado,
   type EstadoPersonaje,
@@ -54,7 +55,7 @@ export function CalculatingState({ label }: { label: string }) {
   return (
     <div className="calculating-state" role="status">
       <StateIllustration name="loader-expediente" size={58} />
-      <span>{label}</span>
+      <span className="calculating-state-texto">{label}<PlumaQueEscribe /></span>
       <progress aria-label={label} className="visually-hidden" />
     </div>
   )

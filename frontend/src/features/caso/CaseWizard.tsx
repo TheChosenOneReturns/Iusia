@@ -867,7 +867,7 @@ export function CaseWizard({
                   className="wizard-step-btn"
                   onClick={() => { if (!isCurrent) jumpToStep(position) }}
                 >
-                  <span className="wizard-step-number" aria-hidden="true">
+                  <span className="wizard-step-number" aria-hidden="true" data-pluma={isComplete ? 'tilda' : undefined}>
                     {isComplete ? <Check size={14} strokeWidth={2.5} /> : index + 1}
                   </span>
                   <span className="wizard-step-label">

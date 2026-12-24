@@ -151,18 +151,6 @@
 
 .comparativo-detalle { box-shadow: none; }
 
-.comparativo-detalle-resumen {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  min-block-size: 3.25rem;
-  padding: 0.75rem 1rem;
-  list-style: none;
-  cursor: pointer;
-}
-
-.comparativo-detalle-resumen::-webkit-details-marker { display: none; }
 .comparativo-detalle[open] .campo-opcional-chevron { rotate: 180deg; }
 
 .comparativo-escenarios-resumen {

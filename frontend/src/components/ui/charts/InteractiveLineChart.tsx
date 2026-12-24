@@ -15,6 +15,9 @@ import {
   type Point2D,
   type StrokePattern,
 } from './chartUtils'
+import { PlumaLectora } from '../PlumaDibujo'
+import { Lectura } from './Lectura'
+import { useTrazo } from './useTrazo'
 
 export interface LineSeries {
   id: string
@@ -74,7 +77,7 @@ export function InteractiveLineChart({
   markers = [],
   tooltipExtras,
   ariaLabel,
-  heightClass = 'h-40 sm:h-48 lg:h-56',
+  heightClass = 'h-44 sm:h-56 lg:h-72',
   legendInteractive = true,
   chartKey,
 }: InteractiveLineChartProps) {
@@ -161,14 +164,12 @@ export function InteractiveLineChart({
     return { plotW, plotH, xAt, mapped, gapPath, gapColor, zeroY }
   }, [bounds, count, series, viewWidth, viewHeight, gapBetween, useDual, zeroBaseline])
 
+  const trazo = useTrazo(chartKey, geometry?.mapped[0]?.coords ?? [])
+
   if (!bounds || !geometry) return null
 
   const activeIndex = hoverIndex !== undefined && hoverIndex >= 0 && hoverIndex < count ? hoverIndex : undefined
   const activeX = activeIndex !== undefined ? geometry.xAt(activeIndex) : undefined
-  const primaryAnchorY = activeIndex !== undefined
-    ? geometry.mapped.map((s) => s.coords[activeIndex]?.y).find((y) => y !== undefined) ?? PAD.top + geometry.plotH / 2
-    : PAD.top + geometry.plotH / 2
-
   const isNarrow = size.width > 0 && size.width < 520
   const tickCount = isNarrow ? 3 : 5
   const xTicks = sampleTickIndices(count, tickCount)
@@ -198,18 +199,17 @@ export function InteractiveLineChart({
         .join(', ')}`
     : ''
 
-  const tooltipValues = activeIndex !== undefined
-    ? series
-        .map((s) => {
-          const raw = s.values[activeIndex]
-          return raw !== undefined ? { series: s, raw, formatted: s.formatValue(raw) } : null
-        })
-        .filter((item): item is NonNullable<typeof item> => item !== null)
-    : []
-  const extras = activeIndex !== undefined && tooltipExtras ? tooltipExtras(activeIndex) : []
+  // Sin nada elegido, la lectura es la del último punto.
+  const leido = activeIndex ?? Math.min(count - 1, Math.max(...geometry.mapped.map((s) => s.lastIndex)))
+  const valores = leido < 0 ? [] : series.flatMap((s) => {
+    const raw = s.values[leido]
+    return raw === undefined ? [] : [{ id: s.id, rotulo: s.shortLabel ?? s.label, texto: s.formatValue(raw), color: TONE_COLORS[s.tone], trazo: s.pattern }]
+  })
+  const extras = leido >= 0 && tooltipExtras ? tooltipExtras(leido) : []
 
   return (
     <div className="iusia-chart-frame grid min-w-0 gap-3">
+      {leido >= 0 && <Lectura titulo={<time dateTime={periods[leido]}>{formatPeriodo(periods[leido]!)}</time>} valores={valores} extras={extras} />}
       <div className={`iusia-chart-shell ${useDual ? 'has-dual-axis' : ''}`}>
         {bounds.mode === 'single' ? (
           <div aria-hidden="true" className="iusia-chart-yaxis">
@@ -246,7 +246,7 @@ export function InteractiveLineChart({
               {geometry.mapped.map((s) =>
                 s.area ? (
                   <linearGradient key={s.id} id={`${gradPrefix}-${s.id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={TONE_COLORS[s.tone]} stopOpacity="0.22" />
+                    <stop offset="0%" stopColor={TONE_COLORS[s.tone]} stopOpacity="0.34" />
                     <stop offset="100%" stopColor={TONE_COLORS[s.tone]} stopOpacity="0.01" />
                   </linearGradient>
                 ) : null,
@@ -331,7 +331,7 @@ export function InteractiveLineChart({
             })}
 
             {/* Capa animada de trazos y área */}
-            <g className="iusia-chart-draw">
+            <g ref={trazo} className="iusia-chart-draw">
               {geometry.gapPath && (
                 <path
                   d={geometry.gapPath}
@@ -363,7 +363,7 @@ export function InteractiveLineChart({
                       stroke: TONE_COLORS[s.tone],
                       opacity: dimmed ? 0.22 : 1,
                     }}
-                    strokeWidth={focusedSeries === s.id ? 3 : 2.35}
+                    strokeWidth={focusedSeries === s.id ? 3.6 : 2.9}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeDasharray={STROKE_DASH[s.pattern ?? 'solid']}
@@ -439,37 +439,10 @@ export function InteractiveLineChart({
                 />
               )
             })}
+            {activeIndex !== undefined && geometry.mapped[0]?.coords[activeIndex] && (
+              <PlumaLectora x={geometry.mapped[0].coords[activeIndex].x} y={geometry.mapped[0].coords[activeIndex].y} />
+            )}
           </svg>
-
-          {activeIndex !== undefined && activeX !== undefined && (
-            <div
-              aria-hidden="true"
-              className="mobility-tooltip iusia-chart-tooltip"
-              data-side={activeX > viewWidth / 2 ? 'left' : 'right'}
-              data-mode={isNarrow ? 'bar' : 'float'}
-              style={isNarrow ? undefined : { left: activeX, top: Math.max(16, primaryAnchorY) }}
-            >
-              <time dateTime={periods[activeIndex]} className="font-semibold text-slate-950">
-                {formatPeriodo(periods[activeIndex])}
-              </time>
-              {tooltipValues.map(({ series: s, formatted }) => (
-                <span key={s.id} className="mobility-tooltip-row">
-                  <span
-                    className={`iusia-chart-swatch ${s.pattern && s.pattern !== 'solid' ? `is-${s.pattern}` : ''}`}
-                    style={{ borderColor: TONE_COLORS[s.tone] }}
-                  />
-                  <span>{s.shortLabel ?? s.label}</span>
-                  <span className="font-semibold tabular-amount">{formatted}</span>
-                </span>
-              ))}
-              {extras.map((row) => (
-                <span key={row.label} className="iusia-chart-tooltip-extra">
-                  <span>{row.label}</span>
-                  <span className="font-medium tabular-amount">{row.value}</span>
-                </span>
-              ))}
-            </div>
-          )}
 
           <p className="visually-hidden" aria-live="polite">{readout}</p>
         </div>

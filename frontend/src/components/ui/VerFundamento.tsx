@@ -4,6 +4,7 @@ import type { components } from '../../api/schema'
 import { criteriosDeEscenarios, revisionDe, sinRegistro, type Criterio } from '../../lib/criterios'
 import { formatPeriodo } from '../../lib/format'
 import { Dialogo } from './Dialogo'
+import { Marcado } from './Marcado'
 import { StatusPill } from './StatusPill'
 import { MoneyDisplay, NormBadge } from './TraceabilityPrimitives'
 
@@ -54,7 +55,7 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
             <div className="grid gap-4">
               <div className="grid gap-1">
                 <h2 id={`${id}-titulo`} className="surface-heading m-0">Fundamento · {titulo}</h2>
-                <p className="m-0 text-2xl"><MoneyDisplay amount={importe} /></p>
+                <p className="fundamento-importe m-0"><Marcado clave="fundamento" espera={420}><MoneyDisplay amount={importe} /></Marcado></p>
                 <p id={`${id}-detalle`} className="m-0 text-sm text-slate-700">{periodo} · calculado con los datos oficiales de {formatPeriodo(versionDatos)}</p>
               </div>
               {nota && <p className="callout-banner is-warning m-0">{nota}</p>}

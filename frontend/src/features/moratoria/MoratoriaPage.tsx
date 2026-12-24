@@ -139,8 +139,8 @@ export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; 
 
   return (
     <div className="grid min-w-0 gap-5">
-      <section aria-labelledby="moratoria-resumen" className="surface grid gap-3 p-4 sm:p-6">
-        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="surface-heading m-0">
+      <section aria-labelledby="moratoria-resumen" className="surface billetera grid gap-3">
+        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="billetera-titulo m-0">
           {resultado.meses_faltantes === 0
             ? 'Los servicios ya alcanzan los 30 años'
             : `Faltan ${meses(resultado.meses_faltantes)} con aportes`}

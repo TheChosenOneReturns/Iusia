@@ -30,6 +30,7 @@ import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Marcado } from '../../components/ui/Marcado'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
@@ -222,7 +223,7 @@ function DerechoVerdict({
 
           <div className="grid gap-1.5">
             <h2 id="derecho-veredicto-titulo" className="m-0 font-serif text-xl font-normal text-white sm:text-2xl">
-              {titulo}
+              {cumple ? <Marcado clave="derecho" espera={600}>{titulo}</Marcado> : titulo}
             </h2>
             <p className="m-0 text-sm text-white/90">{detalle}</p>
           </div>
@@ -1104,7 +1105,7 @@ export function DerechoPage() {
               open={openModules.requisitos}
               onToggle={() => toggleModule('requisitos')}
             >
-              <ul className="m-0 grid gap-2 p-4 sm:p-6">
+              <ul data-pluma="tilda" className="m-0 grid gap-2 p-4 sm:p-6">
                 {resultado.requisitos.map((req) => (
                   <li key={req.requisito} className="flex list-none items-start gap-2.5 text-sm">
                     {req.cumple

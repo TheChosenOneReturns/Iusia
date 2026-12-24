@@ -5,7 +5,8 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
-import { FechasDeCeseChart } from './HaberCharts'
+import { FechasDeCeseGrafico } from './FechasDeCeseGrafico'
+import { TablaPlegada } from '../../components/ui/TablaPlegada'
 import { admiteFechasDeCese, compararFechasDeCese, type FechaDeCese, type FechasDeCese } from './fechasDeCese'
 
 type Request = components['schemas']['HaberInicialSolicitud']
@@ -89,10 +90,11 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
       </div>
 
       <div className="grid gap-3">
+        {resultado.fechas.length > 1 && <FechasDeCeseGrafico key={resultado.version_datos + resultado.periodo_comparacion + resultado.fechas.length} resultado={resultado} />}
+        <TablaPlegada rotulo="Ver las fechas en una tabla">
         <p id="fechas-cese-tabla-titulo" className="m-0 text-sm font-semibold text-slate-900">
           Haber con cada fecha de cese, llevado a {comparacion} con la movilidad legal
         </p>
-        <FechasDeCeseChart resultado={resultado} />
         <div className="fechas-cese-tabla-wrap">
           <table className="data-table fechas-cese-tabla" aria-labelledby="fechas-cese-tabla-titulo">
             <thead>
@@ -110,6 +112,7 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
             </tbody>
           </table>
         </div>
+        </TablaPlegada>
       </div>
 
       {resultado.advertencias.length > 0 && (

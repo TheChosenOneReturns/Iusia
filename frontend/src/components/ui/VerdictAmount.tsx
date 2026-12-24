@@ -13,11 +13,13 @@ import { presented } from '../../lib/presented'
  * con su valor final** se revela de izquierda a derecha y se dibuja la rúbrica
  * debajo. Nunca muestra cifras intermedias.
  */
-export function VerdictAmount({ amount, source, seal }: {
+export function VerdictAmount({ amount, source, seal, mazo = true }: {
   amount: string
   source: object
   /** Texto del sello (momento B), por ejemplo «Datos de 12/2026». Sale de la API; nunca es un monto. */
   seal?: string
+  /** Sin el golpe: cuando hay dos importes, uno al lado del otro. */
+  mazo?: boolean
 }) {
   // `golpe` cuenta los resultados nuevos: cada uno hace golpear al mazo una vez.
   const [state, setState] = useState(() => {
@@ -64,7 +66,7 @@ export function VerdictAmount({ amount, source, seal }: {
         <path ref={rubrica} d="M2 8.5C38 3 70 10.5 108 6.5S176 2.5 238 7" pathLength={1} />
       </svg>
       {seal && <AnimatedAsset name="sello" state="impreso" text={seal} className="verdict-seal" />}
-      <Mazo golpe={state.golpe} tamano={124} className="verdict-mazo no-print" />
+      {mazo && <Mazo golpe={state.golpe} tamano={124} className="verdict-mazo no-print" />}
     </span>
   )
 }

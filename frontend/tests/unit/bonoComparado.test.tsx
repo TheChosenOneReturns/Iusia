@@ -123,7 +123,7 @@ describe('El bono en las dos partes del comparativo (T-223)', () => {
     for (const escenario of viejo.escenarios) delete escenario.bono
     mostrar(viejo)
     expect(screen.queryByRole('heading', { name: 'El bono en las dos partes' })).not.toBeInTheDocument()
-    expect(screen.getByRole('table', { name: 'Escenarios' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Escenarios' })).toBeVisible()
     expect(cambioContandoElBono(viejo.escenarios[1])).toBeUndefined()
     expect(comparisonReport(viejo, false).sheets.map(({ name }) => name)).not.toContain('Bono')
   })

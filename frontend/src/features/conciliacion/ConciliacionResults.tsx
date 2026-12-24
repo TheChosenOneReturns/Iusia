@@ -5,6 +5,7 @@ import { Marcado } from '../../components/ui/Marcado'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { DataTableControls } from '../../components/ui/DataTableControls'
 import { DataTableRegion } from '../../components/ui/DataTableRegion'
+import { Cascada, type Escalon } from './Cascada'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
@@ -101,53 +102,58 @@ function Conceptos({ resultado, procedencias }: { resultado: ConciliacionResulta
   )
 }
 
-/** El ancho de cada barra es la proporción de su importe sobre el mayor: solo ubica importes que dio la API. */
-const anchoDeBarra = (importe: string, mayor: number) =>
-  mayor > 0 ? `${Math.max(2, Math.round((Math.abs(Number(importe)) / mayor) * 100))}%` : '0%'
-
-function Causas({ explicacion, onVerMeses }: {
+function Causas({ explicacion, desde, hasta, onVerMeses }: {
   explicacion: NonNullable<ConciliacionResultado['explicacion']>
+  desde?: string
+  hasta?: string
   onVerMeses: (causa: Causa) => void
 }) {
   const { causas, sin_explicar: sinExplicar, notas } = explicacion
   const quedaAlgo = !esCero(sinExplicar)
-  const mayor = Math.max(0, ...causas.map(({ importe }) => Math.abs(Number(importe))), Math.abs(Number(sinExplicar)))
+  const escalones: Escalon[] = [
+    ...causas.map(({ causa, nombre, importe, detalle, periodos }) => ({
+      clave: nombre,
+      importe,
+      contenido: (
+        <>
+          <span className="conciliacion-causa-nombre">{nombre}</span>
+          <strong className="tabular-amount conciliacion-causa-importe">{conSigno(importe)}</strong>
+          <span className="conciliacion-causa-detalle">
+            {detalle}
+            {periodos && causa !== 'redondeo' && (
+              <button type="button" className="no-print conciliacion-ver" onClick={() => onVerMeses(causa)}>
+                Ver {periodos.length === 1 ? 'el mes' : `los ${periodos.length} meses`}
+              </button>
+            )}
+          </span>
+        </>
+      ),
+    })),
+    ...(quedaAlgo ? [{
+      clave: 'sin-explicar',
+      importe: sinExplicar,
+      contenido: (
+        <>
+          <span className="conciliacion-causa-nombre">Sin explicar</span>
+          <strong className="tabular-amount conciliacion-causa-importe">{conSigno(sinExplicar)}</strong>
+          <span className="conciliacion-causa-detalle">
+            El haber del documento no sale de sus propios datos con la fórmula de la ley, o le falta algún dato.
+          </span>
+        </>
+      ),
+    }] : []),
+  ]
   return (
-    <section aria-labelledby="conciliacion-causas" className="surface grid gap-3 p-4 sm:p-6">
+    <section aria-labelledby="conciliacion-causas" className="surface billetera grid gap-4">
       <div className="grid gap-1">
         <h2 id="conciliacion-causas" className="surface-heading m-0">De dónde sale la diferencia</h2>
         <p className="m-0 text-sm text-slate-700">
           Cuánto mueve el haber cada dato, al cambiar de a uno los del documento por los del caso. En este orden, suman la diferencia.
         </p>
       </div>
-      <ol className="conciliacion-causas">
-        {causas.map(({ causa, nombre, importe, detalle, periodos }) => (
-          <li key={nombre} className="conciliacion-causa" data-negativo={importe.startsWith('-') || undefined}>
-            <span className="conciliacion-causa-nombre">{nombre}</span>
-            <strong className="tabular-amount conciliacion-causa-importe">{conSigno(importe)}</strong>
-            <span className="conciliacion-barra" aria-hidden="true"><span style={{ inlineSize: anchoDeBarra(importe, mayor) }} /></span>
-            <span className="conciliacion-causa-detalle">
-              {detalle}
-              {periodos && causa !== 'redondeo' && (
-                <button type="button" className="no-print conciliacion-ver" onClick={() => onVerMeses(causa)}>
-                  Ver {periodos.length === 1 ? 'el mes' : `los ${periodos.length} meses`}
-                </button>
-              )}
-            </span>
-          </li>
-        ))}
-        {quedaAlgo && (
-          <li className="conciliacion-causa is-sin-explicar" data-negativo={sinExplicar.startsWith('-') || undefined}>
-            <span className="conciliacion-causa-nombre">Sin explicar</span>
-            <strong className="tabular-amount conciliacion-causa-importe">{conSigno(sinExplicar)}</strong>
-            <span className="conciliacion-barra" aria-hidden="true"><span style={{ inlineSize: anchoDeBarra(sinExplicar, mayor) }} /></span>
-            <span className="conciliacion-causa-detalle">
-              El haber del documento no sale de sus propios datos con la fórmula de la ley, o le falta algún dato.
-            </span>
-          </li>
-        )}
-      </ol>
-      {!causas.length && !quedaAlgo && <p className="m-0 text-sm text-slate-700">No hay ninguna: los datos comparados dan el mismo haber.</p>}
+      {escalones.length > 0
+        ? <Cascada desde={desde} hasta={hasta} escalones={escalones} />
+        : <p className="m-0 text-sm text-slate-700">No hay ninguna: los datos comparados dan el mismo haber.</p>}
       {notas.length > 0 && <ul className="m-0 grid list-disc gap-1 ps-5 text-sm text-slate-700">{notas.map((nota) => <li key={nota}>{nota}</li>)}</ul>}
     </section>
   )
@@ -344,7 +350,7 @@ export function ConciliacionResults({ resultado, procedencias, vigente, children
           </ul>
         </div>
       )}
-      {explicacion && <Causas explicacion={explicacion} onVerMeses={verMeses} />}
+      {explicacion && <Causas explicacion={explicacion} desde={haberes?.informado} hasta={haberes?.calculado} onVerMeses={verMeses} />}
       <Conceptos resultado={resultado} procedencias={procedencias} />
       {resultado.meses && resultado.resumen_meses && (
         <Meses meses={resultado.meses} resumen={resultado.resumen_meses} filtro={filtro} onFiltro={setFiltro} />

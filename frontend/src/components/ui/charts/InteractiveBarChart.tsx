@@ -8,6 +8,9 @@ import {
   useChartInteraction,
   type ChartTone,
 } from './chartUtils'
+import { useEntrada } from '../../../lib/useEntrada'
+import { PlumaLectora } from '../PlumaDibujo'
+import { Lectura } from './Lectura'
 
 export interface BarSegment {
   label: string
@@ -48,7 +51,7 @@ export function InteractiveBarChart({
   cutoffLabel,
   legend = [],
   ariaLabel,
-  heightClass = 'h-40 sm:h-48 lg:h-52',
+  heightClass = 'h-44 sm:h-56 lg:h-64',
   chartKey,
 }: InteractiveBarChartProps) {
   const count = items.length
@@ -116,6 +119,8 @@ export function InteractiveBarChart({
     return { plotW, plotH, zeroY, slotW, bars }
   }, [bounds, count, items, mode, viewWidth, viewHeight])
 
+  const barras = useEntrada<SVGGElement>(chartKey)
+
   if (!bounds || !geometry) return null
 
   const activeIndex = hoverIndex !== undefined && hoverIndex >= 0 && hoverIndex < count ? hoverIndex : undefined
@@ -133,8 +138,19 @@ export function InteractiveBarChart({
       }`
     : ''
 
+  // Sin nada elegido, la lectura es la de la barra destacada o la última.
+  const destacada = items.findIndex(({ status }) => status === 'best')
+  const leida = items[activeIndex ?? (destacada >= 0 ? destacada : count - 1)]!
+  const valores = mode === 'divergent'
+    ? leida.value === undefined ? [] : [{ id: 'valor', rotulo: 'Valor', texto: formatValue(leida.value), color: TONE_COLORS.official }]
+    : [
+        ...(leida.totalValue === undefined ? [] : [{ id: 'total', rotulo: 'Total', texto: formatValue(leida.totalValue), color: 'transparent' }]),
+        ...(leida.segments ?? []).map((seg) => ({ id: seg.label, rotulo: seg.label, texto: formatValue(seg.value), color: TONE_COLORS[seg.tone] })),
+      ]
+
   return (
     <div className="iusia-chart-frame grid min-w-0 gap-3">
+      <Lectura titulo={leida.label} valores={valores} extras={leida.tooltipRows ?? []} />
       <div className="iusia-chart-shell">
         <div aria-hidden="true" className="iusia-chart-yaxis">
           <span className="tabular-amount">{formatValue(bounds.maxAmount)}</span>
@@ -212,7 +228,7 @@ export function InteractiveBarChart({
             )}
 
             {/* Barras */}
-            <g className="iusia-chart-bars-enter">
+            <g ref={barras} key={chartKey} className="iusia-chart-bars-enter">
               {geometry.bars.map((bar, idx) => {
                 const isMuted = bar.item.status === 'muted'
                 const isBest = bar.item.status === 'best'
@@ -236,7 +252,9 @@ export function InteractiveBarChart({
                       width={bar.barW}
                       height={bar.h}
                       rx={Math.min(4, bar.barW / 2)}
+                      data-baja={bar.val < 0 || undefined}
                       style={{
+                        animationDelay: `${Math.min(idx * 34, 620)}ms`,
                         fill,
                         opacity: isMuted ? 0.42 : activeIndex !== undefined && !isActive ? 0.65 : 1,
                       }}
@@ -248,7 +266,8 @@ export function InteractiveBarChart({
                 return (
                   <g
                     key={bar.item.id}
-                    style={{ opacity: isMuted ? 0.36 : activeIndex !== undefined && !isActive ? 0.65 : 1 }}
+                    className="iusia-chart-bar"
+                    style={{ animationDelay: `${Math.min(idx * 34, 620)}ms`, opacity: isMuted ? 0.36 : activeIndex !== undefined && !isActive ? 0.65 : 1 }}
                   >
                     {bar.segments.map((seg, sIdx) =>
                       seg.h > 0.4 ? (
@@ -260,7 +279,6 @@ export function InteractiveBarChart({
                           height={seg.h}
                           rx={sIdx === bar.segments.length - 1 ? Math.min(3, bar.barW / 2) : 0}
                           style={{ fill: TONE_COLORS[seg.tone] }}
-                          className="iusia-chart-bar"
                         />
                       ) : null,
                     )}
@@ -268,56 +286,8 @@ export function InteractiveBarChart({
                 )
               })}
             </g>
+            {activeBar && <PlumaLectora x={activeBar.cx} y={activeBar.top} />}
           </svg>
-
-          {activeBar && (
-            <div
-              aria-hidden="true"
-              className="mobility-tooltip iusia-chart-tooltip"
-              data-side={activeBar.cx > viewWidth / 2 ? 'left' : 'right'}
-              data-mode={isNarrow ? 'bar' : 'float'}
-              style={isNarrow ? undefined : { left: activeBar.cx, top: Math.max(18, activeBar.top) }}
-            >
-              <span className="font-semibold text-slate-950">{activeBar.item.label}</span>
-              {mode === 'divergent' && activeBar.item.value !== undefined && (
-                <span className="mobility-tooltip-row">
-                  <span
-                    className="iusia-chart-swatch"
-                    style={{
-                      borderColor:
-                        activeBar.item.status === 'best'
-                          ? TONE_COLORS.primary
-                          : activeBar.val >= 0
-                            ? TONE_COLORS.official
-                            : TONE_COLORS.amber,
-                    }}
-                  />
-                  <span>Valor</span>
-                  <span className="font-semibold tabular-amount">{formatValue(activeBar.item.value)}</span>
-                </span>
-              )}
-              {mode === 'stacked' &&
-                (activeBar.item.segments ?? []).map((seg) => (
-                  <span key={seg.label} className="mobility-tooltip-row">
-                    <span className="iusia-chart-swatch" style={{ borderColor: TONE_COLORS[seg.tone] }} />
-                    <span>{seg.label}</span>
-                    <span className="font-semibold tabular-amount">{formatValue(seg.value)}</span>
-                  </span>
-                ))}
-              {mode === 'stacked' && activeBar.item.totalValue !== undefined && (
-                <span className="iusia-chart-tooltip-extra border-t border-slate-200 pt-1">
-                  <span className="font-semibold">Total</span>
-                  <span className="font-semibold tabular-amount">{formatValue(activeBar.item.totalValue)}</span>
-                </span>
-              )}
-              {(activeBar.item.tooltipRows ?? []).map((row) => (
-                <span key={row.label} className="iusia-chart-tooltip-extra">
-                  <span>{row.label}</span>
-                  <span className="font-medium tabular-amount">{row.value}</span>
-                </span>
-              ))}
-            </div>
-          )}
 
           <p className="visually-hidden" aria-live="polite">{readout}</p>
         </div>

@@ -2,10 +2,12 @@ import '../../styles/comparativo.css'
 import { AlertTriangle, ArrowRight, ChevronDown, Info, Trophy, XCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'
+import { Marcado } from '../../components/ui/Marcado'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { escenariosDelComparativo } from '../../lib/criterios'
 import { StepTraceList } from '../../components/ui/StepTraceList'
+import { TablaPlegada } from '../../components/ui/TablaPlegada'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
@@ -17,7 +19,6 @@ import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { QuitasPorAlternativa } from '../topes/QuitasPorAlternativa'
 import { TopesDelHaber } from '../topes/TopesDelHaber'
 import { BonoMesPorMes, BonoPorEscenario } from './BonoPorEscenario'
-import { ComparativoChart } from './ComparativoChart'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
 import { cambioContandoElBono, conSigno, porcentaje, subeOBaja } from './importes'
 
@@ -91,22 +92,42 @@ function Fila({
 /** El régimen del caso y el haber calculado: de ahí salen los importes que Liquidación necesita para moverlo (T-126). */
 type Caso = { regimen?: SpecialRegime; calculo?: InitialCalculation }
 
-function Detalle({ resultado, escenario, caso, conPase }: {
-  resultado: ComparativoResultado; escenario: EscenarioComparado; caso: Caso; conPase: boolean
+function Detalle({ resultado, escenario, caso, conPase, mayor, esMayor, esBaseEstimada }: {
+  resultado: ComparativoResultado; escenario: EscenarioComparado; caso: Caso; conPase: boolean; mayor: number; esMayor: boolean; esBaseEstimada: boolean
 }) {
+  const base = esBaseEstimada && (
+    <StatusPill tone={escenario.criterio_actualizacion === 'oficial' ? 'official' : 'warning'}>Base estimada</StatusPill>
+  )
   const pase = paseALiquidacion(resultado, escenario, caso)
-  if (!escenario.disponible || !pase) return null
+  if (!escenario.disponible || !pase) {
+    return (
+      <div className="carrera-fila is-no-disponible">
+        <span className="carrera-nombre">{escenario.nombre} {base}</span>
+        <span className="text-sm text-slate-700"><XCircle aria-hidden="true" size={14} className="inline align-text-bottom" /> No se pudo calcular. {escenario.motivo}</span>
+      </div>
+    )
+  }
   const { totales, tope } = escenario
+  const total = Number(totales!.total)
   return (
-    <details className="surface comparativo-detalle">
-      <summary className="comparativo-detalle-resumen">
-        <span className="grid min-w-0 gap-0.5">
-          <span className="font-semibold text-slate-900">{escenario.nombre}</span>
-          <span className="text-xs text-slate-600">Retroactivo {formatPesos(totales!.total)} · haber en {formatPeriodo(resultado.periodo_hasta)} {formatPesos(escenario.haber_final!)}</span>
+    <details className="carrera-fila comparativo-detalle" data-mayor={esMayor || undefined}>
+      <summary className="carrera-resumen">
+        <span className="carrera-nombre">
+          {escenario.nombre} {base}
+          {esMayor && <StatusPill tone="positive" icon={Trophy}>Mayor retroactivo</StatusPill>}
         </span>
-        <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
+        {esMayor
+          ? <Marcado forma="rodea" clave="comparativo" espera={700}><MoneyDisplay amount={totales!.total} className="carrera-importe" /></Marcado>
+          : <MoneyDisplay amount={totales!.total} className="carrera-importe" />}
+        <span className="carrera-barra" aria-hidden="true" style={{ inlineSize: anchoDeBarra(totales!.total, mayor) }}>
+          <i style={{ flexGrow: total > 0 ? Number(totales!.capital) / total : 1 }} /><i style={{ flexGrow: total > 0 ? Number(totales!.intereses) / total : 0 }} />
+        </span>
+        <span className="carrera-nota">
+          {conSigno(escenario.diferencia_mensual!)} por mes · haber en {formatPeriodo(resultado.periodo_hasta)} {formatPesos(escenario.haber_final!)}
+          <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
+        </span>
       </summary>
-      <div className="grid gap-4 px-4 pb-4 sm:px-6 sm:pb-6">
+      <div className="carrera-detalle">
         <p className="m-0 text-sm text-slate-700">{escenario.descripcion}</p>
         <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-4">
           <div className="verdict-kpi is-official">
@@ -298,31 +319,12 @@ export function ComparativoResults({
             </button>
           )}
         </div>
-        <ComparativoChart resultado={resultado} />
-        <div className="comparativo-tabla-wrap">
-          <table className="data-table comparativo-tabla" aria-labelledby="comparativo-escenarios">
-            <thead>
-              <tr>
-                <th scope="col">Escenario</th>
-                <th scope="col">Haber inicial</th>
-                <th scope="col">Haber en {hasta}</th>
-                <th scope="col">Diferencia por mes</th>
-                <th scope="col">Retroactivo con intereses</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultado.escenarios.map((escenario, index) => (
-                <Fila
-                  key={escenario.nombre}
-                  escenario={escenario}
-                  mayor={mayorTotal}
-                  esMayor={escenario.nombre === resultado.mayor_total}
-                  esBaseEstimada={resultado.cobrado === 'estimado' && index === 0}
-                  hasta={hasta}
-                />
-              ))}
-            </tbody>
-          </table>
+        <div id="comparativo-detalles" className="carrera" data-asoma>
+          {resultado.escenarios.map((escenario, index) => (
+            <Detalle key={escenario.nombre} resultado={resultado} escenario={escenario} caso={caso} conPase={!desactualizado && !embedded}
+              mayor={mayorTotal} esMayor={escenario.nombre === resultado.mayor_total} esBaseEstimada={resultado.cobrado === 'estimado' && index === 0} />
+          ))}
+          <p className="carrera-clave" aria-hidden="true"><i /> Capital <i /> Intereses</p>
         </div>
         {resultado.no_aplican.length > 0 && (
           <div className="comparativo-no-aplican">
@@ -332,16 +334,38 @@ export function ComparativoResults({
             </ul>
           </div>
         )}
+        <TablaPlegada rotulo="Ver los escenarios en una tabla" abierta={embedded}>
+          <div className="comparativo-tabla-wrap">
+            <table className="data-table comparativo-tabla" aria-labelledby="comparativo-escenarios">
+              <thead>
+                <tr>
+                  <th scope="col">Escenario</th>
+                  <th scope="col">Haber inicial</th>
+                  <th scope="col">Haber en {hasta}</th>
+                  <th scope="col">Diferencia por mes</th>
+                  <th scope="col">Retroactivo con intereses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resultado.escenarios.map((escenario, index) => (
+                  <Fila
+                    key={escenario.nombre}
+                    escenario={escenario}
+                    mayor={mayorTotal}
+                    esMayor={escenario.nombre === resultado.mayor_total}
+                    esBaseEstimada={resultado.cobrado === 'estimado' && index === 0}
+                    hasta={hasta}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </TablaPlegada>
       </section>
 
       <QuitasPorAlternativa escenarios={resultado.escenarios} />
 
       <BonoPorEscenario resultado={resultado} />
-
-      <section aria-labelledby="comparativo-detalles" className="grid gap-3">
-        <h2 id="comparativo-detalles" className="surface-heading m-0">Detalle y trazabilidad de cada escenario</h2>
-        {resultado.escenarios.map((escenario) => <Detalle key={escenario.nombre} resultado={resultado} escenario={escenario} caso={caso} conPase={!desactualizado && !embedded} />)}
-      </section>
 
       {resultado.advertencias.length > 0 && (
         <div className="callout-banner is-warning grid gap-1.5" role="note">

@@ -305,3 +305,7 @@
 :root[data-movimiento="liviano"] :is(.acceso-aurora, .acceso-card) {
   animation: none !important;
 }
+
+/* Lo que espera a que se llegue (`lib/useEntrada.ts`): sus animaciones quedan en el primer cuadro. En papel está entero. */
+[data-espera] *, [data-espera] *::before { animation-play-state: paused !important; }
+@media print { [data-espera] *, [data-espera] *::before { animation: none !important; } }

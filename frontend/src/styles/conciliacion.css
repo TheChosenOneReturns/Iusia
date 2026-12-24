@@ -19,20 +19,6 @@
 .conciliacion-causa-importe { color: var(--color-slate-950); white-space: nowrap; }
 .conciliacion-causa-detalle { grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.875rem; }
 
-.conciliacion-barra {
-  grid-column: 1 / -1;
-  block-size: 0.375rem;
-  border-radius: 0.1875rem;
-  background: var(--surface-recessed);
-  overflow: hidden;
-}
-.conciliacion-barra > span { display: block; block-size: 100%; border-radius: inherit; background: var(--tone-official-text); }
-/* A favor del documento: la misma barra, rayada. El signo del importe ya lo dice. */
-.conciliacion-causa[data-negativo] .conciliacion-barra > span {
-  background: repeating-linear-gradient(135deg, var(--color-slate-500) 0 3px, transparent 3px 6px);
-}
-.conciliacion-causa.is-sin-explicar .conciliacion-barra > span { background: var(--tone-warning-text); }
-
 .conciliacion-ver {
   min-block-size: 1.5rem;
   margin-inline-start: 0.375rem;
@@ -61,10 +47,6 @@
 .conciliacion-leido { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .conciliacion-leidos [data-ignorada] { color: var(--text-muted); text-decoration: line-through; }
 
-@media (forced-colors: active) {
-  .conciliacion-barra { border: 1px solid CanvasText; }
-  .conciliacion-barra > span { background: CanvasText !important; }
-}
 
 @media print {
   .conciliacion-causa { break-inside: avoid; }
@@ -74,3 +56,28 @@
   .conciliacion-tabla :is(th, td) { padding: 0.25rem 0.375rem; font-size: 0.6875rem; }
   .conciliacion-motivo { min-inline-size: 0; }
 }
+
+/* ── La escalera: del haber que otorgó ANSES al que calcula Iusia, causa por causa. */
+.cascada-cuadro { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 3rem); }
+.cascada-lista { display: grid; align-content: space-between; min-inline-size: 0; }
+.cascada-punta { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0; padding: 0.7rem 0.75rem; color: var(--hue-tinta, #c7a6ff); font-weight: 600; }
+.cascada-punta .tabular-amount { color: #fff; font-family: var(--font-display); font-size: 1.45rem; font-weight: 430; letter-spacing: -0.02em; }
+.billetera .conciliacion-causa { padding: 0.75rem; border-color: rgb(255 255 255 / 0.12); border-radius: 0.7rem; transition: background-color var(--dur-fast); }
+.billetera .conciliacion-causa[data-mirado] { background: rgb(255 255 255 / 0.09); }
+.billetera .conciliacion-causa-importe { color: #6fe0bb; }
+.billetera .conciliacion-causa[data-negativo] .conciliacion-causa-importe { color: #ff9dbb; }
+.cascada { display: grid; align-content: end; gap: 0.6rem; min-inline-size: 0; }
+.cascada-campo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: clamp(4px, 0.7vw, 11px); block-size: clamp(14rem, 27vw, 21rem); }
+.cascada-poste { border-radius: 0.6rem; background: #5d4f96; transform-origin: 50% 100%; transition: opacity 200ms; }
+.cascada-poste.is-iusia { background: linear-gradient(180deg, #b590ff, #6b2fd6); }
+.cascada-escalon { position: relative; block-size: 100%; transition: opacity 200ms; }
+.cascada-escalon b { position: absolute; inset-inline: 0; min-block-size: 5px; border-radius: 0.5rem; background: #63d8b4; transform-origin: 50% 100%; }
+.cascada-escalon[data-baja] b { background: repeating-linear-gradient(-55deg, #ff8aa8 0 5px, #e36a8b 5px 9px); transform-origin: 50% 0; }
+.cascada[data-mirando] :is(.cascada-poste, .cascada-escalon:not([data-mirado])) { opacity: 0.36; }
+.cascada small { color: rgb(255 255 255 / 0.7); font-size: 0.8125rem; }
+@media (min-width: 62rem) { .cascada-cuadro[data-escalera] { grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cascada-poste, .cascada-escalon b { animation: escalon-crece 720ms var(--ease-out) backwards; }
+}
+@keyframes escalon-crece { from { scale: 1 0; } }
+@media (forced-colors: active) { .cascada-poste, .cascada-escalon b { forced-color-adjust: none; background: CanvasText; } }

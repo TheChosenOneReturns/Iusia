@@ -1,4 +1,3 @@
-import '../styles/pluma.css'
 import { gestosPermitidos } from './movimiento'
 
 /**
@@ -14,8 +13,6 @@ let turno = 0
 let en: Punto | undefined
 /** Lo que se está marcando: si se va de la pantalla, la pluma lo suelta. */
 let marcando: Element | undefined
-/** Un resultado o una tarea van antes que un título. */
-let importante = false
 /** Dónde estaba al empezar: si la página se corre, la pluma quedaría marcando en el aire. */
 let alto = 0
 
@@ -61,9 +58,8 @@ async function volar(p: HTMLElement, hasta: Punto, ms: number) {
 }
 
 /** Empieza un gesto y corta el anterior. Devuelve si todavía es su turno. */
-function empezar(elemento: Element, prioridad: boolean) {
+function empezar(elemento: Element) {
   marcando = elemento
-  importante = prioridad
   alto = elemento.getBoundingClientRect().top
   window.addEventListener('scroll', alCorrerse, { capture: true, passive: true })
   const mio = ++turno
@@ -71,7 +67,6 @@ function empezar(elemento: Element, prioridad: boolean) {
 }
 
 function irse(sigue: () => boolean) {
-  importante = false
   window.setTimeout(() => { if (sigue() && marcando) soltar(marcando) }, 160)
 }
 
@@ -79,7 +74,6 @@ function irse(sigue: () => boolean) {
 export function soltar(elemento: Element) {
   if (marcando !== elemento) return
   marcando = undefined
-  importante = false
   turno += 1
   window.removeEventListener('scroll', alCorrerse, { capture: true })
   if (pluma) delete pluma.dataset.visible
@@ -88,6 +82,26 @@ export function soltar(elemento: Element) {
 /** Con la página en movimiento la pluma se va, y la tinta se termina sola. */
 function alCorrerse() {
   if (marcando && Math.abs(marcando.getBoundingClientRect().top - alto) > 12) soltar(marcando)
+}
+
+const esperar = (ms: number) => new Promise<void>((ok) => { window.setTimeout(ok, ms) })
+
+/** Espera a que la pluma termine lo que está haciendo. Devuelve si quedó libre a tiempo. */
+async function libre(ms: number) {
+  for (const hasta = performance.now() + ms; marcando?.isConnected; await esperar(60)) if (performance.now() > hasta) return false
+  return true
+}
+
+/** Espera a que la página deje de correrse: lo que aparece al bajar se marca cuando la persona se detiene a mirarlo. */
+async function quieta(ms: number) {
+  let ultimo = window.scrollY
+  let desde = performance.now()
+  for (const hasta = desde + ms; performance.now() < hasta;) {
+    await esperar(50)
+    if (Math.abs(window.scrollY - ultimo) > 2) { ultimo = window.scrollY; desde = performance.now() }
+    else if (performance.now() - desde > 140) return true
+  }
+  return false
 }
 
 /** Los puntos de una línea dibujada, en la ventana. */
@@ -99,7 +113,7 @@ export function puntosDe(linea: SVGPathElement, cuantos = 28): Punto[] {
 }
 
 /**
- * Dibuja una línea (`pathLength="1"`) con la punta encima. Con otra cosa más importante en curso, o si se corta antes de
+ * Dibuja una línea (`pathLength="1"`) con la punta encima. Un resultado (`prioridad`) corta lo que haya; lo demás espera su turno. Si no llega, o si se corta antes de
  * apoyar, la tinta se dibuja sola: nunca queda sin hacer.
  */
 export async function trazar(linea: SVGPathElement, { ms = 520, vuelo = 340, prioridad = false }: { ms?: number; vuelo?: number; prioridad?: boolean } = {}) {
@@ -108,9 +122,10 @@ export async function trazar(linea: SVGPathElement, { ms = 520, vuelo = 340, pri
     linea.style.strokeDashoffset = '0'
     linea.animate({ strokeDashoffset: [1.02, 0] }, { duration: ms, easing })
   }
+  if (!prioridad && !(await libre(2200))) return entintar()
   const puntos = puntosDe(linea)
-  if (!puntos.length || (importante && !prioridad)) return entintar()
-  const sigue = empezar(linea, prioridad)
+  if (!puntos.length) return entintar()
+  const sigue = empezar(linea)
   const p = traer(linea)
   await volar(p, puntos[0]!, vuelo)
   entintar()
@@ -129,7 +144,7 @@ function tintaEnPausa(elemento: Element, cuadros: PropertyIndexedKeyframes, opci
 
 /** Tilda una casilla y tacha lo que se hizo, renglón por renglón. Si se corta, la tinta queda como la dejan los estilos. */
 export async function tildarYTachar(casilla: HTMLElement, texto: HTMLElement) {
-  const sigue = empezar(casilla, true)
+  const sigue = empezar(casilla)
   const p = traer(casilla)
   const c = casilla.getBoundingClientRect()
   const punto = (x: number, y: number) => ({ x: c.left + c.width * x, y: c.top + c.height * y })
@@ -156,5 +171,72 @@ export async function tildarYTachar(casilla: HTMLElement, texto: HTMLElement) {
   } finally {
     if (tilde.playState === 'paused') tilde.cancel()
     if (tachado.playState === 'paused') tachado.cancel()
+  }
+}
+
+/**
+ * Acompaña una línea que se descubre de izquierda a derecha (un gráfico): la punta va por esos puntos mientras `descubrir`
+ * corre la cortina. Si la pluma no llega a tiempo, la línea se descubre sola.
+ */
+export async function acompanar(lugar: Element, puntos: () => Punto[], ms: number, easing: string, descubrir: () => void) {
+  if (!(await quieta(900)) || !(await libre(900))) return descubrir()
+  const camino = puntos()
+  if (camino.length < 2) return descubrir()
+  const sigue = empezar(lugar)
+  const p = traer(lugar)
+  await volar(p, camino[0]!, 300)
+  descubrir()
+  if (!sigue()) return
+  await llevar(p, puntos(), { duration: ms, easing })
+  irse(sigue)
+}
+
+/** Lleva la punta de una parada a otra; en cada una avisa, para que lo que se arrastra la siga. Devuelve si llegó al final. */
+export async function arrastrar(lugar: Element, paradas: readonly (() => Punto)[], llega: (i: number) => void, puede: () => boolean) {
+  if (!(await quieta(2500)) || !(await libre(2500)) || !puede()) return false
+  const sigue = empezar(lugar)
+  const p = traer(lugar)
+  for (const [i, parada] of paradas.entries()) {
+    if (!sigue() || !puede()) break
+    await volar(p, parada(), i === 0 ? 460 : 240)
+    if (!sigue() || !puede()) break
+    llega(i)
+    await new Promise((ok) => { window.setTimeout(ok, i === 0 ? 420 : 130) })
+    if (i === paradas.length - 1) {
+      irse(sigue)
+      return true
+    }
+  }
+  if (marcando === lugar) soltar(lugar)
+  return false
+}
+
+/** Tilda uno por uno los íconos de «cumple» o «hecho»: el tilde se dibuja con la punta encima. Los que no llega a hacer quedan como estaban. */
+export async function tildar(iconos: readonly Element[]) {
+  if (!(await quieta(1500)) || !(await libre(2500)) || document.visibilityState !== 'visible') return
+  const tildes = iconos.flatMap((icono) => [...icono.querySelectorAll('path')].slice(-1)).filter((path) => path.getClientRects().length > 0).slice(0, 5)
+  if (!tildes.length) return
+  const sigue = empezar(tildes[0]!)
+  const p = traer(tildes[0]!)
+  const trazos = tildes.map((path) => {
+    const largo = path.getTotalLength()
+    const puntos = puntosDe(path, 8)
+    // Un tilde dibujado de derecha a izquierda se escribe igual al revés.
+    const alReves = (puntos[0]?.x ?? 0) > (puntos.at(-1)?.x ?? 0)
+    const dash = `${largo} ${largo * 2}`
+    return { path, alReves, tinta: tintaEnPausa(path, { strokeDasharray: [dash, dash], strokeDashoffset: [alReves ? -largo - 1 : largo + 1, 0] }, { duration: 210, easing: 'ease-out' }) }
+  })
+  try {
+    for (const [i, { path, alReves, tinta }] of trazos.entries()) {
+      const camino = () => (alReves ? puntosDe(path, 8).reverse() : puntosDe(path, 8))
+      if (!sigue() || !path.isConnected) return
+      await volar(p, camino()[0]!, i === 0 ? 300 : 170)
+      if (!sigue()) return
+      tinta.play()
+      await llevar(p, camino(), { duration: 210, easing: 'ease-out' })
+    }
+    irse(sigue)
+  } finally {
+    for (const { tinta } of trazos) if (tinta.playState === 'paused') tinta.cancel()
   }
 }

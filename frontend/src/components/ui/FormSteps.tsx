@@ -14,7 +14,7 @@ export function FormSteps({ labels, current, label }: { labels: readonly string[
             className={index < current ? 'wizard-step is-complete' : 'wizard-step'}>
             {/* El mismo renglón que en la carga; acá no se toca. */}
             <span className="wizard-step-btn">
-              <span className="wizard-step-number" aria-hidden="true">
+              <span className="wizard-step-number" aria-hidden="true" data-pluma={index < current ? 'tilda' : undefined}>
                 {index < current ? <Check size={14} strokeWidth={2.5} /> : index + 1}
               </span>
               <span className="wizard-step-label">{text}{index < current && <span className="sr-only">, completo</span>}</span>

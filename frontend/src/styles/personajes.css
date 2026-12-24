@@ -21,6 +21,8 @@
   font-weight: 500;
 }
 
+.calculating-state-texto { display: grid; justify-items: start; }
+
 /* ══ Personajes grabados animados (PersonajeGrabado) ═══════════════════════════════════════════════════════════════ */
 
 .personaje-grabado {

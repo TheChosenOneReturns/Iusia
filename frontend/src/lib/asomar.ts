@@ -6,7 +6,7 @@ import { gestosPermitidos } from './movimiento'
  * archivo no corre, o el navegador no sabe observar, la pantalla se ve igual, quieta.
  */
 const PIEZAS = '.surface, [data-asoma]'
-const BARRAS = ':is(.conciliacion-barra, .comparativo-barra, .derecho-barra, .fechas-cese-barra, .moratoria-barra, .cuenta-dias-barra) > *'
+const BARRAS = ':is(.carrera-barra, .comparativo-barra, .derecho-barra, .fechas-cese-barra, .moratoria-barra, .cuenta-dias-barra, .via-barra) > *'
 const SALIDA = 'cubic-bezier(0.22, 1, 0.36, 1)'
 const vistas = new WeakSet<Element>()
 
@@ -29,6 +29,16 @@ function asomar(pieza: Element) {
   dibujarIcono(pieza.querySelector('.surface-icon svg'), 180)
 }
 
+/** Lo que se tilda a mano cuando se llega: requisitos cumplidos y pasos completos (`data-pluma="tilda"`). */
+function tildar(listas: readonly Element[]) {
+  const iconos = listas.flatMap((lista) => [...lista.querySelectorAll('svg:is(.lucide-circle-check, .lucide-check)')])
+  if (!iconos.length || !gestosPermitidos()) return
+  // Primero termina de entrar lo que las contiene.
+  window.setTimeout(() => {
+    import('./pluma').then((p) => (p.vienePluma() ? p.tildar(iconos) : undefined)).catch(() => undefined)
+  }, 420)
+}
+
 /** Vigila lo que hay y lo que vaya apareciendo en la pantalla. Devuelve cómo dejar de hacerlo. */
 export function vigilarEntradas(raiz: HTMLElement) {
   if (typeof IntersectionObserver !== 'function' || typeof MutationObserver !== 'function') return () => undefined
@@ -42,7 +52,17 @@ export function vigilarEntradas(raiz: HTMLElement) {
       if (boundingClientRect.top > window.innerHeight * 0.55) asomar(target)
     }
   })
+  const vigiaDeListas = new IntersectionObserver((entradas) => {
+    const listas = entradas.filter(({ isIntersecting }) => isIntersecting).map(({ target }) => target)
+    for (const lista of listas) vigiaDeListas.unobserve(lista)
+    if (listas.length) tildar(listas)
+  }, { rootMargin: '0px 0px -10% 0px' })
   const anotar = (nodo: ParentNode) => {
+    for (const lista of nodo.querySelectorAll('[data-pluma="tilda"]')) {
+      if (vistas.has(lista)) continue
+      vistas.add(lista)
+      vigiaDeListas.observe(lista)
+    }
     for (const pieza of nodo.querySelectorAll(PIEZAS)) {
       if (vistas.has(pieza) || pieza.parentElement?.closest(PIEZAS)) continue
       vistas.add(pieza)
@@ -58,6 +78,7 @@ export function vigilarEntradas(raiz: HTMLElement) {
   return () => {
     cancelAnimationFrame(pendiente)
     vigia.disconnect()
+    vigiaDeListas.disconnect()
     cambios.disconnect()
   }
 }

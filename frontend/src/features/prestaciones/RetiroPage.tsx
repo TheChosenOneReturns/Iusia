@@ -8,7 +8,7 @@ import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { formatIsoDate, formatPeriodo } from '../../lib/format'
+import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { ayudas } from '../caso/ayudas'
 import { RegimeSection } from '../caso/RegimeSection'
@@ -24,6 +24,7 @@ import {
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { contributorLabels, emptyIncomeBase } from './incomeBase'
 import { retiroDraftSchema, retiroExample } from './retiroDraft'
+import { Reparto } from '../../components/ui/Reparto'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { pasoDelImporte } from '../../lib/fundamento'
@@ -92,6 +93,13 @@ export function RetiroResult({ result, focusResult, siguiente }: {
             </div>
           </div>
           <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+          {result.tope_aplicado === 'ninguno' && Number(result.haber_inicial) < Number(result.ingreso_base) && (
+            <Reparto rotulo="Qué parte del ingreso base cubre" entero={result.ingreso_base} pie={`La barra entera es el ingreso base: ${formatPesos(result.ingreso_base)}.`}
+              partes={[{
+                id: 'retiro', nombre: 'Lo que paga', valor: result.haber_inicial, tono: 'oro', paso: pasoDelImporte(result.trazabilidad, result.haber_inicial),
+                nota: `El ${result.porcentaje_aplicado.replace('.', ',')} % del ingreso base`,
+              }]} />
+          )}
           {notaDelImporte(result.reciprocidad) && <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad)}</p>}
           {otorgaOtraCaja(result.reciprocidad) && (
             <p className="m-0 text-sm text-white"><strong>Importe de referencia.</strong> El retiro lo otorga otra caja, con su propia ley.</p>

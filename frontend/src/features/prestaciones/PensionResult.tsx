@@ -12,6 +12,8 @@ import { BenefitEvidence } from './BenefitMessages'
 import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { pensionRegimeDetails } from './contingencyRegime'
 import { beneficiaryLabels, situationLabels } from './pensionDraft'
+import { Reparto, type Parte } from '../../components/ui/Reparto'
+import { TablaPlegada } from '../../components/ui/TablaPlegada'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { pasoDelImporte } from '../../lib/fundamento'
@@ -24,6 +26,31 @@ import { notaDelImporte, otorgaOtraCaja } from '../reciprocidad/reciprocidad'
 
 function percentage(value: string) {
   return value.replace('.', ',') + ' %'
+}
+
+type Beneficiario = components['schemas']['PensionResultado']['beneficiarios'][number]
+const TONOS = ['rosa', 'lila', 'oro', 'celeste', 'verde'] as const
+
+const nombreDe = (person: Beneficiario) => person.etiqueta || beneficiaryLabels[person.tipo] + ' ' + (person.indice + 1)
+
+/** Cada beneficiario, con su medallón: cuánto le toca y, al tocarlo, por qué. Quien no tiene derecho queda a la vista, en gris. */
+function partesDeLaPension(beneficiarios: readonly Beneficiario[]): Parte[] {
+  return beneficiarios.map((person, i) => ({
+    id: String(person.indice),
+    nombre: nombreDe(person),
+    valor: person.haber,
+    tono: TONOS[i % TONOS.length]!,
+    retrato: person.tipo === 'hijo' ? (i % 2 ? 4 : 3) : 2,
+    apagada: !person.tiene_derecho,
+    nota: person.tiene_derecho ? `Le toca el ${percentage(person.porcentaje_aplicado)}` : 'Sin derecho',
+    cuenta: [
+      { rotulo: 'Por qué', valor: person.detalle },
+      { rotulo: 'La cuenta', valor: <span className="tabular-amount">{person.formula}</span> },
+      ...(person.suplemento_smvm && /[1-9]/.test(person.suplemento_smvm) ? [{ rotulo: 'Suplemento', valor: <MoneyDisplay amount={person.suplemento_smvm} /> }] : []),
+      ...(person.bono_previsional && /[1-9]/.test(person.bono_previsional) ? [{ rotulo: 'Bono', valor: <MoneyDisplay amount={person.bono_previsional} /> }] : []),
+      ...(person.bonificacion_zona_austral ? [{ rotulo: 'Zona austral', valor: <MoneyDisplay amount={person.bonificacion_zona_austral.monto} /> }] : []),
+    ],
+  }))
 }
 
 /** `siguiente` va justo debajo del veredicto (el paso que sigue); la entrega no lo pasa. */
@@ -41,6 +68,8 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
     bonus: result.beneficiarios.some((person) => person.bono_previsional !== undefined),
     zone: result.beneficiarios.some((person) => person.bonificacion_zona_austral !== undefined),
   }
+  // Solo si queda una parte del haber del causante sin repartir; con prorrata, las partes lo llenan.
+  const sobra = !result.prorrata_aplicada && Number(result.total_pensiones) > 0 && Number(result.total_pensiones) < Number(result.haber_base)
   const wide = shares.supplement || shares.bonus || shares.zone
   const anchorItems = [
     { id: 'pension-veredicto', label: 'Veredicto' },
@@ -72,6 +101,8 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
             </div>
           </div>
           <VerdictAmount amount={result.total_pensiones} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+          <Reparto rotulo="Cuánto le toca a cada uno" partes={partesDeLaPension(result.beneficiarios)}
+            entero={sobra ? result.haber_base : undefined} pie={sobra ? 'Lo rayado es la parte del haber del causante que nadie cobra.' : undefined} />
           {notaDelImporte(result.reciprocidad, result.parte_de_anses) && (
             <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad, result.parte_de_anses)}</p>
           )}
@@ -165,82 +196,84 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
       )}
 
       <div id="pension-beneficiarios-sec" className="surface table-card min-w-0 p-4 sm:p-6 scroll-mt-16">
-        <DataTableRegion labelledBy="pension-beneficiarios" minWidth={wide ? '56rem' : '44rem'}>
-          {/* `data-wide`: en A4 entran todas las columnas, con letra y márgenes más chicos. */}
-          <table className="data-table is-stackable" data-wide={wide || undefined}>
-            <caption id="pension-beneficiarios" className="px-3 pt-3 pb-2.5 text-start text-sm font-semibold text-slate-900">
-              Importe y derecho por beneficiario
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="text-start">Beneficiario</th>
-                <th scope="col" className="text-start">Derecho y fundamento</th>
-                <th scope="col" className="text-end">Parte legal</th>
-                <th scope="col" className="text-end">Parte aplicada</th>
-                <th scope="col" className="col-total text-end">Importe</th>
-                {shares.supplement && <th scope="col" className="text-end">Suplemento</th>}
-                {shares.bonus && <th scope="col" className="text-end">Bono</th>}
-                {shares.zone && <th scope="col" className="text-end">Zona austral</th>}
-                <th scope="col" className="text-start">Fórmula</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.beneficiarios.map((person) => (
-                <tr key={person.indice} className={person.tiene_derecho ? 'align-top' : 'align-top is-prescribed'}>
-                  <th scope="row" className="text-start font-semibold break-words">
-                    {person.etiqueta || beneficiaryLabels[person.tipo] + ' ' + (person.indice + 1)}
-                    {person.etiqueta && (
-                      <span className="block text-xs font-normal text-slate-600">{beneficiaryLabels[person.tipo]}</span>
-                    )}
-                  </th>
-                  <td data-label="Derecho y fundamento" data-stack="block">
-                    <div className="mb-1">
-                      <StatusPill
-                        tone={person.tiene_derecho ? 'positive' : 'danger'}
-                        icon={person.tiene_derecho ? CheckCircle2 : XCircle}
-                      >
-                        {person.tiene_derecho ? 'Con derecho' : 'Sin derecho'}
-                      </StatusPill>
-                    </div>
-                    <p className="m-0 text-xs text-slate-700">{person.detalle}</p>
-                  </td>
-                  <td data-label="Parte legal" className="text-end whitespace-nowrap tabular-amount text-slate-700">
-                    {percentage(person.porcentaje_legal)}
-                  </td>
-                  <td data-label="Parte aplicada" className="text-end whitespace-nowrap font-medium tabular-amount text-slate-900">
-                    {percentage(person.porcentaje_aplicado)}
-                  </td>
-                  <td data-label="Importe" className="col-total text-end whitespace-nowrap">
-                    <MoneyDisplay amount={person.haber} weight={person.tiene_derecho ? 'semibold' : 'normal'} />
-                  </td>
-                  {shares.supplement && (
-                    <td data-label="Suplemento" className="text-end whitespace-nowrap">
-                      {person.suplemento_smvm === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={person.suplemento_smvm} weight="normal" />}
-                    </td>
-                  )}
-                  {shares.bonus && (
-                    <td data-label="Bono" className="text-end whitespace-nowrap">
-                      {person.bono_previsional === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={person.bono_previsional} weight="normal" />}
-                    </td>
-                  )}
-                  {shares.zone && (
-                    <td data-label="Zona austral" className="text-end whitespace-nowrap">
-                      {person.bonificacion_zona_austral === undefined
-                        ? <span className="text-slate-500">—</span>
-                        : (
-                          <span className="inline-grid justify-items-end gap-0.5">
-                            <MoneyDisplay amount={person.bonificacion_zona_austral.monto} weight="normal" />
-                            <span className="text-xs text-slate-600">{zonasAustrales[person.bonificacion_zona_austral.zona]}</span>
-                          </span>
-                        )}
-                    </td>
-                  )}
-                  <td data-label="Fórmula" data-stack="block" className="font-mono text-xs text-slate-700">{person.formula}</td>
+        <TablaPlegada rotulo="Ver las partes en una tabla, con su fórmula" abierta={!focusResult}>
+          <DataTableRegion labelledBy="pension-beneficiarios" minWidth={wide ? '56rem' : '44rem'}>
+            {/* `data-wide`: en A4 entran todas las columnas, con letra y márgenes más chicos. */}
+            <table className="data-table is-stackable" data-wide={wide || undefined}>
+              <caption id="pension-beneficiarios" className="px-3 pt-3 pb-2.5 text-start text-sm font-semibold text-slate-900">
+                Importe y derecho por beneficiario
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="text-start">Beneficiario</th>
+                  <th scope="col" className="text-start">Derecho y fundamento</th>
+                  <th scope="col" className="text-end">Parte legal</th>
+                  <th scope="col" className="text-end">Parte aplicada</th>
+                  <th scope="col" className="col-total text-end">Importe</th>
+                  {shares.supplement && <th scope="col" className="text-end">Suplemento</th>}
+                  {shares.bonus && <th scope="col" className="text-end">Bono</th>}
+                  {shares.zone && <th scope="col" className="text-end">Zona austral</th>}
+                  <th scope="col" className="text-start">Fórmula</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </DataTableRegion>
+              </thead>
+              <tbody>
+                {result.beneficiarios.map((person) => (
+                  <tr key={person.indice} className={person.tiene_derecho ? 'align-top' : 'align-top is-prescribed'}>
+                    <th scope="row" className="text-start font-semibold break-words">
+                      {nombreDe(person)}
+                      {person.etiqueta && (
+                        <span className="block text-xs font-normal text-slate-600">{beneficiaryLabels[person.tipo]}</span>
+                      )}
+                    </th>
+                    <td data-label="Derecho y fundamento" data-stack="block">
+                      <div className="mb-1">
+                        <StatusPill
+                          tone={person.tiene_derecho ? 'positive' : 'danger'}
+                          icon={person.tiene_derecho ? CheckCircle2 : XCircle}
+                        >
+                          {person.tiene_derecho ? 'Con derecho' : 'Sin derecho'}
+                        </StatusPill>
+                      </div>
+                      <p className="m-0 text-xs text-slate-700">{person.detalle}</p>
+                    </td>
+                    <td data-label="Parte legal" className="text-end whitespace-nowrap tabular-amount text-slate-700">
+                      {percentage(person.porcentaje_legal)}
+                    </td>
+                    <td data-label="Parte aplicada" className="text-end whitespace-nowrap font-medium tabular-amount text-slate-900">
+                      {percentage(person.porcentaje_aplicado)}
+                    </td>
+                    <td data-label="Importe" className="col-total text-end whitespace-nowrap">
+                      <MoneyDisplay amount={person.haber} weight={person.tiene_derecho ? 'semibold' : 'normal'} />
+                    </td>
+                    {shares.supplement && (
+                      <td data-label="Suplemento" className="text-end whitespace-nowrap">
+                        {person.suplemento_smvm === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={person.suplemento_smvm} weight="normal" />}
+                      </td>
+                    )}
+                    {shares.bonus && (
+                      <td data-label="Bono" className="text-end whitespace-nowrap">
+                        {person.bono_previsional === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={person.bono_previsional} weight="normal" />}
+                      </td>
+                    )}
+                    {shares.zone && (
+                      <td data-label="Zona austral" className="text-end whitespace-nowrap">
+                        {person.bonificacion_zona_austral === undefined
+                          ? <span className="text-slate-500">—</span>
+                          : (
+                            <span className="inline-grid justify-items-end gap-0.5">
+                              <MoneyDisplay amount={person.bonificacion_zona_austral.monto} weight="normal" />
+                              <span className="text-xs text-slate-600">{zonasAustrales[person.bonificacion_zona_austral.zona]}</span>
+                            </span>
+                          )}
+                      </td>
+                    )}
+                    <td data-label="Fórmula" data-stack="block" className="font-mono text-xs text-slate-700">{person.formula}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </DataTableRegion>
+        </TablaPlegada>
       </div>
 
       <ReclamosPosibles criterios={result.criterios_judiciales} id="pension-reclamos" sobre="pension" />

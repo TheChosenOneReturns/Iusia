@@ -7,6 +7,7 @@ import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { StepTraceList } from '../../components/ui/StepTraceList'
+import { Reparto, type Parte } from '../../components/ui/Reparto'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { isNoData } from '../../lib/apiErrors'
@@ -106,7 +107,7 @@ export function RowsEditor<Row extends { id: number; monto: string; concepto?: s
 }
 
 /** Veredicto, tabla, advertencias y trazabilidad: la misma estructura en todas las calculadoras. */
-export function ResultLayout({ id, title, amount, periodo, versionDatos, source, seal, kpis, report, table, warnings, trace, criterios }: {
+export function ResultLayout({ id, title, amount, periodo, versionDatos, source, seal, partes, kpis, report, table, warnings, trace, criterios }: {
   id: string
   title: string
   amount: string
@@ -114,6 +115,8 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
   versionDatos: string
   source: object
   seal: string
+  /** De qué está hecho el total, si se reparte. */
+  partes?: Parte[]
   kpis: ReactNode
   report: ReactNode
   table: ReactNode
@@ -134,6 +137,7 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
         <div className="result-primary grid gap-2.5">
           <h3 className="m-0 text-sm font-semibold text-white/90">{title}</h3>
           <VerdictAmount amount={amount} source={source} seal={seal} />
+          {partes && <Reparto rotulo="De qué está hecho el total" partes={partes} />}
           <p className="m-0 text-sm text-white/85">{periodo} · datos oficiales de {formatPeriodo(versionDatos)}</p>
           <VerFundamento titulo={title} importe={amount} paso={pasoDelImporte(trace, amount)} periodo={periodo} versionDatos={versionDatos}
             criterios={criterios} pasos={trace.length} onVerPasos={() => document.getElementById(`${id}-traza`)?.scrollIntoView?.({ block: 'start' })} />

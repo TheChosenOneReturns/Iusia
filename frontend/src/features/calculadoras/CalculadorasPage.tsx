@@ -1,3 +1,4 @@
+import { pasoDelImporte } from '../../lib/fundamento'
 import { useMutation } from '@tanstack/react-query'
 import { Calculator } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
@@ -228,9 +229,11 @@ export function InterestResults({ result }: { result: InterestResult }) {
       seal={`${selloDeLaTasa(result)} al ${formatIsoDate(result.fecha_liquidacion)}`}
       report={<ExportToolbar buildReport={() => interestReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}
+      partes={[
+        { id: 'capital', nombre: 'Capital', valor: result.totales.capital, tono: 'verde', paso: pasoDelImporte(result.trazabilidad, result.totales.capital) },
+        { id: 'intereses', nombre: 'Intereses', valor: result.totales.intereses, tono: 'oro', tramada: true, paso: pasoDelImporte(result.trazabilidad, result.totales.intereses) },
+      ]}
       kpis={<>
-        <Kpi label="Capital" tone="official"><MoneyDisplay amount={result.totales.capital} /></Kpi>
-        <Kpi label="Intereses" tone="judicial"><MoneyDisplay amount={result.totales.intereses} /></Kpi>
         <Kpi label="Fecha de liquidación"><time dateTime={result.fecha_liquidacion} className="tabular-amount">{formatIsoDate(result.fecha_liquidacion)}</time></Kpi>
       </>}
       table={
