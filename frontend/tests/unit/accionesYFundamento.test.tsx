@@ -190,7 +190,7 @@ describe('Ver fundamento (B36)', () => {
     const verPasos = vi.fn()
     render(<VerFundamento titulo="Haber inicial" importe={resultado.haber_inicial} paso={pasoDelImporte(resultado.trazabilidad as never, resultado.haber_inicial)}
       periodo="Alta en 11/2026" versionDatos="2026-12" criterios={resultado.criterios as never} pasos={7} onVerPasos={verPasos} />)
-    await user.click(screen.getByRole('button', { name: /Ver fundamento de Haber inicial/ }))
+    await user.click(screen.getByRole('button', { name: /Ver fundamento ?de Haber inicial/ }))
 
     const dialogo = screen.getByRole('dialog', { name: 'Fundamento · Haber inicial' })
     expect(dialogo).toHaveTextContent('$ 1.253.182,22')

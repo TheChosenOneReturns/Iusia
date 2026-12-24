@@ -70,6 +70,7 @@ import { ServiceFundField } from '../caso/ServiceFundField'
 import { useDifferentialDraft } from '../caso/useDifferentialDraft'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { HaberModulo } from '../haber-inicial/HaberModulo'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type DerechoSolicitud = components['schemas']['DerechoSolicitud']
 type DerechoResultado = components['schemas']['DerechoResultado']
@@ -546,7 +547,7 @@ export function DerechoPage() {
   }
 
   function showIssues(issues: ZodIssue[]) {
-    const nuevos = Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message]))
+    const nuevos = erroresPorCampo(issues)
     setErrors(nuevos)
     setPaso(firstStepWithErrors(nuevos, pasoDelCampo))
     window.setTimeout(() => errorSummary.current?.focus(), 0)

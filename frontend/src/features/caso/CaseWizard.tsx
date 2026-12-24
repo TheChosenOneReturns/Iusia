@@ -52,6 +52,7 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 /**
  * Los pasos de la carga (DESIGN.md §11.5). El del régimen especial (0.5) aparece solo cuando hace falta, entre los
@@ -620,7 +621,7 @@ export function CaseWizard({
 
   function showErrors(issues: ZodIssue[]) {
     focusOnUpdate.current = 'errors'
-    setErrors(Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message])))
+    setErrors(erroresPorCampo(issues))
   }
 
   function clearErrors(...fields: string[]) {

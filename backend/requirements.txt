@@ -1,7 +1,7 @@
 fastapi>=0.115,<1
 pydantic>=2.9,<3
 uvicorn[standard]>=0.32,<1
-cryptography>=44,<47
+cryptography>=51,<52
 # Documentos de entrega (B-15): PDF/A-3B, QR y Excel con fórmulas. Versiones fijas: la huella
 # del archivo depende de cómo lo escriben, y la misma constancia tiene que dar el mismo archivo.
 fpdf2==2.9.0

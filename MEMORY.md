@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-24 · humano/t253-componentes-al-dia · componentes al día (T-253, pedido por el humano)
+
+- **Contexto:** el humano aprobó actualizar los componentes con fallas publicadas. Después del cambio, `npm audit` da cero en `frontend/` y en `sitio/`.
+- **Versiones:** `cryptography` 51, `zod` 4, `papaparse` 5.7, `vitest` 4 y `jsdom` 29. En `sitio/`, `overrides` sube dos dependencias de `svgo`, que Astro todavía no actualizó.
+- **Decisión:** `jsdom` queda en 29 y no en 27, que era un 50 % más lento y hacía vencer pruebas. La 30 y la 31 piden un Node más nuevo que el de esta PC.
+- **Decisión:** los errores de un formulario se arman con `lib/erroresPorCampo.ts`, que muestra el primero de cada campo. Con `zod` 4 llegan todos juntos y el último podía tapar «Ingresá una fecha válida».
+- **Decisión:** `readCsvRows` elige el separador de una planilla con la regla de `papaparse` 5.5. La 5.7 tomaba la coma de los decimales por separador si una fila traía menos columnas, como al pegar desde Excel. Lee igual que antes 180.000 planillas al azar.
+- **Verificación:** los formularios se compararon con los de `zod` 3 en 111.000 casos: aceptan y rechazan lo mismo, con los mismos valores. Lo cifrado y lo firmado antes se lee con `cryptography` 51, y al revés. Pasan 1.195 pruebas unitarias, 3.990 del backend, 37 del sitio y los 296 recorridos: 109 contra FastAPI, 167 con la demostración y 20 del piloto.
+- **Arreglo:** el recorrido I1 del piloto no conocía los dos pasos de Derecho (T-247).
+- **Sin arreglo publicado:** un aviso de `pillow` 13 sobre `ImageMath`, que Iusia no usa.
+- **Pendiente para la otra parte:** correr `npm install` en `frontend/` y `sitio/`, y `pip install -r requirements.txt` en `backend/`. En un formulario nuevo, usar `erroresPorCampo` y `code: 'custom'`.
+
 ### 2026-12-24 · humano/t251-presentacion-con-pluma · la presentación, encuadrada y con la pluma de punta a punta (T-251)
 
 - **Contexto:** pedido por el humano. Solo toca `sitio/`. Las reglas están en `sitio/DESIGN.md` («El encuadre» y «La pluma y el hilo»).
@@ -45,7 +57,7 @@ Reglas:
 - **Decisión:** las fechas y los períodos de los cálculos van de 1900 a 2100. Fuera de eso, 422 con el campo. El conversor de monedas sigue desde 1881.
 - **Decisión:** un nombre va en una sola línea, y un correo no cita un nombre que parece una dirección. Un borrador con `NaN` o un carácter partido da 422.
 - **Verificación:** 3.990 pruebas y ruff, con las nuevas en `tests/test_endurecido.py`.
-- **Pendiente:** actualizar dependencias (`cryptography`, `vitest`, `zod`, `papaparse` y Astro), que espera la aprobación del humano.
+- **Pendiente:** actualizar dependencias. Hecho en T-253.
 - **Pendiente para la otra parte:** nada.
 
 ### 2026-12-23 · humano/t250-resultados-como-la-presentacion · los resultados y los gráficos, como en la presentación (T-250, pedido por el humano)

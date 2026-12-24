@@ -23,5 +23,11 @@
     "@playwright/test": "^1.50.1",
     "@types/node": "^22.13.5",
     "typescript": "~5.7.3"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    }
   }
 }

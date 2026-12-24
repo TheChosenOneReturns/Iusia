@@ -49,6 +49,7 @@ import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { useLocation } from 'react-router'
 import { formatPeriodo, formatPesos } from '../../lib/format'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type ContractError = components['schemas']['Error']
 type Draft = {
@@ -279,7 +280,7 @@ export function MovilidadPage() {
     })
     if (!parsed.success || regimen.errors) {
       setErrors({
-        ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))),
+        ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues)),
         ...regimen.errors,
       })
       return

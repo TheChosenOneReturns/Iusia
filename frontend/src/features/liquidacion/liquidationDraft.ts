@@ -164,9 +164,9 @@ export const liquidationSchema = z.object({
   pagos_a_cuenta.forEach(({ fecha }, index) => {
     const path = ['pagos_a_cuenta', index, 'fecha']
     if (fecha_liquidacion && fecha > fecha_liquidacion) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'El pago no puede ser posterior a la fecha de liquidación.' })
+      context.addIssue({ code: 'custom', path, message: 'El pago no puede ser posterior a la fecha de liquidación.' })
     } else if (periodo_alta && fecha.slice(0, 7) < periodo_alta) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'El pago no puede ser anterior al mes del alta.' })
+      context.addIssue({ code: 'custom', path, message: 'El pago no puede ser anterior al mes del alta.' })
     }
   })
 }).superRefine(({ cobrado, pagos_reconocidos }, context) => {
@@ -176,9 +176,9 @@ export const liquidationSchema = z.object({
   pagos_reconocidos.forEach(({ periodo }, index) => {
     const path = ['pagos_reconocidos', index, 'periodo']
     if (!months.has(periodo)) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'Ese mes no está entre los haberes percibidos.' })
+      context.addIssue({ code: 'custom', path, message: 'Ese mes no está entre los haberes percibidos.' })
     } else if (seen.has(periodo)) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'Ya hay un pago reconocido en ese mes.' })
+      context.addIssue({ code: 'custom', path, message: 'Ya hay un pago reconocido en ese mes.' })
     }
     seen.add(periodo)
   })

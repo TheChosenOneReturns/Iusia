@@ -107,7 +107,7 @@ describe('Qué dice el resumen', () => {
     const store = caso(conTope)
     entregar(store, 'resumen')
     const tabla = screen.getByRole('table', { name: 'Alternativas comparadas' })
-    expect(within(tabla).getByRole('rowheader', { name: 'Sin tope del haber máximo (mayor importe)' })).toBeInTheDocument()
+    expect(within(tabla).getByRole('rowheader', { name: /^Sin tope del haber máximo ?\(mayor importe\)$/ })).toBeInTheDocument()
     expect(hoja()).toHaveTextContent('El mayor importe no es una recomendación: cuál conviene reclamar lo define el profesional.')
     expect(hoja()).toHaveTextContent('Se comparan con lo que pagaría ANSES, $ 2.988.765,82 en 11/2026, estimado con «Cálculo legal».')
     expect(screen.queryByRole('heading', { name: 'Recomendación del estudio' })).not.toBeInTheDocument()

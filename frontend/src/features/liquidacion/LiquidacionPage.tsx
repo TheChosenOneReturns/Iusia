@@ -66,6 +66,7 @@ import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
 import { firstStepWithErrors } from '../../lib/formSteps'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type Draft = LiquidationDraft
 
@@ -374,7 +375,7 @@ export function LiquidacionPage() {
       base: draft.periodo_alta, hasta: ultimoMes, conTramos: draft.tramos_sentencia.length > 0,
     })
     const all = {
-      ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))),
+      ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues)),
       ...regimen.errors,
     }
     const pending = Object.fromEntries(Object.entries(all).filter(([field]) => liquidationStepOf(field) <= upTo))

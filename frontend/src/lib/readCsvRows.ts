@@ -1,17 +1,31 @@
 import Papa from 'papaparse'
 
 /**
+ * El separador de una planilla: el que da más columnas sin que las filas queden más desparejas que con el anterior.
+ * Papa Parse lo adivinaba así hasta la 5.5. Desde la 5.7 elige el más parejo, y con filas que terminan antes toma la
+ * coma de los decimales («25000,00») por separador.
+ */
+function separadorDe(text: string) {
+  let elegido = { separador: ',', desparejas: Infinity, columnas: 1.99 }
+  for (const separador of ['\t', ';', ',']) {
+    const { data } = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', delimiter: separador, preview: 10 })
+    const anchos = data.map((row) => row.length)
+    const columnas = anchos.reduce((suma, ancho) => suma + ancho, 0) / Math.max(1, anchos.length)
+    const desparejas = anchos.reduce((suma, ancho, i) => suma + (i ? Math.abs(ancho - anchos[i - 1]) : 0), 0)
+    if (desparejas <= elegido.desparejas && columnas > elegido.columnas) elegido = { separador, desparejas, columnas }
+  }
+  return elegido.separador
+}
+
+/**
  * Lee filas de una planilla: un archivo CSV o lo que se pega desde Excel o Google Sheets (T-66). Acepta coma, punto y
  * coma o tabulador. El encabezado es opcional: si la primera fila no nombra ninguna columna, las columnas se toman en
  * el orden de las obligatorias y después las opcionales.
  */
 export function readCsvRows(text: string, required: readonly string[], optional: readonly string[] = []) {
-  const { data, errors } = Papa.parse<string[]>(text.replace(/^\uFEFF/, ''), {
-    skipEmptyLines: 'greedy',
-    delimitersToGuess: ['\t', ';', ','],
-  })
-  // Una sola columna no tiene separador que adivinar: no es un error.
-  if (errors.some(({ code }) => code !== 'UndetectableDelimiter')) {
+  const limpio = text.replace(/^\uFEFF/, '')
+  const { data, errors } = Papa.parse<string[]>(limpio, { skipEmptyLines: 'greedy', delimiter: separadorDe(limpio) })
+  if (errors.length > 0) {
     throw new Error('Revisá el separador y las comillas de la planilla.')
   }
 

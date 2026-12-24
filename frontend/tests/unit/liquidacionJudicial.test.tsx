@@ -23,7 +23,7 @@ import { liquidationReport, movementReport } from '../../src/features/exportacio
 
 // T-54 (#174): movilidad y liquidación judicial avanzadas contra los ejemplos dorados de T-46.
 
-const issuesOf = (result: { success: boolean; error?: { issues: { path: (string | number)[]; message: string }[] } }) =>
+const issuesOf = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   result.error?.issues.map(({ path, message }) => [path.join('.'), message]) ?? []
 
 /** El borrador de la pantalla con lo que manda un ejemplo; `registrar` abre las columnas aparte del haber. */
