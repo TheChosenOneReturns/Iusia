@@ -159,7 +159,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .reciente:is(:hover, :focus-visible) {
+  li:hover > .reciente, .reciente:focus-visible {
     translate: 0 -2px;
   }
 }
@@ -562,7 +562,7 @@
       scale var(--dur-fast) var(--ease-out);
   }
 
-  :root:not([data-movimiento="liviano"]) .atajo:is(:hover, :focus-visible) {
+  :root:not([data-movimiento="liviano"]) :is(li:hover > .atajo, .atajo:focus-visible) {
     translate: 0 -3px;
     box-shadow:
       0 18px 34px -20px color-mix(in oklab, var(--hue) 52%, transparent),
