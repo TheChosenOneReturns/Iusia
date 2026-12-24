@@ -34,7 +34,7 @@ const partes = {
   'haber-inicial': { fotos: [
     ['haber', '#haber-veredicto .result-primary'],
     // Al cerrar la guía la sección se vuelve a plegar.
-    ['haber-cese', async (pagina) => { await pagina.locator('[data-anchor="fechas-cese-section"] > .haber-modulo-cabeza').click(); await pagina.waitForTimeout(700); return pagina.locator('.fechas-cese-veredicto') }],
+    ['haber-cese', async (pagina) => { await pagina.locator('[data-anchor="fechas-cese-section"] > .haber-modulo-cabeza').click(); await pagina.waitForTimeout(700); return pagina.locator('.cese-grafico') }],
     ['fundamento', async (pagina) => { await pagina.getByRole('button', { name: /^Ver fundamento/ }).first().click(); return pagina.getByRole('dialog', { name: /^Fundamento/ }) }],
   ] },
   derecho: { fotos: [['derecho', '.derecho-veredicto'], ['derecho-cuentas', '.derecho-kpis']] },
@@ -42,10 +42,10 @@ const partes = {
   moratoria: { fotos: [['moratoria', '[aria-labelledby="moratoria-resumen"]']] },
   // En la presentación entra solo la parte de arriba del veredicto: sin el mazo, que quedaría cortado.
   'retiro-invalidez': { fotos: [['retiro', async (pagina) => { await pagina.addStyleTag({ content: '.verdict-mazo { visibility: hidden }' }); return pagina.locator('#retiro-veredicto .result-primary') }], ['retiro-requisitos', '[aria-labelledby="retiro-requirements"]']] },
-  pension: { fotos: [['pension', '#pension-veredicto .result-primary'], ['pension-partes', '#pension-beneficiarios-sec']] },
+  pension: { fotos: [['pension', '#pension-veredicto .result-primary'], ['pension-partes', '#pension-veredicto .reparto']] },
   conciliacion: { fotos: [['anses', '[aria-labelledby="conciliacion-veredicto"] .result-primary'], ['anses-causas', '.surface:has(> div > #conciliacion-causas)']] },
-  movilidad: { fotos: [['movilidad', bloque('Evolución mensual del haber', '11/2025', '12/2026')]] },
-  comparativo: { fotos: [['comparativo', bloque('Retroactivo (capital + intereses)', 'ISBIC y Ley 27.426 hasta 06/2024', 'Intereses:')]] },
+  movilidad: { fotos: [['movilidad', '#movilidad-grafico']] },
+  comparativo: { fotos: [['comparativo', '[aria-labelledby="comparativo-escenarios"]']] },
   liquidacion: { fotos: [['liquidacion', 'main .result-primary'], ['liquidacion-curva', bloque('Haberes mes a mes', 'Percibido (ANSES)', 'Reajustado')], ['liquidacion-meses', bloque('Detalle mensual de liquidación', 'Totales informados')]] },
   calculadoras: { fotos: [['calculadoras', '[aria-labelledby="calc-resultado-intereses"] .result-primary']] },
 }

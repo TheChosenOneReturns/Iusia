@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-FOTOS = """haber fundamento derecho encuadre moratoria retiro pension-partes anses-causas movilidad comparativo
+FOTOS = """haber fundamento derecho encuadre moratoria retiro pension anses-causas movilidad comparativo
 liquidacion-meses calculadoras indices agenda resumen-1 informe-2 constancia-1""".split()
 
 origen = Path(sys.argv[1])

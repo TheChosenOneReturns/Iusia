@@ -4,8 +4,8 @@ import { gestosPermitidos } from '../../lib/movimiento'
 const FORMAS = {
   /** Un subrayado rápido, con vuelta. */
   subraya: { caja: '0 0 240 14', d: 'M3 7.5C46 3.5 118 2.5 236 4.5 168 6 112 8 84 11.5' },
-  /** Un círculo a mano que se pasa del cierre. */
-  rodea: { caja: '0 0 240 90', d: 'M74 9C150-3 233 10 235 44 237 78 170 87 112 86 52 85 4 70 5 43 6 17 62 4 132 7' },
+  /** Un círculo a mano que se pasa del cierre. Más ancho que una elipse, para no pisar las puntas del texto. */
+  rodea: { caja: '0 0 240 90', d: 'M64 7C122 1 200 1 223 16 243 31 240 66 216 77 174 90 68 90 27 79 1 69 0 33 17 17 38 2 92 2 140 7' },
 } as const
 
 /** Lo que la pluma ya marcó en esta visita: la segunda vez la tinta se dibuja sola. */

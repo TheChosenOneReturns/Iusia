@@ -31,7 +31,7 @@ export const paginas = ({ grabado, foto, contacto }) => [
     ${grabado('balanza', 'fondo es-arriba')}
     ${trazo('M730 0C752 40 758 160 756 280S60 460 44 560 38 900 50 980 90 1080 150 1123')}
     ${pregunta('¿Cuánto va a cobrar?', 'Haber inicial', 'El haber, lo que queda en la mano y de dónde sale cada importe.')}
-    ${foto('haber', 'Haber inicial de un caso de ejemplo: $ 1.387.099,73', { corte: [0, 0, 38.5, 0] })}
+    ${foto('haber', 'Haber inicial de un caso de ejemplo: $ 1.387.099,73', { corte: [0, 0, 40.5, 0] })}
     <p class="entre">Si el cliente o el juzgado preguntan por un número, se abre y muestra su cuenta, la norma y el enlace a la fuente:</p>
     ${foto('fundamento', 'El fundamento del haber: la fórmula, la norma y el enlace al Boletín Oficial', { corte: [0, 0, 41.6, 0] })}
     <div class="aparte"><h3>¿Y si deja de trabajar otro mes?</h3><p>Iusia prueba cada uno de los últimos doce. En este caso, cesar el 31 de mayo y no el 31 de octubre paga <b>$ 103.680,74 más por mes</b>.</p></div>`, 'es-haber'),
@@ -42,17 +42,17 @@ export const paginas = ({ grabado, foto, contacto }) => [
     <div class="caso">${pregunta('¿Ya se puede jubilar?', 'Derecho a jubilarse', 'Si cumple, qué le falta y qué otras vías tiene.')}
     ${foto('derecho', 'Cumple los requisitos evaluados para jubilación ordinaria', { corte: [0, 0, 50.5, 0] })}</div>
     <div class="caso" data-modulo="haber">${pregunta('¿Qué régimen le conviene?', 'En qué régimen encuadra', 'Todas las vías, con lo que paga cada una. A esta docente, su régimen le paga <b>$ 406.817,78 más por mes</b> que el general.')}
-    ${foto('encuadre', 'Régimen docente: $ 1.312.000,00. Régimen general: $ 905.182,22', { corte: [0, 0, 64.1, 0] })}</div>
+    ${foto('encuadre', 'Régimen docente: $ 1.312.000,00. Régimen general: $ 905.182,22', { corte: [0, 0, 75.6, 0] })}</div>
     <div class="caso" data-modulo="moratoria">${pregunta('¿Le faltan aportes?', 'Moratoria', 'Cuántos meses faltan y cuáles se pueden regularizar.')}
     ${foto('moratoria', 'Faltan 28 meses con aportes. Con el plan se completan')}</div>`, 'es-tres'),
 
   hoja('retiro', `
     ${grabado('faro', 'fondo es-arriba')}${grabado('arbol', 'fondo es-abajo')}
-    ${trazo('M690 0C730 10 756 40 754 120S750 220 700 250 60 250 44 330 40 480 44 560 730 740 754 860 730 1070 640 1123')}
+    ${trazo('M690 0C730 10 756 40 754 120S750 220 700 250 60 250 44 330 40 560 44 640 730 780 754 900 730 1070 640 1123')}
     <div class="caso">${pregunta('¿No puede seguir trabajando?', 'Retiro por invalidez', 'El ingreso base, el retiro y sus requisitos.')}
-    ${foto('retiro', 'Retiro por invalidez de un caso de ejemplo: $ 1.555.420,85', { corte: [0, 0, 41, 0] })}</div>
+    ${foto('retiro', 'Retiro por invalidez de un caso de ejemplo: $ 1.555.420,85', { corte: [0, 0, 32.5, 0] })}</div>
     <div class="caso" data-modulo="pension">${pregunta('¿Cuánto le toca a cada familiar?', 'Pensión por fallecimiento', 'Quién tiene derecho, qué parte le corresponde y por qué.')}
-    ${foto('pension-partes', 'La parte de cada beneficiario de una pensión de ejemplo', { clase: 'es-tabla', corte: [11.2, 16, 4.4, 3.9] })}</div>`, 'es-dos'),
+    ${foto('pension', 'La parte de cada beneficiario de una pensión de ejemplo', { corte: [0, 0, 26, 0] })}</div>`, 'es-dos'),
 
   hoja('noche', `
     ${grabado('balanza', 'fondo es-arriba')}
@@ -60,25 +60,25 @@ export const paginas = ({ grabado, foto, contacto }) => [
     ${pregunta('¿ANSES lo calculó bien?', 'Comparar con ANSES', 'Ponés lo que dice el detalle del beneficio al lado de la cuenta de Iusia. Si no coinciden, te dice cuánto y por qué.')}
     ${foto('anses', 'Iusia calcula $ 43.020,12 más por mes que lo que otorgó ANSES')}
     <p class="entre">Eso es lo que cobra de menos <b>cada mes</b>, según esta cuenta:</p>
-    ${foto('anses-causas', 'De dónde sale la diferencia: un mes que falta, un aguinaldo sin restar y un año menos')}`, 'es-noche es-anses'),
+    ${foto('anses-causas', 'De dónde sale la diferencia: un mes que falta, un aguinaldo sin restar y un año menos', { corte: [12.6, 0, 33.8, 0] })}`, 'es-noche es-anses'),
 
   hoja('movilidad', `
     ${grabado('reloj', 'fondo es-arriba')}
     ${trazo('M320 0C180 6 44 12 44 90S42 210 60 260C110 340 730 330 754 430S758 900 750 1000 700 1090 600 1123')}
     <div class="caso">${pregunta('¿Cuánto tendría que cobrar hoy?', 'Movilidad', 'El haber de cada mes, por ley o como manda una sentencia.')}
-    ${foto('movilidad', 'El haber de un caso de ejemplo, de $ 640.000,00 a $ 871.938,22', { corte: [18.6, 3.2, 7.2, 3.2] })}</div>
+    ${foto('movilidad', 'El haber de un caso de ejemplo, de $ 640.000,00 a $ 871.938,22', { corte: [9.5, 2.6, 0, 2.6] })}</div>
     <div class="caso" data-modulo="comparativo">${pregunta('¿Conviene reclamar?', 'Comparar escenarios', 'Antes de presentar nada, qué está en juego con cada criterio.')}
-    ${foto('comparativo', 'El retroactivo de un caso de ejemplo con cada criterio: de $ 0,00 a $ 4.713.524,48', { corte: [0, 0, 7, 0] })}</div>`, 'es-dos'),
+    ${foto('comparativo', 'El retroactivo de un caso de ejemplo con cada criterio: de $ 0,00 a $ 4.713.524,48', { corte: [15.6, 0, 47.9, 0] })}</div>`, 'es-dos'),
 
   hoja('liquidacion', `
     ${grabado('monedas', 'fondo es-arriba')}
     ${trazo('M600 0C690 6 754 12 754 90S754 230 730 260 70 280 44 380 38 800 44 980 160 1090 230 1123')}
     <div class="caso">${pregunta('¿Cuánto le deben?', 'Liquidación de sentencias', 'Diferencias, aguinaldo e intereses, contra lo que cobró.')}
     ${foto('liquidacion', 'Total de una liquidación de ejemplo: $ 3.550.999,47')}
-    ${foto('liquidacion-meses', 'El detalle de cada mes: reajustado, diferencia, intereses y total', { clase: 'es-tabla', corte: [17.6, 13.2, 45.7, 3.5] })}</div>
+    ${foto('liquidacion-meses', 'El detalle de cada mes: reajustado, diferencia, intereses y total', { clase: 'es-tabla', corte: [17.6, 13.2, 57.2, 3.5] })}</div>
     <div class="duo es-sueltas">
-      <div data-modulo="calculadoras">${pregunta('¿Cuánto es ese importe hoy?', 'Calculadoras', 'Intereses, actualización y monedas.', 'h3')}${foto('calculadoras', 'Un importe con sus intereses', { corte: [0, 37, 27, 0] })}</div>
-      <div data-modulo="indices">${pregunta('¿Cuánto valía el índice?', 'Índices oficiales', 'Siete series, comparadas y con su fuente.', 'h3')}${foto('indices', 'Variación mensual del IPC y del RIPTE', { corte: [32.4, 0, 8.4, 0] })}</div>
+      <div data-modulo="calculadoras">${pregunta('¿Cuánto es ese importe hoy?', 'Calculadoras', 'Intereses, actualización y monedas.', 'h3')}${foto('calculadoras', 'Un importe con sus intereses', { corte: [0, 37, 45, 0] })}</div>
+      <div data-modulo="indices">${pregunta('¿Cuánto valía el índice?', 'Índices oficiales', 'Siete series, comparadas y con su fuente.', 'h3')}${foto('indices', 'Variación mensual del IPC y del RIPTE', { corte: [38, 0, 6, 0] })}</div>
     </div>`, 'es-liquidacion'),
 
   hoja('inicio', `
