@@ -1,4 +1,5 @@
-# Iusia en un solo dominio: el frontend, y /v1 para la API. Caddy pide y renueva el certificado solo.
+# Iusia en un solo dominio: la presentación en la entrada, la aplicación, y /v1 para la API. Caddy pide y renueva el
+# certificado solo.
 
 {$IUSIA_DOMINIO:localhost} {
 	header {
@@ -33,12 +34,37 @@
 		file_server
 	}
 
+	# Los archivos de la presentación también llevan una huella en el nombre.
+	handle /_astro/* {
+		root * /srv/sitio
+		encode zstd gzip
+		@existe file
+		header @existe Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
 	handle {
-		root * /srv/version
 		encode zstd gzip
 		header Cache-Control no-cache
-		import csp.caddy
-		try_files {path} /index.html
-		file_server
+
+		# Lo que es de la presentación: la entrada, las herramientas, la trazabilidad, las preguntas.
+		@presentacion file {
+			root /srv/sitio
+			try_files {path} {path}/
+		}
+		handle @presentacion {
+			root * /srv/sitio
+			import csp-sitio.caddy
+			file_server
+		}
+
+		# Todo lo demás es la aplicación, que no se muestra en los buscadores.
+		handle {
+			root * /srv/version
+			header X-Robots-Tag noindex
+			import csp.caddy
+			try_files {path} /index.html
+			file_server
+		}
 	}
 }

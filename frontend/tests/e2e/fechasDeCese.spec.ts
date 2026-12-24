@@ -21,6 +21,12 @@ test('compara las fechas de cese del caso y destaca la que más paga', async ({ 
   expect(Object.keys((await pedido).postDataJSON())).toEqual(['haber_inicial'])
 
   await expect(seccion.getByRole('heading', { name: 'Conviene cesar el 31/08/2026' })).toBeVisible()
+  // Las fechas se recorren con las flechas; arriba se lee cada una.
+  const fechas = seccion.getByRole('slider', { name: 'Fecha de cese para mirar' })
+  await expect(fechas).toHaveAttribute('aria-valuetext', /31\/08\/2026.*Es la que más paga/)
+  await fechas.press('ArrowRight')
+  await expect(fechas).toHaveAttribute('aria-valuetext', /30\/09\/2026/)
+  await seccion.getByText('Ver las fechas en una tabla').click()
   const tabla = seccion.getByRole('table', { name: /llevado a 12\/2026/ })
   await expect(tabla.getByRole('row')).toHaveCount(9)
   await expect(tabla.getByRole('row', { name: /La que más paga/ })).toContainText('+$ 29.975,15')

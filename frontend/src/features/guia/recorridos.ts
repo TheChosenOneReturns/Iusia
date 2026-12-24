@@ -279,7 +279,7 @@ export const enVivo: Record<string, Recorrido> = {
       { objetivo: '[aria-label="Datos del comparativo"]', escribe: 'fechas', titulo: 'El mismo caso, con cada criterio', texto: 'Acá, alguien que se jubiló en 2015. Los escenarios los propone Iusia; también podés armar los tuyos.' },
       { objetivo: '[aria-label="Datos del comparativo"] button[type="submit"]', tocar: 'Comparar', titulo: 'Un solo botón', texto: 'Calcula el haber y la liquidación de cada escenario.' },
       { espera: 'Comparando los escenarios…', objetivo: '[aria-labelledby="comparativo-veredicto"]', titulo: 'Si conviene reclamar', texto: 'Cuál paga más y cuánta es la diferencia con lo que pagó ANSES.' },
-      { objetivo: '[aria-labelledby="comparativo-escenarios"]', titulo: 'Uno al lado del otro', texto: 'El haber de hoy, la diferencia y el retroactivo de cada uno. El que elijas pasa a Liquidación.' },
+      { objetivo: '[aria-labelledby="comparativo-escenarios"]', titulo: 'Uno al lado del otro', texto: 'El retroactivo de cada uno, con la diferencia por mes. Se abren para ver el detalle, y el que elijas pasa a Liquidación.' },
     ],
   },
   '/liquidacion': {
@@ -309,8 +309,9 @@ export const enVivo: Record<string, Recorrido> = {
     ejemplo: true,
     pasos: [
       { objetivo: '#haber-veredicto .result-primary', recorre: '#haber-veredicto .liquidacion-cadena-eslabon', escribe: 'caso', titulo: 'Cuánto va a cobrar', texto: 'Acá, alguien con tres años de sueldos cargados: el haber, el aporte a PAMI y lo que le queda en la mano.' },
+      { objetivo: '#haber-veredicto .reparto', recorre: '#haber-veredicto .reparto-parte', titulo: 'De qué está hecho', texto: 'Cada parte se toca: se abre su cuenta, con la norma y la fuente.' },
       { vista: moduloDelHaber('fechas-cese-section'), objetivo: '#fechas-cese-section button', tocar: 'Comparar', titulo: '¿Y si deja de trabajar otro mes?', texto: 'La fecha de cese cambia el índice que actualiza los sueldos. Iusia prueba los doce meses anteriores.' },
-      { espera: 'Probando cada fecha…', vista: moduloDelHaber('fechas-cese-section'), objetivo: '.fechas-cese-veredicto', titulo: 'Un mes puede cambiar el haber', texto: 'Dice qué fecha paga más, cuánto más por mes y por qué.' },
+      { espera: 'Probando cada fecha…', vista: moduloDelHaber('fechas-cese-section'), objetivo: '.cese-grafico', titulo: 'Un mes puede cambiar el haber', texto: 'Cada columna es una fecha: recorrelas y leé arriba cuánto cambia. Las rayadas todavía no cumplen los requisitos.' },
       { vista: moduloDelHaber('remuneraciones-section'), objetivo: '#remuneraciones-section', opcional: true, titulo: 'Los sueldos que entraron', texto: 'Cada uno con su coeficiente y su importe actualizado. Se bajan en Excel, listos para presentar.' },
       { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES. Los datos pasan solos.' },
     ],
@@ -345,7 +346,7 @@ export const enVivo: Record<string, Recorrido> = {
       { objetivo: `${FORM_PENSION} fieldset:has(> [data-guia="sumar-beneficiario"])`, escribe: 'familia', titulo: 'Quiénes quedan', texto: 'Cónyuge o conviviente, y cada hijo con su fecha de nacimiento.' },
       { objetivo: `${FORM_PENSION} button[type="submit"]`, tocar: 'Calcular', titulo: 'Y se reparte', texto: 'Con los porcentajes de la ley, según quiénes tienen derecho.' },
       { espera: 'Calculando la pensión…', objetivo: '#pension-veredicto .result-primary', titulo: 'Lo que cobra la familia', texto: 'La suma de las partes, en el mes de alta.' },
-      { objetivo: '#pension-beneficiarios-sec', titulo: 'La parte de cada persona', texto: 'Quién tiene derecho, cuánto le toca y por qué. Un hijo mayor de 18 queda afuera, salvo que no pueda trabajar.' },
+      { objetivo: '#pension-veredicto .reparto', recorre: '#pension-veredicto .reparto-parte', titulo: 'La parte de cada persona', texto: 'Quién tiene derecho, cuánto le toca y por qué. Un hijo mayor de 18 queda afuera, salvo que no pueda trabajar.' },
     ],
   },
   '/moratoria': {

@@ -113,7 +113,7 @@ function Detalle({ resultado, escenario, caso, conPase, mayor, esMayor, esBaseEs
     <details className="carrera-fila comparativo-detalle" data-mayor={esMayor || undefined}>
       <summary className="carrera-resumen">
         <span className="carrera-nombre">
-          {escenario.nombre} {base}
+          <span>{escenario.nombre}</span> {base}
           {esMayor && <StatusPill tone="positive" icon={Trophy}>Mayor retroactivo</StatusPill>}
         </span>
         {esMayor

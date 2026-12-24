@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export interface ValorLeido { id: string; rotulo: string; texto: string; color: string; trazo?: string }
 
 /**
- * Lo que dice el gráfico en el punto elegido, en grande y siempre en el mismo lugar (DESIGN.md §21.2b): al recorrerlo cambian
+ * Lo que dice el gráfico en el punto elegido, en grande y siempre en el mismo lugar (DESIGN.md §21.1br): al recorrerlo cambian
  * la fecha y los importes. Repite en la pantalla lo que el gráfico ya anuncia con `aria-live`.
  */
 export function Lectura({ titulo, valores, extras }: { titulo: ReactNode; valores: readonly ValorLeido[]; extras: readonly { label: string; value: string }[] }) {

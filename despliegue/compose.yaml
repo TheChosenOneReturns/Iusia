@@ -43,6 +43,8 @@ services:
     build:
       context: ..
       dockerfile: despliegue/web.Dockerfile
+      # La presentación lleva el dominio escrito en cada página: si cambia, se vuelve a construir.
+      args: { IUSIA_DOMINIO: "${IUSIA_DOMINIO}" }
       labels: { ar.iusia: web }
     restart: unless-stopped
     cap_drop: [ALL]

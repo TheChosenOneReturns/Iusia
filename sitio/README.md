@@ -21,7 +21,7 @@ Las pruebas usan el puerto 4321. Si está ocupado: `SITIO_PUERTO=4331 npm test`.
 
 ## Publicarlo
 
-Las direcciones se fijan al construir:
+Con `sh despliegue/publicar.sh` sale junto con la plataforma, en la entrada del mismo dominio ([guía](../docs/guia-despliegue.md)). Para publicarlo aparte, las direcciones se fijan al construir:
 
 ```bash
 PUBLIC_URL_SITIO=https://el-dominio PUBLIC_URL_APP=https://la-aplicacion npm run build

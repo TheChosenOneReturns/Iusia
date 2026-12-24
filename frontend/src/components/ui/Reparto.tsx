@@ -42,7 +42,7 @@ const cuentaDelPaso = ({ formula, norma, fuente, fuente_url: url }: Paso) => [
 const ancho = (valor: string, total: number) => (total > 0 ? Math.max(0, (Number(valor) / total) * 100) : 0)
 
 /**
- * De qué está hecho un importe (DESIGN.md §21.2a): una barra repartida y, debajo, cada parte con su importe. Al tocar una,
+ * De qué está hecho un importe (DESIGN.md §21.1bq): una barra repartida y, debajo, cada parte con su importe. Al tocar una,
  * la pluma la subraya y se abre su cuenta: la fórmula, la norma y la fuente. Va sobre la tinta del veredicto.
  */
 export function Reparto({ rotulo, partes, entero, pie }: {

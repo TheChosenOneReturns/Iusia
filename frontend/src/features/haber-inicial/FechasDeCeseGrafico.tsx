@@ -23,7 +23,7 @@ function leer(fecha: FechaDeCese, comparacion: string) {
 let yaMostro = false
 
 /**
- * Las doce fechas de cese como columnas que se recorren con el dedo, el mouse o las flechas (DESIGN.md §21.2b). Arriba se lee
+ * Las doce fechas de cese como columnas que se recorren con el dedo, el mouse o las flechas (DESIGN.md §21.1br). Arriba se lee
  * lo que pasa con la elegida. La altura solo ubica la diferencia que dio la API; las rayadas no cumplen los requisitos.
  */
 export function FechasDeCeseGrafico({ resultado }: { resultado: FechasDeCese }) {

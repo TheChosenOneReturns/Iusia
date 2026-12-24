@@ -1181,6 +1181,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés Si el dato se carga en otra pantalla, «Corregir «…» en Liquidación» lleva ahí con el dato marcado (`enOtraPantalla` y `useLlegaPorCorregir`). |
 | **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
 | **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
+| **Reparto** (`Reparto`) | De qué está hecho un importe: barra repartida y partes que se tocan (§21.1bq) |
+| **Tabla plegada** (`TablaPlegada`) | Los números uno al lado del otro, para quien los quiere así. En papel sale abierta |
+| **Lectura** (`Lectura`) | Lo que dice un gráfico en el punto elegido, en grande (§21.1br) |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
 | **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
@@ -1455,10 +1458,17 @@ La pluma de la guía (§11.20) y del sitio aparece también en la plataforma, un
 | Se completa una tarea | Tilda la casilla y tacha el título, renglón por renglón |
 | Llega un resultado | Después del golpe del mazo, hace la rúbrica bajo el importe |
 | Se abre una pantalla por primera vez en la visita | Subraya el título. Las siguientes, el subrayado se dibuja solo |
-| Se compara con ANSES | Encierra la diferencia del haber |
+| Se compara con ANSES | Sube la escalera de la diferencia, que crece a su paso, y encierra el importe en la tabla |
+| Se llega a un gráfico de líneas | Lo dibuja, y después sigue el punto que se mira |
+| Se llega a las fechas de cese | Lleva la elección desde la fecha cargada hasta la que más paga |
+| Se toca una parte de un importe | La subraya mientras se abre su cuenta |
+| Un requisito se cumple o un paso queda completo | Lo tilda (`data-pluma="tilda"`) |
+| Hay un importe que conviene mirar | Lo encierra: el escenario o la vía que más paga |
+| Algo salió bien | Tilda el ícono del aviso |
+| Se está calculando | Escribe un renglón (`PlumaQueEscribe`) |
 
 - **Nunca hace esperar.** La tarea se guarda en el momento y el importe ya está escrito con su valor final.
-- **La tinta no depende de la pluma:** si no viene, o se corta, el trazo se dibuja solo. Un resultado o una tarea le ganan a un título.
+- **La tinta no depende de la pluma:** si no viene, o se corta, el trazo se dibuja solo. Un resultado o una tarea cortan lo que haya; lo demás espera su turno, y a que la página deje de correrse.
 - **De a una**, y nunca con la guía abierta, con movimiento reducido o con «Livianas».
 - **No escribe texto ni importes** en la plataforma: solo marca.
 
@@ -2277,6 +2287,25 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **`FormSteps`** usa el mismo renglón que los pasos de la carga. En Liquidación y en Retiro, el nombre del paso pisaba el número.
 - **Un mes vacío dice «mes y año»** hasta que se entra al campo. El navegador escribía «---------- de ----».
 
+### 21.1bq Un resultado, una tarjeta (T-250)
+
+Lo pidió el humano: que la información se lea como en la presentación (`sitio/`).
+
+- **La billetera** (`.result-primary`, y `.surface.billetera` para lo que no tiene un importe propio): el importe, de qué está hecho, lo que queda en la mano y qué hacer después van en una sola tarjeta de tinta, con el grabado del módulo atrás. Adentro rige `color-scheme: dark`: los tokens toman su valor de noche solos, así que una pieza común sirve sin variantes.
+- **`Reparto`** muestra de qué está hecho un importe: una barra repartida y cada parte con su valor. Las partes que salen de un paso de la trazabilidad se tocan y abren su cuenta, su norma y su fuente. Lo que se distingue además del color va rayado (los intereses). La usan Haber inicial, Liquidación, Calculadoras, Retiro y Pensión; en la pensión, cada persona lleva su medallón y quien no tiene derecho queda en gris, con el motivo.
+- **Los escenarios** (`.carrera`) son renglones: el nombre, el importe y una barra con el capital y los intereses. Cada uno se abre y ahí está su detalle, que antes se repetía más abajo.
+- **Comparar con ANSES** dibuja la diferencia como una escalera (`Cascada`), del haber que otorgó al que calcula Iusia. La escala no empieza en cero y se dice.
+- **Las tablas siguen**, plegadas («Ver … en una tabla», `TablaPlegada`). En papel salen abiertas: lo que se imprime tiene los mismos datos.
+- **Una acción clara** después del resultado, en blanco; las demás, al lado y sin borde.
+- **Arreglo:** en el teléfono, «Mes por mes» mostraba también los meses que el filtro esconde. La página medía el doble.
+
+### 21.1br Gráficos que se leen en grande (T-250)
+
+- **La lectura** (`Lectura`) reemplaza al globo que seguía al mouse: arriba del gráfico, siempre en el mismo lugar, el punto elegido con su fecha y sus importes grandes. Sin nada elegido, dice el último punto o el destacado. Un lector de pantalla recibe lo mismo por `aria-live`.
+- **La pluma dibuja la línea** la primera vez que se llega (`useTrazo`), y después acompaña a quien recorre el gráfico: su punta va al punto elegido (`PlumaLectora`).
+- **Las fechas de cese** son doce columnas que se recorren con el mouse, el dedo o las flechas (`FechasDeCeseGrafico`, un `range` accesible). Las que no cumplen los requisitos van rayadas.
+- **Nada entra antes de que se vea** (`useEntrada`): lo que está más abajo espera en su primer cuadro. En papel, y sin adornos, está entero.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -2297,7 +2326,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - Un sonido que no responda a un gesto de la persona, o cualquier sonido además del mazo.
 - El violeta en un dato judicial: lo judicial es azul de sello.
 - Gradientes de color fuera del holograma, glassmorphism sobre datos y tarjetas idénticas repetidas sin jerarquía.
-- Un color de denominación en un dato, un estado, un gráfico o una advertencia.
+- Un color de denominación en un estado o una advertencia, o en un gráfico para distinguir una serie de otra. Vale cuando hay una sola magnitud: la carrera de los escenarios y las fechas de cese (T-250).
 - Rótulos en mayúsculas espaciadas.
 - Todas las columnas en negrita.
 - Bordes laterales de color como marca de estado.

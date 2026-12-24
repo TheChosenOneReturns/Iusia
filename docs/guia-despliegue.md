@@ -1,6 +1,6 @@
 # Guía: publicar Iusia en un servidor con https
 
-> Para el humano. Deja Iusia en un dominio propio, con cuentas y casos guardados, https y copias automáticas. Es la tarea T-224 (#561) y cubre B-01 a B-03 de la [guía del backend](guia-backend-lanzamiento.md).
+> Para el humano. Deja Iusia en un dominio propio, con la presentación en la entrada, cuentas y casos guardados, https y copias automáticas. Es la tarea T-224 (#561) y cubre B-01 a B-03 de la [guía del backend](guia-backend-lanzamiento.md).
 
 Publicar y actualizar es el mismo comando: `sh despliegue/publicar.sh`. Lo que hace se prueba en cada PR (`despliegue-ci`).
 
@@ -9,7 +9,7 @@ Publicar y actualizar es el mismo comando: `sh despliegue/publicar.sh`. Lo que h
 | Qué | Cómo elegirlo |
 | --- | --- |
 | **Un servidor** | Una máquina virtual con Linux (Ubuntu o Debian), una sola, con 4 GB de memoria (construir una versión pide más de 1 GB, con Iusia andando) y 20 GB de disco. Conviene en São Paulo o Buenos Aires, si el proveedor tiene |
-| **Un dominio** | Por ejemplo, `app.midominio.com.ar`. En el DNS, un registro `A` con la IP del servidor |
+| **Un dominio** | Por ejemplo, `iusia.com.ar`. Sirve para la presentación y para la plataforma. En el DNS, un registro `A` con la IP del servidor |
 | **Un servicio de correo** | Manda los enlaces para verificar la cuenta, recuperar la contraseña e invitar. Tiene que dar SMTP con STARTTLS (puerto 587) y permitir verificar el dominio, para que los correos no caigan en spam |
 | **Dónde guardar las claves** | Un gestor de contraseñas, fuera del servidor. Sin `IUSIA_CLAVE_DATOS`, nadie puede volver a leer los casos |
 | **Quién se ocupa de las copias** | La tabla de responsables de [restaurar una copia](plan-maestro/restauracion-e4-07.md#responsables) |
@@ -113,13 +113,15 @@ El registro de la API no guarda nombres, correos, direcciones IP ni nada de los 
 ## 6. Cómo queda armado
 
 ```text
-navegador ──https──▶ web (Caddy) ──▶ archivos del frontend
+navegador ──https──▶ web (Caddy) ──▶ la presentación (/, /funciones/, /trazabilidad/…)
+                          ├──▶ la plataforma (/ingresar, /inicio, /casos…)
                           │
                           └── /v1 ──▶ api (un solo proceso) ──▶ base cifrada (volumen «datos»)
                                                                      ▲
                                                     copias, cada hora┘
 ```
 
+- **La presentación y la plataforma, juntas.** En la entrada está la presentación (`sitio/`), que lleva a la plataforma. Los buscadores ven solo la presentación. Para publicarla en otro dominio: [sitio/README.md](../sitio/README.md#publicarlo).
 - **Un solo dominio.** La sesión no se comparte con ningún otro sitio, y la API no se ve desde afuera más que por el proxy.
 - **Los cálculos son para quien tiene cuenta.** Sin ingresar, la API contesta 401. Lo que comprueba un tercero sigue abierto: las constancias, y los montos, índices y criterios publicados.
 - **Los límites son por persona.** La API toma la dirección que informa el proxy, y quien entra no la puede inventar.

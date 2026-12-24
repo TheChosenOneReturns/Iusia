@@ -45,6 +45,7 @@ export async function revisarElBono(page: Page) {
   await expect(fila('Ley 27.426 en 2020')).toContainText('$ 514.158,46')
   await expect(fila('Ley 27.426 en 2020')).toContainText('Sin cambios')
   // Lo que se reclama no cambia por el bono.
+  await page.getByText('Ver los escenarios en una tabla').click()
   await expect(page.getByRole('table', { name: 'Escenarios' }).getByRole('row', { name: /Ley 27\.426 en 2020/ })).toContainText('$ 179.799,49')
 
   const detalle = page.locator('details.comparativo-detalle').filter({ has: page.getByText('Ley 27.426 en 2020', { exact: true }) })

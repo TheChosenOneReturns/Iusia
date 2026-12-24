@@ -1084,7 +1084,7 @@
 .section-anchors-links { scroll-padding-inline: 1rem 9rem; }
 
 /*
- * La billetera (DESIGN.md §21.2a): el resultado en una sola tarjeta de tinta. El importe, de qué está hecho, lo que queda en
+ * La billetera (DESIGN.md §21.1bq): el resultado en una sola tarjeta de tinta. El importe, de qué está hecho, lo que queda en
  * la mano y qué hacer después. Adentro rige el tema oscuro: los tokens con `light-dark()` toman su valor de noche solos.
  */
 .result-primary,
@@ -1194,7 +1194,8 @@ button.reparto-parte:focus-visible { outline: 2px solid var(--focus-ring-on-ink)
 
 @media print {
   .result-primary, .result-primary + .verdict-kpis, .billetera { color-scheme: light; }
-  .surface:has(> .result-primary) { box-shadow: none; }
+  .surface:has(> .result-primary) { overflow: visible; border-radius: 0; box-shadow: none; }
+  .reparto-medalla { display: none; }
   .result-primary + .verdict-kpis { border-color: #8a90a8; background: none !important; }
   .result-primary + .verdict-kpis * { color: #000 !important; }
   .reparto-barra { block-size: 0.6rem; }

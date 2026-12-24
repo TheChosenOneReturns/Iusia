@@ -124,6 +124,7 @@ export async function expectPensionGuarantees(page: Page) {
   await expect(section.getByRole('row', { name: /Pensión del grupo/ })).toContainText('$ 490.000,00')
   await expect(section.getByRole('row', { name: /Bono previsional/ })).toContainText('$ 24.158,46')
   await expect(section.getByRole('row', { name: /Total del mes/ })).toContainText('$ 514.158,46')
+  await page.getByText('Ver las partes en una tabla, con su fórmula').click()
   const table = page.getByRole('table', { name: 'Importe y derecho por beneficiario' })
   await expect(table.getByRole('row', { name: /^Cónyuge/ })).toContainText('$ 17.256,04')
   await expect(table.getByRole('row', { name: /^Hijo/ })).toContainText('$ 6.902,42')

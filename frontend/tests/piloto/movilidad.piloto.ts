@@ -101,7 +101,7 @@ test('M5 · de la carga a la comparación', async ({ page, recorrido }) => {
   const [comparativo] = await r.calcular<{ escenarios: { totales: { total: string } }[] }>('Comparar escenarios', 'comparativo')
   // Contra lo cobrado que está en Liquidación, el cálculo legal tiene que dar el mismo retroactivo que la liquidación.
   r.comparar('comparación', e.liquidacion.total, comparativo.escenarios[0].totales.total)
-  await expect(page.getByRole('table', { name: 'Escenarios' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Escenarios', exact: true })).toBeVisible()
 
   await r.guardar()
   await r.reabrir([

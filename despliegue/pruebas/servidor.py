@@ -61,13 +61,14 @@ def cabeceras_y_archivos() -> None:
         (r.status, r.getheader("Location")),
     )
 
-    pagina, html = pedir("/")
+    pagina, html = pedir("/inicio")
+    controlar("la aplicación no va a los buscadores", pagina.getheader("X-Robots-Tag") == "noindex")
     for ruta in ("/casos/caso_x", "/verificacion/ABC"):
         r, cuerpo = pedir(ruta)
         controlar(f"{ruta} abre la aplicación", r.status == 200 and cuerpo == html, r.status)
     controlar("la página no se guarda", pagina.getheader("Cache-Control") == "no-cache")
     archivo = re.search(rb'src="(/assets/[^"]+\.js)"', html).group(1).decode()
-    for ruta in ("/", "/v1/salud", archivo):
+    for ruta in ("/", "/inicio", "/v1/salud", archivo):
         r, _ = pedir(ruta)
         for nombre, valor in {
             "Strict-Transport-Security": "max-age=31536000",
@@ -79,7 +80,8 @@ def cabeceras_y_archivos() -> None:
             controlar(f"{ruta.split('-')[0]} lleva {nombre} una vez", recibido == [valor], recibido)
         controlar(f"{ruta.split('-')[0]} no dice qué servidor es", r.getheader("Server") is None)
     politicas = {
-        "/": "default-src 'none'; script-src 'self'",
+        "/": "default-src 'none'; script-src 'self' 'sha256-",
+        "/inicio": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-",
         "/v1/salud": "default-src 'none'; frame-ancestors",
     }
     for ruta, comienzo in politicas.items():
@@ -100,6 +102,26 @@ def cabeceras_y_archivos() -> None:
     controlar("la sesión no se comprime", r.getheader("Content-Encoding") is None)
     r, _ = pedir("/v1/criterios", Accept_Encoding="gzip")
     controlar("los demás datos van comprimidos", r.getheader("Content-Encoding") == "gzip")
+
+
+def presentacion() -> None:
+    r, entrada = pedir("/")
+    controlar("la entrada es la presentación", r.status == 200 and b'href="https://' in entrada)
+    enlace = f'href="https://{URL.hostname}/crear-cuenta"'.encode()
+    controlar("la presentación lleva a la aplicación de este dominio", enlace in entrada)
+    controlar("la presentación va a los buscadores", r.getheader("X-Robots-Tag") is None)
+    for ruta in ("/funciones/", "/trazabilidad/", "/privacidad-y-seguridad/"):
+        r, cuerpo = pedir(ruta)
+        controlar(f"{ruta} es de la presentación", r.status == 200 and enlace in cuerpo, r.status)
+    r, _ = pedir("/funciones")
+    controlar(
+        "sin la barra final lleva a la página",
+        r.status in (301, 308) and (r.getheader("Location") or "").endswith("/funciones/"),
+        (r.status, r.getheader("Location")),
+    )
+    archivo = re.search(rb'src="(/_astro/[^"]+\.js)"', entrada).group(1).decode()
+    r, _ = pedir(archivo)
+    controlar("sus archivos se guardan un año", "immutable" in (r.getheader("Cache-Control") or ""))
 
 
 def quien_puede() -> None:
@@ -160,6 +182,7 @@ if "--limites" in sys.argv:
     limites()
 else:
     cabeceras_y_archivos()
+    presentacion()
     quien_puede()
 if fallas:
     sys.exit(f"No cumple: {len(fallas)} de los controles.")

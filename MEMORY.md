@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t250-resultados-como-la-presentacion · los resultados y los gráficos, como en la presentación (T-250, pedido por el humano)
+
+- **Contexto:** el humano pidió que las pantallas muestren la información como las tarjetas de la presentación, más presencia de la pluma, gráficos más dinámicos y dejar todo listo para producción, casi sin tocar el backend. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t249-movimiento-en-la-app`. **Está solo en local**, por pedido del humano.
+- **Decisión:** un resultado es una sola tarjeta de tinta: el importe, de qué está hecho, lo que queda en la mano y qué sigue (DESIGN.md §21.1bq). `Reparto` abre la cuenta de cada parte con su paso de la trazabilidad; no suma nada.
+- **Decisión:** los escenarios son renglones que se abren, la diferencia con ANSES es una escalera y la pensión tiene un medallón por persona. Las tablas siguen, plegadas en pantalla y abiertas en papel.
+- **Decisión:** los gráficos se leen arriba y en grande, sin el globo que seguía al mouse (§21.1br). La pluma los dibuja y acompaña a quien los recorre. También tilda requisitos, pasos y avisos, y escribe mientras se calcula (§15.7).
+- **Publicación:** `sh despliegue/publicar.sh` publica también la presentación, en la entrada del mismo dominio. Con T-248 había quedado afuera. La aplicación lleva `X-Robots-Tag: noindex`.
+- **Arreglo:** en el teléfono, «Mes por mes» mostraba los meses que el filtro esconde.
+- **Contratos:** sin cambios. El backend no cambia.
+- **No verificado:** la publicación completa con Docker (la hace `despliegue-ci` en el PR), Safari, Firefox ni un teléfono de verdad.
+- **Pendiente para la otra parte:** para un importe que se reparte, usar `Reparto`; para un gráfico nuevo, los de `components/ui/charts`, que ya traen la lectura y la pluma.
+
 ### 2026-12-23 · humano/t249-movimiento-en-la-app · el estilo de la presentación, en la plataforma (T-249, pedido por el humano)
 
 - **Contexto:** al humano le gustó cómo se mueve la presentación y pidió llevarlo a la plataforma, rehacer las casillas, recuperar animaciones que veía perdidas y una firma legible al final del sitio. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t248-sitio-aparte`. **Está solo en local, por decisión del humano.**
