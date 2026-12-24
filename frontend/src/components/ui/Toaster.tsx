@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
+import { gestosPermitidos } from '../../lib/movimiento'
 import { dismissToast, useToasts, type Toast } from '../../lib/toast'
 
 const icons = { success: CheckCircle2, info: Info, error: AlertCircle }
@@ -9,6 +10,17 @@ function ToastItem({ toast }: { toast: Toast }) {
   const [paused, setPaused] = useState(false)
   const remaining = useRef(lifetimeMs)
   const Icon = icons[toast.tone]
+  const icono = useRef<SVGSVGElement>(null)
+
+  // Lo que salió bien lo tilda la pluma, si no está con otra cosa.
+  useEffect(() => {
+    const tilde = icono.current
+    if (toast.tone !== 'success' || !tilde || !gestosPermitidos()) return
+    const reloj = window.setTimeout(() => {
+      import('../../lib/pluma').then((p) => (p.vienePluma() && tilde.isConnected ? p.tildar([tilde]) : undefined)).catch(() => undefined)
+    }, 260)
+    return () => window.clearTimeout(reloj)
+  }, [toast.tone])
 
   useEffect(() => {
     if (paused || toast.leaving) return
@@ -29,7 +41,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <Icon aria-hidden="true" size={18} strokeWidth={1.9} className="toast-icon" />
+      <Icon ref={icono} aria-hidden="true" size={18} strokeWidth={1.9} className="toast-icon" />
       <p className="m-0">{toast.message}</p>
       {toast.action && (
         <button type="button" className="toast-action" onClick={() => { toast.action?.onClick(); dismissToast(toast.id) }}>

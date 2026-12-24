@@ -1,0 +1,67 @@
+{
+ "periodo_hasta": "2026-11",
+ "fecha_reclamo": "2026-03-31",
+ "fecha_liquidacion": "2026-11-30",
+ "cobrado_final": "706811.90",
+ "mayor_total": "ISBIC y Ley 27.426 en 2020",
+ "escenarios": [
+  {
+   "nombre": "Cálculo legal",
+   "descripcion": "Remuneraciones con el índice oficial de la SSSS (Ley 24.241 art. 24), tope del haber máximo y movilidad legal de cada período: lo que liquida ANSES.",
+   "haber_final": "706811.90",
+   "diferencia_mensual": "0.00",
+   "diferencia_porcentual": "0.00",
+   "totales": {
+    "capital": "0.00",
+    "intereses": "0.00",
+    "total": "0.00"
+   }
+  },
+  {
+   "nombre": "ISBIC hasta 02/2009",
+   "descripcion": "Remuneraciones hasta febrero 2009 actualizadas con el ISBIC hasta el cese (CSJN, Elliff y Blanco); desde marzo 2009, con el índice oficial. Movilidad legal.",
+   "haber_final": "776830.14",
+   "diferencia_mensual": "70018.24",
+   "diferencia_porcentual": "9.91",
+   "totales": {
+    "capital": "1724194.86",
+    "intereses": "542680.14",
+    "total": "2266875.00"
+   }
+  },
+  {
+   "nombre": "ISBIC y Ley 27.426 en 2020",
+   "descripcion": "Ley 27.426 de 01/2020 a 12/2020, recalculada con IPC y RIPTE, en lugar de los aumentos por decreto (Ley 27.541 art. 55). Desde ese tramo rige el piso legal: ningún mes paga menos que la movilidad legal.",
+   "haber_final": "852401.17",
+   "diferencia_mensual": "145589.27",
+   "diferencia_porcentual": "20.60",
+   "totales": {
+    "capital": "3585127.00",
+    "intereses": "1128397.48",
+    "total": "4713524.48"
+   }
+  },
+  {
+   "nombre": "ISBIC y Ley 27.426 hasta 06/2024",
+   "descripcion": "Ley 27.426 de 01/2020 a 06/2024, recalculada con IPC y RIPTE, en lugar de los decretos de 2020 y la Ley 27.609, como en Galleta. Rige el piso legal: ningún mes paga menos que la movilidad legal.",
+   "haber_final": "794643.82",
+   "diferencia_mensual": "87831.92",
+   "diferencia_porcentual": "12.43",
+   "totales": {
+    "capital": "2161608.33",
+    "intereses": "681072.00",
+    "total": "2842680.33"
+   }
+  }
+ ],
+ "no_aplican": [
+  {
+   "nombre": "Badaro",
+   "motivo": "El alta (09/2015) es posterior al tramo de Badaro (01/2002 a 12/2006)."
+  },
+  {
+   "nombre": "Sin tope del haber máximo",
+   "motivo": "El tope del haber máximo no recorta ningún mes en estos escenarios."
+  }
+ ]
+}

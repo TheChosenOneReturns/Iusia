@@ -273,7 +273,7 @@ describe('E1-05 · Continuidad de base y período ($450.000,00 de 2025-01 a 2025
     renderEnCaso(store, <CaseThread pathname="/liquidacion" />)
     const thread = screen.getByRole('navigation', { name: 'Etapas del caso' })
     expect(within(thread).getByText('Movilidad').closest('li')).toHaveAttribute('data-outdated', 'true')
-    expect(within(thread).getByText('Liquidación').closest('li')).toHaveAttribute('data-outdated', 'true')
+    expect(within(thread).getByText('Liquidación', { selector: 'li *' }).closest('li')).toHaveAttribute('data-outdated', 'true')
 
     renderEnCaso(store, <EntregaPage />)
     expect(screen.getByText(/2 resultados quedaron desactualizados por cambio de base/)).toBeInTheDocument()

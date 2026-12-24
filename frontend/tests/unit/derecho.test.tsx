@@ -130,6 +130,13 @@ beforeEach(() => {
   get.mockReset().mockResolvedValue({ data: undefined })
 })
 
+/** Sin trabajos cargados, primero se pasa por su paso. */
+async function evaluar(user: ReturnType<typeof userEvent.setup>) {
+  const continuar = screen.queryByRole('button', { name: 'Continuar' })
+  if (continuar) await user.click(continuar)
+  await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+}
+
 describe('Derecho a jubilarse (/derecho)', () => {
   it('acota los requisitos al caso evaluado y conserva los datos al ir al primer haber', async () => {
     const user = userEvent.setup()
@@ -155,7 +162,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(document.querySelector('[data-grabado="escudo"]')).not.toBeNull()
     expect(document.querySelector('.derecho-svg[data-estado="preparando"]')).not.toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(post).toHaveBeenCalledWith('/v1/derecho', expect.objectContaining({
       body: expect.objectContaining({
         fecha_evaluacion: '2026-10-31',
@@ -189,6 +196,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
       'carga.servicios': [{ id: 0, desde: '1988-01-01', hasta: '1994-06-30', tipo: 'dependencia', con_aportes: true }],
     })
     renderDerecho(store)
+    await user.click(screen.getByRole('button', { name: 'Revisar 1 servicio' }))
     await user.click(screen.getByRole('button', { name: 'Transcribir tramo' }))
     await user.type(screen.getByLabelText('Certificado desde'), '1988-01-01')
     await user.type(screen.getByLabelText('Certificado hasta'), '1994-05-31')
@@ -197,7 +205,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     await user.click(screen.getByLabelText(/Revisé la persona/))
     await user.click(screen.getByRole('button', { name: 'Confirmar cotejo' }))
     expect(store.get('carga.servicios')).toMatchObject([{ procedencia: { origen: { fuente: 'certificado' } } }])
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(post.mock.calls[0][1].body.servicios).toEqual([
       { desde: '1988-01-01', hasta: '1994-05-31', tipo: 'dependencia', con_aportes: true },
     ])
@@ -224,7 +232,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     })
     renderDerecho(store)
 
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText('Requiere revisión')).toBeInTheDocument()
     expect(screen.getByText('20/05/2033')).toBeInTheDocument()
     expect(screen.getByText('Faltan 276 meses')).toBeInTheDocument()
@@ -252,7 +260,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     })
     renderDerecho(store)
 
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(post).toHaveBeenCalledWith('/v1/derecho', expect.objectContaining({
       body: expect.objectContaining({ servicios: [] }),
     }))
@@ -276,7 +284,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     const user = userEvent.setup()
     post.mockResolvedValueOnce({ data: puamPorConfirmar.value })
     renderDerecho(consulta())
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByRole('heading', { name: /PUAM.*a confirmar/ })).toBeVisible()
     const via = document.querySelector<HTMLElement>('#derecho-via-puam')!
     const condiciones = [...via.querySelectorAll('li')].map((li) => li.textContent ?? '').filter((t) => /art\. 1[36]/.test(t) && !/años al/.test(t))
@@ -296,7 +304,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
       alternativas: puamPorConfirmar.value.alternativas.map((v) => v.prestacion === 'puam' ? { ...v, requisitos: [edad, declara] } : v),
     } })
     renderDerecho(consulta('0'))
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText(/Es una declaración, sin comprobar/)).toBeVisible()
   })
 
@@ -308,7 +316,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
       normas: { puam: { norma: 'Resolución de prueba', fuente_url: 'https://example.test/resolucion' } },
     } })
     renderDerecho(consulta())
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText(/PUAM de referencia/)).toHaveTextContent('10/2026')
     expect(get).toHaveBeenCalledWith('/v1/montos/{periodo}', expect.objectContaining({ params: { path: { periodo: '2026-10' } } }))
     expect(screen.getByText('$ 320.000,00')).toBeVisible()
@@ -324,7 +332,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     } })
     get.mockResolvedValueOnce({ data: { periodo: '2026-11', puam: '450000.00', normas: { puam: { norma: 'Otra norma' } } } })
     renderDerecho(consulta('0'))
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
     expect(screen.queryByText('$ 450.000,00')).not.toBeInTheDocument()
     expect(screen.getByText(/Verificá residencia/)).toBeVisible()
@@ -341,7 +349,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     renderDerecho(consulta('200000'))
     expect(screen.getByText(/Puede afectar la evaluación de la PUAM/)).toBeVisible()
     expect(screen.queryByText(/Solo cambia el bono/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText('Faltan requisitos')).toBeVisible()
     expect(post.mock.calls[0][1].body.otras_prestaciones).toBe('200000.00')
     expect(screen.getByText(/Si cobra una única prestación/)).toBeVisible()
@@ -354,13 +362,13 @@ describe('Derecho a jubilarse (/derecho)', () => {
     const store = consulta()
     post.mockResolvedValueOnce({ data: ejemploPuam })
     renderDerecho(store)
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText('Posible alternativa')).toBeVisible()
     act(() => store.set('derecho.fecha', '2026-11-01'))
     expect(screen.getByText(/Volvé a evaluar el derecho/)).toBeVisible()
     expect(screen.queryByText('Posible alternativa')).not.toBeInTheDocument()
     post.mockResolvedValueOnce({ data: { ...ejemploPuam, fecha_evaluacion: '2026-11-01' } })
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText(/Evaluado al 01\/11\/2026/)).toBeVisible()
   })
 
@@ -370,7 +378,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     let completar!: (value: unknown) => void
     post.mockImplementationOnce(() => new Promise((resolve) => { completar = resolve }))
     renderDerecho(store)
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     act(() => store.set('carga.servicios', [{ id: 1, desde: '2001-01-01', hasta: '2020-01-01', tipo: 'dependencia', con_aportes: true }]))
     await act(async () => completar({ data: ejemploCumple }))
     expect(await screen.findByText(/Volvé a evaluar el derecho/)).toBeVisible()
@@ -381,7 +389,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     const user = userEvent.setup()
     post.mockResolvedValueOnce({ data: { ...ejemploCumple, tiene_derecho: false } })
     renderDerecho(consulta())
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     const titulo = await screen.findByRole('heading', { name: 'Revisá los requisitos de jubilación ordinaria' })
     expect(titulo.closest('section')).toHaveTextContent('La respuesta no permite confirmar una vía')
     expect(screen.queryByRole('button', { name: /Calcular primer haber/ })).not.toBeInTheDocument()
@@ -392,7 +400,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     post.mockResolvedValueOnce({ data: ejemploPuam })
     get.mockResolvedValueOnce({ data: { periodo: '2026-10', puam: '450000.00', normas: { puam: {} } } })
     renderDerecho(consulta('0'))
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
     expect(screen.getByText('Otras prestaciones.').closest('li')).toHaveTextContent('incluso sin cobrarlo')
     expect(screen.queryByText('$ 450.000,00')).not.toBeInTheDocument()
@@ -402,7 +410,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     const user = userEvent.setup()
     post.mockResolvedValueOnce({ response: new Response(null, { status: 404 }) })
     renderDerecho(consulta())
-    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    await evaluar(user)
     expect(await screen.findByText(/No se pudo verificar el derecho/)).toBeVisible()
     expect(screen.queryByText('Requiere revisión')).not.toBeInTheDocument()
   })

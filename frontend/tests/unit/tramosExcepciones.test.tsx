@@ -222,7 +222,7 @@ describe('E3-05 · Componentes UI', () => {
         onRestaurarVersion={onRestaurar}
       />,
     )
-    await user.click(screen.getByText(/Revisar 4 ajustes sin efecto/))
+    await user.click(screen.getByText(/ver los 4 que se pueden activar/))
     expect(screen.getByText('Zona austral:')).toBeVisible()
     await user.click(screen.getByText(/Versiones previas de supuestos/))
     await user.click(screen.getByRole('button', { name: 'Restaurar esta versión' }))

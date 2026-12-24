@@ -1,0 +1,233 @@
+---
+/**
+ * El comienzo: el titular que la pluma subraya y, abajo, Iusia trabajando. Es un solo caso ficticio de punta a punta; la
+ * ventana queda quieta y cada paso, al bajar, cambia lo que se ve adentro.
+ */
+import haber from '../datos/haber.json'
+import anses from '../datos/anses.json'
+import qr from '../imagenes/qr.webp'
+import Grabado from '../componentes/Grabado.astro'
+import Pluma from '../componentes/Pluma.astro'
+import { diferencia, pesos } from '../contenido/formato'
+import { urlApp } from '../contenido/sitio'
+
+const { pbu, pc, pap } = haber.componentes
+const total = Number(haber.haber_inicial)
+const partes = [['PBU', pbu, 'Ley 24.241, art. 20'], ['PC', pc, 'Ley 24.241, art. 24'], ['PAP', pap, 'Ley 24.241, art. 30']] as const
+const PASOS = [
+  { titulo: 'Cargás el caso', texto: 'Soltás la Historia Laboral de Mi ANSES, en PDF o en fotos, y elegís qué sumar. Se lee en tu computadora: el archivo no se sube.' },
+  { titulo: 'Iusia calcula', texto: 'El haber, lo que queda en la mano y la cuenta completa. Cada parte lleva su norma y el enlace a la fuente oficial.' },
+  { titulo: 'Controlás lo de ANSES', texto: 'Ponés lo que otorgó ANSES al lado. Si no coincide, sabés cuánto falta por mes y por qué.' },
+  { titulo: 'Entregás', texto: 'Una hoja que el cliente entiende, el informe para el expediente y una constancia que cualquiera puede comprobar.' },
+]
+---
+<section class="heroe es-noche" aria-labelledby="titular" data-heroe>
+  <div class="cielo" aria-hidden="true"><Grabado dibujo="palacio" class="palacio" /></div>
+  <div class="ancho texto">
+    <h1 id="titular">Cálculo previsional que se defiende número por número</h1>
+    <svg class="subrayado" viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17C120 6 250 22 400 13S690 3 896 12" /></svg>
+    <p class="bajada">Para abogados, gestores y peritos que trabajan con jubilaciones, pensiones y sentencias.</p>
+    <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href="#preguntas" class="boton es-linea">Ver las doce herramientas</a></div>
+  </div>
+
+  <div class="ancho recorrido" data-recorrido data-paso="1">
+    <h2 class="oculto">Un caso, de punta a punta</h2>
+    <ol class="pasos">
+      {PASOS.map(({ titulo, texto }, i) => <li data-n={i + 1}><h3 class="display"><span aria-hidden="true">{i + 1}</span>{titulo}</h3><p>{texto}</p></li>)}
+    </ol>
+    <div class="ventana-lugar">
+      <div class="ventana" role="img" aria-label={`Iusia con un caso ficticio: el haber es ${pesos(haber.haber_inicial)}, ${pesos(anses.diferencia)} más por mes que lo que otorgó ANSES.`}>
+        <div class="barra"><i></i><i></i><i></i><span>Pérez Ficticio, Juan</span></div>
+        <div class="escenas">
+          <div class="escena cargar" data-escena="1">
+            <div class="hoja"><b>Historia Laboral</b>{Array.from({ length: 9 }, (_, i) => <span style={`--w:${[92, 74, 88, 66, 94, 80, 58, 90, 70][i]}%`}></span>)}<em></em></div>
+            <dl>
+              <div><dt>Nació</dt><dd data-escribe>20/05/1961</dd></div>
+              <div><dt>Trabajó</dt><dd data-escribe>03/1990 a 10/2026</dd></div>
+              <div><dt>Sueldos</dt><dd data-escribe>36 meses</dd></div>
+              <div class="calcular" data-boton>Calcular</div>
+            </dl>
+          </div>
+          <div class="escena calcula" data-escena="2">
+            <p>Haber inicial</p>
+            <strong class="cifra display">{pesos(haber.haber_inicial)}</strong>
+            <svg viewBox="0 0 300 14" preserveAspectRatio="none"><path data-linea pathLength="1" d="M2 9C50 3 90 12 140 7S230 2 298 8" /></svg>
+            <div class="reparto">{partes.map(([nombre, valor]) => <i data-parte={nombre} style={`--p:${((Number(valor) / total) * 100).toFixed(2)}%`}></i>)}</div>
+            <ul>{partes.map(([nombre, valor, norma]) => <li data-parte={nombre}><b>{nombre}</b><span class="cifra">{pesos(valor)}</span><small>{norma}</small></li>)}</ul>
+            <p class="mano">En la mano <b class="cifra">{pesos(haber.neto.neto)}</b></p>
+          </div>
+          <div class="escena controla" data-escena="3">
+            <div class="cuenta"><span>Otorgó ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b><i style="--p:78%"></i></div>
+            <div class="cuenta es-iusia"><span>Calcula Iusia</span><b class="cifra">{pesos(anses.haber_calculado)}</b><i style="--p:100%"></i></div>
+            <p class="falta"><span class="cifra display">{diferencia(anses.diferencia)}</span> por mes
+              <svg viewBox="0 0 320 90" preserveAspectRatio="none"><path data-linea pathLength="1" d="M288 20C220 2 80 0 26 26-14 48 24 82 130 86 240 90 318 70 312 40 306 14 230 6 150 8" /></svg></p>
+          </div>
+          <div class="escena entrega" data-escena="4">
+            <div class="papel uno"><b>Informe técnico</b>{Array.from({ length: 7 }, () => <span></span>)}</div>
+            <div class="papel dos"><b>Constancia</b><img src={qr.src} width={qr.width} height={qr.height} alt="" loading="lazy" /><span></span><span></span></div>
+            <div class="papel tres"><b>Para el cliente</b><small>Primer haber</small><strong class="cifra display">{pesos(haber.haber_inicial)}</strong><span></span><span></span>
+              <svg viewBox="0 0 200 60"><path data-linea pathLength="1" d="M8 44C22 6 40 2 36 28S20 58 34 46 58 18 62 30 58 52 74 38 92 24 94 36 104 44 118 32 138 26 140 36 160 40 192 22" /></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <Pluma />
+  </div>
+</section>
+
+<script>
+  import { esperar, Pluma, seMueve } from '../guiones/pluma'
+
+  const seccion = document.querySelector<HTMLElement>('[data-heroe]')!
+  const recorrido = seccion.querySelector<HTMLElement>('[data-recorrido]')!
+  const titulos = [...recorrido.querySelectorAll<HTMLElement>('.pasos h3')]
+  const escena = (n: number) => recorrido.querySelector<HTMLElement>(`[data-escena="${n}"]`)!
+  const subrayado = seccion.querySelector<SVGPathElement>('.subrayado path')!
+  const pluma = seMueve() ? new Pluma(recorrido.querySelector<SVGSVGElement>('[data-pluma]')!, recorrido) : null
+
+  /** Lo que la pluma hace en cada paso. Al salir de un paso, lo que faltaba queda escrito. */
+  async function actuar(n: number, sigue: () => boolean) {
+    const lugar = escena(n)
+    if (!pluma || 'hecha' in lugar.dataset) return
+    await esperar(n === 1 ? 0 : 620)
+    if (n === 1) {
+      for (const texto of lugar.querySelectorAll<HTMLElement>('[data-escribe]')) {
+        if (!sigue()) return
+        await pluma.escribir(texto)
+      }
+      if (sigue()) await pluma.tocar(lugar.querySelector<HTMLElement>('[data-boton]')!)
+    } else if (sigue()) await pluma.trazar(lugar.querySelector<SVGPathElement>('[data-linea]')!, n === 2 ? 700 : 1300)
+    if (sigue()) lugar.dataset.hecha = ''
+  }
+
+  let actual = 0
+  let listo = false
+  function mostrar(n: number) {
+    if (n === actual) return
+    if (actual) escena(actual).dataset.hecha = ''
+    actual = n
+    recorrido.dataset.paso = String(n)
+    if (pluma) void actuar(n, pluma.tomar())
+  }
+
+  async function empezar() {
+    if (pluma && scrollY < innerHeight * 0.5) {
+      const sigue = pluma.tomar()
+      await esperar(450)
+      if (sigue()) await pluma.trazar(subrayado, 1100)
+      subrayado.dataset.escrito = ''
+      if (!sigue()) return
+    } else subrayado.dataset.escrito = ''
+    listo = true
+    elegir()
+  }
+
+  /** El paso es el del último título que ya subió. En el teléfono la ventana va arriba, y el texto, debajo. */
+  const angosta = matchMedia('(width < 60rem)')
+  function elegir() {
+    if (!listo && scrollY < innerHeight * 0.5) return
+    const limite = innerHeight * (angosta.matches ? 0.86 : 0.6)
+    mostrar(Math.max(1, titulos.filter((titulo) => titulo.getBoundingClientRect().top < limite).length))
+  }
+  void empezar()
+  addEventListener('scroll', elegir, { passive: true })
+</script>
+
+<style>
+  .heroe { position: relative; isolation: isolate; padding: 0 var(--margen) clamp(3rem, 8vw, 7rem); }
+  .cielo { position: absolute; z-index: -1; inset: 0 0 auto; height: 100svh; overflow: clip; }
+  .cielo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 72%, var(--noche)); }
+  .cielo :global(.palacio) { position: absolute; inset: auto auto 0 50%; width: max(100%, 74rem); aspect-ratio: 2400 / 640; translate: -50% 0; color: #8f77e4; opacity: 0.62; }
+  .texto { padding-top: clamp(7rem, 15svh, 9.5rem); }
+  h1 { max-width: 9.7em; }
+  .subrayado { width: min(100%, 47rem); height: 1.6rem; margin-top: 0.2rem; overflow: visible; }
+  path { fill: none; stroke: var(--lila); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .subrayado path { vector-effect: none; stroke-width: 3.2; }
+  .bajada { margin-top: 0.8rem; }
+  .acciones { margin-top: 1.7rem; }
+
+  .recorrido { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5.5rem); margin-top: clamp(2.5rem, 7svh, 5rem); }
+  .pasos li { display: flex; flex-direction: column; justify-content: center; min-height: 82svh; }
+  .pasos li:first-child { min-height: 60svh; }
+  .pasos li > * { transition: opacity 0.4s; }
+  :global([data-js]) [data-paso="1"] li:not([data-n="1"]) > *, :global([data-js]) [data-paso="2"] li:not([data-n="2"]) > *, :global([data-js]) [data-paso="3"] li:not([data-n="3"]) > *, :global([data-js]) [data-paso="4"] li:not([data-n="4"]) > * { opacity: 0.45; }
+  .pasos h3 { display: flex; align-items: baseline; gap: 0.9rem; font-size: clamp(2rem, 1.2rem + 1.9vw, 3.1rem); font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; }
+  .pasos h3 span { color: var(--lila); }
+  .pasos p { max-width: 25rem; margin-top: 0.8rem; color: #d3c8f6; font-size: 1.22rem; }
+  .ventana-lugar { position: sticky; top: max(6rem, 50svh - 17.5rem); align-self: start; }
+
+  .ventana { container-type: inline-size; overflow: clip; border-radius: 20px; background: #fff; color: var(--tinta); box-shadow: 0 0 0 1px rgb(201 181 255 / 0.4), 0 60px 120px -40px rgb(6 2 24 / 0.95); }
+  .barra { display: flex; align-items: center; gap: 0.45rem; padding: 0.8rem 1.1rem; background: #ece6fb; font-size: 1rem; font-weight: 600; }
+  .barra i { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: #c3b3ef; }
+  .barra span { margin-inline: auto; translate: -1.2rem; }
+  .escenas { position: relative; height: clamp(20rem, 60cqi, 31rem); }
+  .escena { position: absolute; inset: 0; padding: clamp(1.1rem, 5cqi, 2.8rem); opacity: 0; scale: 0.97; translate: 0 1.2rem; visibility: hidden; transition: opacity 0.35s, scale 0.6s var(--salida), translate 0.6s var(--salida), visibility 0s 0.35s; }
+  [data-paso="1"] [data-escena="1"], [data-paso="2"] [data-escena="2"], [data-paso="3"] [data-escena="3"], [data-paso="4"] [data-escena="4"] { opacity: 1; scale: 1; translate: none; visibility: visible; transition-delay: 0.12s, 0.12s, 0.12s, 0s; }
+  :global([data-mueve]) [pathLength]:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  :global([data-mueve]) [data-hecha] [pathLength] { stroke-dashoffset: 0; }
+  :global([data-mueve]) .escena:not([data-hecha]) [data-escribe]:not([data-escrito]) { clip-path: inset(-20% 100% -20% 0); }
+
+  .cargar { display: grid; grid-template-columns: 0.8fr 1fr; align-items: center; gap: clamp(1rem, 7cqi, 3.5rem); background: linear-gradient(160deg, #f4effe, #fff 70%); }
+  .hoja, .papel { position: relative; display: grid; align-content: start; gap: 0.62rem; padding: 1.2rem 1.1rem; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.09), 0 24px 44px -26px rgb(23 15 54 / 0.6); font-size: 1rem; }
+  .hoja { height: 88%; overflow: clip; rotate: -3deg; } :global([data-mueve]) .hoja { animation: cae 0.9s var(--resorte) 0.2s backwards; }
+  .hoja span, .papel span { height: 5px; width: var(--w, 100%); border-radius: 3px; background: #dcd4f2; }
+  .hoja em { position: absolute; inset: 0 0 auto; height: 34%; background: linear-gradient(180deg, transparent, rgb(107 47 214 / 0.24)); border-bottom: 2px solid var(--violeta); translate: 0 -110%; }
+  :global([data-mueve]) .hoja em { animation: lee 1.9s ease-in-out 1s 2; }
+  @keyframes cae { from { translate: 0 -120%; rotate: 9deg; } }
+  @keyframes lee { to { translate: 0 300%; } }
+  dl { display: grid; gap: clamp(0.5rem, 2cqi, 1rem); }
+  dl > div { padding: 0.55rem 0.9rem; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #d6cbf3; }
+  dt { color: var(--suave); font-size: 1rem; }
+  dd { width: fit-content; font-weight: 600; font-size: clamp(1rem, 2.7cqi, 1.3rem); white-space: nowrap; }
+  dl > .calcular { justify-self: start; padding: 0.7rem 1.4rem; border-radius: 999px; background: var(--violeta); color: #fff; font-weight: 600; box-shadow: none; }
+
+  .calcula { display: flex; flex-direction: column; justify-content: center; background: radial-gradient(40rem 24rem at 90% 0, #43289a, transparent 70%), #1a1040; color: #fff; }
+  .calcula > strong { font-size: clamp(2.3rem, 10.5cqi, 5.2rem); font-weight: 400; line-height: 1.1; }
+  .calcula > svg { width: min(100%, 24rem); height: 0.9rem; overflow: visible; }
+  .calcula path { stroke-width: 2.4; vector-effect: none; }
+  .reparto { display: flex; gap: 3px; height: 0.8rem; margin-top: clamp(1rem, 4cqi, 1.9rem); }
+  .reparto i { width: var(--p); border-radius: 99px; background: var(--c); transform-origin: 0 50%; }
+  :global([data-mueve]) [data-paso="2"] .reparto i { animation: crece 0.9s var(--salida) 0.35s backwards; }
+  @keyframes crece { from { scale: 0 1; } }
+  [data-parte="PBU"] { --c: #5fd6b0; } [data-parte="PC"] { --c: #e6c27a; } [data-parte="PAP"] { --c: #c7a6ff; }
+  .calcula ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.75rem; margin-top: 0.9rem; }
+  .calcula li { display: grid; font-size: clamp(0.92rem, 2.2cqi, 1.1rem); }
+  .calcula li b { color: var(--c); }
+  .calcula small { color: #b7a8ea; font-size: 1rem; }
+  .mano { margin-top: clamp(0.8rem, 3cqi, 1.5rem); color: #d3c8f6; }
+
+  .controla { display: grid; align-content: center; gap: clamp(0.9rem, 3.4cqi, 1.6rem); }
+  .cuenta { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem; font-size: clamp(1rem, 2.7cqi, 1.3rem); }
+  .cuenta i { grid-column: 1 / -1; width: var(--p); height: clamp(1.3rem, 5cqi, 2.4rem); border-radius: 8px; background: #cfc6e6; transform-origin: 0 50%; }
+  .cuenta.es-iusia i { background: linear-gradient(90deg, var(--violeta), #9a6bf0); }
+  :global([data-mueve]) [data-paso="3"] .cuenta i { animation: crece 1s var(--salida) 0.25s backwards; }
+  .falta { position: relative; justify-self: end; margin-top: 0.6rem; padding: 0.6rem 1.6rem; color: var(--violeta-hondo); font-size: clamp(1rem, 2.6cqi, 1.2rem); font-weight: 600; }
+  .falta span { font-size: clamp(1.9rem, 7.4cqi, 3.5rem); font-weight: 400; letter-spacing: -0.02em; }
+  .falta svg { position: absolute; inset: -0.4rem -0.4rem; width: calc(100% + 0.8rem); height: calc(100% + 0.8rem); overflow: visible; }
+  .falta path { stroke: #c22f52; stroke-width: 2.6; vector-effect: none; }
+
+  .entrega { display: grid; place-items: center; background: linear-gradient(160deg, #efe8fd, #fff 80%); }
+  .papel { position: absolute; width: clamp(9.5rem, 40cqi, 19rem); aspect-ratio: 0.74; padding: clamp(0.8rem, 3cqi, 1.5rem); translate: var(--x) var(--y); rotate: var(--r); }
+  .uno { --x: -58%; --y: -3%; --r: -9deg; } .dos { --x: 62%; --y: -6%; --r: 8deg; } .tres { --x: -4%; --y: 7%; --r: -1deg; }
+  :global([data-mueve]) [data-paso="4"] .papel { animation: abre 0.9s var(--resorte) 0.1s backwards; }
+  @keyframes abre { from { translate: 0 30%; rotate: 0deg; } }
+  .papel img { width: 58%; justify-self: end; }
+  .dos b { text-align: end; }
+  .papel small { font-size: 1rem; color: var(--suave); }
+  .papel strong { font-size: clamp(1.15rem, 4.7cqi, 2.1rem); font-weight: 400; }
+  .papel svg { position: absolute; inset: auto 8% 6% auto; width: 62%; overflow: visible; }
+  .papel path { stroke: var(--violeta-hondo); stroke-width: 2.6; vector-effect: none; }
+
+  @media (width < 60rem) {
+    .recorrido { display: block; margin-top: 2.5rem; }
+    .recorrido { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0; }
+    .ventana-lugar { top: 4.9rem; z-index: 2; width: 100%; }
+    /* Lo que sube no se ve por arriba de la ventana. */
+    .ventana-lugar::before { content: ''; position: absolute; z-index: -1; inset: -5rem calc(var(--margen) * -1) -2rem; background: linear-gradient(180deg, var(--noche) 92%, transparent); opacity: 0; transition: opacity 0.3s; }
+    .recorrido:not([data-paso="1"]) .ventana-lugar::before { opacity: 1; }
+    .pasos li, .pasos li:first-child { min-height: 62svh; justify-content: flex-start; padding-top: 3.4rem; }
+    .escenas { height: 21.5rem; }
+    .calcula small, .hoja span:nth-of-type(n+7) { display: none; }
+  }
+  @media (width < 30rem) { h1 { font-size: clamp(2.6rem, 13.2vw, 3.4rem); } }
+</style>

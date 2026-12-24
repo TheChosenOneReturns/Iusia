@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { guardarYa, revisarConflicto, useEstadoAutoguardado, type EstadoAutoguardado } from '../../lib/casos/autoguardado'
 import { soloLectura } from '../../lib/casos/session'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
+import { navigateWithTransition } from '../../lib/viewTransition'
+import { useEmpezarCaso } from './caseActions'
 import { RetomarCaso } from './RetomarCaso'
 import { useSaveCaseAction } from './useSaveCaseAction'
 
@@ -95,12 +97,27 @@ function EstadoBorrador({ estado, resultadoSinGuardar }: { estado: EstadoAutogua
   )
 }
 
+/** Con el caso de la guía no hay qué guardar: el botón lleva a empezar uno de verdad. */
+function CasoInventado() {
+  const empezarCaso = useEmpezarCaso()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  return (
+    <>
+      <button type="button" className="case-save" onClick={() => void empezarCaso({ descartar: true }).then(() => navigateWithTransition((to) => void navigate(to), pathname, '/caso'))}>
+        Empezar un caso mío
+      </button>
+      <span className="case-autosave">Caso de ejemplo: no se guarda</span>
+    </>
+  )
+}
+
 /**
  * Guardar el caso (DESIGN.md §3.7, momento F). Sin sesión, invita a ingresar volviendo a esta pantalla. Con sesión
  * guarda el caso en memoria tal como está: campos de cada pantalla, resultados y etapas.
  */
 export function SaveCase() {
-  const { session, store, pathname, naming, setNaming, saved, busy, save, create, soloEnCopia, necesitaNombre, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
+  const { session, store, pathname, naming, setNaming, saved, busy, save, create, soloEnCopia, necesitaNombre, tieneResultadosSinGuardar, esEjemplo, canSave, defaultName } = useSaveCaseAction()
   const autoguardado = useEstadoAutoguardado()
   const avisado = useRef('')
 
@@ -138,6 +155,8 @@ export function SaveCase() {
       </Link>
     )
   }
+
+  if (esEjemplo) return <CasoInventado />
 
   return (
     <>

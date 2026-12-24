@@ -1,7 +1,9 @@
+import '../../styles/verificacion.css'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, FileCheck2, FileX2, SearchX, ShieldCheck, ShieldX, Upload } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
+import { Marcado } from '../../components/ui/Marcado'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { Marca } from '../../components/brand/Marca'
@@ -239,7 +241,7 @@ export function VerificacionPage() {
         <span className="verificacion-banda-texto">Verificación de constancias</span>
       </header>
       <main className="verificacion-cuerpo">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Verificar una constancia</h1>
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave="verificar" espera={420}>Verificar una constancia</Marcado></h1>
         <p className="m-0 text-slate-700">
           Cada cálculo que se guarda en Iusia queda sellado por el servidor. Escribí el código que figura en el expediente
           para comprobar que existe y que nadie lo cambió. No se muestran datos de la persona ni importes.

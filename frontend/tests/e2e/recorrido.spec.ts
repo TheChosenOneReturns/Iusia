@@ -5,7 +5,7 @@ import { expect, test } from './fixtures'
 test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async ({ page }) => {
   await page.goto('/inicio')
   await abrirEjemplo(page)
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
   const thread = page.getByRole('navigation', { name: 'Etapas del caso' })
   await thread.getByRole('button', { expanded: false }).click()
   await expect(thread).toBeVisible()

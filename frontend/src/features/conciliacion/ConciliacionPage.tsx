@@ -99,7 +99,7 @@ export function ConciliacionPage() {
     <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
       <PageHeader icon={GitCompareArrows} title="Comparar con ANSES" vineta="balanza"
         actions={resultado && !cambio && <ExportToolbar buildReport={() => conciliacionReport(resultado, apiEnv.mode === 'mock')} />}>
-        Lo que otorgó ANSES, según el detalle del beneficio, contra lo que calcula Iusia: en qué difieren, en qué mes empieza y cuánto pesa cada causa.
+        En qué difiere lo que otorgó ANSES de lo que calcula Iusia, desde qué mes y por qué.
       </PageHeader>
 
       {!caso ? (
@@ -125,7 +125,7 @@ export function ConciliacionPage() {
             procedencias: { ...borrador.procedencias, ...leido.procedencias },
             meses: conMeses ? leido.meses : borrador.meses,
           })} />
-          <fieldset className="grid min-w-0 gap-3">
+          <fieldset data-guia="detalle" className="grid min-w-0 gap-3">
             <legend className="mb-2 text-sm font-semibold text-slate-900">El haber y sus partes</legend>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {campo('haber_inicial', { hint: 'El del alta, con los topes.' })}
@@ -196,7 +196,7 @@ export function ConciliacionPage() {
           {comparacion.isError && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-start" aria-disabled={comparacion.isPending}>
+          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={comparacion.isPending}>
             {comparacion.isPending ? 'Comparando…' : 'Comparar con ANSES'}
           </button>
         </form>

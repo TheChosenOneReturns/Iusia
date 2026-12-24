@@ -67,7 +67,7 @@ export function PaymentLedger({
       <p role="status" className="callout-banner is-warning m-0 grid gap-0.5 text-sm">
         <strong>Períodos sin cargar entre los cobros</strong>
         <span>{resumen.huecos.join(' · ')}</span>
-        <span className="text-xs">Un faltante impide presentar la serie como íntegramente documentada y el motor requiere meses consecutivos.</span>
+        <span className="text-xs">Un faltante impide presentar la serie como íntegramente documentada. Para liquidar hacen falta todos los meses, seguidos.</span>
       </p>
     )}
     {resumen.duplicados.length > 0 && (

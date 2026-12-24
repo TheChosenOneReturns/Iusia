@@ -1,0 +1,21 @@
+---
+/** La marca: la «I» de *ius*, el derecho, es una columna dentro del sello violeta. */
+interface Props { tamano?: number; conNombre?: boolean }
+const { tamano = 34, conNombre = true } = Astro.props
+---
+<span class="marca">
+  <svg viewBox="0 0 64 64" width={tamano} height={tamano} aria-hidden="true">
+    <rect x="2" y="2" width="60" height="60" rx="16" fill="#6b2fd6" />
+    <g class="columna" fill="#fff"><path d="M17.2 47h29.6a1.2 1.2 0 0 1 1.2 1.2v2.1a1.2 1.2 0 0 1-1.2 1.2H17.2a1.2 1.2 0 0 1-1.2-1.2v-2.1a1.2 1.2 0 0 1 1.2-1.2Z" /><path d="M21 42.6h22l2 4.4H19z" /><path d="M23 21.4h18v21.4H23z" /><path d="M19.5 17.6h25l-3 3.8h-19z" /><rect x="16" y="12.5" width="32" height="5.1" rx="1.2" /></g>
+    <path d="M27.6 24.2v15.8M32 24.2v15.8M36.4 24.2v15.8" stroke="#6b2fd6" stroke-width="1.5" stroke-linecap="round" />
+  </svg>
+  {conNombre && <span class="nombre" aria-hidden="true"><b>IUS</b>IA</span>}
+  {conNombre && <span class="oculto">Iusia</span>}
+</span>
+
+<style>
+  .marca { display: inline-flex; align-items: center; gap: 0.65rem; }
+  .nombre { font: 400 1.45rem/1 var(--serif); letter-spacing: 0.075em; color: color-mix(in srgb, currentColor 72%, #a98bff); }
+  b { font-weight: 500; color: currentColor; }
+  .nombre b { color: #fff; }
+</style>

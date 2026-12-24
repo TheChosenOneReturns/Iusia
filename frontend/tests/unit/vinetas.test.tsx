@@ -28,7 +28,7 @@ describe('Viñetas grabadas de las pantallas (DESIGN.md §3.3.2)', () => {
   })
 
   it('cada viñeta tiene su grabado y su regla de máscara', () => {
-    const css = readFileSync(`${raiz}index.css`, 'utf8')
+    const css = readFileSync(`${raiz}styles/marca.css`, 'utf8')
     const nombres: GrabadoVineta[] = ['abaco', 'arbol', 'balanza', 'faro', 'legajos', 'monedas', 'pluma', 'reloj', 'reloj-arena', 'sello']
     for (const nombre of nombres) {
       expect(existsSync(`${raiz}assets/grabados/${nombre}.svg`), nombre).toBe(true)

@@ -98,11 +98,11 @@ export function EscenariosEditor({
         <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <Layers aria-hidden="true" size={16} className="shrink-0 text-slate-700" />
-            <h3 id="comparativo-editor-titulo" className="m-0 text-sm font-semibold text-slate-900">Escenarios a comparar</h3>
+            <h2 id="comparativo-editor-titulo" className="m-0 text-sm font-semibold text-slate-900">Escenarios a comparar</h2>
             <StatusPill tone="official">Propuesta automática</StatusPill>
           </div>
           <p className="m-0 text-xs text-slate-600">
-            Sin escenarios personalizados, la API propone los que aplican al caso (hasta {MAX_ESCENARIOS}).
+            Si no armás los tuyos, Iusia propone los que corresponden al caso (hasta {MAX_ESCENARIOS}).
           </p>
           {!propuestaAutomaticaVigente && motivoSinPropuesta === 'personalizada' && (
             <p className="m-0 text-xs text-slate-700" role="note">
@@ -211,7 +211,7 @@ export function EscenariosEditor({
         <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <Layers aria-hidden="true" size={16} className="shrink-0 text-slate-700" />
-            <h3 id="comparativo-editor-titulo" className="m-0 text-sm font-semibold text-slate-900">Escenarios a comparar</h3>
+            <h2 id="comparativo-editor-titulo" className="m-0 text-sm font-semibold text-slate-900">Escenarios a comparar</h2>
             <StatusPill tone={superaMaximo ? 'danger' : 'judicial'}>
               {escenarios.length} de {MAX_ESCENARIOS} escenarios
             </StatusPill>

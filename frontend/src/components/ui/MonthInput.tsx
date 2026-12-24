@@ -1,3 +1,4 @@
+import '../../styles/fechas.css'
 import { CalendarDays, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -193,7 +194,7 @@ export function MonthInput({
   const nextAriaLabel = viewMode === 'meses' ? 'Año siguiente' : 'Década siguiente'
 
   return (
-    <div ref={rootRef} className={`fecha-campo-raiz ${rootClassName ?? ''}`.trim()} data-open={open || undefined}>
+    <div ref={rootRef} className={`fecha-campo-raiz ${rootClassName ?? ''}`.trim()} data-open={open || undefined} data-mes-vacio={value === '' || undefined}>
       <input
         ref={inputRef}
         id={id}

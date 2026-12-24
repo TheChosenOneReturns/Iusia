@@ -63,7 +63,7 @@ export function HaberChain({ result, onCobroClick }: { result: HaberInicialResul
 
 function Requisitos({ requisitos }: { requisitos: Alternativa['requisitos'] }) {
   return (
-    <ul className="via-requisitos m-0 list-none p-0">
+    <ul className="via-requisitos m-0 list-none p-0" data-pluma="tilda">
       {requisitos.map(({ requisito, cumple, detalle }) => (
         <li key={requisito} data-cumple={cumple || undefined}>
           {cumple

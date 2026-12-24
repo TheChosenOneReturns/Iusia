@@ -1,0 +1,311 @@
+/* Movimiento: el paso entre pantallas, el cambio de tema, el modo liviano y las animaciones que usan varias hojas (DESIGN.md §9 y §15.5). */
+
+/* Cambio de tema: el círculo lo anima theme.ts; acá se apaga el fundido por defecto. */
+:root[data-theme-transition="reveal"]::view-transition-old(root),
+:root[data-theme-transition="reveal"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-transition="reveal"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+:root[data-theme-transition="fade"]::view-transition-old(root),
+:root[data-theme-transition="fade"]::view-transition-new(root) {
+  animation-duration: var(--dur-fast);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(nav-deslizador),
+  ::view-transition-group(inferior-deslizador) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  ::view-transition-old(nav-items),
+  ::view-transition-new(nav-items),
+  ::view-transition-old(inferior-items),
+  ::view-transition-new(inferior-items) {
+    animation-duration: 160ms;
+  }
+
+  ::view-transition-group(contenido) {
+    animation: none;
+  }
+
+  ::view-transition-old(contenido) {
+    animation: hoja-sale 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  ::view-transition-new(contenido) {
+    animation: hoja-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
+  }
+
+  :root[data-nav-direction="up"]::view-transition-old(contenido) {
+    animation-name: hoja-sale-abajo;
+  }
+
+  :root[data-nav-direction="up"]::view-transition-new(contenido) {
+    animation-name: hoja-entra-arriba;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(contenido) {
+    animation: hoja-fundido-sale 180ms ease both;
+  }
+
+  ::view-transition-new(contenido) {
+    animation: hoja-fundido-entra 240ms ease both;
+  }
+}
+
+:root:not([data-theme-transition])::view-transition-old(root),
+:root:not([data-theme-transition])::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+}
+
+/* Acceso ⇄ plataforma (DESIGN.md §9.3). Al ingresar, el panel de tinta del acceso se encoge hasta volverse el
+   riel y la balanza viaja al logo; al salir, el riel se abre de nuevo en el panel. Los nombres solo existen
+   durante esta transición ([data-transicion="acceso"]), así no tocan las navegaciones de todos los días. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-transicion="acceso"] :is(.acceso-tinta, .app-rail) {
+    view-transition-name: tinta;
+  }
+
+  :root[data-transicion="acceso"] :is(.acceso-marca, .app-rail .brand-mark) {
+    view-transition-name: marca;
+  }
+
+  /* El menú viaja dentro del riel: sin capas propias, aparece con él. */
+  :root[data-transicion="acceso"] .app-rail :is(.app-nav-slider, .app-nav-groups) {
+    view-transition-name: none;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-group(tinta) {
+    overflow: clip;
+    background: var(--surface-ink);
+    animation-duration: 720ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  /* Cada captura a su tamaño, pegada arriba a la izquierda: el panel se recorta al encogerse, no se deforma. */
+  :root[data-transicion="acceso"]::view-transition-old(tinta),
+  :root[data-transicion="acceso"]::view-transition-new(tinta) {
+    block-size: 100%;
+    inline-size: auto;
+    object-fit: none;
+    object-position: left top;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-old(tinta) {
+    animation: acceso-sale 260ms var(--ease-exit) both;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-new(tinta) {
+    animation: acceso-entra 380ms var(--ease-out) 340ms both;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-group(marca) {
+    animation-duration: 720ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  :root[data-transicion="acceso"]::view-transition-new(contenido) {
+    animation-delay: 260ms;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-old(root),
+  :root[data-transicion="acceso"]::view-transition-new(root) {
+    animation-duration: 360ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 61.99rem) {
+  /* Sin riel, la balanza viaja al logo de la barra superior. */
+  :root[data-transicion="acceso"] .app-topbar-brand .brand-mark {
+    view-transition-name: marca;
+  }
+}
+
+@keyframes acceso-sale {
+  to { opacity: 0; }
+}
+
+@keyframes acceso-entra {
+  from { opacity: 0; }
+}
+
+/* La hoja que sale y la que entra solo se deslizan y se funden: así la transición va entera en la tarjeta gráfica.
+   Desplazamientos cortos y limpios evitan tirones y recorte pesado en cualquier navegador. */
+@keyframes hoja-sale {
+  to {
+    opacity: 0;
+    translate: 0 -1rem;
+    scale: 0.99;
+  }
+}
+
+@keyframes hoja-sale-abajo {
+  to {
+    opacity: 0;
+    translate: 0 1rem;
+    scale: 0.99;
+  }
+}
+
+@keyframes hoja-entra {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+@keyframes hoja-entra-arriba {
+  from {
+    opacity: 0;
+    translate: 0 -1.25rem;
+  }
+}
+
+@keyframes hoja-fundido-sale {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hoja-fundido-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes veredicto-dato {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+@keyframes paso-entra {
+  from {
+    opacity: 0;
+    translate: 0.75rem 0;
+  }
+}
+
+@keyframes exp-flota {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3.5px); }
+}
+
+@keyframes exp-sombra-pulso {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(0.92); opacity: 0.55; }
+}
+
+@keyframes exp-destello {
+  0%, 100% { transform: scale(0.7); opacity: 0.25; }
+  50% { transform: scale(1.25); opacity: 0.85; }
+}
+
+@keyframes exp-anillo-gira {
+  to { transform: rotate(360deg); }
+}
+:root[data-transicion] {
+  overflow-y: scroll;
+}
+
+/* El grabado entra en GPU con desplazamiento y opacidad (sin clip-path costoso sobre máscara SVG). */
+@keyframes grabado-entra {
+  from { opacity: 0; translate: 0 1rem; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@keyframes vineta-brillo {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); }
+  30% { opacity: 0.72; clip-path: inset(0 28% 0 0); }
+  70% { opacity: 0.68; clip-path: inset(0 0 0 28%); }
+  100% { opacity: 0; clip-path: inset(0 0 0 100%); }
+}
+
+/* La pieza aparece con su punta: invisible antes de empezar, sin el punto que deja el remate redondo. */
+@keyframes palacio-graba {
+  0% { stroke-dashoffset: 1; opacity: 0; visibility: visible; }
+  4% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; visibility: visible; }
+}
+
+/* Las líneas de trazado se dibujan fuerte y quedan tenues, como las guías de un dibujante. */
+@keyframes palacio-traza {
+  0% { stroke-dashoffset: 1; opacity: 0; visibility: visible; }
+  18% { opacity: 0.8; }
+  70% { stroke-dashoffset: 0; opacity: 0.5; }
+  100% { stroke-dashoffset: 0; opacity: 0.14; visibility: visible; }
+}
+
+/* La luz es un tramo corto que termina donde termina el trazo: de [-luz, 0] a [1 - luz, 1]. */
+@keyframes palacio-luz-corre {
+  from { stroke-dashoffset: var(--luz); }
+  to { stroke-dashoffset: calc(var(--luz) - 1); }
+}
+
+@keyframes palacio-luz-brilla {
+  0% { opacity: 0; visibility: visible; }
+  8% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; visibility: visible; }
+}
+
+/* En las guías, el trazo llega al final al 70 %: la luz también. */
+@keyframes palacio-luz-traza {
+  0% { stroke-dashoffset: var(--luz); }
+  70%, 100% { stroke-dashoffset: calc(var(--luz) - 1); }
+}
+
+@keyframes palacio-luz-brilla-traza {
+  0% { opacity: 0; visibility: visible; }
+  6% { opacity: 1; }
+  60% { opacity: 1; }
+  72%, 100% { opacity: 0; visibility: visible; }
+}
+
+@keyframes aro-gira { to { transform: rotate(1turn); } }
+
+@keyframes nombre-destello {
+  from { background-position: 160% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
+
+/* ══ Modo liviano (DESIGN.md §15.5) ═══════════════════════════════════════════════════════════════════════════════
+   En un equipo lento (src/lib/movimiento.ts), los adornos quedan quietos como con movimiento reducido: el palacio y
+   los aros del acceso aparecen terminados, el filete, la viñeta y el fondo ya están, y el elenco no respira. Las
+   pantallas cambian con un fundido y el menú se pliega sin animar su ancho. Lo que orienta sigue: el deslizador del
+   menú, los diálogos y los avisos. */
+:root[data-movimiento="liviano"] :is(.palacio-obra, .palacio-obra *, .aros *, .acceso-tinta .nombre-iusia-ius, .filete, .vineta, .pantalla, .inicio-portico[data-entra] .inicio-portico-texto > *, .inicio-portico[data-entra] .inicio-portico-arte, .portico-svg *, .derecho-svg *, .atajo *, .state-art *, .personaje-grabado, .personaje-grabado *, .iusia-chart-draw, .iusia-chart-bars-enter, .iusia-stack-segment, .exp-anillo, .exp-brillo, .exp-guia, .exp-destello),
+:root[data-movimiento="liviano"] :is(.vineta, .nombre-iusia-ius)::before,
+:root[data-movimiento="liviano"] :is(.vineta, .nombre-iusia-ius)::after {
+  animation: none !important;
+}
+
+:root[data-movimiento="liviano"] :is(.app-rail .app-nav-link svg, .app-rail-grabado) {
+  transition: none !important;
+}
+
+:root[data-movimiento="liviano"]::view-transition-old(contenido) {
+  animation: hoja-fundido-sale 160ms ease both;
+}
+
+:root[data-movimiento="liviano"]::view-transition-new(contenido) {
+  animation: hoja-fundido-entra 200ms ease both;
+}
+
+:root[data-movimiento="liviano"] :is(.acceso-aurora, .acceso-card) {
+  animation: none !important;
+}
+
+/* Lo que espera a que se llegue (`lib/useEntrada.ts`): sus animaciones quedan en el primer cuadro. En papel está entero. */
+[data-espera] *, [data-espera] *::before { animation-play-state: paused !important; }
+@media print { :is([data-espera], .reparto, .carrera, .cascada, .cese-grafico) :is(*, *::before) { animation: none !important; } }

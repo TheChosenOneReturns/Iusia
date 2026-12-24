@@ -1,5 +1,6 @@
+import '../../styles/resultados.css'
 import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
-import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { resultadosDesactualizadosPorBase } from '../../lib/caso/estadoBase'
 import { conVigencia } from './expediente'
 import { conCaso, type WorkbookReport } from './reportData'
@@ -14,6 +15,8 @@ import { downloadWorkbook } from './download'
 import { useEntregar } from './useEntregar'
 
 const DeliveryPanel = lazy(() => import('./DeliveryPanel').then((m) => ({ default: m.DeliveryPanel })))
+
+const MARGEN_DEL_MENU = 12
 
 /**
  * Una sola acción «Entregar», junto al título (DESIGN.md §11.6): abre el menú con imprimir, la planilla y el
@@ -53,6 +56,24 @@ export function ExportToolbar({ buildReport, etapas = [], seccion }: {
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+
+  // El botón queda a la izquierda o a la derecha según el ancho: el menú se alinea con su final y se corre lo justo para
+  // no salirse de la pantalla.
+  useLayoutEffect(() => {
+    if (!open) return
+    const ubicar = () => {
+      const caja = menu.current
+      if (!caja || !root.current || !trigger.current) return
+      const ancho = caja.offsetWidth
+      const tope = document.documentElement.clientWidth - ancho - MARGEN_DEL_MENU
+      const izquierda = Math.max(MARGEN_DEL_MENU, Math.min(trigger.current.getBoundingClientRect().right - ancho, tope))
+      caja.style.insetInlineStart = `${izquierda - root.current.getBoundingClientRect().left}px`
+    }
+    ubicar()
+    window.addEventListener('resize', ubicar)
+    return () => window.removeEventListener('resize', ubicar)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -102,7 +123,7 @@ export function ExportToolbar({ buildReport, etapas = [], seccion }: {
         <ChevronDown aria-hidden="true" size={15} className="entregar-chevron" />
       </button>
       {open && (
-        <div id={menuId} role="group" aria-label="Exportar informe" className="entregar-menu">
+        <div ref={menu} id={menuId} role="group" aria-label="Exportar informe" className="entregar-menu">
           <button type="button" data-menu-item className="entregar-opcion" aria-label="Imprimir / Guardar PDF" onClick={() => { setOpen(false); entregar('resultado', 'pdf', { seccion }); window.print() }}>
             <Printer aria-hidden="true" size={16} />
             <span className="grid text-start">

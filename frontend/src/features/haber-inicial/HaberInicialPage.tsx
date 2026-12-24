@@ -1,3 +1,4 @@
+import '../../styles/haber.css'
 import { PageHeader } from '../../components/ui/PageHeader'
 import {
   AlertTriangle,
@@ -43,13 +44,14 @@ import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { pasoDelImporte } from '../../lib/fundamento'
 import { StateIllustration } from '../../components/ui/StateIllustration'
-import { PersonajeGrabado } from '../../components/brand/PersonajeGrabado'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { hasMonthlyPayment } from '../garantias/guarantees'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { ComparisonSteps } from './ComparisonSteps'
 import { FechasDeCeseSection } from './FechasDeCeseSection'
-import { HaberCompositionChart, HaberCriteriaChart } from './HaberCharts'
+import { HaberCriteriaChart } from './HaberCharts'
+import { partesDelHaber, pieDelHaber } from './partesDelHaber'
+import { Reparto } from '../../components/ui/Reparto'
 import { AccessRoutes, HaberChain } from './HaberAnalysis'
 import { viaDelRegimenGeneral } from './haberLabels'
 import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
@@ -89,8 +91,8 @@ const topeAplicado = {
 }
 
 function GuardarResultadoAction() {
-  const { session, store, naming, setNaming, busy, save, create, soloEnCopia, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
-  if (!store || session.estado !== 'activa') return null
+  const { session, store, naming, setNaming, busy, save, create, soloEnCopia, tieneResultadosSinGuardar, esEjemplo, canSave, defaultName } = useSaveCaseAction()
+  if (!store || session.estado !== 'activa' || esEjemplo) return null
 
   const guardadoEnCaso = Boolean(session.casoAbierto && !tieneResultadosSinGuardar)
   return (
@@ -130,7 +132,6 @@ function HaberBreakdown({ result, embedded = false }: { result: HaberInicialResu
 
   return (
     <div className="grid gap-3">
-      <HaberCompositionChart result={result} />
       <details open={embedded} className="haber-subdetalle">
         <summary className="haber-subdetalle-resumen">
           <span>Ver desglose numérico de componentes y topes</span>
@@ -506,7 +507,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
   )
 
   useEffect(() => {
-    if (result && !embedded) heading.current?.focus()
+    // Con la guía a la vista, el foco y el lugar de la página los lleva ella.
+    if (result && !embedded && !('guia' in document.documentElement.dataset)) heading.current?.focus()
   }, [result, embedded])
 
   async function compare() {
@@ -519,7 +521,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
         onCalculated?.(response.calculation)
         setOpenModules((current) => ({ ...current, 'comparacion-section': true }))
       } else {
-        setCompareError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el otro criterio.')
+        setCompareError(('error' in response && response.error?.mensaje) || 'No se pudo calcular con el otro criterio.')
       }
     } catch {
       setCompareError('No pudimos comunicarnos con el servidor de cálculo.')
@@ -549,7 +551,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
         if (regimenEnCarga?.regimen === solicitud.regimen) setRegimenEnCarga({ ...regimenEnCarga, regimen: 'general' })
         onCalculated?.(response.calculation)
       } else {
-        setErrorDelCambio(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el régimen general.')
+        setErrorDelCambio(('error' in response && response.error?.mensaje) || 'No se pudo calcular el régimen general.')
       }
     } catch {
       setErrorDelCambio('No pudimos comunicarnos con el servidor de cálculo.')
@@ -598,7 +600,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
       {!embedded && (
         <PageHeader
           icon={WalletCards}
-          title="Resultado y trazabilidad del haber inicial"
+          title="Haber inicial"
           headingRef={heading}
           vineta="balanza"
           describedBy={comparison?.error ? 'comparison-error' : undefined}
@@ -661,89 +663,79 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
             className="surface grid min-w-0 overflow-hidden scroll-mt-16"
           >
             <div className="result-primary grid gap-2.5">
-              <div className="verdict-hero-row">
-                <div className="verdict-hero-main">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="haber-total-heading" className="m-0 text-sm font-semibold text-white/90">
-                      Haber inicial bruto informado
-                    </h2>
-                    <div className="flex flex-wrap gap-1.5">
-                      {!cumpleRequisitos && result.requisitos.length > 0 && (
-                        <a
-                          href="#requisitos-section"
-                          className="no-underline"
-                          onClick={(event) => {
-                            event.preventDefault()
-                            openAndScroll('requisitos-section')
-                          }}
-                        >
-                          <StatusPill tone="danger" icon={XCircle}>No cumple los requisitos</StatusPill>
-                        </a>
-                      )}
-                      <StatusPill tone="ink">
-                        {topeAplicado[result.tope_aplicado]}
-                      </StatusPill>
-                      {criterion && apiEnv.mode === 'backend' && (
-                        <StatusPill tone={criterion === 'judicial_isbic' ? 'judicial' : 'ink'}>
-                          {criteria[criterion]}
-                        </StatusPill>
-                      )}
-                    </div>
-                  </div>
-                  {!cumpleRequisitos && (
-                    <p className="m-0 text-sm text-white">
-                      <strong>Importe de referencia.</strong> {otorgaOtraCaja(result.reciprocidad)
-                        ? 'El beneficio lo otorga otra caja, con su propia ley. ANSES solo reconoce sus servicios.'
-                        : result.requisitos.length
-                        ? 'Faltan requisitos de la prestación solicitada. Este importe no confirma el cobro.'
-                        : 'La respuesta no informa requisitos evaluados. Revisá el derecho antes de usar este importe.'}
-                    </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="haber-total-heading" className="m-0 text-sm font-semibold text-white/90">
+                  Haber inicial bruto informado
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {!cumpleRequisitos && result.requisitos.length > 0 && (
+                    <a
+                      href="#requisitos-section"
+                      className="no-underline"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        openAndScroll('requisitos-section')
+                      }}
+                    >
+                      <StatusPill tone="danger" icon={XCircle}>No cumple los requisitos</StatusPill>
+                    </a>
                   )}
-                  {viaGeneral?.haber && (
-                    <div className="verdict-via" role="note">
-                      <p className="m-0">
-                        <CheckCircle2 aria-hidden="true" size={16} className="shrink-0" />
-                        <span>Por el régimen general sí cumple lo evaluado: <MoneyDisplay amount={viaGeneral.haber} weight="semibold" /> por mes.</span>
-                      </p>
-                      {puedeUsarGeneral && (
-                        <button type="button" className="verdict-next-link no-print" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
-                          {cambiando ? 'Calculando…' : 'Calcular por el régimen general'} <ArrowRight aria-hidden="true" size={15} />
-                        </button>
-                      )}
-                      {errorDelCambio && <p role="alert" className="m-0 text-sm">{errorDelCambio}</p>}
-                    </div>
+                  <StatusPill tone="ink">
+                    {topeAplicado[result.tope_aplicado]}
+                  </StatusPill>
+                  {criterion && apiEnv.mode === 'backend' && (
+                    <StatusPill tone={criterion === 'judicial_isbic' ? 'judicial' : 'ink'}>
+                      {criteria[criterion]}
+                    </StatusPill>
                   )}
-                  <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
-                  {notaDelImporte(result.reciprocidad) && <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad)}</p>}
-                  {!embedded && (
-                    <VerFundamento titulo="Haber inicial" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
-                      nota={cumpleRequisitos ? undefined : 'Importe de referencia: no confirma el cobro. Faltan requisitos, o la respuesta no los informa.'}
-                      periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
-                      pasos={result.trazabilidad.length} onVerPasos={() => openAndScroll('trace-section')} />
-                  )}
-                  <p className="m-0 text-sm text-white/85">
-                    Alta en <time dateTime={result.periodo_alta} className="font-semibold tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
-                    {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
-                    {' · '}Años computados <span className="font-semibold tabular-amount">{result.anios_computados.total}</span>
-                  </p>
                 </div>
+              </div>
+              {!cumpleRequisitos && (
+                <p className="m-0 text-sm text-white">
+                  <strong>Importe de referencia.</strong> {otorgaOtraCaja(result.reciprocidad)
+                    ? 'El beneficio lo otorga otra caja, con su propia ley. ANSES solo reconoce sus servicios.'
+                    : result.requisitos.length
+                    ? 'Faltan requisitos de la prestación solicitada. Este importe no confirma el cobro.'
+                    : 'La respuesta no informa requisitos evaluados. Revisá el derecho antes de usar este importe.'}
+                </p>
+              )}
+              {viaGeneral?.haber && (
+                <div className="verdict-via" role="note">
+                  <p className="m-0">
+                    <CheckCircle2 aria-hidden="true" size={16} className="shrink-0" />
+                    <span>Por el régimen general sí cumple lo evaluado: <MoneyDisplay amount={viaGeneral.haber} weight="semibold" /> por mes.</span>
+                  </p>
+                  {puedeUsarGeneral && (
+                    <button type="button" className="verdict-next-link no-print" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
+                      {cambiando ? 'Calculando…' : 'Calcular por el régimen general'} <ArrowRight aria-hidden="true" size={15} />
+                    </button>
+                  )}
+                  {errorDelCambio && <p role="alert" className="m-0 text-sm">{errorDelCambio}</p>}
+                </div>
+              )}
+              <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+              {notaDelImporte(result.reciprocidad) && <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad)}</p>}
+              <div className="verdict-linea">
+                <p className="m-0 text-sm text-white/85">
+                  Alta en <time dateTime={result.periodo_alta} className="font-semibold tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
+                  {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
+                  {' · '}Años computados <span className="font-semibold tabular-amount">{result.anios_computados.total}</span>
+                </p>
                 {!embedded && (
-                  <PersonajeGrabado
-                    rol="previsionalista"
-                    estado={cumpleRequisitos ? 'exito' : 'aviso'}
-                    insignia={cumpleRequisitos ? 'tilde' : 'balanza'}
-                    size={108}
-                    onInk
-                    className="verdict-personaje no-print"
-                  />
+                  <VerFundamento titulo="Haber inicial" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
+                    nota={cumpleRequisitos ? undefined : 'Importe de referencia: no confirma el cobro. Faltan requisitos, o la respuesta no los informa.'}
+                    periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
+                    pasos={result.trazabilidad.length} onVerPasos={() => openAndScroll('trace-section')} />
                 )}
               </div>
+              {[result.componentes.pbu, result.componentes.pc, result.componentes.pap].some((valor) => Number(valor) > 0) && (
+                <Reparto rotulo="De qué está hecho el haber" partes={partesDelHaber(result)} pie={pieDelHaber(result)} />
+              )}
               <HaberChain result={result} onCobroClick={() => openAndScroll('cobro-mensual-section')} />
               {!embedded && <div className="verdict-next no-print">
                 <ShellLink to="/movilidad" state={{ versionDatos: result.version_datos, haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: criterion ? `haber inicial (${criteria[criterion]})` : 'haber inicial', treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona, regimen_especial: regimenDelResultado(result) }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
-                <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
                 <ShellLink to="/comparativo" className="verdict-next-link">
                   <Scale aria-hidden="true" size={15} /> Comparar escenarios
                 </ShellLink>
@@ -759,7 +751,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
               </div>}
             </div>
 
-            <div className="p-4 sm:p-6">
+            <div className="haber-pie">
               <HaberBreakdown result={result} embedded={embedded} />
             </div>
           </section>

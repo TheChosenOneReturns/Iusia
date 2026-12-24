@@ -1,0 +1,308 @@
+/* Tema: los colores y las medidas de la casa, en claro y en oscuro, y el color de cada módulo (DESIGN.md §5). */
+
+/* `static`: si no, Tailwind escribe solo las variables que ve usadas, y no mira las hojas que viajan con cada pantalla. */
+@theme static {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+
+  /*
+   * Escala neutral y de marca que usan las utilidades de Tailwind
+   * (text-slate-700, border-slate-200, text-teal-900...). Cada valor es
+   * light-dark(claro, oscuro): en el tema oscuro la escala se invierte, así
+   * las utilidades existentes siguen significando lo mismo (950 = texto
+   * principal, 50 = superficie apenas elevada). DESIGN.md §5.
+   */
+  --color-slate-50: light-dark(#f7f6fb, #1a1633);
+  --color-slate-100: light-dark(#eeecf5, #1f1a40);
+  --color-slate-200: light-dark(#e2dfee, #2a244d);
+  --color-slate-300: light-dark(#cdc9e0, #383060);
+  --color-slate-400: light-dark(#a19cbf, #524a7d);
+  --color-slate-500: light-dark(#736d98, #6f6898);
+  --color-slate-600: light-dark(#58527e, #938cb8);
+  --color-slate-700: light-dark(#443e66, #b8b3d4);
+  --color-slate-800: light-dark(#2f2950, #cecae4);
+  --color-slate-900: light-dark(#201a3f, #e0ddef);
+  --color-slate-950: light-dark(#161230, #eeecf8);
+
+  --color-teal-50: light-dark(#e8f7f1, #0f2e2a);
+  --color-teal-800: light-dark(#0b7a60, #5fd6b0);
+  --color-teal-900: light-dark(#08654f, #7fe0c1);
+  --color-teal-950: light-dark(#064d3d, #a6ebd5);
+
+  --color-rose-900: light-dark(#9b1c1c, #ffb0a8);
+
+  /* Enlaces y acento de la interfaz: el morado Iusia (v5.4). */
+  --color-link: var(--text-link);
+  --color-link-hover: var(--text-link-hover);
+  --color-accent: var(--tone-accent-accent);
+  --color-accent-bg: var(--tone-accent-bg);
+  --color-accent-text: var(--tone-accent-text);
+
+  /* Colores semánticos para utilidades (bg-paper, bg-primary, text-judicial...). */
+  --color-paper: var(--surface-paper);
+  --color-primary: var(--action-primary);
+  --color-primary-hover: var(--action-primary-hover);
+  --color-on-primary: var(--action-on-primary);
+  --color-official-line: var(--chart-legal);
+  --color-judicial: var(--tone-judicial-text);
+  --color-judicial-bg: var(--tone-judicial-bg);
+  --color-judicial-accent: var(--tone-judicial-accent);
+  --color-judicial-line: var(--chart-judicial);
+  --color-warning: var(--tone-warning-text);
+  --color-danger: var(--tone-danger-text);
+}
+
+/* ── Temas ────────────────────────────────────────────────────────
+ * Sin atributo, Iusia sigue al sistema. data-theme="light|dark" en <html>
+ * fija la elección del usuario (lo aplica index.html antes del primer
+ * pintado). light-dark() resuelve cada token según color-scheme.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
+  /*
+   * Paleta v5 «Valores» (DESIGN.md §5): papel de seguridad. Porcelana fría y
+   * tinta nocturna como base; jade para lo oficial, violeta de sello para lo
+   * judicial y un tono propio por módulo, como las denominaciones de un billete.
+   * En oscuro la elevación se expresa aclarando.
+   */
+
+  /* Marca: morado Iusia, el violeta de un sello. Un solo color, sin espectro (v5.1). */
+  --brand: #6b2fd6;
+  --brand-on: #ffffff;
+  --brand-lila: #c9b5ff;
+
+  /* Primitivos de tinta y espectro (no se usan directo en componentes). */
+  --ink-night: #170f36;
+  --ink-night-2: #2a1762;
+  --spectrum-jade: #3fd6a8;
+  --spectrum-cyan: #5fb4ff;
+  --spectrum-violet: #8b6cf5;
+  --spectrum-lila: #c9b5ff;
+  --spectrum-pervinca: #6d7dff;
+
+  /* Superficies */
+  --surface-canvas: light-dark(#f4f2fa, #0d0a1f);
+  --surface-paper: light-dark(#ffffff, #15112e);
+  --surface-recessed: light-dark(#eeebf6, #1c1739);
+  --surface-ink: light-dark(#170f36, #120c2e);
+  --surface-overlay: light-dark(#ffffff, #221b45);
+  --surface-topbar: light-dark(#f9f8fd, #100c27);
+  --surface-topbar-translucent: light-dark(rgb(249 248 253 / 0.9), rgb(16 12 39 / 0.88));
+  --surface-field: light-dark(#fcfbfe, #110d29);
+  --surface-field-invalid: light-dark(#fffafa, #2c1418);
+
+  /* Texto */
+  --text-primary: var(--color-slate-950);
+  --text-secondary: var(--color-slate-700);
+  --text-muted: var(--color-slate-600);
+  --text-on-ink: #f5f2fd;
+  --text-on-ink-soft: #d3cbef;
+  --text-on-ink-accent: #d6c8ff;
+  --text-on-ink-label: #a99fd0;
+
+  /* Bordes */
+  --border-subtle: var(--color-slate-200);
+  --border-default: var(--color-slate-300);
+  --border-strong: light-dark(#7d76a3, #6f6898);
+  --border-strong-hover: light-dark(#524b79, #938cb8);
+  --panel-border: light-dark(#e0dbee, #2a244d);
+  --topbar-border: light-dark(#e4e0f0, #221c43);
+
+  /* Sombras: tinta índigo muy diluida; en oscuro, ninguna. */
+  --shadow-color-soft: light-dark(rgb(34 18 80 / 0.05), transparent);
+  --shadow-color-wide: light-dark(rgb(34 18 80 / 0.06), transparent);
+  --panel-shadow: 0 1px 2px var(--shadow-color-soft), 0 12px 32px -8px var(--shadow-color-wide);
+
+  /* Foco */
+  --focus-ring: light-dark(#5a23c4, #c4b2ff);
+  --focus-ring-on-ink: #c9b5ff;
+
+  /* Acciones */
+  --action-primary: light-dark(#6b2fd6, #c4b2ff);
+  --action-primary-hover: light-dark(#5822bd, #d6c9ff);
+  --action-on-primary: light-dark(#ffffff, #1c0d47);
+  --action-on-accent: light-dark(#ffffff, #1c0d47);
+
+  /* Rail, hero y veredicto: la noche calcográfica. */
+  --rail-border: light-dark(#2a1c58, #2a1c58);
+  --rail-divider: light-dark(#30225f, #30225f);
+  --rail-link-hover: light-dark(#24174f, #24174f);
+  --rail-link-active: light-dark(#36236f, #36236f);
+  --hero-ink: var(--ink-night);
+  --verdict-from: light-dark(#170f36, #160f38);
+  --verdict-to: light-dark(#2a1762, #281757);
+
+  /* El holograma: el espectro de las tintas de seguridad, para rosetas y bandas. */
+  --iridiscente: conic-gradient(from 200deg, var(--spectrum-jade), var(--spectrum-cyan), var(--spectrum-violet), var(--spectrum-lila), var(--spectrum-pervinca), var(--spectrum-jade));
+  --iridiscente-lineal: linear-gradient(100deg, var(--spectrum-jade), var(--spectrum-cyan) 28%, var(--spectrum-violet) 52%, var(--spectrum-lila) 76%, var(--spectrum-pervinca));
+
+  /* Denominaciones: un tono por módulo, solo en íconos, navegación y ornamentos. Nunca en datos. */
+  --hue-inicio: light-dark(#4a4070, #cfc8ec);
+  --hue-casos: light-dark(#3b5a8f, #9fb6e3);
+  --hue-carga: light-dark(#0a87a6, #4fd0ee);
+  --hue-derecho: light-dark(#0f766e, #38d9a9);
+  --hue-haber: light-dark(#0b8467, #5fd6b0);
+  --hue-retiro: light-dark(#c95a20, #ff9c66);
+  --hue-pension: light-dark(#a8378a, #f08acb);
+  --hue-moratoria: light-dark(#5a8a16, #a6d65a);
+  --hue-movilidad: light-dark(#7a3fc4, #c7a6ff);
+  --hue-comparativo: light-dark(#1769c4, #7fb6ff);
+  --hue-liquidacion: light-dark(#c2335a, #ff8aa8);
+  --hue-calculadoras: light-dark(#8a5a12, #e8b25c);
+  --hue-indices: light-dark(#3949ab, #a3abff);
+  --hue-cuenta: light-dark(#5a5480, #b8b3d4);
+
+  /* Tablas */
+  --table-row-even: light-dark(#fafbfd, #141834);
+  --table-key-column-bg: light-dark(#f5f6fb, #161a38);
+  --table-row-prescribed: light-dark(#f3f4f8, #161a30);
+  --table-row-judicial: light-dark(#f7f4fe, #1a1740);
+  --table-row-judicial-anchor: light-dark(#f1ecfd, #201b4b);
+  --table-row-hover: light-dark(#eef0f8, #1d2244);
+  --table-row-judicial-hover: light-dark(#ede6fd, #241f52);
+
+  /* Pasos */
+  --step-complete-border: light-dark(#bfe6d8, #1f5246);
+  --step-complete-bg: light-dark(#f1faf6, #102a28);
+  --step-number-bg: light-dark(#e6e8f2, #232848);
+  --step-number-complete-bg: light-dark(#d5f0e5, #15403a);
+
+  /* Gráficos */
+  --chart-legal: light-dark(#0b7a60, #5fd6b0);
+  --chart-judicial: light-dark(#2f5bd3, #8fb0ff);
+  --chart-grid: light-dark(#dee1ec, #262c4d);
+
+  /* Tonos semánticos: texto / fondo / borde / acento */
+  --tone-official-text: light-dark(#064d3d, #a6ebd5);
+  --tone-official-bg: light-dark(#e8f7f1, #0f2e2a);
+  --tone-official-border: light-dark(#a9dfcb, #1f6b58);
+  --tone-official-accent: light-dark(#0b7a60, #5fd6b0);
+  --tone-official-hover: light-dark(#d9f1e7, #143a35);
+
+  --tone-judicial-text: light-dark(#1d3a8f, #bcd0ff);
+  --tone-judicial-bg: light-dark(#edf2ff, #121d45);
+  --tone-judicial-border: light-dark(#b8c8f4, #2e4995);
+  --tone-judicial-accent: light-dark(#2f5bd3, #8fb0ff);
+
+  /* Acento de la interfaz: navegación, selección, progreso y enlaces. Nunca datos (v5.4). */
+  --tone-accent-text: light-dark(#4a1fa8, #ddd2ff);
+  --tone-accent-bg: light-dark(#f3eeff, #221748);
+  --tone-accent-border: light-dark(#d5c6fb, #4b3594);
+  --tone-accent-accent: light-dark(#6b2fd6, #b9a2ff);
+  --tone-accent-hover: light-dark(#e9e0ff, #2c1d5c);
+  --text-link: light-dark(#5a23c4, #c9b5ff);
+  --text-link-hover: light-dark(#3f1592, #e2d8ff);
+
+  --tone-positive-text: light-dark(#075a44, #9be9cc);
+  --tone-positive-bg: light-dark(#e6f7ef, #0e2d25);
+  --tone-positive-border: light-dark(#a7dec6, #1d6650);
+  --tone-positive-accent: light-dark(#11946f, #45c99d);
+
+  --tone-warning-text: light-dark(#7a4500, #ffd08a);
+  --tone-warning-bg: light-dark(#fff5e0, #33250a);
+  --tone-warning-border: light-dark(#f1cd85, #7a5512);
+  --tone-warning-accent: light-dark(#e09a1a, #f0b240);
+
+  --tone-danger-text: light-dark(#9b1c1c, #ffb0a8);
+  --tone-danger-bg: light-dark(#fff0ee, #3a1517);
+  --tone-danger-border: light-dark(#f2b8b1, #873030);
+  --tone-danger-accent: light-dark(#d93a2e, #f2766a);
+
+  --tone-prescribed-text: light-dark(#5c627e, #8e95b8);
+  --tone-prescribed-bg: light-dark(#f2f3f8, #161a30);
+  --tone-prescribed-border: light-dark(#d3d6e4, #2a3050);
+
+  /* Motion (DESIGN.md §9.2) */
+  --dur-instant: 100ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --dur-view: 400ms;
+  --dur-focal: 640ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --canvas: var(--surface-canvas);
+  --rail: var(--surface-ink);
+
+  accent-color: var(--action-primary);
+  scrollbar-color: var(--color-slate-400) transparent;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+}
+
+/* ══ «Valores» (DESIGN.md §5 y §10.2) ═══════════════════════════════
+   La interfaz como papel de seguridad: porcelana fría, tinta nocturna y un
+   holograma iridiscente como único momento de lujo. Cada módulo tiene su
+   denominación de color, solo en íconos, navegación y ornamentos. */
+
+/* Denominaciones: cada [data-modulo] fija --hue (en papel) y --hue-tinta (sobre la noche). */
+[data-modulo] { --hue: var(--hue-inicio); --hue-tinta: #cfc8ec; }
+[data-modulo="casos"] { --hue: var(--hue-casos); --hue-tinta: #9fb6e3; }
+[data-modulo="carga"] { --hue: var(--hue-carga); --hue-tinta: #4fd0ee; }
+[data-modulo="derecho"] { --hue: var(--hue-derecho); --hue-tinta: #38d9a9; }
+[data-modulo="haber"] { --hue: var(--hue-haber); --hue-tinta: #5fd6b0; }
+[data-modulo="retiro"] { --hue: var(--hue-retiro); --hue-tinta: #ff9c66; }
+[data-modulo="pension"] { --hue: var(--hue-pension); --hue-tinta: #f08acb; }
+[data-modulo="moratoria"] { --hue: var(--hue-moratoria); --hue-tinta: #a6d65a; }
+[data-modulo="movilidad"] { --hue: var(--hue-movilidad); --hue-tinta: #c7a6ff; }
+[data-modulo="comparativo"] { --hue: var(--hue-comparativo); --hue-tinta: #7fb6ff; }
+[data-modulo="liquidacion"] { --hue: var(--hue-liquidacion); --hue-tinta: #ff8aa8; }
+[data-modulo="calculadoras"] { --hue: var(--hue-calculadoras); --hue-tinta: #e8b25c; }
+[data-modulo="indices"] { --hue: var(--hue-indices); --hue-tinta: #a3abff; }
+[data-modulo="cuenta"] { --hue: var(--hue-cuenta); --hue-tinta: #d3cbef; }
+
+/* Letra más legible: lo chico nunca baja de 13 px (DESIGN.md §6). */
+@theme static {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+}
+
+/* Lo plegado se abre y se cierra con su altura, sin saltos (Chromium 131+; si no, al instante). */
+:root { interpolate-size: allow-keywords; }
+
+/* Grano de papel de valores para las superficies de tinta: textura raster estática en GPU. */
+:root {
+  --grano: url("../assets/texturas/grano-oscuro.png") 0 0 / 128px 128px repeat;
+  --grabado-tinta: linear-gradient(172deg, #f1ebff 0%, #c2acff 42%, #8d8cff 100%);
+}
+
+/*
+ * El papel: un grano fino en el lienzo de la página usando textura raster cacheada en GPU (sin filtros SVG en CPU).
+ */
+:root {
+  --grano-papel: url("../assets/texturas/grano-claro.png");
+}
+
+:root[data-theme="dark"] {
+  --grano-papel: url("../assets/texturas/grano-oscuro.png");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --grano-papel: url("../assets/texturas/grano-oscuro.png");
+  }
+}
+
+/* ── Lo que flota abajo a la derecha: el pie del caso, los errores y los avisos ── */
+:root {
+  --floating-stack-bottom: 1.25rem;
+}

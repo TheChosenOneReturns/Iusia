@@ -1,0 +1,71 @@
+---
+/** Un martes en el estudio: del primer café a la noche. El cielo cambia con el recorrido y cada hora muestra una función. */
+import Grabado from '../componentes/Grabado.astro'
+interface Props { conEnlace?: boolean }
+const { conEnlace = false } = Astro.props
+---
+<section class="estudio" aria-labelledby="estudio-titulo">
+  <div class="cielo" aria-hidden="true"><i class="sol"></i><i class="luna"></i><Grabado dibujo="palacio" class="palacio" /></div>
+  <div class="contenido">
+    <header><h2 id="estudio-titulo">Un martes en el estudio</h2><p>Iusia no es solo la cuenta. Es dónde está cada caso, quién lo lleva y qué falta hacer.</p></header>
+    <ol>
+      <li><time datetime="08:40">8:40</time><div class="hoja"><h3>Abrís y ya sabés qué espera</h3><p>Los casos detenidos, los que falta entregar y los que se calcularon con datos anteriores.</p>
+        <div class="pieza numeros" aria-hidden="true"><span><b>2</b>detenidos</span><span><b>1</b>sin entregar</span><span><b>1</b>con datos anteriores</span></div></div></li>
+      <li><time datetime="10:15">10:15</time><div class="hoja"><h3>Vuelve alguien del año pasado</h3><p>Lo buscás por nombre o por CUIL. Aparece con todos sus casos, donde los dejaste.</p>
+        <div class="pieza" aria-hidden="true"><div class="busca"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4.5 4.5" /></svg><span class="tipea">gómez</span></div><div class="fila"><span class="inicial">AG</span><b>Gómez Ficticia, Ana</b><em>2 casos</em></div></div></div></li>
+      <li><time datetime="11:30">11:30</time><div class="hoja"><h3>Repartís el trabajo</h3><p>Cada tarea tiene una fecha y una persona. Al marcarla, queda quién la hizo y cuándo.</p>
+        <div class="pieza" aria-hidden="true"><div class="fila tarea es-hecha"><i></i><b>Pedir la certificación de servicios</b><em>Laura</em></div><div class="fila tarea"><i></i><b>Llevar la carpeta a la UDAI</b><em>Tomás</em></div></div></div></li>
+      <li><time datetime="15:00">15:00</time><div class="hoja"><h3>Llega un caso delicado</h3><p>Lo reservás. Lo ven solo quien lo lleva, quienes vos elijas y el titular del estudio.</p>
+        <div class="pieza" aria-hidden="true"><div class="fila"><svg class="candado" viewBox="0 0 20 20"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" /><rect x="4" y="9" width="12" height="8" rx="2" /></svg><b>Caso reservado</b><span class="gente"><i>LF</i><i>TF</i></span></div></div></div></li>
+      <li><time datetime="17:20">17:20</time><div class="hoja"><h3>Pedís que lo miren antes de presentar</h3><p>Otra persona del estudio lo abre con todo cargado, lo revisa y te deja la respuesta en el caso.</p>
+        <div class="pieza" aria-hidden="true"><div class="fila"><span class="inicial">TF</span><b>¿Lo revisás antes de presentar?</b></div><div class="fila es-respuesta"><span class="inicial">LF</span><b>Revisado</b><em>listo</em></div></div></div></li>
+      <li><time datetime="19:30">19:30</time><div class="hoja"><h3>Lo seguís desde el celular</h3><p>El mismo caso, en el mismo paso. Lo que cargaste a la tarde ya está ahí.</p>
+        <div class="pieza celular" aria-hidden="true"><span class="pantallita es-compu"><s></s><s></s><s></s></span><span class="viaje"></span><span class="pantallita es-celu"><s></s><s></s><s></s></span></div></div></li>
+    </ol>
+    {conEnlace && <p class="mas"><a href="/estudio/" class="boton">Ver todo lo del estudio</a></p>}
+  </div>
+</section>
+
+<style>
+  @property --arriba { syntax: '<color>'; inherits: true; initial-value: #cfc3f5; }
+  @property --abajo { syntax: '<color>'; inherits: true; initial-value: #ffe3cf; }
+  .estudio { position: relative; isolation: isolate; view-timeline: --dia block; background: #cfc3f5; }
+  .cielo { position: sticky; z-index: -1; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: clip; background: linear-gradient(180deg, var(--arriba), var(--abajo) 88%); }
+  .cielo :global(.palacio) { position: absolute; inset: auto -4% 0; height: min(38vh, 26rem); mask-size: cover; mask-position: 50% 100%; color: #2a1a6b; opacity: 0.55; }
+  .sol, .luna { position: absolute; inset: 60% auto auto 46%; width: clamp(5rem, 9vw, 9rem); aspect-ratio: 1; border-radius: 50%; background: #fff3d6; box-shadow: 0 0 90px 50px rgb(255 240 205 / 0.75); }
+  .luna { inset: 14% 12% auto auto; background: transparent; box-shadow: inset -1.3rem -0.5rem 0 0 #f6efff; opacity: 0; rotate: 28deg; scale: 0.8; }
+  .contenido { max-width: 84rem; margin-inline: auto; padding: var(--aire) var(--margen) clamp(9rem, 26vh, 16rem); }
+  header { max-width: 40rem; } header p { margin-top: 1.2rem; max-width: 30rem; font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem); line-height: 1.4; }
+  ol { display: grid; gap: clamp(2.5rem, 11vh, 7rem); margin-top: clamp(3rem, 12vh, 7rem); }
+  li { width: min(100%, 35rem); } li:nth-child(even) { justify-self: end; }
+  .hoja { position: relative; padding: clamp(1.4rem, 2.4vw, 2.1rem); border-radius: 24px; background: #fff; box-shadow: 0 40px 80px -40px rgb(20 8 60 / 0.65); }
+  time { display: inline-block; position: relative; z-index: 1; margin: 0 0 -0.85rem 1.2rem; padding: 0.1rem 1.1rem 0.25rem; border-radius: 99px; background: var(--noche); color: #fff; font: 400 clamp(1.7rem, 2.6vw, 2.3rem)/1.3 var(--serif); font-variant-numeric: lining-nums; }
+  .hoja { padding-top: 2rem; } h3 { font: 400 clamp(1.65rem, 2.4vw, 2.15rem)/1.1 var(--serif); letter-spacing: -0.02em; } .hoja > p { margin-top: 0.5rem; color: var(--suave); }
+  .pieza { display: grid; gap: 0.5rem; margin-top: 1.2rem; }
+  .fila, .busca { display: flex; align-items: center; gap: 0.8rem; min-height: 3.3rem; padding: 0.55rem 0.9rem; border-radius: 13px; background: #f5f1fe; } .fila b { flex: 1; line-height: 1.25; } em { font-style: normal; color: var(--suave); font-size: 1rem; white-space: nowrap; }
+  .inicial, .gente i { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--violeta); color: #fff; font-style: normal; font-weight: 600; font-size: 0.85rem; }
+  .gente { display: flex; } .gente i + i { margin-inline-start: -0.5rem; background: #0b7a60; box-shadow: 0 0 0 2px #f5f1fe; }
+  .numeros { grid-template-columns: repeat(3, 1fr); } .numeros span { display: grid; padding: 0.8rem 0.9rem; border-radius: 13px; background: #f5f1fe; font-size: 1rem; line-height: 1.2; } .numeros b { font: 400 2.5rem/1 var(--serif); color: var(--violeta); }
+  svg { width: 1.35rem; flex: none; fill: none; stroke: var(--violeta); stroke-width: 2; stroke-linecap: round; } .busca { background: #fff; box-shadow: inset 0 0 0 2px var(--violeta); } .candado rect { fill: var(--violeta); }
+  .tarea i { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 7px; box-shadow: inset 0 0 0 2px #a593d8; } .es-hecha i { background: #0b8467 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") center / 74% no-repeat; box-shadow: none; } .es-hecha b { text-decoration: line-through; }
+  .es-respuesta { background: #dff5ed; } .es-respuesta .inicial { background: #0b7a60; }
+  .celular { grid-template-columns: 1fr 4rem auto; align-items: center; } .pantallita { display: grid; align-content: center; gap: 0.5rem; height: 7.5rem; padding: 0.9rem; border-radius: 13px; background: #f5f1fe; box-shadow: inset 0 0 0 2px var(--tinta); } .es-celu { width: 4.6rem; height: 8.6rem; border-radius: 16px; padding: 0.7rem; }
+  s { height: 0.6rem; border-radius: 9px; background: #cbbcf0; } s:nth-child(2) { width: 70%; background: var(--violeta); } s:nth-child(3) { width: 45%; }
+  .viaje { height: 3px; border-radius: 9px; background: repeating-linear-gradient(90deg, var(--violeta) 0 8px, transparent 8px 15px); }
+  .mas { margin-top: clamp(3rem, 10vh, 6rem); text-align: center; } .mas .boton { background: #fff; color: var(--noche); }
+
+  @supports (animation-timeline: view()) {
+    :global([data-mueve]) .cielo { animation: cielo linear both; animation-timeline: --dia; animation-range: cover 18% cover 86%; }
+    :global([data-mueve]) .sol { animation: sol linear both; animation-timeline: --dia; animation-range: cover 10% cover 74%; }
+    :global([data-mueve]) .luna { animation: luna linear both; animation-timeline: --dia; animation-range: cover 68% cover 88%; }
+    :global([data-mueve]) .cielo :global(.palacio) { animation: palacio linear both; animation-timeline: --dia; animation-range: cover 40% cover 86%; }
+    @keyframes cielo { 0% { --arriba: #cfc3f5; --abajo: #ffe3cf; } 28%, 52% { --arriba: #a9cdf6; --abajo: #eef6ff; } 74% { --arriba: #8f7ce0; --abajo: #ffc489; } 90%, 100% { --arriba: #170f36; --abajo: #3b2286; } }
+    @keyframes sol { 0% { translate: 0 0; } 25% { translate: 8vw -34vh; } 50% { translate: 18vw -48vh; } 75% { translate: 30vw -30vh; background: #ffd596; } 100% { translate: 41vw 34vh; background: #ff9f66; } }
+    @keyframes luna { from { opacity: 0; translate: 0 3rem; } to { opacity: 1; translate: none; } }
+    @keyframes palacio { to { color: #c9b5ff; opacity: 0.7; } }
+    :global([data-mueve]) li { animation: llega linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    @keyframes llega { from { translate: 0 4.5rem; rotate: 1.2deg; } to { translate: none; rotate: none; } }
+    :global([data-mueve]) li:nth-child(even) { --giro: -1; }
+  }
+  @media (width < 48rem) { .cielo :global(.palacio) { height: 24vh; } .numeros span { padding: 0.65rem; } .sol { opacity: 0.8; } }
+</style>

@@ -1,16 +1,21 @@
+import '../../styles/paleta.css'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { CornerDownLeft, Monitor, Moon, Printer, Search, Sun, type LucideIcon } from 'lucide-react'
+import { BookOpen, CornerDownLeft, Monitor, Moon, Printer, Route, Search, Sun, type LucideIcon } from 'lucide-react'
 import { setThemePreference } from '../../lib/theme'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { coincide } from '../../lib/buscar'
 import { allNavItems } from './navigation'
+import { empezarGuia } from '../../lib/guia'
+import { preguntaDe } from '../../features/inicio/preguntas'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 
 interface Command {
   id: string
   label: string
+  /** La pregunta que responde la pantalla: también se busca por ella. */
+  pregunta?: string
   group: string
   icon: LucideIcon
   keywords?: string
@@ -34,11 +39,14 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     ...allNavItems.map((item) => ({
       id: item.to,
       label: item.label,
+      pregunta: preguntaDe(item.to)?.pregunta,
       group: 'Ir a',
       icon: item.icon,
       keywords: `${item.group} ${item.pageTitle}`,
       run: () => navigateWithTransition(navigate, pathname, item.to),
     })),
+    { id: 'guia', label: 'Guía de herramientas', group: 'Guía', icon: BookOpen, keywords: 'ayuda como se usa', run: () => navigateWithTransition(navigate, pathname, '/guia') },
+    { id: 'guia-primer-caso', label: 'Recorrer un caso completo', group: 'Guía', icon: Route, keywords: 'ayuda tutorial ejemplo primer caso de ejemplo', run: () => empezarGuia('primer-caso') },
     { id: 'tema-claro', label: 'Usar tema claro', group: 'Acciones', icon: Sun, keywords: 'apariencia dia', run: () => setThemePreference('light') },
     { id: 'tema-oscuro', label: 'Usar tema oscuro', group: 'Acciones', icon: Moon, keywords: 'apariencia noche', run: () => setThemePreference('dark') },
     { id: 'tema-sistema', label: 'Usar el tema del sistema', group: 'Acciones', icon: Monitor, keywords: 'apariencia automatico', run: () => setThemePreference('system') },
@@ -46,7 +54,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   ], [navigate, pathname])
 
   const results = useMemo(
-    () => commands.filter((command) => coincide(`${command.label} ${command.keywords ?? ''}`, query)),
+    () => commands.filter((command) => coincide(`${command.label} ${command.pregunta ?? ''} ${command.keywords ?? ''}`, query)),
     [commands, query],
   )
 
@@ -139,7 +147,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                   onClick={() => run(command)}
                 >
                   <Icon aria-hidden="true" size={17} strokeWidth={1.75} />
-                  <span>{command.label}</span>
+                  <span>{command.label}{command.pregunta && <small className="command-palette-pregunta">{command.pregunta}</small>}</span>
                   {index === activeIndex && <CornerDownLeft aria-hidden="true" size={14} className="ms-auto" />}
                 </div>
               </li>

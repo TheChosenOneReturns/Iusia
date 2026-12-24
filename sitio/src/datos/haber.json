@@ -1,0 +1,182 @@
+{
+ "haber_inicial": "1387099.73",
+ "componentes": {
+  "pbu": "203182.22",
+  "pc": "131546.39",
+  "pap": "1052371.12"
+ },
+ "anios_computados": {
+  "pc": 4,
+  "pap": 32,
+  "total": 36
+ },
+ "promedio_actualizado": "2192439.84",
+ "periodo_alta": "2026-11",
+ "version_datos": "2026-12",
+ "neto": {
+  "aporte_inssjp": "69901.23",
+  "neto": "1317198.50"
+ },
+ "pasos": [
+  {
+   "paso": "Promedio de remuneraciones actualizado",
+   "valor": "2192439.84",
+   "unidad": "pesos",
+   "formula": "Promedio de 36 remuneraciones de 2023-11 a 2026-10, con tope mensual (1 mes topeado por la base imponible máxima) y actualizadas al cese; sin el SAC informado en 6 meses; en 1 mes la remuneración actualizada se limitó a la base imponible máxima del cese ($ 4.861.685,38); coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
+   "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
+   "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+   "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+  },
+  {
+   "paso": "Años computados",
+   "valor": "36",
+   "unidad": "anios",
+   "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+   "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+   "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+   "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+  },
+  {
+   "paso": "Prestación Básica Universal (PBU)",
+   "valor": "203182.22",
+   "unidad": "pesos",
+   "formula": "Valor fijo mensual vigente en 2026-11",
+   "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+   "fuente": "Boletín Oficial",
+   "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+  },
+  {
+   "paso": "Prestación Compensatoria (PC)",
+   "valor": "131546.39",
+   "unidad": "pesos",
+   "formula": "0,015 × 4 años × $ 2.192.439,84",
+   "norma": "Ley 24.241 art. 24 inc. a)"
+  },
+  {
+   "paso": "Prestación Adicional por Permanencia (PAP)",
+   "valor": "1052371.12",
+   "unidad": "pesos",
+   "formula": "0,015 × 32 años × $ 2.192.439,84",
+   "norma": "Ley 24.241 art. 30"
+  },
+  {
+   "paso": "Haber sin topes",
+   "valor": "1387099.73",
+   "unidad": "pesos",
+   "formula": "PBU + PC + PAP",
+   "norma": "Ley 24.241 art. 17"
+  },
+  {
+   "paso": "Haber inicial",
+   "valor": "1387099.73",
+   "unidad": "pesos",
+   "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.387.099,73))",
+   "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+   "fuente": "Boletín Oficial",
+   "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+  }
+ ],
+ "cese": {
+  "mejor": "2026-05-31",
+  "fecha_cese_cargada": "2026-10-31",
+  "periodo_comparacion": "2026-11",
+  "fechas": [
+   {
+    "fecha_cese": "2025-11-30",
+    "haber_comparable": "1545402.23",
+    "diferencia": "158302.50",
+    "cumple_requisitos": false,
+    "falta": [
+     "64 años al cese; se exigen 65 (varón)."
+    ]
+   },
+   {
+    "fecha_cese": "2025-12-31",
+    "haber_comparable": "1493774.13",
+    "diferencia": "106674.40",
+    "cumple_requisitos": false,
+    "falta": [
+     "64 años al cese; se exigen 65 (varón)."
+    ]
+   },
+   {
+    "fecha_cese": "2026-01-31",
+    "haber_comparable": "1476431.36",
+    "diferencia": "89331.63",
+    "cumple_requisitos": false,
+    "falta": [
+     "64 años al cese; se exigen 65 (varón)."
+    ]
+   },
+   {
+    "fecha_cese": "2026-02-28",
+    "haber_comparable": "1485517.79",
+    "diferencia": "98418.06",
+    "cumple_requisitos": false,
+    "falta": [
+     "64 años al cese; se exigen 65 (varón)."
+    ]
+   },
+   {
+    "fecha_cese": "2026-03-31",
+    "haber_comparable": "1496933.79",
+    "diferencia": "109834.06",
+    "cumple_requisitos": false,
+    "falta": [
+     "64 años al cese; se exigen 65 (varón)."
+    ]
+   },
+   {
+    "fecha_cese": "2026-04-30",
+    "haber_comparable": "1439337.06",
+    "diferencia": "52237.33",
+    "cumple_requisitos": false,
+    "falta": [
+     "64 años al cese; se exigen 65 (varón)."
+    ]
+   },
+   {
+    "fecha_cese": "2026-05-31",
+    "haber_comparable": "1490780.47",
+    "diferencia": "103680.74",
+    "cumple_requisitos": true,
+    "falta": []
+   },
+   {
+    "fecha_cese": "2026-06-30",
+    "haber_comparable": "1447829.12",
+    "diferencia": "60729.39",
+    "cumple_requisitos": true,
+    "falta": []
+   },
+   {
+    "fecha_cese": "2026-07-31",
+    "haber_comparable": "1409960.16",
+    "diferencia": "22860.43",
+    "cumple_requisitos": true,
+    "falta": []
+   },
+   {
+    "fecha_cese": "2026-08-31",
+    "haber_comparable": "1457629.46",
+    "diferencia": "70529.73",
+    "cumple_requisitos": true,
+    "falta": []
+   },
+   {
+    "fecha_cese": "2026-09-30",
+    "haber_comparable": "1423464.74",
+    "diferencia": "36365.01",
+    "cumple_requisitos": true,
+    "falta": []
+   },
+   {
+    "fecha_cese": "2026-10-31",
+    "haber_comparable": "1387099.73",
+    "diferencia": "0.00",
+    "cumple_requisitos": true,
+    "falta": []
+   }
+  ]
+ }
+}

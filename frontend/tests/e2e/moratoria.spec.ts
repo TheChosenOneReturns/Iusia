@@ -13,7 +13,7 @@ test('navega a moratoria sin errores ni avisos de View Transition, consulta el p
   await page.goto('/inicio')
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Moratoria', exact: true }).click()
   await expect(page).toHaveURL('/moratoria')
-  await expect(page.getByRole('heading', { level: 1, name: 'Planificador de moratoria' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Moratoria' })).toBeVisible()
 
   await page.getByLabel(/^Fecha de la solicitud/).fill('2024-06-15')
   await page.getByLabel(/^Fecha de nacimiento/).fill('1962-05-10')

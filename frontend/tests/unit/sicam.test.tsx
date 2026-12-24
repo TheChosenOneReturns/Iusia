@@ -281,6 +281,7 @@ describe('E2-06 · Integración UI, privacidad y persistencia', () => {
     montarDerecho(store)
 
     // Carga manual
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar 1 servicio' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cargar SICAM a mano' }))
     let d = within(await screen.findByRole('dialog', { name: /Cotejar SICAM/ }))
     await userEvent.click(d.getByRole('tab', { name: /Situación de Revista/ }))

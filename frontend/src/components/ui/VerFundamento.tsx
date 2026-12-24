@@ -4,6 +4,7 @@ import type { components } from '../../api/schema'
 import { criteriosDeEscenarios, revisionDe, sinRegistro, type Criterio } from '../../lib/criterios'
 import { formatPeriodo } from '../../lib/format'
 import { Dialogo } from './Dialogo'
+import { Marcado } from './Marcado'
 import { StatusPill } from './StatusPill'
 import { MoneyDisplay, NormBadge } from './TraceabilityPrimitives'
 
@@ -54,7 +55,7 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
             <div className="grid gap-4">
               <div className="grid gap-1">
                 <h2 id={`${id}-titulo`} className="surface-heading m-0">Fundamento · {titulo}</h2>
-                <p className="m-0 text-2xl"><MoneyDisplay amount={importe} /></p>
+                <p className="fundamento-importe m-0"><Marcado clave="fundamento" espera={420}><MoneyDisplay amount={importe} /></Marcado></p>
                 <p id={`${id}-detalle`} className="m-0 text-sm text-slate-700">{periodo} · calculado con los datos oficiales de {formatPeriodo(versionDatos)}</p>
               </div>
               {nota && <p className="callout-banner is-warning m-0">{nota}</p>}
@@ -64,7 +65,7 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
                   <>
                     <p className="m-0 text-sm font-semibold text-slate-900">{paso.paso}</p>
                     <p className="fundamento-formula">{paso.formula}</p>
-                    <div className="justify-self-start"><NormBadge norma={paso.norma} fuente={paso.fuente} fuenteUrl={paso.fuente_url} /></div>
+                    <div className="fundamento-norma justify-self-start"><NormBadge norma={paso.norma} fuente={paso.fuente} fuenteUrl={paso.fuente_url} /></div>
                     {!paso.fuente_url && <p className="m-0 text-xs text-slate-600">La respuesta no trae un enlace al texto oficial de este paso.</p>}
                   </>
                 ) : (
@@ -77,7 +78,7 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
                   <p className="m-0 text-sm text-slate-700">Este cálculo no aplicó criterios de interpretación.</p>
                 ) : (
                   <>
-                    <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                    <p className="fundamento-criterios m-0 flex flex-wrap items-center gap-2 text-sm text-slate-700">
                       {pendientes > 0
                         ? <StatusPill tone="warning" icon={CircleDashed}>{pendientes === fichas.length ? 'Sin validar' : `${pendientes} sin validar`}</StatusPill>
                         : <StatusPill tone="positive" icon={BadgeCheck}>Validados</StatusPill>}

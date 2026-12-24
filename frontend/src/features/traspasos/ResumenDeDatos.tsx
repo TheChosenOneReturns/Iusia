@@ -55,6 +55,8 @@ export function ResumenDeDatos({ destino, registros, haber, periodo, origen, liq
   const sinBase = !contractMonth.safeParse(periodo).success || (!comparacion && !contractMoney.safeParse(haber).success)
   const sinCobros = !movilidad && !estimar && !cobros.detalle.length
   const revisar = sinBase || sinCobros || cotejo?.pendiente || (!estimar && (pendientes || cobros.huecos.length))
+  // Con el formulario vacío todavía no hay datos que revisar: un aviso ahí solo asusta.
+  if (sinBase && !periodo && !haber && !registros.length && !cobros.detalle.length && !cotejo) return null
   const tituloBase = comparacion?.fuente ?? (origen?.modificado ? 'Base editada a mano' : origen?.etiqueta ?? 'Base sin origen registrado')
   const version = comparacion?.version ?? origen?.versionDatos
   return (
@@ -85,7 +87,7 @@ export function ResumenDeDatos({ destino, registros, haber, periodo, origen, liq
         </div>
         {!movilidad && <div className="grid gap-2">
           <strong className="text-slate-950">Haberes percibidos</strong>
-          {estimar ? <p className="m-0">El motor estima lo cobrado con la movilidad legal. Los cobros de Liquidación quedan fuera por la opción elegida.</p>
+          {estimar ? <p className="m-0">Iusia estima lo cobrado con la movilidad legal. Los cobros de Liquidación quedan fuera por la opción elegida.</p>
             : sinCobros ? <p className="m-0">Faltan los cobros mensuales de Liquidación.</p>
               : <>
                 <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 # Solo entra lo que usa web.Dockerfile. Nada de claves, dependencias locales ni archivos de casos.
 *
 !frontend
+!sitio
 !contracts/ejemplos
 !despliegue/Caddyfile
 !despliegue/csp.mjs
@@ -11,3 +12,8 @@ frontend/dist
 frontend/tests
 frontend/test-results
 frontend/playwright-report
+sitio/dist
+sitio/tests
+sitio/test-results
+sitio/playwright-report
+sitio/.astro

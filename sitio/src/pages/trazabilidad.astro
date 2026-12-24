@@ -1,0 +1,42 @@
+---
+/** De dónde sale cada importe, qué sella una constancia y con qué datos se calcula (MEMORY.md: T-58 a T-63 y T-228). */
+import { Image } from 'astro:assets'
+import Llamado from '../componentes/Llamado.astro'
+import Portada from '../componentes/Portada.astro'
+import { foto } from '../contenido/herramientas'
+import Sitio from '../layouts/Sitio.astro'
+import Entrega from '../secciones/Entrega.astro'
+import Respaldo from '../secciones/Respaldo.astro'
+const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Trazabilidad', ruta: '/trazabilidad/' }]
+---
+<Sitio titulo="Trazabilidad y constancias · Iusia" descripcion="Cada importe de Iusia viene con su fórmula, su norma y su fuente. Las constancias quedan selladas y firmadas: se verifican sin cuenta." migas={migas}>
+  <Portada migas={migas} titulo="Cada importe dice de dónde sale" bajada="Un cálculo previsional se discute número por número. Iusia deja escrita la cuenta y sella lo que calculó, para que cualquiera lo pueda comprobar." grabado="sello" />
+  <Respaldo />
+  <section class="seccion paso" aria-labelledby="paso-titulo">
+    <div class="ancho">
+      <div><h2 id="paso-titulo">«Ver fundamento», al lado del importe</h2><p class="bajada">Abre el paso que lo explica: la fórmula con sus números, el artículo que la manda y los valores oficiales que se usaron, con el enlace para ir a leerlos.</p><p class="bajada">Si la norma admite más de una lectura, el resultado dice cuál se usó y si un profesional ya la validó.</p></div>
+      <Image src={foto('fundamento')} alt="El fundamento de un importe en Iusia: la fórmula, la norma y el valor oficial" class="captura" widths={[480, 800, 1100, 1400]} sizes="(width < 60rem) 92vw, 46rem" />
+    </div>
+  </section>
+  <Entrega />
+  <section class="seccion es-noche" aria-labelledby="sello-titulo">
+    <div class="ancho">
+      <h2 id="sello-titulo">Qué guarda el sello</h2>
+      <ul class="puntos">
+        <li><h3>Lo que se calculó</h3><p>Al guardar un caso, Iusia vuelve a hacer la cuenta y guarda lo que entró y lo que salió, tal cual.</p></li>
+        <li><h3>Con qué datos</h3><p>Queda la versión de Iusia y la huella de cada tabla oficial que usó.</p></li>
+        <li><h3>En orden</h3><p>Cada constancia se encadena con la anterior del estudio y se firma. No se puede modificar.</p></li>
+        <li><h3>Sin datos personales</h3><p>La verificación pública dice qué cálculo es, cuándo se hizo y si la firma vale. No muestra nombres ni importes.</p></li>
+        <li><h3>Se puede rehacer</h3><p>«Reproducir» repite la cuenta con los datos de hoy y dice si da lo mismo.</p></li>
+        <li><h3>Se puede comparar</h3><p>Entre dos constancias, muestra qué cambió: los datos del caso, los oficiales o el resultado.</p></li>
+      </ul>
+    </div>
+  </section>
+  <Llamado titulo="Que cada número se pueda defender" bajada="Cargá un caso y abrí su cuenta completa, paso por paso." />
+</Sitio>
+
+<style>
+  .paso { background: #fff; } .paso .ancho { display: grid; grid-template-columns: 0.8fr 1fr; gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: center; } .paso h2 { font-size: clamp(2.1rem, 1.2rem + 2.8vw, 3.5rem); }
+  .puntos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4rem clamp(1.5rem, 4vw, 4rem); margin-top: 3rem; } .puntos p { margin-top: 0.35rem; color: #cfc4f2; }
+  @media (width < 60rem) { .paso .ancho, .puntos { grid-template-columns: minmax(0, 1fr); } }
+</style>

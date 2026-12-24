@@ -1,0 +1,265 @@
+/*
+ * Las marcas: casillas, opciones e interruptores (DESIGN.md §12.1). Se marcan como en un papel: la tinta hace la tilde de
+ * un trazo y se pasa apenas del cuadro; la opción elegida queda encerrada a mano. La fila entera se tiñe desde la marca.
+ * Vale para todo `input` de la plataforma: no hace falta una clase.
+ */
+@property --marca-vuelta { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+:root {
+  --marca-tilde: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath stroke='%23000' stroke-width='1.3' stroke-linejoin='round' d='M4.6 15.2C7.5 16.4 10 19 11.7 22 15.2 14.4 21.4 6.8 30 1.6 23 8.8 17.3 17.4 13.3 27.4 12.8 28.7 11.2 28.8 10.6 27.6 9 24 7.2 20.6 4.1 17.6 3.1 16.6 3.5 14.8 4.6 15.2Z'/%3E%3C/svg%3E");
+  --marca-guion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 15.4C13 13.8 19 14.6 25.4 14.2 26.6 14.2 26.6 17 25.4 17.2 19 18 13 17.4 7.4 18.4 5.8 18.6 5.6 15.8 7 15.4Z'/%3E%3C/svg%3E");
+  --marca-aro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2.7' stroke-linecap='round'%3E%3Cpath d='M8.6 6.8C16.6 1.6 27.8 5.8 28.4 16 28.9 25 22 29.4 15 28.6 7 27.6 3 20 4.4 13 5.8 7.2 13 2.8 21.4 4.4'/%3E%3C/svg%3E");
+  --resorte: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+}
+
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"], .sr-only, .visually-hidden) {
+  --marca: var(--marca-tinta, var(--action-primary));
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  margin-block-end: 0;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-paper);
+  color: var(--marca);
+  cursor: pointer;
+  print-color-adjust: exact;
+  transition: border-color 180ms, background-color 260ms, scale 420ms var(--resorte);
+}
+
+/* El cuadro no es perfecto: lo trazó una mano. */
+input[type="checkbox"]:not([role="switch"], .sr-only, .visually-hidden) { border-radius: 0.4rem 0.3rem 0.42rem 0.28rem / 0.3rem 0.42rem 0.28rem 0.4rem; }
+input[type="radio"]:not([class*="-radio"], .sr-only, .visually-hidden) { border-radius: 9999px; }
+
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"], .sr-only, .visually-hidden)::before {
+  content: "";
+  position: absolute;
+  inset: -0.32rem -0.42rem -0.2rem -0.18rem;
+  background: currentcolor;
+  mask: var(--marca-tilde) center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  print-color-adjust: exact;
+  transition: clip-path 160ms ease-in, opacity 60ms linear 120ms;
+}
+
+input[type="checkbox"]:not([role="switch"], .sr-only, .visually-hidden):is(:checked, :indeterminate) {
+  border-color: var(--marca);
+  background-color: color-mix(in oklab, var(--marca) 13%, var(--surface-paper));
+}
+input[type="checkbox"]:not([role="switch"], .sr-only, .visually-hidden):is(:checked, :indeterminate)::before {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+  transition: clip-path 300ms cubic-bezier(0.55, 0.05, 0.3, 1), opacity 0s;
+}
+input[type="checkbox"]:indeterminate:not(:checked)::before { inset: 0; mask-image: var(--marca-guion); }
+
+/* La opción: un punto de tinta y el aro que la encierra. */
+input[type="radio"]:not([class*="-radio"], .sr-only, .visually-hidden)::before {
+  inset: 0.3125rem;
+  border-radius: 48% 52% 46% 54% / 54% 47% 53% 46%;
+  mask: none;
+  clip-path: none;
+  opacity: 1;
+  scale: 0;
+  transition: scale 160ms ease-in;
+}
+input[type="radio"]:not([class*="-radio"], .sr-only, .visually-hidden)::after {
+  --marca-vuelta: 0deg;
+  content: "";
+  position: absolute;
+  inset: -0.375rem;
+  background: currentcolor;
+  mask: var(--marca-aro) center / contain no-repeat, conic-gradient(from -46deg, #000 var(--marca-vuelta), transparent 0);
+  mask-composite: intersect;
+  opacity: 0;
+  print-color-adjust: exact;
+  transition: opacity 140ms, --marca-vuelta 0s 140ms;
+}
+input[type="radio"]:not([class*="-radio"], .sr-only, .visually-hidden):checked { border-color: color-mix(in oklab, var(--marca) 40%, var(--surface-paper)); }
+input[type="radio"]:not([class*="-radio"], .sr-only, .visually-hidden):checked::before { scale: 1; transition: scale 460ms var(--resorte); }
+input[type="radio"]:not([class*="-radio"], .sr-only, .visually-hidden):checked::after {
+  --marca-vuelta: 360deg;
+  opacity: 1;
+  transition: opacity 0s, --marca-vuelta 460ms cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"]):active:enabled { scale: 0.86; transition-duration: 180ms, 260ms, 90ms; }
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"]):disabled { opacity: 0.5; cursor: default; }
+input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"])[aria-invalid="true"]:not(:checked) { border-color: var(--tone-danger-accent); background-color: var(--tone-danger-bg); }
+
+@media (hover: hover) {
+  /* Al pasar por arriba, la tilde se insinúa: se entiende qué va a pasar. */
+  label:hover input[type="checkbox"]:not([role="switch"], :checked, :disabled, :indeterminate, .sr-only)::before { clip-path: inset(0 0 0 0); opacity: 0.2; transition: clip-path 240ms ease-out, opacity 120ms; }
+  label:hover input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"], :disabled, :checked) { border-color: var(--marca); }
+  label:hover input[type="radio"]:not([class*="-radio"], :disabled, :checked)::before { scale: 0.5; opacity: 0.3; transition: scale 240ms var(--ease-out); }
+}
+
+/* La fila: se tiñe desde la marca y no cambia de tamaño (el fondo sobresale apenas del texto). */
+label:is(.flex, .inline-flex, .opcion):has(> input:is([type="checkbox"], [type="radio"]):not([role="switch"], .sr-only)) {
+  position: relative;
+  isolation: isolate;
+  cursor: pointer;
+}
+label:is(.flex, .inline-flex, .opcion):has(> input:is([type="checkbox"], [type="radio"]):not([role="switch"], .sr-only))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.3125rem -0.625rem;
+  border-radius: 0.625rem 0.5rem 0.6875rem 0.5rem;
+  background: color-mix(in oklab, var(--action-primary) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--action-primary) 26%, transparent);
+  clip-path: circle(0 at 1.3rem 50%);
+  transition: clip-path 260ms ease-in;
+  pointer-events: none;
+}
+label:is(.flex, .inline-flex, .opcion):has(> input:is([type="checkbox"], [type="radio"]):not([role="switch"], .sr-only):checked)::before {
+  clip-path: circle(165% at 1.3rem 50%);
+  transition: clip-path 620ms var(--ease-out);
+}
+label:is(.flex, .inline-flex, .opcion):has(> input:disabled) { cursor: default; }
+
+/* Lo que aparece al marcar se despliega debajo, en lugar de saltar. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.despliega, label:is(.flex, .inline-flex):has(> input:checked) + :is(div, fieldset)) {
+    transition: block-size 420ms var(--ease-out), opacity 320ms 60ms, translate 420ms var(--ease-out);
+  }
+  @starting-style {
+    :is(.despliega, label:is(.flex, .inline-flex):has(> input:checked) + :is(div, fieldset)) { block-size: 0; opacity: 0; translate: 0 -0.5rem; overflow: clip; }
+  }
+}
+
+/* Interruptor: la perilla se estira al apretarla y llega con envión. */
+.interruptor { transition: background-color 260ms var(--ease-out); }
+.interruptor::before { transition: translate 480ms var(--resorte), inline-size 180ms var(--ease-out), background-color 200ms; }
+.interruptor::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-start: 1.5625rem;
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+  background: var(--tone-accent-accent);
+  mask: var(--marca-tilde) center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+}
+.interruptor:checked::after { clip-path: inset(0 0 0 0); transition: clip-path 260ms cubic-bezier(0.55, 0.05, 0.3, 1) 200ms; }
+.interruptor:active:enabled::before { inline-size: 1.4375rem; }
+.interruptor:checked:active:enabled::before { translate: 0.9375rem 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  input:is([type="checkbox"], [type="radio"]), input:is([type="checkbox"], [type="radio"])::before, input:is([type="checkbox"], [type="radio"])::after, label::before { transition: none !important; }
+}
+
+/* Con colores forzados mandan las casillas del sistema. */
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"], .sr-only, .visually-hidden) { appearance: auto; }
+  input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"])::before, input:is([type="checkbox"], [type="radio"]):not([role="switch"], [class*="-radio"])::after, .interruptor::after { display: none; }
+}
+
+/* ── Lo marcado a mano: subrayado o encerrado (`Marcado`) ─────────────────────────────────────────────────────── */
+.marcado { position: relative; display: inline-block; }
+.marcado-tinta {
+  position: absolute;
+  z-index: 1;
+  overflow: visible;
+  color: var(--marcado, var(--hue, var(--action-primary)));
+  pointer-events: none;
+}
+.marcado-tinta path { fill: none; stroke: currentcolor; stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; vector-effect: non-scaling-stroke; }
+/* En Inicio, sobre la noche. */
+.inicio-hoy-marca { --marcado: var(--text-on-ink-accent); }
+.marcado.is-subraya > .marcado-tinta { inset: auto 0 -0.16em 0; inline-size: 100%; block-size: 0.28em; }
+.marcado.is-rodea > .marcado-tinta { inset: -0.42em -0.7em; inline-size: calc(100% + 1.4em); block-size: calc(100% + 0.84em); }
+@media print { .marcado-tinta { display: none; } }
+
+/* Lo hecho, tachado de corrido aunque ocupe dos renglones. */
+.tachable {
+  background: linear-gradient(currentcolor, currentcolor) 0 58% / 0% 2px no-repeat;
+  transition: background-size 220ms ease-out, color 300ms;
+}
+[data-situacion="hecha"] .tachable {
+  background-size: 100% 2px;
+  transition: background-size 420ms linear 200ms, color 300ms 620ms;
+}
+@media (prefers-reduced-motion: reduce) { .tachable, [data-situacion="hecha"] .tachable { transition: none; } }
+@media print, (forced-colors: active) { [data-situacion="hecha"] .tachable { text-decoration: line-through; } }
+
+/* ── Lo que se mueve al tocarlo ───────────────────────────────────────────────────────────────────────────────── */
+
+/* La solapa elegida se desliza hasta la nueva, donde el navegador sabe anclar; si no, cambia en el lugar. */
+@supports (anchor-name: --a) and (anchor-scope: --a) {
+  :is(.segmented-group, .casos-pestanas) { position: relative; isolation: isolate; anchor-scope: --elegida; }
+  :is(.segmented-group, .casos-pestanas) > :is([aria-pressed="true"], [aria-selected="true"]) { anchor-name: --elegida; background: transparent; box-shadow: none; }
+  :is(.segmented-group, .casos-pestanas):has(> :is([aria-pressed="true"], [aria-selected="true"]))::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --elegida;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 0.375rem;
+    background: var(--action-primary);
+  }
+  .casos-pestanas:has(> :is([aria-pressed="true"], [aria-selected="true"]))::before {
+    border-radius: 0.5rem;
+    background: var(--surface-paper);
+    box-shadow: inset 0 -2px 0 var(--hue, var(--tone-accent-accent)), 0 1px 2px var(--shadow-color-soft);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.segmented-group, .casos-pestanas)::before { transition: inset 420ms var(--ease-out); }
+    :is(.segmented-btn, .casos-pestana) { transition: color 260ms, background-color var(--dur-fast); }
+  }
+}
+
+.inicio-primario { transition: background-color var(--dur-fast) var(--ease-out), translate 420ms var(--resorte), box-shadow 260ms var(--ease-out); }
+.inicio-primario:active { translate: 0 1px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .inicio-primario:hover:enabled, a.inicio-primario:hover { translate: 0 -2px; box-shadow: 0 0.875rem 1.5rem -0.875rem color-mix(in oklab, var(--action-primary) 70%, transparent); }
+  .inicio-primario:active:enabled, a.inicio-primario:active { translate: 0 1px; }
+}
+
+/* Los íconos se vuelven a dibujar: el de la pantalla al entrar, el del menú al señalarlo. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-movimiento="liviano"]) .pagina-modulo svg > * { animation: icono-dibuja 900ms cubic-bezier(0.5, 0, 0.2, 1) 260ms backwards; }
+  .wizard-step.is-complete .wizard-step-number svg > *, .toast.tone-success .toast-icon > * { animation: icono-dibuja 520ms cubic-bezier(0.5, 0, 0.2, 1) 120ms backwards; }
+  .tareas-conteo { display: inline-block; animation: numero-cambia 360ms var(--ease-out); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-movimiento="liviano"]) :is(.app-nav-link, .app-search-btn):hover svg > * { animation: icono-dibuja 640ms cubic-bezier(0.5, 0, 0.2, 1); }
+}
+@keyframes icono-dibuja { from { stroke-dasharray: 0 72; } to { stroke-dasharray: 72 0; } }
+@keyframes numero-cambia { from { opacity: 0; translate: 0 0.5em; } }
+
+/* Todo lo que se pliega, se abre de a poco (DESIGN.md §6.1). Al imprimir sale abierto. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app-content details:not(.app-connection, .fila-menu, .entregar-menu)::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    opacity: 0;
+    transition: block-size 360ms var(--ease-out), opacity 260ms, content-visibility 360ms allow-discrete;
+  }
+  .app-content details[open]:not(.app-connection, .fila-menu, .entregar-menu)::details-content { block-size: auto; opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .casos-pestana:is([aria-pressed="true"], [aria-selected="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* En papel la marca va quieta y sin recortes, que algunos visores dibujan con un borde. */
+@media print {
+  input:is([type="checkbox"], [type="radio"]):checked::before { clip-path: none !important; }
+  .tarea::before, label:has(> input)::before { display: none !important; }
+}
+
+/* Lo que sube al señalarlo conserva su pie: si no, con el puntero en el borde de abajo queda afuera, baja y vuelve a subir sin parar.
+   Las tarjetas de Inicio, que recortan lo de adentro, suben cuando se señala su renglón (`inicio.css`). */
+@media (hover: hover) {
+  :where(.inicio-primario, .inicio-secundario.is-on-ink, .ficha-item, .wizard-step, .cuenta-retrato) { position: relative; }
+  :is(.inicio-primario, .inicio-secundario.is-on-ink, .ficha-item, .wizard-step, .cuenta-retrato):hover::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -0.375rem;
+    block-size: 0.4375rem;
+  }
+}

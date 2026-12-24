@@ -1,3 +1,4 @@
+import '../../styles/palacio.css'
 import { useId, type CSSProperties } from 'react'
 import rosetaSvg from '../../assets/guilloche/roseta.svg?raw'
 

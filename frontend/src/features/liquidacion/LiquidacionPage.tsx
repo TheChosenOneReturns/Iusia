@@ -437,8 +437,8 @@ export function LiquidacionPage() {
 
   return (
     <div className="report-print report-wide grid min-w-0 gap-6">
-      <PageHeader icon={FileCheck2} title="Liquidación de sentencias de reajuste" vineta="monedas">
-        Cargá los datos del fallo y los haberes percibidos para obtener las diferencias e intereses por mes.
+      <PageHeader icon={FileCheck2} title="Liquidación de sentencias" vineta="monedas">
+        Las diferencias e intereses de cada mes, entre lo que fijó el fallo y lo que se cobró.
       </PageHeader>
 
       <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/liquidacion" />
@@ -512,13 +512,13 @@ export function LiquidacionPage() {
             hint="Último día hasta el que se calculan los intereses." error={errors.fecha_liquidacion}
             onChange={(fecha_liquidacion) => edit({ fecha_liquidacion })} />
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={draft.incluir_aguinaldo} className="size-4 accent-accent"
+            <input type="checkbox" checked={draft.incluir_aguinaldo} className="size-5 shrink-0 accent-accent"
               onChange={(event) => edit({ incluir_aguinaldo: event.target.checked })} />
             Incluir aguinaldo
           </label>
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={draft.tope_declarado_inconstitucional && !especial.regimen} disabled={Boolean(especial.regimen)}
-              className="size-4 accent-accent" aria-describedby={especial.regimen ? 'liquidacion-tope-ayuda' : undefined}
+              className="size-5 shrink-0 accent-accent" aria-describedby={especial.regimen ? 'liquidacion-tope-ayuda' : undefined}
               onChange={(event) => edit({ tope_declarado_inconstitucional: event.target.checked })} />
             <span className="grid gap-0.5">
               El fallo declaró inconstitucional el tope del haber máximo
@@ -530,7 +530,7 @@ export function LiquidacionPage() {
             </span>
           </label>
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={draft.minimo_garantizado ?? false} className="size-4 accent-accent"
+            <input type="checkbox" checked={draft.minimo_garantizado ?? false} className="size-5 shrink-0 accent-accent"
               onChange={(event) => edit({ minimo_garantizado: event.target.checked })} />
             El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125)
           </label>
@@ -595,6 +595,7 @@ export function LiquidacionPage() {
           <CompletarHaberes periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
             cobrado={draft.cobrado} conSuplemento={Boolean(registrar.suplemento)} disabled={calculation.isPending}
             aviso={avisoDePago(especial.regimen)} onCompletar={completarHaberes} />
+          <div data-guia="haberes" className="grid min-w-0 gap-3">
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}
@@ -612,6 +613,7 @@ export function LiquidacionPage() {
             columns="Columnas: período, monto y, si los cobró aparte, suplemento y subsidios."
             example={'03/2024	168.476,58'}
             onBusy={setReading} onImport={(text) => addPayments(importPayments(text), 'planilla')} />
+          </div>
           {ajustes.length > 0 && (
             <p className="m-0 text-sm text-slate-700">
               El caso tiene {enumerar(ajustes)}: se revisan en «Ajustes».

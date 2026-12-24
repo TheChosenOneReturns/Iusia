@@ -9,6 +9,7 @@ on:
       - 'despliegue/**'
       - 'backend/**'
       - 'frontend/**'
+      - 'sitio/**'
       - '.github/workflows/despliegue-ci.yml'
 
 permissions:

@@ -1,0 +1,27 @@
+{
+  "name": "iusia-sitio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "revisar": "node scripts/revisar-html.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "datos": "node scripts/datos.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "astro": "^7.5.1",
+    "motion": "^15.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.1",
+    "@types/node": "^22.13.5",
+    "typescript": "~5.7.3"
+  }
+}

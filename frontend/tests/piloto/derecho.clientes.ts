@@ -14,6 +14,7 @@ test('la consulta de derecho se guarda con el caso, se reabre y no se mezcla con
   await page.locator('#derecho-fecha').fill('2026-10-31')
   await page.locator('#derecho-sexo').selectOption('mujer')
   await page.locator('#derecho-nacimiento').fill('1966-05-20')
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
   await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios.csv', mimeType: 'text/csv', buffer: Buffer.from('desde;hasta;tipo;con_aportes\n1990-03-01;2026-10-31;dependencia;si\n'),
   })
@@ -45,7 +46,7 @@ test('la consulta de derecho se guarda con el caso, se reabre y no se mezcla con
   await page.getByRole('dialog', { name: '¿Empezar un caso nuevo?' }).getByRole('button', { name: 'Empezar un caso nuevo' }).click()
   await expect(page.locator('#derecho-nacimiento')).toHaveValue('')
   await expect(page.locator('#derecho-veredicto-titulo')).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: 'Etapas del caso' }).getByRole('button', { name: 'Derecho · 1 de 7' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Etapas del caso' }).getByRole('button', { name: 'Etapa Derecho' })).toBeVisible()
   await page.locator('#derecho-nacimiento').fill('1950-01-01')
   await page.waitForTimeout(2500)
   expect((await pedir<{ borrador: unknown }>(page, `/v1/casos/${id}`)).borrador).toEqual(antes.borrador)
@@ -56,7 +57,7 @@ test('la consulta de derecho se guarda con el caso, se reabre y no se mezcla con
   const retomar = page.getByRole('button', { name: /^Retomar «/ })
   await expect(retomar).toBeVisible()
   await expect(page.getByRole('button', { name: /^Guardar( caso)?$/ })).toBeHidden()
-  const [etapas, boton] = await Promise.all([page.getByRole('button', { name: 'Derecho · 1 de 7' }).boundingBox(), retomar.boundingBox()])
+  const [etapas, boton] = await Promise.all([page.getByRole('button', { name: 'Etapa Derecho' }).boundingBox(), retomar.boundingBox()])
   expect(etapas!.x).toBeGreaterThanOrEqual(0)
   expect(boton!.x).toBeGreaterThanOrEqual(etapas!.x + etapas!.width)
   expect(boton!.x + boton!.width).toBeLessThanOrEqual(390)

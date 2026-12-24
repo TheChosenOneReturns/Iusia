@@ -1,0 +1,421 @@
+{
+ "haber_base": "1500000.00",
+ "formas": {
+  "1000": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "70",
+     "porcentaje_aplicado": "70",
+     "haber": "1050000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "1001": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "50",
+     "haber": "750000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    }
+   ]
+  },
+  "1010": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "50",
+     "haber": "750000.00"
+    },
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "1011": {
+   "total": "1350000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "50",
+     "haber": "750000.00"
+    },
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    }
+   ]
+  },
+  "1100": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "50",
+     "haber": "750000.00"
+    },
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "1101": {
+   "total": "1350000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "50",
+     "haber": "750000.00"
+    },
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    }
+   ]
+  },
+  "1110": {
+   "total": "1350000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "50",
+     "haber": "750000.00"
+    },
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    },
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "20",
+     "haber": "300000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "1111": {
+   "total": "1500000.00",
+   "prorrata": true,
+   "partes": [
+    {
+     "etiqueta": "Cónyuge",
+     "tiene_derecho": true,
+     "detalle": "Cónyuge: tiene derecho a pensión.",
+     "porcentaje_legal": "50",
+     "porcentaje_aplicado": "45.4545",
+     "haber": "681818.18"
+    },
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "18.1818",
+     "haber": "272727.28"
+    },
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "18.1818",
+     "haber": "272727.27"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "20",
+     "porcentaje_aplicado": "18.1818",
+     "haber": "272727.27"
+    }
+   ]
+  },
+  "0000": {
+   "total": "0.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "0100": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "70",
+     "porcentaje_aplicado": "70",
+     "haber": "1050000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "0010": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "70",
+     "porcentaje_aplicado": "70",
+     "haber": "1050000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "0110": {
+   "total": "1350000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "45",
+     "porcentaje_aplicado": "45",
+     "haber": "675000.00"
+    },
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "45",
+     "porcentaje_aplicado": "45",
+     "haber": "675000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": false,
+     "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+     "porcentaje_legal": "0",
+     "porcentaje_aplicado": "0",
+     "haber": "0.00"
+    }
+   ]
+  },
+  "0001": {
+   "total": "1050000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "70",
+     "porcentaje_aplicado": "70",
+     "haber": "1050000.00"
+    }
+   ]
+  },
+  "0101": {
+   "total": "1350000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "45",
+     "porcentaje_aplicado": "45",
+     "haber": "675000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "45",
+     "porcentaje_aplicado": "45",
+     "haber": "675000.00"
+    }
+   ]
+  },
+  "0011": {
+   "total": "1350000.00",
+   "prorrata": false,
+   "partes": [
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "45",
+     "porcentaje_aplicado": "45",
+     "haber": "675000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "45",
+     "porcentaje_aplicado": "45",
+     "haber": "675000.00"
+    }
+   ]
+  },
+  "0111": {
+   "total": "1500000.00",
+   "prorrata": true,
+   "partes": [
+    {
+     "etiqueta": "Hija menor",
+     "tiene_derecho": true,
+     "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "36.6667",
+     "porcentaje_aplicado": "33.3333",
+     "haber": "500000.00"
+    },
+    {
+     "etiqueta": "Hijo menor",
+     "tiene_derecho": true,
+     "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+     "porcentaje_legal": "36.6667",
+     "porcentaje_aplicado": "33.3333",
+     "haber": "500000.00"
+    },
+    {
+     "etiqueta": "Hijo mayor",
+     "tiene_derecho": true,
+     "detalle": "22 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+     "porcentaje_legal": "36.6667",
+     "porcentaje_aplicado": "33.3333",
+     "haber": "500000.00"
+    }
+   ]
+  }
+ }
+}

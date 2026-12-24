@@ -1,0 +1,87 @@
+---
+/** Los tres papeles que salen de un cálculo y la firma de la constancia, que se comprueba de verdad en el navegador. */
+import { Image } from 'astro:assets'
+import constancia from '../datos/constancia.json'
+import { foto } from '../contenido/herramientas'
+import { urlApp } from '../contenido/sitio'
+const PAPELES = [
+  { foto: 'resumen-1', titulo: 'Para el cliente', texto: 'Una sola hoja: el importe, qué se tuvo en cuenta y qué hay que saber.', alt: 'El resumen de una hoja, con el importe grande y sin palabras técnicas' },
+  { foto: 'informe-2', titulo: 'Para el expediente', texto: 'El informe completo, con la norma y la fuente de cada paso. Y la planilla en Excel.', alt: 'Una hoja del informe, con los pasos del cálculo y su norma' },
+  { foto: 'constancia-1', titulo: 'Para comprobarlo', texto: 'Una constancia sellada, con su QR. Cualquiera ve, sin cuenta, si el papel es el que se emitió.', alt: 'La constancia sellada, con el código de verificación y el QR' },
+]
+const partes = constancia.huella.match(/.{8}/g)!
+---
+<section class="seccion es-papel entrega" aria-labelledby="entrega-titulo">
+  <div class="ancho">
+    <h2 id="entrega-titulo">Un cálculo, tres papeles que dicen lo mismo</h2>
+    <ul class="papeles" data-entra>
+      {PAPELES.map((p, i) => <li style={`--i:${i}`}><div class="papel"><Image src={foto(p.foto)} alt={p.alt} widths={[420, 700, 1000]} sizes="(width < 60rem) 88vw, 28rem" /></div><h3>{p.titulo}</h3><p>{p.texto}</p></li>)}
+    </ul>
+    <div class="firma" id="firma" data-firma={JSON.stringify(constancia)}>
+      <div>
+        <h3>¿Y si alguien cambia un número?</h3>
+        <p>Se nota. Esta es la huella de una constancia de ejemplo. Tocá un grupo para cambiarle un carácter y comprobá la firma: la cuenta la hace tu navegador.</p>
+        <p class="enlaces"><a class="enlace" href={urlApp('/verificacion')}>Verificar una constancia de verdad</a></p>
+      </div>
+      <div class="sello">
+        <div class="huella" role="group" aria-label="La huella, en ocho partes">{partes.map((parte, i) => <button type="button" data-parte={i} aria-pressed="false" aria-label={`Parte ${i + 1} de 8: cambiar un carácter`}>{parte}</button>)}</div>
+        <p class="estado" role="status" data-estado="espera"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength="1" /><path class="si" pathLength="1" d="m20 33 9 9 16-19" /><path class="no" pathLength="1" d="m23 23 18 18M41 23 23 41" /></svg><span data-texto>Tocá «Comprobar la firma».</span></p>
+        <button type="button" class="boton" data-comprobar>Comprobar la firma</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { firmaValida } from '../guiones/firma'
+  const caja = document.querySelector<HTMLElement>('[data-firma]')!
+  const { huella, firma, clave } = JSON.parse(caja.dataset.firma!) as { huella: string; firma: string; clave: string }
+  const partes = [...caja.querySelectorAll<HTMLButtonElement>('[data-parte]')]
+  const estado = caja.querySelector<HTMLElement>('[data-estado]')!
+  const texto = caja.querySelector<HTMLElement>('[data-texto]')!
+  const original = partes.map((p) => p.textContent!)
+  const DICE = {
+    si: 'La firma vale: la constancia está como se emitió.',
+    no: 'La firma no vale: esto cambió después de emitirse.',
+    nose: 'Este navegador no sabe comprobar esta firma. Probá con uno más nuevo.',
+  }
+  async function comprobar() {
+    const cual = await firmaValida({ huella: partes.map((p) => p.textContent).join('') || huella, firma, clave })
+    const resultado = cual === null ? 'nose' : cual ? 'si' : 'no'
+    estado.dataset.estado = 'espera'
+    void estado.offsetWidth
+    estado.dataset.estado = resultado
+    texto.textContent = DICE[resultado]
+  }
+  partes.forEach((parte, i) => parte.addEventListener('click', () => {
+    const cambiada = parte.getAttribute('aria-pressed') !== 'true'
+    parte.setAttribute('aria-pressed', String(cambiada))
+    const de = original[i]!
+    parte.textContent = cambiada ? de.slice(0, 3) + (de[3] === '7' ? '1' : '7') + de.slice(4) : de
+    void comprobar()
+  }))
+  caja.querySelector('[data-comprobar]')!.addEventListener('click', () => void comprobar())
+</script>
+
+<style>
+  h2 { max-width: 12em; }
+  .papeles { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.2rem, 3vw, 3rem); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+  .papel { overflow: clip; aspect-ratio: 1 / 1.08; border-radius: 6px 6px 0 0; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.09), 0 34px 60px -34px rgb(23 15 54 / 0.7); transition: translate 0.9s var(--salida) calc(var(--i) * 120ms), rotate 0.9s var(--salida) calc(var(--i) * 120ms); }
+  .papel :global(img) { width: 100%; height: auto; transition: translate 1.4s var(--salida); }
+  :global([data-mueve]) .papeles:not([data-visto]) .papel { translate: calc((1 - var(--i)) * 70%) 6rem; rotate: calc((var(--i) - 1) * 9deg); }
+  @media (hover: hover) { li:hover .papel :global(img) { translate: 0 -23%; } }
+  li h3 { margin-top: 1.3rem; font: 400 1.9rem/1.1 var(--serif); letter-spacing: -0.02em; } li p { margin-top: 0.35rem; color: var(--suave); }
+  .firma { display: grid; grid-template-columns: 0.8fr 1fr; gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; margin-top: clamp(4rem, 8vw, 7rem); padding: clamp(1.5rem, 4vw, 3.5rem); border-radius: 30px; background: radial-gradient(44rem 30rem at 100% 0, #44299c, transparent 72%), var(--noche); color: #f3eeff; }
+  .firma h3 { font: 400 clamp(1.9rem, 3.2vw, 2.9rem)/1.06 var(--serif); letter-spacing: -0.022em; } .firma div > p { margin-top: 1rem; color: #d3c8f6; } .enlaces a { color: var(--lila); }
+  .firma :focus-visible { outline-color: var(--oro); }
+  .huella { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  .huella button { min-height: 3rem; border-radius: 11px; background: rgb(201 181 255 / 0.12); color: #efe9ff; font-size: clamp(1rem, 1.35vw, 1.2rem); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; transition: background 0.2s, translate 0.4s var(--resorte); }
+  .huella button:hover { background: rgb(201 181 255 / 0.24); translate: 0 -2px; } .huella [aria-pressed="true"] { background: #c22f52; color: #fff; }
+  .estado { display: flex; align-items: center; gap: 1rem; min-height: 4.6rem; margin: 1.2rem 0; font-size: 1.2rem; line-height: 1.3; font-weight: 500; }
+  .estado svg { flex: none; width: 4rem; fill: none; stroke: var(--lila); stroke-width: 4; stroke-linecap: round; } .si, .no { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .estado circle { stroke-dasharray: 0.04 0.0433; } [data-estado="si"] circle, [data-estado="no"] circle { stroke-dasharray: none; }
+  [data-estado="si"] svg { stroke: #63d8b4; } [data-estado="no"] svg { stroke: #ff8aa8; }
+  [data-estado="si"] .si, [data-estado="no"] .no { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.5s var(--salida) 0.1s; }
+  .sello .boton { background: #fff; color: var(--noche); }
+  @media (width < 60rem) { .papeles, .firma { grid-template-columns: minmax(0, 1fr); } .papeles { gap: 2.6rem; } .papel { aspect-ratio: 1 / 0.86; } .huella { grid-template-columns: repeat(2, 1fr); } .sello .boton { width: 100%; } }
+</style>

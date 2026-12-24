@@ -1,3 +1,4 @@
+import '../../styles/carga.css'
 import {
   ArrowRight,
   Briefcase,
@@ -160,7 +161,7 @@ export function CasoPage({ onCalculated }: {
           </div>
         )}
       >
-        Cargalos una sola vez: sirven para todos los cálculos del caso.
+        Los datos se cargan una sola vez y sirven para todos los cálculos del caso.
       </PageHeader>
 
       <div className="case-workspace">

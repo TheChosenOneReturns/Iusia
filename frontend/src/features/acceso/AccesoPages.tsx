@@ -1,10 +1,13 @@
+import '../../styles/acceso.css'
 import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, Scale, ShieldCheck, TrendingUp, User, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Marcado } from '../../components/ui/Marcado'
 import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
 import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
 import { avisarALaPestana, errorDelFragmento, mensajeErrorGoogle, RUTA_VENTANA_GOOGLE } from '../../lib/casos/google'
 import { BotonGoogle } from '../../components/ui/BotonGoogle'
+import { esDemostracion } from '../../lib/casos'
 import { useSession } from '../../lib/casos/session'
 import { CasosError, type InvitacionRecibida, type Sesion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
@@ -124,7 +127,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
             <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={104} className="acceso-mazo" />
             <span className="acceso-eyebrow">Acceso profesional</span>
           </div>
-          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{title}</h1>
+          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave={title} espera={700}>{title}</Marcado></h1>
           <p className="m-0 text-slate-700">{intro}</p>
           {children}
         </div>
@@ -283,6 +286,19 @@ export function IngresarPage() {
     return (
       <AccessLayout title="Ya ingresaste" intro={<>Estás con la cuenta de {session.sesion.usuario.nombre}.</>}>
         <Link to={volver} className="inicio-primario">Seguir</Link>
+      </AccessLayout>
+    )
+  }
+
+  // Una versión para compartir: no pide correo ni contraseña, así nadie escribe los suyos.
+  if (esDemostracion()) {
+    return (
+      <AccessLayout title="Probá Iusia" golpe={golpe} intro="Es una demostración: entrás con una cuenta inventada y nada de lo que cargues queda guardado.">
+        <p className="callout-banner m-0">Usá datos de ejemplo, no los de un cliente. Los cálculos son de verdad.</p>
+        {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
+        <button type="button" className="inicio-primario acceso-enviar" aria-disabled={conGoogle} onClick={() => void ingresarConGoogle()}>
+          {conGoogle ? 'Entrando…' : 'Entrar a probar'}
+        </button>
       </AccessLayout>
     )
   }

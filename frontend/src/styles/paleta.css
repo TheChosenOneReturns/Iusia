@@ -1,0 +1,120 @@
+/* La búsqueda rápida, Ctrl+K (`CommandPalette`). */
+
+/* Paleta de comandos. */
+.command-palette {
+  inline-size: min(36rem, calc(100vw - 2rem));
+  max-block-size: min(70dvh, 32rem);
+  margin: 12dvh auto auto;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: 0 24px 64px light-dark(rgb(20 24 60 / 0.22), rgb(0 0 0 / 0.6));
+  overflow: hidden;
+}
+
+.command-palette::backdrop {
+  background: light-dark(rgb(20 24 60 / 0.28), rgb(0 0 0 / 0.55));
+}
+
+.command-palette-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-block-size: inherit;
+}
+
+.command-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-block-end: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.command-palette-search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.command-palette-search input:focus-visible {
+  outline: none;
+}
+
+.command-palette-list {
+  margin: 0;
+  padding: 0.5rem;
+  overflow: auto;
+  list-style: none;
+}
+
+.command-palette-group {
+  margin: 0.5rem 0 0.25rem;
+  padding-inline: 0.625rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.command-palette-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.command-palette-option[aria-selected="true"] {
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.command-palette-empty {
+  padding: 1.5rem 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .command-palette {
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      scale var(--dur-base) var(--ease-out),
+      overlay var(--dur-base) allow-discrete,
+      display var(--dur-base) allow-discrete;
+  }
+
+  @starting-style {
+    .command-palette[open] {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .command-palette[data-closing] {
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  .command-palette[data-closing]::backdrop {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-exit);
+  }
+
+  .command-palette[data-closing] {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+.command-palette-pregunta { display: block; color: var(--text-muted); font-size: 0.8125rem; }

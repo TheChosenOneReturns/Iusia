@@ -1,0 +1,97 @@
+---
+/** «¿Y si deja de trabajar otro mes?»: los doce resultados reales de la misma persona. La pluma muestra que se puede mover. */
+import haber from '../datos/haber.json'
+import Pluma from '../componentes/Pluma.astro'
+import { diferencia, mesLargo, pesos } from '../contenido/formato'
+
+const { fechas, mejor, fecha_cese_cargada: cargada } = haber.cese
+const mayor = Math.max(...fechas.map((f) => Number(f.diferencia)))
+const inicial = fechas.findIndex((f) => f.fecha_cese === cargada)
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const columnas = fechas.map((f) => ({
+  mes: mesLargo(f.fecha_cese), corto: MESES[Number(f.fecha_cese.slice(5, 7)) - 1], alto: (Number(f.diferencia) / mayor) * 100, cumple: f.cumple_requisitos, mejor: f.fecha_cese === mejor,
+  titulo: !f.cumple_requisitos ? 'Todavía no puede' : f.fecha_cese === cargada ? pesos(f.haber_comparable) : `${diferencia(f.diferencia)} por mes`,
+  detalle: !f.cumple_requisitos ? `${f.falta[0]?.replace(/ al cese; se exigen (\d+).*/, ' y se exigen $1')}.` : f.fecha_cese === cargada ? 'Es lo que cobraría si deja en octubre, como pensaba.' : `Cobraría ${pesos(f.haber_comparable)} en noviembre de 2026.${f.fecha_cese === mejor ? ' Es el mes que más le conviene.' : ''}`,
+}))
+---
+<section class="seccion cese" data-tono="haber" aria-labelledby="cese-titulo" data-cese>
+  <div class="ancho">
+    <div class="texto">
+      <h2 id="cese-titulo">¿Y si deja de trabajar otro mes?</h2>
+      <p class="bajada">Iusia prueba los últimos doce. Mové la fecha: es la misma persona, con los mismos sueldos.</p>
+    </div>
+    <div class="lectura" aria-live="polite"><p class="mes" data-mes>{columnas[inicial]!.mes}</p><p class="display titulo cifra" data-titulo>{columnas[inicial]!.titulo}</p><p data-detalle>{columnas[inicial]!.detalle}</p></div>
+  </div>
+  <div class="campo">
+    <div class="columnas" aria-hidden="true">{columnas.map((c, i) => <i style={`--p:${c.alto.toFixed(1)}%`} data-no={c.cumple ? undefined : ''} data-mejor={c.mejor ? '' : undefined} data-elegida={i === inicial ? '' : undefined}><span>{c.corto}</span></i>)}</div>
+    <label class="oculto" for="cese-mes">Último mes de trabajo</label>
+    <input id="cese-mes" type="range" min="0" max={columnas.length - 1} value={inicial} aria-valuetext={`${columnas[inicial]!.mes}: ${columnas[inicial]!.titulo}`} data-columnas={JSON.stringify(columnas.map(({ mes, titulo, detalle }) => ({ mes, titulo, detalle })))} />
+    <Pluma />
+  </div>
+</section>
+
+<script>
+  import { esperar, Pluma, seMueve, unaVez } from '../guiones/pluma'
+  const seccion = document.querySelector<HTMLElement>('[data-cese]')!
+  const control = seccion.querySelector<HTMLInputElement>('input')!
+  const barras = [...seccion.querySelectorAll<HTMLElement>('.columnas i')]
+  const campo = seccion.querySelector<HTMLElement>('.campo')!
+  const datos: { mes: string; titulo: string; detalle: string }[] = JSON.parse(control.dataset.columnas!)
+  const lugares = (['mes', 'titulo', 'detalle'] as const).map((clave) => [clave, seccion.querySelector<HTMLElement>(`[data-${clave}]`)!] as const)
+
+  function mostrar(i: number) {
+    const dato = datos[i]!
+    for (const [clave, lugar] of lugares) {
+      if (lugar.textContent === dato[clave]) continue
+      lugar.textContent = dato[clave]
+      if (seMueve()) lugar.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(-10% -5% -20% 0)'], translate: ['0 0.5rem', '0 0'] }, { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    }
+    barras.forEach((barra, j) => barra.toggleAttribute('data-elegida', i === j))
+    control.setAttribute('aria-valuetext', `${dato.mes}: ${dato.titulo}`)
+  }
+
+  let tomado = false
+  control.addEventListener('input', () => { tomado = true; mostrar(Number(control.value)) })
+  control.addEventListener('pointerdown', () => { tomado = true; seccion.querySelector<HTMLElement>('[data-pluma]')!.style.display = 'none' })
+
+  if (seMueve()) {
+    seccion.dataset.espera = ''
+    unaVez(campo, async () => {
+      delete seccion.dataset.espera
+      await esperar(1100)
+      const pluma = new Pluma(seccion.querySelector<SVGSVGElement>('[data-pluma]')!, campo)
+      const punta = (i: number) => { const caja = barras[i]!.getBoundingClientRect(); return { x: caja.left + caja.width / 2, y: campo.getBoundingClientRect().bottom - 76 } }
+      for (const i of [9, 8, 7, 6]) {
+        const hasta = i + 2 > 11 ? 11 : i + 2
+        if (tomado) return
+        await pluma.ir(punta(hasta), hasta === 11 ? 600 : 330)
+        if (tomado) return
+        control.value = String(hasta)
+        mostrar(hasta)
+        await esperar(hasta === 11 ? 500 : 170)
+      }
+      for (const i of [7, 6]) { if (tomado) return; await pluma.ir(punta(i), 330); if (tomado) return; control.value = String(i); mostrar(i); await esperar(170) }
+    })
+  }
+</script>
+
+<style>
+  .cese { padding-bottom: 0; overflow: clip; background: linear-gradient(180deg, #f5fbf9, #dff3ec); }
+  .ancho { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  .lectura { min-height: 12.5rem; align-content: end; } .lectura > * { width: fit-content; }
+  .mes { color: var(--tono); font-size: 1.3rem; font-weight: 600; } .mes::first-letter { text-transform: uppercase; }
+  .titulo { font-size: clamp(2.1rem, 4.3vw, 4.4rem); white-space: normal; }
+  [data-detalle] { margin-top: 0.6rem; max-width: 30rem; min-height: 3.1em; color: var(--suave); font-size: 1.2rem; line-height: 1.4; }
+  .campo { position: relative; height: clamp(19rem, 46svh, 28rem); margin: 2.5rem calc(var(--margen) * -1) 0; }
+  .columnas { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: clamp(3px, 0.6vw, 10px); padding-inline: clamp(6px, 1vw, 16px); }
+  i { position: relative; flex: 1; height: calc(3.6rem + var(--p) * 0.8); border-radius: clamp(6px, 1vw, 16px) clamp(6px, 1vw, 16px) 0 0; background: color-mix(in srgb, var(--tono) 42%, #fff); font-style: normal; transform-origin: 50% 100%; transition: background 0.25s, translate 0.45s var(--resorte), scale 0.9s var(--salida); }
+  i[data-no] { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--tono) 26%, transparent) 0 3px, transparent 3px 10px); }
+  i[data-elegida] { background: var(--tono); translate: 0 -0.7rem; box-shadow: 0 1rem 0 var(--tono); }
+  i[data-no][data-elegida] { background: color-mix(in srgb, var(--tinta) 62%, #fff); box-shadow: 0 1rem 0 color-mix(in srgb, var(--tinta) 62%, #fff); }
+  i span { position: absolute; inset: auto 0 1rem; text-align: center; font-weight: 600; font-size: clamp(0.82rem, 1.2vw, 1.1rem); } i[data-elegida] span { color: #fff; }
+  [data-espera] i { scale: 1 0; }
+  i:nth-child(1) { transition-delay: 0s, 0s, 0.02s; } i:nth-child(n+4) { transition-delay: 0s, 0s, 0.1s; } i:nth-child(n+7) { transition-delay: 0s, 0s, 0.2s; } i:nth-child(n+10) { transition-delay: 0s, 0s, 0.3s; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .campo:has(input:focus-visible) i[data-elegida] { outline: 3px solid var(--violeta); outline-offset: 3px; }
+  @media (width < 52rem) { .ancho { grid-template-columns: 1fr; } .lectura { min-height: 10.5rem; } i span { writing-mode: vertical-rl; rotate: 180deg; margin-inline: auto; } }
+</style>

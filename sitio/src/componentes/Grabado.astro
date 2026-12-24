@@ -1,0 +1,9 @@
+---
+/** Un grabado de la casa (src/grabados/). Es adorno: el lector de pantalla no lo nombra. */
+const dibujos = import.meta.glob<string>('../grabados/*.svg', { eager: true, query: '?url', import: 'default' })
+interface Props { dibujo: string; class?: string }
+const { dibujo, class: clase } = Astro.props
+const url = dibujos[`../grabados/${dibujo}.svg`]
+if (!url) throw new Error(`No existe el grabado ${dibujo}`)
+---
+<span class:list={['grabado', clase]} style={`--dibujo:url("${url}")`} aria-hidden="true"></span>

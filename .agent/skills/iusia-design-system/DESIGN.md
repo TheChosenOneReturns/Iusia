@@ -7,7 +7,7 @@
 > - **Diagnóstico y mejoras pendientes:** [`docs/experiencia/analisis-ux-v5.md`](../../../docs/experiencia/analisis-ux-v5.md).
 > - **Figma:** [Iusia v5 · Valores](https://www.figma.com/design/aE2qJCr2JWw5bRPPLHD3C1), con variables, assets y capturas de la app.
 >
-> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/index.css` y como variables de Figma. No se escriben a mano en los componentes. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos; la v5.4 da sentido a la marca (la «I» de *ius* como columna), suma el mazo con su sonido y los grabados de fondo, vuelve violeta la acción primaria y deja Inicio casi limpio. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
+> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/styles/tema.css` y como variables de Figma. No se escriben a mano en los componentes. Los estilos de una pantalla van en su hoja de `frontend/src/styles/`: `frontend/src/index.css` explica cómo se ordenan. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos; la v5.4 da sentido a la marca (la «I» de *ius* como columna), suma el mazo con su sonido y los grabados de fondo, vuelve violeta la acción primaria y deja Inicio casi limpio. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
 
 ---
 
@@ -244,7 +244,7 @@ Desde la v5.6, cada pantalla de trabajo tiene su viñeta: **un objeto del oficio
   - **el holograma:** un brillo tornasolado (rosa, violeta y celeste, los del holograma de §3.3) cruza la viñeta una sola vez, a los 0,7 s;
   - **flota:** al bajar la página, la viñeta se mueve más lento que el contenido y se desvanece (`animation-timeline: scroll()`, donde el navegador lo permite).
 - No se imprime, se oculta con colores forzados y nunca va detrás de datos, tablas ni formularios.
-- **Una viñeta nueva:** dibujarla en `generar-vinetas.mjs`, sumar su nombre a `GrabadoVineta` (`components/brand/Vineta.tsx`) y su regla `.vineta[data-grabado="…"]` en `index.css`. Un test controla que cada nombre tenga su archivo y su regla.
+- **Una viñeta nueva:** dibujarla en `generar-vinetas.mjs`, sumar su nombre a `GrabadoVineta` (`components/brand/Vineta.tsx`) y su regla `.vineta[data-grabado="…"]` en `styles/marca.css`. Un test controla que cada nombre tenga su archivo y su regla.
 
 ### 3.3.3 Los retratos de la cuenta
 
@@ -268,7 +268,7 @@ La foto de perfil es un **retrato grabado**: un busto genérico dentro de un med
 
 ### 3.3.4 Los ornamentos de imprenta de valores
 
-Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un título de valores, siempre **alrededor** de los datos. Los dibuja `frontend/scripts/generar-ornamentos.mjs`; el grano y la tinta irregular son ruido SVG en `index.css`.
+Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un título de valores, siempre **alrededor** de los datos. Los dibuja `frontend/scripts/generar-ornamentos.mjs`; el grano y la tinta irregular son ruido SVG en `styles/tema.css`.
 
 | Pieza | Qué es | Dónde | Movimiento (con movimiento permitido) |
 | --- | --- | --- | --- |
@@ -608,9 +608,10 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 
 | Ruta | Pantalla | Módulo | Ficha |
 | --- | --- | --- | --- |
-| `/` | Landing pública, con o sin sesión | — | §11.17 |
+| `/` | Lleva a Inicio; sin sesión, al ingreso | — | §11.17 |
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
+| `/guia` | Guía de herramientas | `inicio` | §11.20 |
 | `/calculo-rapido` | Lleva a `/caso`: el cálculo rápido se retiró | — | §11.3 |
 | `/clientes`, `/clientes/:id` | Clientes y su ficha | `casos` | §11.18 |
 | `/agenda` | Agenda del estudio | `casos` | §11.19 |
@@ -627,20 +628,9 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
 | `/indices` | Índices oficiales | `indices` | §11.14 |
 
-Todas, salvo el acceso, la verificación y la landing, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz `/` es la landing pública (§11.17), con o sin sesión: sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, un solo botón, «Abrir Iusia», a `/inicio`.
+Todas, salvo el acceso y la verificación, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz `/` va a `/inicio`.
 
-**El sitio público** (§11.17) es otro origen, construido aparte con Astro (`frontend/sitio/`). Su portada es la misma landing:
-
-| Ruta del sitio | Página |
-| --- | --- |
-| `/` | Portada: las piezas de la landing |
-| `/funciones/` | Las funciones: un billete por módulo |
-| `/funciones/<módulo>/` | Una página por módulo (`haber-inicial`, `retiro-por-invalidez`, `pension-por-fallecimiento`, `moratoria`, `movilidad`, `comparar-escenarios`, `liquidacion-de-sentencias`, `calculadoras`, `indices-oficiales`) |
-| `/trazabilidad/` | Cómo se lee un paso, las constancias y la firma comprobada en el navegador |
-| `/privacidad-y-seguridad/` | Qué hace Iusia con los datos de un caso |
-| `/preguntas-frecuentes/` | Preguntas generales y por función |
-
-El sitio no conoce la sesión de la plataforma: sus llamados son siempre «Crear cuenta» e «Ingresar», enlaces a `PUBLIC_URL_APP`.
+**El sitio público** es otro proyecto, en `sitio/` (§11.17), con sus propias direcciones.
 
 ### 9.2 Recorrido principal
 
@@ -676,17 +666,19 @@ flowchart TD
   - al pie, la **columna grabada** (§3.3.1), al 30 %, desvanecida hacia arriba. Va **entera o no va**: el riel mide el lugar libre debajo del menú y la muestra solo si entra con al menos 9rem (hasta 17rem). Aparece con un fundido y una subida, cuando el riel ya casi terminó de moverse, y se va rápido. Abierto, los títulos de grupo suelen quitarle el lugar.
 - **Barra superior:**
   - miga de pan y chip del caso abierto o del período de alta;
-  - **Buscar** (`Ctrl K`);
+  - **Buscar** (`Ctrl K`): por el nombre de la pantalla o por la pregunta que responde;
+  - **Guía** (§11.20);
   - el **tema**, siempre a mano junto a la persona (§5.2);
   - **la persona** (iniciales en un sello morado, nombre y flecha), que abre el **menú de la cuenta** (§9.3.1);
-  - el **estado del servidor:** un punto con el servidor real, y «Modo Mock (:4010)» en ámbar con el de demostración.
+  - el **estado del servidor:** un punto con el servidor real, y «Modo Mock (:4010)» en ámbar con el de demostración. En el teléfono, el punto verde no aparece: no pide nada y le quitaba el lugar al buscador.
 - **Hilo del caso** (en las pantallas de cálculo):
   - las etapas `Carga · Haber inicial · Comparación · Movilidad · Liquidación · Entrega`;
   - estados pendiente, actual, hecha (check, fecha y versión de datos), con error y desactualizada;
   - no es un stepper obligatorio;
   - en retiro y pensión, la etapa del haber toma el nombre de la prestación y no aparecen la carga ni la comparación;
-  - por debajo de 76rem es una sola línea que se desplaza, con un fundido a la derecha; al navegar, la etapa actual se desplaza a la vista;
-  - a la derecha, **Guardar caso**.
+  - es una barra que flota **abajo a la izquierda**, con «Etapa» y el nombre de la actual. Al tocarla se ven todas. No cuenta pasos: el «1 de 4» es del formulario, y dos cuentas en la misma pantalla confunden;
+  - a la izquierda, porque **el botón principal de una pantalla va siempre a la derecha** y no puede quedar tapado;
+  - al lado, **Guardar caso**.
 - **Móvil** (< 62rem): barra superior compacta y **barra inferior** con `Inicio · Caso · Liquidación · Más`. «Más» abre el menú completo y el selector de tema. Respeta `env(safe-area-inset-bottom)`.
 
 ### 9.3.1 El menú de la cuenta
@@ -849,15 +841,17 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.2 Inicio
 
-- **Propósito:** responder «¿qué caso trabajamos hoy?» de un vistazo. **Casi limpio:** una pregunta, dos acciones y los atajos.
+- **Propósito:** empezar o seguir un caso. Responde tres preguntas, en este orden: «¿Qué caso trabajamos hoy?», «¿Con qué empezás?» y «¿Qué necesitás saber?».
 - **Orden:**
-  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y el tribunal grabado a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
-     - Sin cálculo: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** (primario sobre la noche) y **Probar con un caso de ejemplo**.
-     - Con cálculo: «Continuar donde dejaste», el alta, el criterio, la versión de datos, el **valor facial** y **Ver resultado**.
-  2. **Empezar un trámite:** seis atajos (`.atajo`) con el ícono en su denominación y el nombre. La descripción va como `title` y para lectores de pantalla.
-  3. **Casos recientes** (tres filas), con sesión: llegan después de la sesión y, abajo del pórtico, no corren lo que ya se ve (CLS 0).
-  4. **Al pie**, en una línea: «¿Ya tenés datos?» con **Abrir una solicitud guardada** (JSON) e **Importar la Historia Laboral**.
-- **Reglas:** los montos publicados y el elenco no viven en Inicio. Los montos están en la carga del caso. El grabado se imprime una vez por sesión.
+  1. **Pórtico** (`.inicio-portico`): la noche violeta con el tribunal grabado, la fecha del día y **una sola acción**.
+     - Sin cálculo: **Cargar un caso**, o **Seguir con «…»** si hay uno abierto.
+     - Con cálculo: «Continuar donde dejaste», el alta, el importe y **Ver resultado**. Si no se cumple algún requisito, el importe lleva al lado «No cumple los requisitos: es una referencia». Un número suelto parece un derecho.
+  2. **¿Con qué empezás?** Cuatro fichas (`.atajo`) por lo que la persona tiene en la mano: la Historia Laboral, solo los datos, una sentencia o un recibo. Cada una abre la pantalla que lo recibe, con la importación ya a la vista si corresponde. Debajo, **Abrir solicitud descargada**.
+  3. **Al costado, los casos** (`TusCasos`): los cuatro más recientes. Quien todavía no tiene ninguno ve **Tu primer caso**: cuatro pasos y **Practicar con un ejemplo**, que abre la guía (§11.20).
+  4. **¿Qué necesitás saber?** Las doce herramientas, una sola vez cada una, por la pregunta que responden: «¿Ya se puede jubilar?», «¿Cuánto le deben?». Van en tres momentos: antes de pedir el beneficio, cuando ya cobra y para una consulta suelta. La que parte de un caso lo dice: «con un caso cargado».
+- **La lista de preguntas es una sola** (`features/inicio/preguntas.ts`). La usan Inicio, el buscador y la guía de herramientas. Una pantalla nueva del menú suma ahí su pregunta; un test lo exige.
+- **El cielo sigue la hora** (`features/inicio/cielo.ts`): amanecer, día, atardecer y noche, con el sol o la luna en su arco. El lado del texto queda siempre de noche, así el contraste no cambia.
+- **Reglas:** los montos publicados y el elenco no viven en Inicio. El grabado se imprime una vez por sesión. Lo que llega después de la sesión tiene su lugar reservado (CLS 0).
 
 ### 11.3 Cálculo rápido (retirado)
 
@@ -1085,45 +1079,14 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Montos de un período** (`GET /v1/montos/{periodo}`, contrato T-94; `MontosDelPeriodo.tsx`): un mes, desde abril 1995. El resultado muestra el haber mínimo, el máximo y la PBU como tres indicadores, las notas de la tabla y una tabla con concepto, monto, norma (enlace a la fuente) y «Rige desde». Suma la PUAM (desde 2016-07), la movilidad con su IPC de referencia (desde 2024-07), el bono y el SMVM solo si la API los manda. Al pie, la norma general y el sitio donde se leyó. Fuera de la cobertura, el aviso de datos faltantes con el mensaje de la API. No calcula ni valida la cobertura: el rango lo dice la API.
 - **Resultado:** veredicto con el total y el sello de la tasa (su nombre y la fecha) o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
 
-### 11.17 Landing
+### 11.17 El sitio público
 
-- **El diseño vigente está en [`frontend/sitio/DESIGN.md`](../../../frontend/sitio/DESIGN.md)** («La lámina viva»): color, tipografía, retícula, vectores, cada pieza de la portada, movimiento, accesibilidad, rendimiento, cómo se verifica y los ajustes que hubo al implementarlo. Rige para la raíz de la app y para la portada del sitio, que usan las mismas piezas.
-- **Dos lugares, una sola landing:** las piezas de `features/landing/` no importan el router ni la sesión. Piden los enlaces, el acceso y los datos del servidor a `entorno.ts` (`useEntorno`).
-  - La raíz de la app (`LandingPage.tsx`) les da el entorno de la plataforma (`ShellLink`, la sesión y las consultas del marco) y suma el encabezado y el pie con sesión. Sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, «Abrir Iusia».
-  - La portada del sitio público monta las mismas piezas como islas (`frontend/sitio/src/islas/Landing.tsx`), con el entorno de omisión: enlaces comunes a `PUBLIC_URL_APP`, sin sesión, y `GET /v1/salud` de `PUBLIC_URL_API`.
-  - Una pieza tiene que poder renderizarse en el servidor y no puede tocar `window` en el render. Lo que depende del movimiento va con `usePuedeAnimar()` (`vista.ts`), que vale `false` mientras se hidrata, así el HTML del servidor y el primer render del cliente coinciden. Las imágenes se importan con `?url`.
-- **Datos:** los montos, los pasos, los escenarios, la constancia y su verificación salen de los ejemplos dorados de `contracts/ejemplos/` importados de forma estática (`features/landing/ejemplo.ts`). La landing no llama al motor ni opera con montos; `Number()` solo ubica coordenadas y proporciones.
-- **Nada inventado:** sin testimonios, cantidades de clientes, precios ni competidores; sin enlaces a páginas que no existen.
-- **Rendimiento:** `motion/react`, los ejemplos y los vectores viven solo en el chunk de la landing; el paquete principal (`index-*.js`) no los carga. Las obras grabadas (`ObraGrabada`) se piden con `import()` al acercarse a la vista.
+La presentación de Iusia vive en [`sitio/`](../../../sitio/README.md), un proyecto de Astro que no comparte código con la aplicación y se publica por separado. Su diseño está en [`sitio/DESIGN.md`](../../../sitio/DESIGN.md).
 
-#### El sitio público
-
-- **Qué es:** un sitio aparte de la plataforma, en `frontend/sitio/`, para que un buscador encuentre cada función con su norma. Astro genera HTML estático por página, y las islas de React reusan `frontend/src` (la marca, `features/landing/`, `CodigoQr`, `lib/format.ts` y los tokens de `index.css`). El paquete de la plataforma no carga nada del sitio.
-- **Direcciones:** se fijan al construir.
-  - `PUBLIC_URL_SITIO` da la canónica, el sitemap y `robots.txt`.
-  - `PUBLIC_URL_APP` es adonde llevan «Crear cuenta» e «Ingresar».
-  - `PUBLIC_URL_API` sirve solo para `GET /v1/salud`. Sin ella, la franja de los datos no se arma. La API tiene que permitir el origen del sitio (CORS).
-- **Marco de cada página:** el encabezado fijo sobre el marfil y el pie. Entre páginas, la hoja cambia con una View Transition entre documentos (`@view-transition`); la viñeta del billete viaja a la portada del módulo, y con movimiento reducido solo hay un fundido.
-  - El encabezado lleva la marca, la navegación del sitio con la página actual marcada y los dos llamados. Debajo de 62rem, la navegación va en un menú hecho con `<details>`, que abre sin JavaScript; debajo de 40rem, «Ingresar» pasa al menú.
-  - El pie lleva la navegación, «Verificar una constancia» e «Ingresar».
-  - Cada página interna abre con una portada en papel: miga de pan, rótulo, `h1`, bajada y, en los módulos, su viñeta en su color de denominación. Sigue en bloques de papel, con las filas y las tarjetas que se asientan al entrar en vista donde hay `animation-timeline: view()`.
-- **Portada:** las piezas de la landing, en el orden de §7 de `frontend/sitio/DESIGN.md`, como islas: el héroe con `client:idle` y las demás con `client:visible` a 400 px. El encabezado y el pie son los del sitio. Sin JavaScript, cada pieza se lee entera en su cuadro final; un guion en línea pone `data-emision` antes de pintar, solo con movimiento permitido.
-- **Página de cada módulo** (`/funciones/<módulo>/`, sin islas):
-  - qué resuelve y qué incluye, en una tarjeta con el canto en el color del módulo;
-  - «El cálculo, paso a paso» con un ejemplo dorado del contrato: cifras, tabla con desplazamiento propio, pasos de la trazabilidad y lo que la respuesta advierte, tal cual;
-  - las normas que cita el ejemplo y sus fuentes oficiales, sacadas de la traza sin repetir;
-  - las preguntas, las otras funciones y el llamado, que vuelve a la pantalla del módulo.
-
-  El contenido está en `sitio/src/contenido/` (`modulos.ts` y `ejemplos.ts`): cada frase cita la tarea de MEMORY.md en que se apoya.
-- **Trazabilidad** (`/trazabilidad/`): cómo se lee un paso, qué sella una constancia, reproducir y comparar, y la firma comprobada en el navegador (`VerificarFirma`, isla `client:visible`). Usa `firmaEnElNavegador` de la verificación pública con la constancia y la clave pública de ejemplo del contrato. Se puede cambiar un carácter de la huella para ver que la firma deja de corresponder. Sin JavaScript, el botón queda deshabilitado y la página lo explica.
-- **Privacidad y seguridad** y **preguntas frecuentes:** solo lo que hace el código; cada página cita en su encabezado los archivos donde se verificó. No son la política legal: las páginas legales se publican cuando estén los textos.
-- **Buscadores:**
-  - cada página tiene título, descripción de hasta 160 caracteres, canónica, Open Graph y `lang="es-AR"`;
-  - datos estructurados: Organization en todas, SoftwareApplication en la portada (sin precio ni calificaciones), BreadcrumbList en las internas y FAQPage donde hay preguntas;
-  - `sitemap-index.xml` (sin la 404) y `robots.txt`.
-
-  `npm run sitio:revisar` controla todo eso sobre el sitio construido. Todo el contenido se lee sin JavaScript. Falta una imagen para `og:image`.
-- **Ganchos estables:** `data-pagina` en el marco, `data-seccion` en la portada interna y en el llamado, `data-bloque` en cada bloque, `data-llamado` en los llamados y `data-modulo` donde va un color de denominación.
+- **La raíz de la aplicación** lleva a `/inicio` y, sin sesión, al ingreso.
+- **Lo que tiene que seguir igual en los dos lados:** la marca, el violeta, las letras, los grabados, la pluma y el tono de cada herramienta. Si cambia acá, se cambia también en `sitio/src/estilos/base.css`.
+- **Lo que promete el sitio** es lo que la aplicación hace. Una función nueva o que cambia se revisa en `sitio/src/contenido/`.
+- **El sitio enlaza a:** `/crear-cuenta`, `/ingresar?volver=…` y `/verificacion`. Si una de esas direcciones cambia, avisar.
 
 ### 11.18 Clientes
 
@@ -1144,9 +1107,48 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Orden:** Vencidas, Para hoy, En los próximos 7 días, Más adelante y Sin fecha. Un grupo vacío no aparece. Arriba, una línea con las cuentas y «Ver N tareas sin responsable».
 - **Fila:** casilla, título, caso, responsable, nota y, a la derecha, cuándo vence con el día de la semana. En el teléfono, primero la fecha.
 - **La fecha siempre dice quién la puso, cuándo y su origen.** La pantalla avisa que Iusia no calcula plazos, y no propone ninguno.
-- **Completar es en el lugar:** la fila queda tachada donde estaba y se puede desmarcar. Editar, reasignar y borrar van en el menú, solo para quien puede cambiar el caso.
+- **Completar es en el lugar:** la pluma tilda y tacha, y la fila queda donde estaba y se puede desmarcar. Con todo hecho, la agenda recibe el sello «Al día». Editar, reasignar y borrar van en el menú, solo para quien puede cambiar el caso.
 - **En la portada del caso** va la misma lista, sin repetir el caso, con «Hechas» plegado.
 - **En Inicio**, junto a la fecha del día: «2 tareas vencidas y 1 para hoy», solo lo propio y lo que no tiene responsable. Sin nada de eso, no aparece.
+
+### 11.20 La guía
+
+Enseña sobre la aplicación de verdad, no sobre dibujos de la aplicación. Está en `features/guia/` y viaja en su propio chunk.
+
+- **Se abre desde «Guía»**, en la barra de arriba de cualquier pantalla: «Cómo se usa esta pantalla», «Recorrer un caso completo» y «Todas las herramientas». También desde el buscador y desde Inicio, si no hay casos.
+- **La guía viva** (`GuiaViva.tsx`) ilumina una parte de la pantalla y pone al lado una tarjeta con un título y dos oraciones como mucho.
+  - **No bloquea nada:** la pantalla sigue andando. Si la persona se va por su cuenta, el recorrido queda en pausa y se puede retomar.
+  - **Hacer de verdad también avanza:** en «Revisá y calculá», tocar el botón iluminado o el de la tarjeta es lo mismo.
+  - La tarjeta va al primer costado donde entra sin tapar lo iluminado. En el teléfono va al pie, o arriba si lo que señala está abajo.
+  - El foco va al título en cada paso. Escape termina y devuelve el foco. Con las flechas se pasa de un paso a otro y, en el teléfono, también con el dedo.
+- **La pluma** (`escena.ts`, `Pluma.tsx`) es quien guía. No es un personaje: es la herramienta de la casa, la misma de los grabados.
+  - **Dibuja el marco** de lo iluminado de un trazo, con la punta en el extremo de la línea, y después pasa por lo que importa (`recorre`), que se recuadra en tinta y se borra.
+  - **Escribe el caso de verdad** (`demostracion.ts`): en el recorrido completo los campos arrancan vacíos y se completan delante de la persona, en la pantalla real. Si se avanza, se cierra o se toca la pantalla antes de que termine, lo que faltaba queda escrito: nunca se ve un ejemplo a medias.
+  - En el primer paso trae la hoja de la Historia Laboral; en «Entregalo», abre el menú; al final, firma y el lacre sella la tarjeta, con el golpe del mazo si el sonido está activado.
+  - Descansa en la esquina del marco, afuera: nunca queda encima de un dato.
+- **El fundamento se abre de verdad:** la pluma toca «Ver fundamento», la luz pasa a la ventana y recorre la cuenta, la norma y los criterios. Mientras dura la guía, `Dialogo` se muestra como `popover` (`data-guia-abre`), sin bloquear la página: la tarjeta sigue a mano. Al seguir, se cierra.
+- **«Cambiá un dato y mirá»** (`Probar.tsx`) rehace el haber del ejemplo con otro dato: lo hace la pluma una vez y después la persona. El importe lo da siempre el servidor. Uno de los datos deja de cumplir los requisitos a propósito: se ve cómo se avisa. Al dejar el paso, el ejemplo vuelve a quedar como estaba.
+- **Las doce herramientas se ven funcionando** (`enVivo`). La pluma carga datos ficticios, se calcula y se recorre el resultado. Cada ejemplo está elegido para que haya algo que ver: en comparar, alguien que se jubiló en 2015; en encuadre, una docente con años comunes; en «Comparar con ANSES», un detalle con tres errores; en la pensión, un hijo mayor que no tiene derecho.
+  - Haber inicial empieza con el caso ya calculado (`preparar`) y los índices, que son públicos, se muestran como están.
+  - Lo que una pantalla guarda ella y no el caso (Moratoria) se completa en el campo (`Trazo.pone`), como si lo escribiera la persona.
+  - **Solo si la persona no tiene nada cargado** (`hayAlgoPropio`). Con algo propio, en cualquier pantalla, la guía señala las partes y no escribe (`porPantalla`).
+  - Al terminar, «Usarla con lo mío» saca los datos de ejemplo y deja la pantalla vacía. Debajo ofrece dos herramientas que todavía no se vieron.
+- **Las pantallas del estudio también tienen la suya** (`recorridosDelEstudio.ts`): casos y papelera, portada del caso, clientes, agenda, entrega y cuenta. Ahí los datos son los de la persona: la guía abre menús y pestañas, pero **no crea, mueve ni borra nada**.
+  - **La escena chica** (`Escenita.tsx`) muestra, dentro de la tarjeta, lo que no conviene hacer con un caso real: la pluma lleva un caso a la papelera y lo restaura, marca una tarea, reserva un caso o comprueba un papel. Es un dibujo, oculto para el lector de pantalla: lo que explica está en el texto.
+  - **Pestañas y secciones plegadas** (`Paso.vista`): la pluma toca la que hace falta. Al cerrar, la pantalla vuelve a como estaba.
+- **La guía sabe qué se está mirando.** Con la papelera abierta, lo primero que ofrece es «Cómo funciona la papelera» (`tema`). Si la pantalla tiene varias partes, el menú suma atajos para ir directo a una (`atajo`). El menú de la cuenta tiene «Cómo funciona tu cuenta». En pausa, se puede ver la de la pantalla donde se está.
+- **Lo que estaba a medio cargar vuelve.** Una liquidación o una calculadora empezada no es un caso que se guarde solo: si se abre el recorrido completo, se aparta en memoria y vuelve al cerrarlo. Al salir de la cuenta se olvida, junto con el recorrido (`olvidarGuia`): era de esa persona.
+- **Cada momento tiene su grabado**, tenue, en la esquina de la tarjeta: el mismo de su pantalla. En el recorrido completo la tarjeta nombra el momento (Cargar, Calcular, Entender, Seguir, Entregar). Tocar un tramo ya hecho de la barra vuelve a ese paso.
+- **Se retoma:** si el recorrido completo se cierra a mitad de camino, la guía de herramientas ofrece seguir desde ese paso mientras el ejemplo siga en memoria.
+- **«Reproducir»** pasa los pasos solo, cuando hubo tiempo de leer y la pluma terminó. El tramo de la barra se llena mientras tanto. Se pausa en cualquier momento.
+- **Con movimiento reducido o en modo liviano** no hay pluma ni viajes: cada cosa aparece en su lugar y el ejemplo ya está escrito. «Reproducir» funciona igual.
+- **Un paso que en esa pantalla no existe** (el menú lateral en el teléfono) se saltea en el momento, sin mostrarse.
+- **El caso de ejemplo** es el ficticio del contrato. No se guarda, ni solo ni a mano, y se dice en la barra de arriba y en la del caso. Antes de cargarlo, cuida el caso que haya (E1-06).
+- **Los recorridos** están en `recorridos.ts`: el del primer caso, de la carga a la entrega, uno corto por pantalla y los que se ven funcionando. Cada paso señala un selector real. `tests/e2e/guia.spec.ts` los recorre todos: si una pantalla cambia y un paso queda señalando la nada, falla.
+- **La guía de herramientas** (`/guia`) lista las doce con su pregunta, qué necesita y qué da, y abajo lo que organiza el estudio: casos, clientes, agenda y cuenta. Se filtra por lo que se tiene a mano: las fichas viajan a su lugar nuevo. «Ver cómo se usa» abre la pantalla con su recorrido, y las que la persona ya vio dicen «Vista» (`iusia-guia-vistos`, en el equipo: es una preferencia, no tiene nada del caso: de la portada de un caso guarda `/casos/:id`, sin decir cuál).
+- **Motion**: la guía usa `motion/mini` y el resorte `spring`, no `motion/react`. La guía viva pesa 19 kB comprimidos y se baja recién al abrirla. Se descartaron las librerías de recorridos: driver.js y Joyride solo iluminan y muestran un cartel, y Shepherd e Intro.js piden licencia comercial. GSAP y anime.js pesan más y hacen lo mismo que ya da Motion.
+- **Fluidez** medida en la versión final: 155 cuadros por segundo o más en una computadora normal y de 47 a 68 con el procesador frenado cuatro veces (2026-12-23). Cuatro vueltas seguidas no acumulan memoria.
+- **Voz:** dice para qué sirve, no cómo está hecho. Nada de «la API», «el motor» ni «JSON».
 
 ---
 
@@ -1160,6 +1162,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | --- | --- |
 | **Botón** | Primario morado Iusia (uno por zona), secundario con borde, fantasma y peligro. Alto mínimo de 44 px. Sobre la noche: el primario en `--text-on-ink-accent` con texto noche, y el secundario translúcido con borde lila |
 | **Campo de texto** | Etiqueta visible arriba, ayuda debajo y error con ícono. Montos con `inputmode="decimal"`, períodos `AAAA-MM` y validación al salir del campo |
+| **Casilla y opción** (`styles/marcas.css`) | Todo `input` de la plataforma, sin una clase. La casilla se tilda de un trazo que se pasa apenas del cuadro; la opción elegida queda encerrada a mano; la fila se tiñe desde la marca. Al señalarla, la tilde se insinúa. Verde solo para lo hecho (`--marca-tinta`), nunca del color del módulo: en Liquidación se leería como un error |
+| **Interruptor** (`.interruptor`) | La perilla se estira al apretarla, llega con envión y muestra la tilde |
+| **Marcado** (`Marcado`) | Subraya o encierra algo a mano. Con `clave`, la primera vez de la visita viene la pluma (§15.7). Uno por pantalla, además del título |
 | **Campo opcional plegado** (`.campo-opcional`) | `<details>` con rótulo y propósito. Se abre solo con valor o error |
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
 | **Grupo repetible** | Un `fieldset` por fila («Cargo 1», «Período simultáneo 2»), con «Quitar» y un botón «Agregar…» al pie |
@@ -1169,13 +1174,16 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Desde una planilla** (`PlanillaInput`, `.planilla`) | Plegado al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
 | **Atajo a datos del caso** (`.atajo-carga`) | Una fila con el ícono del módulo, qué hay y un botón: «Usar las de la carga», «Completar los haberes» |
 | **Importar la Historia Laboral** | Zona para soltar el archivo, lectura en el navegador con progreso cancelable y filas lista / para revisar / omitida |
-| **Control segmentado** | Filtros de vista y densidad, con indicador deslizante |
+| **Control segmentado** (`.segmented-group`, `.casos-pestanas`) | Filtros de vista y densidad. La elegida se desliza hasta la nueva; donde el navegador no sabe anclar, cambia en el lugar |
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Resumen de errores** | Recibe el foco y lista los campos por su nombre, con enlaces. El mensaje queda junto al campo |
 | **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés Si el dato se carga en otra pantalla, «Corregir «…» en Liquidación» lleva ahí con el dato marcado (`enOtraPantalla` y `useLlegaPorCorregir`). |
 | **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
 | **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
+| **Reparto** (`Reparto`) | De qué está hecho un importe: barra repartida y partes que se tocan (§21.1bq) |
+| **Tabla plegada** (`TablaPlegada`) | Los números uno al lado del otro, para quien los quiere así. En papel sale abierta |
+| **Lectura** (`Lectura`) | Lo que dice un gráfico en el punto elegido, en grande (§21.1br) |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
 | **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
@@ -1187,10 +1195,10 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Menú de fila** (`RowMenu`) | «⋯» con las acciones secundarias de un registro (archivar, restaurar) |
 | **Anclas** (`SectionAnchorNav`) | Pestañas de los apartados de un resultado; marcan el que está a la vista |
 | **Casos recientes** | Tres filas al pie de Inicio, con sesión |
-| **Hilo del caso** | Etapas con estado y enlaces, y «Guardar caso» a la derecha |
+| **Hilo del caso** | Abajo a la izquierda: etapas con estado y enlaces, y «Guardar caso» |
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
-| **Panel de entrega** | Formato, alcance y vista previa de la portada |
+| **Panel de entrega** | Formato, alcance y la portada arriba de los papeles en abanico; al cambiar el alcance llega otra |
 | **Diálogo** (`Dialogo`) | `<dialog>` nativo, para acciones destructivas, reingresar a la sesión, resolver un conflicto o ver el fundamento. Nunca la primera opción |
 | **Botón de Google** (`BotonGoogle`) | «Continuar con Google» con los colores de las pautas de Google (claro u oscuro según el tema) y la «G» sin tocar. Ancho completo en el acceso, debajo del principal; en el diálogo de reingreso, para las cuentas con Google |
 | **Hoja inferior** (`xs`) y **panel lateral** | Detalle de fila, menú «Más» y entrega |
@@ -1204,6 +1212,11 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 ### 12.2 Formularios
 
 - **Etiqueta siempre visible:** el placeholder nunca es la única etiqueta.
+- **Primero lo que se sabe:** la persona y sus fechas antes que la prestación, y el criterio técnico al final. En los servicios, la Historia Laboral, después cargarlos a mano y recién entonces los demás documentos.
+- **El valor inicial es el caso común.** Un trabajo cargado a mano empieza «Con aportes». Destildado, dice al lado qué pasa: «Sin aportes, no suma años». Antes arrancaba destildado y 36 años daban cero sin ningún aviso.
+- **El botón principal, a la derecha.** En el teléfono ocupa todo el renglón.
+- **El título de la pantalla es el nombre del menú,** con una oración que dice qué responde.
+- **Lo que no tiene efecto no ocupa lugar:** sin datos para revisar no hay aviso, y sin ajustes activos queda un renglón.
 - **Agrupar** con `fieldset` y `legend`, en el lenguaje del dominio: «Causante y fechas», «Haberes percibidos», «Cargos del régimen», «Título de ejecución».
 - **Un paso a la vez** cuando un formulario tiene más de 12 campos visibles. Hoy falta en retiro, liquidación y en el paso 1 de la carga con un régimen especial (§21).
 - **Mostrar solo lo que corresponde:** los campos de una modalidad aparecen al elegirla. El borrador conserva los de todas las modalidades para que volver no borre, y la solicitud lleva solo los de la elegida.
@@ -1358,7 +1371,9 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - la validación aparece con un fundido, **sin sacudidas**.
 - **Gráfico de movilidad:** la línea legal se dibuja en 900 ms, y la judicial, después.
 - **Cambio de paso** (carga, retiro, liquidación): el panel nuevo entra con un fundido y 12 px desde el costado (`paso-entra`, `--dur-slow`).
-- **Plegados:** `<details>` abre y cierra con su altura (`--dur-base`), y el chevron gira.
+- **Plegados:** todo `<details>` del contenido abre y cierra con su altura (360 ms), y el chevron gira. Lo que aparece al marcar una casilla también se despliega.
+- **Al bajar** (`lib/asomar.ts`): cada `.surface` que asoma por abajo sube 28 px, su ícono se dibuja y sus barras crecen una vez. Nada se esconde de antemano: si no corre, la pantalla se ve igual.
+- **Íconos:** el de la pantalla se dibuja al entrar, y el del menú, al señalarlo.
 - **Mosaicos de Inicio:** al pasar el mouse, el ícono se llena del tono y la tarjeta sube 2 px con una sombra en su denominación.
 - **Cambio de tema:** un círculo que crece desde el botón (400 ms).
 
@@ -1386,7 +1401,7 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
   - las pantallas cambian con un fundido (160 y 200 ms), el acceso entra sin la transición del panel y el tema cambia con un fundido;
   - el menú se pliega sin animar su ancho.
 
-  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones.
+  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones. También los gestos cortos (`gestosPermitidos`): la pluma, las casillas y lo que entra al bajar. Con «Livianas» elegida por la persona, tampoco esos.
 
   **Manda la persona** (Cuenta → Preferencias → Animaciones: `iusia-animaciones`). En automático, que es lo que viene, se activa:
   - con dos núcleos o menos, 2 GB de memoria o menos, o el ahorro de datos pedido;
@@ -1394,7 +1409,7 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 
   Medido con el procesador frenado (2026-12-15), los tramos lentos son hasta el 6 % en una computadora normal o dos veces más lenta; el 44 % en una cuatro veces más lenta, y del 69 al 88 % en una seis veces. La primera versión contaba ocho cuadros lentos: la carga de `npm run dev` en un clon nuevo ya los juntaba, y apagaba las animaciones 30 días en una computadora rápida. Los huecos de 900 ms o más no cuentan: son el sistema que dejó de dibujar la ventana.
 
-  Lo medido se recuerda una semana (`iusia-movimiento-2`).
+  Lo medido vale diez horas (`iusia-movimiento-3`) y se avisa con «Animarlos igual». Antes duraba una semana, en silencio, y parecía que las animaciones se habían perdido (T-249).
 - **Rendimiento:**
   - 60 fps con la liquidación de 300 filas;
   - una sola animación costosa a la vez;
@@ -1433,6 +1448,29 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 - Con la pestaña oculta no suena. Dos golpes a menos de 150 ms se cuentan como uno.
 - Con movimiento reducido, el mazo no se mueve: solo suena y se ve el eco.
 - Sin Web Audio (tests, navegadores viejos) no hace nada.
+
+### 15.7 La pluma suelta (T-249)
+
+La pluma de la guía (§11.20) y del sitio aparece también en la plataforma, un momento y para marcar algo que acaba de pasar (`lib/pluma.ts`):
+
+| Cuándo | Qué hace |
+| --- | --- |
+| Se completa una tarea | Tilda la casilla y tacha el título, renglón por renglón |
+| Llega un resultado | Después del golpe del mazo, hace la rúbrica bajo el importe |
+| Se abre una pantalla por primera vez en la visita | Subraya el título. Las siguientes, el subrayado se dibuja solo |
+| Se compara con ANSES | Sube la escalera de la diferencia, que crece a su paso, y encierra el importe en la tabla |
+| Se llega a un gráfico de líneas | Lo dibuja, y después sigue el punto que se mira |
+| Se llega a las fechas de cese | Lleva la elección desde la fecha cargada hasta la que más paga |
+| Se toca una parte de un importe | La subraya mientras se abre su cuenta |
+| Un requisito se cumple o un paso queda completo | Lo tilda (`data-pluma="tilda"`) |
+| Hay un importe que conviene mirar | Lo encierra: el escenario o la vía que más paga |
+| Algo salió bien | Tilda el ícono del aviso |
+| Se está calculando | Escribe un renglón (`PlumaQueEscribe`) |
+
+- **Nunca hace esperar.** La tarea se guarda en el momento y el importe ya está escrito con su valor final.
+- **La tinta no depende de la pluma:** si no viene, o se corta, el trazo se dibuja solo. Un resultado o una tarea cortan lo que haya; lo demás espera su turno, y a que la página deje de correrse.
+- **De a una**, y nunca con la guía abierta, con movimiento reducido o con «Livianas».
+- **No escribe texto ni importes** en la plataforma: solo marca.
 
 ## 16. El documento para el juzgado: impresión, PDF y Excel
 
@@ -2236,6 +2274,38 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **El sello usa un nombre corto** (`sello` en `updateSeries`): el de la lista no entra en el anillo.
 - **También se ofrece el índice de remuneraciones,** que la API aceptaba desde T-92.
 
+### 21.1bp Guía viva, Inicio y pantallas más claras (T-247)
+
+- **Salió de recorrer la aplicación como alguien que entra por primera vez.** Lo que se encontró y se corrigió está en `docs/experiencia/recorrido-primer-uso.md`, con lo que queda.
+- **Inicio** (§11.2) parte de lo que se tiene a mano y ordena las herramientas por pregunta.
+- **La guía** (§11.20): recorrido completo, uno por pantalla y la lista de herramientas. Después sumó la pluma, que escribe el caso de ejemplo en vivo, y «Reproducir». En la tercera vuelta, el fundamento que se abre, el dato que se cambia, seis herramientas funcionando y el lacre. En la cuarta, las doce herramientas, las pantallas del estudio y la cuenta, con escenas chicas.
+- **Un menú que se abre desde la barra de arriba usa todo el ancho del teléfono.** El `backdrop-filter` de la barra los encerraba y salían de 160 px. Un elemento con ese filtro no puede contener nada con `position: fixed`: el vidrio va en su `::before`.
+- **Un desplegable no se sale de la pantalla:** si su botón cambia de lado según el ancho, se ubica midiendo (`ExportToolbar`). Al mover una barra, hay que revisar para qué lado crecen sus listas (`desplegables.spec.ts`).
+- **Derecho a jubilarse** va en dos pasos (`derecho.paso`), como Retiro: «La persona» y «Sus trabajos». Sin trabajos cargados, el primero sigue con «Continuar»; si el caso ya los tiene, «Evaluar derecho» está desde el primero, y «Revisar 2 servicios» lleva al segundo. Un error abre el paso donde está.
+- **Un plegado recorta también lo que sale del flujo.** En Haber inicial, un texto para lectores de pantalla se escapaba de una sección plegada y dejaba unos 200 px en blanco al pie. Todo contenedor que se pliega lleva `position: relative`.
+- **El desenfoque de las barras** no se veía en la versión final: con `backdrop-filter` y `-webkit-backdrop-filter` escritos los dos, el empaquetado dejaba solo el segundo. Se escribe solo el primero y el otro lo agrega el empaquetado.
+- **`FormSteps`** usa el mismo renglón que los pasos de la carga. En Liquidación y en Retiro, el nombre del paso pisaba el número.
+- **Un mes vacío dice «mes y año»** hasta que se entra al campo. El navegador escribía «---------- de ----».
+
+### 21.1bq Un resultado, una tarjeta (T-250)
+
+Lo pidió el humano: que la información se lea como en la presentación (`sitio/`).
+
+- **La billetera** (`.result-primary`, y `.surface.billetera` para lo que no tiene un importe propio): el importe, de qué está hecho, lo que queda en la mano y qué hacer después van en una sola tarjeta de tinta, con el grabado del módulo atrás. Adentro rige `color-scheme: dark`: los tokens toman su valor de noche solos, así que una pieza común sirve sin variantes.
+- **`Reparto`** muestra de qué está hecho un importe: una barra repartida y cada parte con su valor. Las partes que salen de un paso de la trazabilidad se tocan y abren su cuenta, su norma y su fuente. Lo que se distingue además del color va rayado (los intereses). La usan Haber inicial, Liquidación, Calculadoras, Retiro y Pensión; en la pensión, cada persona lleva su medallón y quien no tiene derecho queda en gris, con el motivo.
+- **Los escenarios** (`.carrera`) son renglones: el nombre, el importe y una barra con el capital y los intereses. Cada uno se abre y ahí está su detalle, que antes se repetía más abajo.
+- **Comparar con ANSES** dibuja la diferencia como una escalera (`Cascada`), del haber que otorgó al que calcula Iusia. La escala no empieza en cero y se dice.
+- **Las tablas siguen**, plegadas («Ver … en una tabla», `TablaPlegada`). En papel salen abiertas: lo que se imprime tiene los mismos datos.
+- **Una acción clara** después del resultado, en blanco; las demás, al lado y sin borde.
+- **Arreglo:** en el teléfono, «Mes por mes» mostraba también los meses que el filtro esconde. La página medía el doble.
+
+### 21.1br Gráficos que se leen en grande (T-250)
+
+- **La lectura** (`Lectura`) reemplaza al globo que seguía al mouse: arriba del gráfico, siempre en el mismo lugar, el punto elegido con su fecha y sus importes grandes. Sin nada elegido, dice el último punto o el destacado. Un lector de pantalla recibe lo mismo por `aria-live`.
+- **La pluma dibuja la línea** la primera vez que se llega (`useTrazo`), y después acompaña a quien recorre el gráfico: su punta va al punto elegido (`PlumaLectora`).
+- **Las fechas de cese** son doce columnas que se recorren con el mouse, el dedo o las flechas (`FechasDeCeseGrafico`, un `range` accesible). Las que no cumplen los requisitos van rayadas.
+- **Nada entra antes de que se vea** (`useEntrada`): lo que está más abajo espera en su primer cuadro. En papel, y sin adornos, está entero.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -2256,7 +2326,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - Un sonido que no responda a un gesto de la persona, o cualquier sonido además del mazo.
 - El violeta en un dato judicial: lo judicial es azul de sello.
 - Gradientes de color fuera del holograma, glassmorphism sobre datos y tarjetas idénticas repetidas sin jerarquía.
-- Un color de denominación en un dato, un estado, un gráfico o una advertencia.
+- Un color de denominación en un estado o una advertencia, o en un gráfico para distinguir una serie de otra. Vale cuando hay una sola magnitud: la carrera de los escenarios y las fechas de cese (T-250).
 - Rótulos en mayúsculas espaciadas.
 - Todas las columnas en negrita.
 - Bordes laterales de color como marca de estado.

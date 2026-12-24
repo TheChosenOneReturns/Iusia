@@ -29,6 +29,7 @@ import {
   type OrigenPeriodoCobro,
   type ResumenSerieCobros,
 } from './serieCobros'
+import { Reparto } from '../../components/ui/Reparto'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { pasoDelImporte } from '../../lib/fundamento'
@@ -188,7 +189,7 @@ function ConceptosYDescuentos({
       <div className="grid gap-1">
         <h3 id="liquidacion-conceptos-titulo" className="surface-heading m-0">Control de conceptos y descuentos</h3>
         <p className="m-0 text-sm text-slate-700 prose-measure">
-          Resumen de los conceptos liquidados y descontados por el motor sin duplicaciones, tomado directamente de la respuesta oficial.
+          Lo que se liquidó y lo que se descontó, una sola vez cada concepto.
         </p>
       </div>
       <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -940,6 +941,15 @@ export function LiquidationResults({
             </div>
           </div>
           <VerdictAmount amount={finalAmount} source={result} />
+          <Reparto rotulo="De qué está hecho el total" partes={[
+            {
+              id: 'capital', nombre: 'Capital retroactivo', valor: result.totales.capital, tono: 'verde', paso: pasoDelImporte(result.trazabilidad, result.totales.capital),
+              nota: result.totales.bonificacion_zona_austral && (
+                <>Incluye <MoneyDisplay amount={result.totales.bonificacion_zona_austral} weight="normal" className="whitespace-nowrap" /> de bonificación por zona austral.</>
+              ),
+            },
+            { id: 'intereses', nombre: 'Intereses acumulados', valor: result.totales.intereses, tono: 'oro', tramada: true, paso: pasoDelImporte(result.trazabilidad, result.totales.intereses) },
+          ]} pie={finalAmount === result.totales.total ? undefined : `Capital e intereses suman ${formatPesos(result.totales.total)}.`} />
           <VerFundamento titulo={finalLabel} importe={finalAmount} paso={pasoDelImporte(result.trazabilidad, finalAmount)}
             periodo={`${formatPeriodo(result.meses[0].periodo)} a ${formatPeriodo(result.meses.at(-1)!.periodo)}`}
             versionDatos={result.version_datos} criterios={result.criterios} pasos={result.trazabilidad.length}
@@ -953,20 +963,7 @@ export function LiquidationResults({
           </p>
         </div>
 
-        <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="verdict-kpi is-official">
-            <dt className="text-xs font-medium text-slate-600">Capital retroactivo</dt>
-            <dd className="m-0 text-lg"><MoneyDisplay amount={result.totales.capital} /></dd>
-            {result.totales.bonificacion_zona_austral && (
-              <dd className="m-0 text-xs text-slate-600">
-                Incluye <MoneyDisplay amount={result.totales.bonificacion_zona_austral} weight="normal" className="whitespace-nowrap" /> de bonificación por zona austral.
-              </dd>
-            )}
-          </div>
-          <div className="verdict-kpi is-judicial">
-            <dt className="text-xs font-medium text-slate-600">Intereses acumulados</dt>
-            <dd className="m-0 text-lg"><MoneyDisplay amount={result.totales.intereses} /></dd>
-          </div>
+        <dl className="verdict-kpis m-0 sm:grid-cols-2">
           <div className="verdict-kpi">
             <dt className="text-xs font-medium text-slate-600">Corte de prescripción</dt>
             <dd className="m-0 text-sm font-semibold text-slate-900">
@@ -989,7 +986,7 @@ export function LiquidationResults({
             )}
             {result.tope.supera_umbral && (
               <dd className="m-0 mt-0.5 text-xs font-semibold text-warning">
-                La quita alcanza el umbral informado por el motor.
+                La quita alcanza el umbral informado.
               </dd>
             )}
           </div>

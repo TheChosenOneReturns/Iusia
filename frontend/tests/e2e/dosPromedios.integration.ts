@@ -30,6 +30,7 @@ test('la consulta de derecho estima con los dos y el cálculo sigue igual', asyn
   await page.locator('#derecho-fecha').fill(input.fecha_cese)
   await page.locator('#derecho-sexo').selectOption(input.afiliado.sexo)
   await page.locator('#derecho-nacimiento').fill(input.afiliado.fecha_nacimiento)
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
   await subirServicios(page)
   await page.getByRole('button', { name: 'Evaluar derecho', exact: true }).click()
   const cuadro = page.getByRole('region', { name: 'Haber estimado' })

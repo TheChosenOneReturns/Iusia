@@ -1,3 +1,4 @@
+import '../../styles/documentos.css'
 import { ReceiptText } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ARCHIVOS_ACEPTADOS, useLectura } from '../../lib/documentos/useLectura'

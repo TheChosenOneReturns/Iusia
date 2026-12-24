@@ -1,0 +1,48 @@
+---
+/** La página de una herramienta: la pregunta que resuelve, un resultado de verdad, su pantalla y lo que incluye. */
+import { Image } from 'astro:assets'
+import Grabado from '../../componentes/Grabado.astro'
+import Llamado from '../../componentes/Llamado.astro'
+import Muestra from '../../componentes/Muestra.astro'
+import Portada from '../../componentes/Portada.astro'
+import { TODAS, foto } from '../../contenido/herramientas'
+import { paginaDePreguntas } from '../../contenido/sitio'
+import Sitio from '../../layouts/Sitio.astro'
+
+export const getStaticPaths = () => TODAS.map((h, i) => ({ params: { slug: h.slug }, props: { h, anterior: TODAS[(i + TODAS.length - 1) % TODAS.length]!, siguiente: TODAS[(i + 1) % TODAS.length]! } }))
+const { h, anterior, siguiente } = Astro.props
+const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Herramientas', ruta: '/funciones/' }, { nombre: h.nombre, ruta: h.ruta }]
+const imagen = foto(h.foto)
+---
+<Sitio titulo={`${h.nombre} · Iusia`} descripcion={h.descripcion} migas={migas} datos={h.preguntas.length ? [paginaDePreguntas(h.preguntas)] : []}>
+  <Portada migas={migas} titulo={h.pregunta} bajada={h.bajada} grabado={h.grabado} tono={h.tono}>
+    <div class="muestra"><Muestra de={h.slug} /></div>
+  </Portada>
+  <section class="seccion es-papel" data-tono={h.tono} aria-labelledby="resuelve-titulo">
+    <div class="ancho dos">
+      <div><h2 id="resuelve-titulo">Qué te resuelve</h2>{h.resuelve.map((parrafo) => <p class="parrafo">{parrafo}</p>)}</div>
+      <div class="incluye"><h3>Incluye</h3><ul>{h.incluye.map((punto) => <li>{punto}</li>)}</ul></div>
+    </div>
+    <figure class="ancho" data-entra><Image src={imagen} alt={`${h.nombre} en Iusia, con un caso ficticio. ${h.alt}.`} class="captura" widths={[480, 800, 1100, 1400].filter((w) => w <= imagen.width)} sizes="(width < 75rem) 92vw, 70rem" /></figure>
+  </section>
+  {h.preguntas.length > 0 && <section class="seccion preguntas" data-tono={h.tono} aria-labelledby="preguntas-titulo"><div class="ancho"><h2 id="preguntas-titulo">Preguntas</h2><dl>{h.preguntas.map(({ pregunta, respuesta }) => <div><dt>{pregunta}</dt><dd>{respuesta}</dd></div>)}</dl></div></section>}
+  <nav class="vecinas" aria-label="Otras herramientas">
+    {[anterior, siguiente].map((v, i) => <a href={v.ruta} data-tono={v.tono} class:list={[i && 'es-siguiente']}><Grabado dibujo={v.grabado} class="lamina" /><small>{i ? 'La que sigue' : 'La anterior'}: {v.nombre}</small><strong>{v.pregunta}</strong></a>)}
+  </nav>
+  <Llamado titulo="Hacelo con tu caso" bajada="Cargalo una vez y usalo en las doce herramientas." volver={h.pantalla} />
+</Sitio>
+
+<style>
+  .muestra { container-type: inline-size; max-width: 40rem; margin-top: 2.6rem; padding: clamp(1.3rem, 3vw, 2.2rem); border-radius: 24px; background: rgb(18 11 44 / 0.62); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tono-luz) 34%, transparent), 0 40px 70px -40px #000; }
+  .dos { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  h2 { font-size: clamp(2.1rem, 1.2rem + 3vw, 3.7rem); }
+  .parrafo { max-width: 38rem; margin-top: 1.3rem; font-size: 1.22rem; line-height: 1.55; }
+  .incluye { padding: clamp(1.4rem, 3vw, 2.3rem); border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--tono) 20%, transparent), 0 40px 70px -54px var(--tono); } .incluye h3 { color: var(--tono); }
+  .incluye li { display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.7rem; padding-top: 0.85rem; line-height: 1.42; } .incluye li::before { content: ''; width: 1.5rem; height: 1.5rem; background: var(--tono); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4.5 13.2c1.9 1.1 3 2.5 4 4.3C11 12.4 14.4 8.500 20 5.500'/%3E%3C/svg%3E") center / contain no-repeat; }
+  figure { margin-top: clamp(3rem, 6vw, 5rem); transition: translate 1s var(--salida); } :global([data-mueve]) figure:not([data-visto]) { translate: 0 4rem; }
+  .preguntas { background: #fff; } dl { display: grid; gap: 1.8rem; margin-top: 2rem; max-width: 52rem; } dt { font-size: 1.3rem; font-weight: 600; line-height: 1.3; } dd { margin-top: 0.4rem; color: var(--suave); }
+  .vecinas { display: grid; grid-template-columns: 1fr 1fr; background: var(--noche); } .vecinas a { position: relative; isolation: isolate; display: grid; align-content: end; gap: 0.3rem; min-height: 17rem; padding: 2rem var(--margen); overflow: clip; background: radial-gradient(34rem 22rem at 100% 0, color-mix(in srgb, var(--tono) 86%, var(--noche)), color-mix(in srgb, var(--tono) 30%, var(--noche)) 90%); color: #fff; text-decoration: none; }
+  .vecinas :global(.lamina) { position: absolute; z-index: -1; inset: -2rem -2rem auto auto; width: 19rem; aspect-ratio: 1; color: var(--tono-luz); opacity: 0.4; transition: scale 1s var(--salida), opacity 0.4s; } .vecinas a:hover :global(.lamina) { scale: 1.08; opacity: 0.7; }
+  .vecinas small { color: color-mix(in srgb, var(--tono-luz) 62%, #fff); font-size: 1.05rem; font-weight: 600; } .vecinas strong { font: 400 clamp(1.7rem, 1rem + 2vw, 2.9rem)/1.05 var(--serif); letter-spacing: -0.022em; }
+  @media (width < 56rem) { .dos, .vecinas { grid-template-columns: minmax(0, 1fr); } .vecinas a { min-height: 12rem; } }
+</style>

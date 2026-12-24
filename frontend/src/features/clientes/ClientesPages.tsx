@@ -1,6 +1,8 @@
+import '../../styles/casos.css'
 import { ArrowRight, ChevronRight, ContactRound, FolderOpen, Link2, Link2Off, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Marcado } from '../../components/ui/Marcado'
 import { useDataVersion } from '../../api/useDataVersion'
 import { Vineta } from '../../components/brand/Vineta'
 import { Dialogo } from '../../components/ui/Dialogo'
@@ -328,7 +330,7 @@ export function ClientePage() {
       <header className="con-vineta caso-portada-encabezado grid gap-2">
         <Vineta grabado="legajos" />
         {volver}
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{cliente.nombre}</h1>
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave={cliente.id} espera={420}>{cliente.nombre}</Marcado></h1>
         <p className="m-0 text-slate-700">Cliente · {casosDe(suyos.length)}</p>
       </header>
       {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}

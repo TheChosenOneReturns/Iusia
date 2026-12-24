@@ -45,7 +45,7 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 
   const waitingForDownload = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Descargar solicitud JSON' }).press('Enter')
+  await page.getByRole('button', { name: 'Descargar solicitud' }).press('Enter')
   const download = await waitingForDownload
   const payload = JSON.parse(await readFile(await download.path(), 'utf8'))
   expect(payload.remuneraciones).toEqual([{ periodo: '2026-10', monto: '3000000.25', tipo: 'dependencia' }])

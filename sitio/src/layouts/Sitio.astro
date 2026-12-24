@@ -1,0 +1,76 @@
+---
+/** El marco de cada página: metadatos, datos estructurados, encabezado y pie. Todo se lee sin JavaScript. */
+import '@fontsource-variable/newsreader/wght.css'
+import '@fontsource/ibm-plex-sans/latin-400.css'
+import '@fontsource/ibm-plex-sans/latin-500.css'
+import '@fontsource/ibm-plex-sans/latin-600.css'
+import '../estilos/base.css'
+import '../estilos/transiciones.css'
+import serif from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url'
+import sans from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url'
+import Encabezado from '../componentes/Encabezado.astro'
+import Pie from '../componentes/Pie.astro'
+import { NOMBRE, jsonLd, migaDePan, organizacion, type Miga } from '../contenido/sitio'
+
+interface Props {
+  titulo: string
+  descripcion: string
+  /** Desde el inicio hasta esta página. Sin ella, no publica BreadcrumbList. */
+  migas?: readonly Miga[]
+  /** Datos estructurados propios de la página. */
+  datos?: readonly unknown[]
+  /** `false` en la 404. */
+  indexar?: boolean
+}
+const { titulo, descripcion, migas = [], datos = [], indexar = true } = Astro.props
+const sitio = Astro.site ?? new URL(Astro.url.origin)
+const canonica = new URL(Astro.url.pathname, sitio).href
+const estructurados = [organizacion(sitio), ...(migas.length > 1 ? [migaDePan(sitio, migas)] : []), ...datos]
+---
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    {indexar ? <link rel="canonical" href={canonica} /> : <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href={serif} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#170f36" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={NOMBRE} />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:image" content={new URL('/compartir.jpg', sitio).href} />
+    {indexar && <meta property="og:url" content={canonica} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Con JavaScript y con movimiento permitido, las piezas esperan su entrada. Sin eso, todo se ve terminado.
+      document.documentElement.dataset.js = ''
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.mueve = ''
+    </script>
+    {estructurados.map((dato) => <script type="application/ld+json" set:html={jsonLd(dato)} />)}
+  </head>
+  <body>
+    <a href="#contenido" class="saltar">Saltar al contenido</a>
+    <Encabezado actual={Astro.url.pathname} />
+    <main id="contenido" tabindex="-1"><slot /></main>
+    <Pie />
+    <script>
+      import { unaVez } from '../guiones/pluma'
+      // Cada pieza marcada entra una sola vez, cuando ya se ve.
+      // El grabado que se toca viaja a la página que abre.
+      document.addEventListener('click', (toque) => {
+        const lamina = (toque.target as Element).closest('a')?.querySelector<HTMLElement>('.grabado')
+        if (!lamina) return
+        for (const otra of document.querySelectorAll<HTMLElement>('.portada-grabado')) otra.style.viewTransitionName = 'none'
+        lamina.style.viewTransitionName = 'lamina'
+      })
+      for (const pieza of document.querySelectorAll<HTMLElement>('[data-entra]')) unaVez(pieza, () => { pieza.dataset.visto = '' }, '0px 0px -18% 0px')
+    </script>
+  </body>
+</html>

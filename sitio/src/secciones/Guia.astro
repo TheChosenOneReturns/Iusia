@@ -1,0 +1,132 @@
+---
+/** La guía interactiva de Iusia: en cada pantalla, la pluma señala y explica. Los textos son los de la aplicación. */
+import Pluma from '../componentes/Pluma.astro'
+
+const PANTALLAS = [
+  { id: 'inicio', nombre: 'Inicio', titulo: 'Empezá por lo que tenés', texto: 'Elegí qué te trajeron: Iusia abre la pantalla que corresponde.' },
+  { id: 'casos', nombre: 'Casos', titulo: 'Qué está esperando algo', texto: 'Los casos detenidos, sin entregar o calculados con datos anteriores. Tocá un número para ver solo esos.' },
+  { id: 'papelera', nombre: 'La papelera', titulo: 'La papelera guarda 10 días', texto: 'Un caso que movés acá se puede restaurar, con todo lo que tenía.' },
+  { id: 'agenda', nombre: 'Agenda', titulo: 'Qué hay que hacer y para cuándo', texto: 'Al marcarla, la tarea queda hecha, con tu nombre. La fecha la ponés vos.' },
+  { id: 'haber', nombre: 'Un resultado', titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
+  { id: 'cuenta', nombre: 'Tu cuenta', titulo: 'Para compartir la pantalla', texto: 'El modo privado desenfoca los nombres de los demás casos. Sirve si tenés un cliente al lado.' },
+] as const
+---
+<section id="guia" class="seccion es-papel guia" aria-labelledby="guia-titulo" data-guia>
+  <div class="ancho">
+    <h2 id="guia-titulo">Una pluma te muestra cómo se usa</h2>
+    <p class="bajada">El botón «Guía» explica la pantalla que estés mirando: señala, abre y escribe, sin tocar tus datos. Elegí una y mirá.</p>
+    <div class="mesa">
+      <div class="pantallas" role="tablist" aria-label="Pantallas" aria-orientation="vertical">
+        {PANTALLAS.map((p, i) => <button type="button" role="tab" id={`guia-${p.id}`} aria-controls="guia-ventana" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-ver={p.id} data-titulo={p.titulo} data-texto={p.texto}>{p.nombre}</button>)}
+      </div>
+      <div class="ventana" id="guia-ventana" role="tabpanel" aria-labelledby="guia-inicio" data-pantalla="inicio">
+        <div class="barra" aria-hidden="true"><b>IUSIA</b><span>Guía</span></div>
+        <div class="lienzo" aria-hidden="true">
+          <div class="pantalla" data-id="inicio"><p class="t">¿Qué te trajeron?</p><div class="tarjetas"><span data-senala>Una Historia Laboral</span><span>Un detalle de ANSES</span><span>Una sentencia</span></div><p class="t es-chico">Tus casos</p><div class="fila"><b>Pérez Ficticio, Juan</b><em>Calculado</em></div><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div></div>
+          <div class="pantalla" data-id="casos"><div class="numeros" data-senala><span><b>2</b>detenidos</span><span><b>1</b>sin entregar</span><span><b>1</b>con datos anteriores</span></div><div class="fila"><b>Pérez Ficticio, Juan</b><em>Sin entregar</em></div><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila"><b>Rodríguez Ficticio, Marta</b><em>Datos anteriores</em></div></div>
+          <div class="pantalla" data-id="papelera"><p class="t es-chico">Casos</p><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila viaja"><b>Pérez Ficticio, Juan</b><em>Calculado</em></div><div class="cesto" data-senala><b>Papelera</b><small>quedan 10 días</small><span>Restaurar</span></div></div>
+          <div class="pantalla" data-id="agenda"><p class="t es-chico">Para hoy</p><div class="fila tarea" data-senala><i></i><b>Pedir la certificación de servicios</b></div><p class="t es-chico">En los próximos 7 días</p><div class="fila tarea"><i></i><b>Llevar la documentación a la UDAI</b></div><div class="fila tarea"><i></i><b>Presentar la liquidación</b></div></div>
+          <div class="pantalla" data-id="haber"><div class="veredicto"><small>Haber inicial</small><strong class="display cifra">$ 1.387.099,73</strong><span data-senala>Ver fundamento</span></div><div class="ficha"><b>Ley 24.241 art. 125</b><small>entre el mínimo y el máximo del mes</small></div></div>
+          <div class="pantalla" data-id="cuenta"><div class="fila interruptor" data-senala><b>Modo privado</b><i></i></div><p class="t es-chico">Tus casos</p><div class="fila"><b class="nombre">Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila"><b class="nombre">Rodríguez Ficticio, Marta</b><em>Calculado</em></div><div class="fila"><b class="nombre">Pérez Ficticio, Juan</b><em>Calculado</em></div></div>
+          <svg class="marca-de-tinta"><path pathLength="1" /></svg>
+          <Pluma />
+        </div>
+        <div class="dice" aria-live="polite"><h3 data-dice-titulo>{PANTALLAS[0].titulo}</h3><p data-dice-texto>{PANTALLAS[0].texto}</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { esperar, Pluma, seMueve, unaVez } from '../guiones/pluma'
+  const seccion = document.querySelector<HTMLElement>('[data-guia]')!
+  const ventana = seccion.querySelector<HTMLElement>('.ventana')!
+  const lienzo = seccion.querySelector<HTMLElement>('.lienzo')!
+  const botones = [...seccion.querySelectorAll<HTMLButtonElement>('[data-ver]')]
+  const dice = seccion.querySelector<HTMLElement>('.dice')!
+  const tinta = seccion.querySelector<SVGPathElement>('.marca-de-tinta path')!
+  const pluma = new Pluma(seccion.querySelector<SVGSVGElement>('[data-pluma]')!, lienzo)
+
+  /** Un marco a mano alrededor de lo que se señala: no cruza lo que hay adentro. */
+  function rodear(pantalla: HTMLElement) {
+    const caja = pantalla.querySelector<HTMLElement>('[data-senala]')!.getBoundingClientRect(), marco = lienzo.getBoundingClientRect()
+    const [x, y, w, h] = [caja.left - marco.left - 8, caja.top - marco.top - 8, caja.width + 16, caja.height + 16]
+    const r = Math.min(h / 2, 26), [d, b] = [x + w, y + h]
+    tinta.setAttribute('d', `M${x + w * 0.62} ${y - 2}C${x + w * 0.4} ${y - 5} ${x + r * 2} ${y - 1} ${x + r} ${y}Q${x - 1} ${y + 1} ${x - 1} ${y + r}L${x + 1} ${b - r}Q${x} ${b + 1} ${x + r} ${b + 1}C${x + w * 0.4} ${b + 5} ${x + w * 0.7} ${b - 1} ${d - r} ${b + 1}Q${d + 2} ${b} ${d + 1} ${b - r}L${d - 1} ${y + r}Q${d} ${y - 1} ${d - r} ${y}C${x + w * 0.8} ${y - 5} ${x + w * 0.66} ${y + 1} ${x + w * 0.5} ${y - 6}`)
+  }
+
+  let elegida = false
+  async function ver(boton: HTMLButtonElement) {
+    elegida = true
+    const { ver: id, titulo, texto } = boton.dataset
+    const sigue = pluma.tomar()
+    for (const otro of botones) { otro.setAttribute('aria-selected', String(otro === boton)); otro.tabIndex = otro === boton ? 0 : -1 }
+    ventana.dataset.pantalla = id
+    ventana.setAttribute('aria-labelledby', boton.id)
+    delete ventana.dataset.actuo
+    delete tinta.dataset.escrito
+    dice.querySelector('[data-dice-titulo]')!.textContent = titulo!
+    dice.querySelector('[data-dice-texto]')!.textContent = texto!
+    const pantalla = lienzo.querySelector<HTMLElement>(`[data-id="${id}"]`)!
+    if (!seMueve()) { rodear(pantalla); tinta.dataset.escrito = ''; ventana.dataset.actuo = ''; return }
+    dice.animate({ opacity: [0, 1], translate: ['0 0.8rem', '0 0'] }, { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    await esperar(380)
+    if (!sigue()) return
+    rodear(pantalla)
+    await pluma.trazar(tinta, 850)
+    if (!sigue()) return
+    // Se corre a un costado: lo que señaló tiene que leerse.
+    const borde = lienzo.getBoundingClientRect()
+    await pluma.ir({ x: borde.right - 34, y: borde.bottom - 22 }, 420)
+    if (!sigue()) return
+    ventana.dataset.actuo = ''
+  }
+
+  botones.forEach((boton, i) => {
+    boton.addEventListener('click', () => void ver(boton))
+    boton.addEventListener('keydown', (tecla) => {
+      const salto = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[tecla.key]
+      if (!salto) return
+      tecla.preventDefault()
+      const otro = botones[(i + salto + botones.length) % botones.length]!
+      otro.focus()
+      void ver(otro)
+    })
+  })
+  // Al llegar se muestra la primera, salvo que alguien ya haya elegido.
+  unaVez(ventana, () => { if (!elegida) void ver(botones[0]!) })
+</script>
+
+<style>
+  h2 { max-width: 12em; }
+  .mesa { display: grid; grid-template-columns: minmax(12rem, 0.42fr) 1fr; gap: clamp(1.5rem, 4vw, 4rem); margin-top: clamp(2.5rem, 5vw, 4rem); }
+  .pantallas { display: grid; align-content: start; gap: 0.35rem; }
+  .pantallas button { padding: 0.8rem 1.2rem; border-radius: 14px; text-align: start; font-size: 1.3rem; font-weight: 500; transition: background 0.2s, color 0.2s, translate 0.45s var(--resorte); }
+  .pantallas button:hover { background: rgb(107 47 214 / 0.09); } .pantallas [aria-selected="true"] { background: var(--violeta) !important; color: #fff; translate: 0.4rem 0; }
+  .ventana { position: relative; display: grid; grid-template-rows: auto 1fr auto; overflow: clip; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.08), 0 60px 110px -60px rgb(60 20 150 / 0.7); }
+  .barra { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1.2rem; background: var(--noche); color: #fff; letter-spacing: 0.06em; } .barra b { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; } .barra span { padding: 0.25rem 1rem; border-radius: 99px; background: var(--violeta); font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+  .lienzo { position: relative; height: clamp(19.5rem, 30vw, 25rem); background: linear-gradient(170deg, #f4effe, #fff); }
+  .pantalla { position: absolute; inset: 0; display: grid; align-content: center; gap: 0.6rem; padding: 1.4rem clamp(1.1rem, 5vw, 4.5rem); opacity: 0; visibility: hidden; translate: 1.5rem 0; transition: opacity 0.3s, translate 0.55s var(--salida), visibility 0s 0.3s; }
+  [data-pantalla="inicio"] [data-id="inicio"], [data-pantalla="casos"] [data-id="casos"], [data-pantalla="papelera"] [data-id="papelera"], [data-pantalla="agenda"] [data-id="agenda"], [data-pantalla="haber"] [data-id="haber"], [data-pantalla="cuenta"] [data-id="cuenta"] { opacity: 1; visibility: visible; translate: none; transition-delay: 0s; }
+  .marca-de-tinta { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .marca-de-tinta path { fill: none; stroke: #c22f52; stroke-width: 3; stroke-linecap: round; } :global([data-js]) .marca-de-tinta path:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .t { font: 400 clamp(1.5rem, 2.6vw, 2.2rem)/1.1 var(--serif); } .t.es-chico { margin-top: 0.4rem; font: 600 1.05rem/1.3 var(--sans); color: var(--suave); }
+  .fila { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.72rem 1rem; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.09); } .fila b { font-weight: 600; } em { color: var(--suave); font-style: normal; font-size: 1rem; white-space: nowrap; }
+  .tarjetas, .numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-block: 0.4rem; } .tarjetas span { display: grid; align-content: end; min-height: 5.4rem; padding: 0.8rem; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.09); font-weight: 600; line-height: 1.2; transition: background 0.3s, color 0.3s, translate 0.5s var(--resorte); }
+  [data-actuo] .tarjetas [data-senala] { background: var(--violeta); color: #fff; translate: 0 -6px; }
+  .numeros span { display: grid; padding: 0.7rem 0.9rem; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.09); font-size: 1rem; line-height: 1.2; } .numeros b { font: 400 2.2rem/1 var(--serif); }
+  [data-id="casos"] .numeros span, [data-id="casos"] .fila { transition: opacity 0.4s, background 0.3s, color 0.3s; } [data-actuo] .numeros span:nth-child(2) { background: var(--violeta); color: #fff; } [data-actuo][data-pantalla="casos"] [data-id="casos"] .fila:nth-of-type(n+3) { opacity: 0.18; }
+  .cesto { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-top: 1rem; padding: 0.9rem 1.1rem; border-radius: 14px; border: 2px dashed #b9a6ee; } .cesto small { color: var(--suave); font-size: 1rem; } .cesto span { grid-area: 1 / 2 / 3; padding: 0.5rem 1.1rem; border-radius: 99px; background: var(--violeta); color: #fff; font-weight: 600; }
+  :global([data-mueve]) [data-actuo][data-pantalla="papelera"] .viaja { animation: va-y-vuelve 2.6s var(--salida) both; }
+  @keyframes va-y-vuelve { 0%, 8% { translate: 0 0; } 34%, 60% { translate: 0 6.2rem; scale: 0.55; opacity: 0; } 88%, 100% { translate: 0 0; scale: 1; opacity: 1; } }
+  .tarea { justify-content: start; } .tarea i { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 8px; box-shadow: inset 0 0 0 2px #a593d8; transition: background 0.25s, box-shadow 0.25s; } .tarea b { text-decoration: line-through 2px transparent; transition: text-decoration-color 0.4s 0.15s; }
+  [data-actuo] .tarea[data-senala] i { background: #0b8467 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") center / 74% no-repeat; box-shadow: none; } [data-actuo] .tarea[data-senala] b { text-decoration-color: currentColor; }
+  .veredicto { display: grid; justify-items: start; gap: 0.2rem; padding: 1.4rem 1.6rem; border-radius: 18px; background: radial-gradient(24rem 14rem at 100% 0, #44299c, transparent), #1a1040; color: #fff; } .veredicto small { font-size: 1rem; } .veredicto strong { font-weight: 400; font-size: clamp(2rem, 4.4vw, 3.4rem); } .veredicto span { margin-top: 0.7rem; padding: 0.5rem 1.1rem; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--lila); font-weight: 600; }
+  .ficha { display: grid; margin-inline: 1.2rem; padding: 0.9rem 1.2rem; border-radius: 0 0 14px 14px; background: #fff; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.1), 0 20px 30px -22px rgb(23 15 54 / 0.6); margin-top: -0.6rem; clip-path: inset(0 0 100% 0); translate: 0 -1rem; transition: clip-path 0.6s var(--salida), translate 0.6s var(--salida); } .ficha small { color: var(--suave); font-size: 1rem; } [data-actuo] .ficha { clip-path: inset(0 -2rem -2rem); translate: none; }
+  .interruptor i { width: 3rem; height: 1.8rem; border-radius: 99px; background: radial-gradient(circle at 0.9rem 50%, #fff 0.65rem, transparent 0.7rem), #b9aec8; transition: background 0.3s; } [data-actuo] .interruptor i { background: radial-gradient(circle at 2.1rem 50%, #fff 0.65rem, transparent 0.7rem), var(--violeta); } .nombre { transition: filter 0.5s; } [data-actuo] .nombre { filter: blur(6px); }
+  .dice { padding: 1.4rem clamp(1.2rem, 3vw, 2.2rem) 1.6rem; border-top: 1px solid rgb(23 15 54 / 0.09); min-height: 8.6rem; } .dice h3 { font: 400 1.75rem/1.15 var(--serif); } .dice p { margin-top: 0.35rem; max-width: 40rem; color: var(--suave); font-size: 1.15rem; }
+  @media (width < 60rem) {
+    .mesa { grid-template-columns: minmax(0, 1fr); } .pantallas { display: flex; flex-wrap: wrap; gap: 0.5rem; } .pantallas button { padding: 0.6rem 1.05rem; border-radius: 99px; background: #fff; font-size: 1.05rem; box-shadow: 0 0 0 1px rgb(23 15 54 / 0.1); } .pantallas [aria-selected="true"] { translate: none; }
+    .lienzo { height: 21.5rem; } .pantalla { padding-inline: 1.3rem; } .tarjetas span { min-height: 5.6rem; padding: 0.6rem; font-size: 1rem; } .numeros span { padding: 0.6rem; font-size: 1rem; } .dice { min-height: 11rem; } em { font-size: 1rem; }
+  }
+</style>

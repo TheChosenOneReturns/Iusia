@@ -1,0 +1,42 @@
+---
+/** Qué se queda en la computadora y qué se guarda: el archivo no cruza la línea. */
+import Grabado from '../componentes/Grabado.astro'
+interface Props { conEnlace?: boolean }
+const { conEnlace = false } = Astro.props
+---
+<section class="seccion es-noche privacidad" aria-labelledby="privacidad-titulo">
+  <Grabado dibujo="escudo" class="lamina" />
+  <div class="ancho">
+    <h2 id="privacidad-titulo">La Historia Laboral se lee en tu computadora</h2>
+    <p class="bajada">El archivo no se sube. A Iusia llegan los datos que elegís guardar, y quedan cifrados.</p>
+    <div class="cruce" data-entra aria-hidden="true">
+      <div class="lado"><b>Tu computadora</b><div class="archivo"><i></i><i></i><i></i><i></i><i></i><span></span></div></div>
+      <div class="linea"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i></div>
+      <div class="lado es-iusia"><b>Iusia</b><div class="caja"><svg viewBox="0 0 48 48"><path d="M15 22v-6a9 9 0 0 1 18 0v6" /><rect x="10" y="22" width="28" height="19" rx="5" /></svg></div></div>
+    </div>
+    <ul>
+      <li><h3>Sin tu clave</h3><p>Iusia no pide la clave de la Seguridad Social ni entra a ANSES por vos.</p></li>
+      <li><h3>Cada persona ve lo suyo</h3><p>Los casos son del estudio. Los reservados, de quien los lleva y de quienes elija.</p></li>
+      <li><h3>Si alguien mira la pantalla</h3><p>El modo privado desenfoca los nombres de los demás casos.</p></li>
+    </ul>
+    {conEnlace && <p class="mas"><a href="/privacidad-y-seguridad/" class="enlace">Todo lo que Iusia hace con los datos</a></p>}
+  </div>
+</section>
+
+<style>
+  .privacidad :global(.lamina) { position: absolute; z-index: -1; inset: 1rem -7rem auto auto; width: min(40rem, 90vw); aspect-ratio: 1; color: var(--lila); opacity: 0.17; }
+  h2 { max-width: 12em; }
+  .cruce { display: grid; grid-template-columns: 1fr minmax(6rem, 1.1fr) 1fr; align-items: stretch; margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+  .lado { display: grid; justify-items: center; align-content: space-between; gap: 1.4rem; min-height: 17rem; padding: 1.4rem; border-radius: 26px; box-shadow: inset 0 0 0 1.5px rgb(201 181 255 / 0.35); } .lado b { font-size: 1.15rem; } .es-iusia { background: rgb(201 181 255 / 0.1); }
+  .archivo { position: relative; display: grid; align-content: center; gap: 0.55rem; width: 8.4rem; aspect-ratio: 0.78; padding: 1.1rem; overflow: clip; border-radius: 10px; background: #fff; } .archivo i { height: 0.55rem; border-radius: 9px; background: #cdbff2; } .archivo i:nth-child(1) { width: 62%; background: var(--violeta); } .archivo i:nth-child(4) { width: 80%; }
+  .archivo span { position: absolute; inset: 0 0 auto; height: 26%; background: linear-gradient(180deg, transparent, rgb(107 47 214 / 0.32)); border-bottom: 2.5px solid var(--violeta); translate: 0 290%; transition: translate 1.5s ease-in-out 0.3s; }
+  :global([data-mueve]) [data-entra]:not([data-visto]) .archivo span { translate: 0 -110%; }
+  .linea { position: relative; align-self: center; height: 3px; background: repeating-linear-gradient(90deg, rgb(201 181 255 / 0.6) 0 9px, transparent 9px 18px); }
+  .linea i { position: absolute; top: 50%; left: calc(34% + var(--n) * 24%); width: 3.2rem; height: 1.5rem; margin: -0.75rem 0 0 -1.6rem; border-radius: 8px; background: #63d8b4; } .linea i:nth-child(2) { background: var(--oro); } .linea i:nth-child(3) { background: #ff8aa8; }
+  :global([data-mueve]) [data-visto] .linea i { animation: cruza 1.3s var(--salida) calc(1.5s + (2 - var(--n)) * 0.18s) both; }
+  @keyframes cruza { from { left: 0; opacity: 0; } 20% { opacity: 1; } }
+  .caja { display: grid; place-items: center; width: 8.4rem; aspect-ratio: 0.78; } .caja svg { width: 7rem; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; } .caja rect { fill: var(--violeta); }
+  :global([data-mueve]) [data-visto] .caja path { animation: cierra 0.5s var(--resorte) 3s both; } @keyframes cierra { from { translate: 0 -5px; } }
+  ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem clamp(1.5rem, 4vw, 4rem); margin-top: clamp(2.5rem, 5vw, 4rem); } li p { margin-top: 0.35rem; color: #cfc4f2; } .mas { margin-top: 2.4rem; }
+  @media (width < 52rem) { ul { grid-template-columns: 1fr; } .cruce { grid-template-columns: 1fr minmax(2.6rem, 0.5fr) 1fr; } .lado { min-height: 13rem; padding: 1rem 0.5rem; } .lado b { font-size: 1rem; text-align: center; line-height: 1.2; } .archivo, .caja { width: 5.6rem; padding: 0.7rem; } .caja { padding: 0; } .caja svg { width: 4.8rem; } .linea i { width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; } }
+</style>

@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { RequireSession } from './components/layout/RequireSession'
 import { Toaster } from './components/ui/Toaster'
 import { InicioPage } from './features/inicio/InicioPage'
 import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
 import { CaseStore, CaseStoreContext, useCaseField } from './lib/caso/caseStore'
+import { esDemostracion } from './lib/casos'
 import { SessionProvider } from './lib/casos/SessionProvider'
 import type { Repositorio } from './lib/casos/types'
 import {
@@ -23,10 +24,10 @@ import {
   EncuadrePage,
   EntregadaPage,
   EntregaPage,
+  GuiaPage,
   IngresarPage,
   IngresoGooglePage,
   InvitacionPage,
-  LandingPage,
   VerificacionPage,
   IndicesPage,
   RecuperarPage,
@@ -53,12 +54,9 @@ const defaultQueryClient = new QueryClient({
 
 export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
   const [store] = useState(() => new CaseStore())
-  const enLanding = useLocation().pathname === '/'
 
   useEffect(() => {
-    // En la landing pública no: competiría con el palacio y descargaría la plataforma a quien todavía no entró.
-    // Dentro de la plataforma se espera a que pasen las primeras animaciones de entrada antes de precargar chunks.
-    if (enLanding) return
+    // Se espera a que pasen las primeras animaciones de entrada antes de precargar chunks.
     const timer = window.setTimeout(() => {
       if (typeof window.requestIdleCallback === 'function') {
         window.requestIdleCallback(() => preloadAllRoutes())
@@ -67,7 +65,7 @@ export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
       }
     }, 2500)
     return () => window.clearTimeout(timer)
-  }, [enLanding])
+  }, [])
 
   return (
     <CaseStoreContext value={store}>
@@ -103,7 +101,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
   return (
     <Routes>
       <Route path="/ingresar" element={bare(<IngresarPage />)} />
-      <Route path="/crear-cuenta" element={bare(<CrearCuentaPage />)} />
+      <Route path="/crear-cuenta" element={esDemostracion() ? <Navigate to="/ingresar" replace /> : bare(<CrearCuentaPage />)} />
       <Route path="/recuperar" element={bare(<RecuperarPage />)} />
       {/* Los enlaces de los correos: andan con o sin sesión (el token viene en el fragmento). */}
       <Route path="/verificar" element={bare(<VerificarPage />)} />
@@ -113,8 +111,8 @@ function CaseRoutes({ store }: { store: CaseStore }) {
       {/* Pública: un juzgado o un perito comprueban una constancia sin cuenta (T-58). */}
       <Route path="/verificacion" element={bare(<VerificacionPage />)} />
       <Route path="/verificacion/:codigo" element={bare(<VerificacionPage />)} />
-      {/* La landing pública (DESIGN.md §11.17): con o sin sesión; con sesión ofrece «Abrir Iusia». */}
-      <Route path="/" element={bare(<LandingPage />)} />
+      {/* La presentación pública es otro proyecto (sitio/): acá la raíz va a Inicio y, sin sesión, al ingreso. */}
+      <Route path="/" element={<Navigate to="/inicio" replace />} />
       {/* Todo lo demás exige cuenta. */}
       <Route element={<RequireSession />}>
         <Route element={<AppShell activeCalculation={haberInicial} />}>
@@ -134,6 +132,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/liquidacion" element={<LiquidacionPage />} />
           <Route path="/calculadoras" element={<CalculadorasPage />} />
           <Route path="/indices" element={<IndicesPage />} />
+          <Route path="/guia" element={<GuiaPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />
           <Route path="/casos/:id/entregas/:entregaId" element={<EntregadaPage />} />

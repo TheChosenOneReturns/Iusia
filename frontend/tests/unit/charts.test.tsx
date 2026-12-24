@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,9 +12,13 @@ import movilidadLegal from '../../../contracts/ejemplos/movilidad.resultado.json
 import movilidadBadaro from '../../../contracts/ejemplos/movilidad-badaro.resultado.json'
 import type { components } from '../../src/api/schema'
 import { AppRoutes } from '../../src/App'
-import { ComparativoChart } from '../../src/features/comparativo/ComparativoChart'
+import { Reparto } from '../../src/components/ui/Reparto'
+import { ComparativoResults } from '../../src/features/comparativo/ComparativoResults'
 import type { ComparativoResultado } from '../../src/features/comparativo/comparativoDraft'
-import { FechasDeCeseChart, HaberCompositionChart, HaberCriteriaChart } from '../../src/features/haber-inicial/HaberCharts'
+import { FechasDeCeseGrafico } from '../../src/features/haber-inicial/FechasDeCeseGrafico'
+import { HaberCriteriaChart } from '../../src/features/haber-inicial/HaberCharts'
+import { partesDelHaber, pieDelHaber } from '../../src/features/haber-inicial/partesDelHaber'
+import { formatIsoDate } from '../../src/lib/format'
 import type { FechasDeCese } from '../../src/features/haber-inicial/fechasDeCese'
 import { LiquidationChart } from '../../src/features/liquidacion/LiquidationChart'
 import type { LiquidationResult } from '../../src/features/liquidacion/liquidationDraft'
@@ -127,22 +131,51 @@ describe('Gráficos integrados y comparativos', () => {
     expect(grafico).toHaveTextContent(/Legal/)
   })
 
-  it('ComparativoChart alterna entre retroactivo apilado y haber final vs ANSES', async () => {
+  it('los escenarios son renglones que se abren, con el que más paga marcado', async () => {
     const user = userEvent.setup()
-    render(<ComparativoChart resultado={comparativoResultado.value as unknown as ComparativoResultado} />)
+    const resultado = comparativoResultado.value as unknown as ComparativoResultado
+    render(<MemoryRouter><ComparativoResults resultado={resultado} /></MemoryRouter>)
 
-    expect(screen.getByRole('group', { name: /Comparación gráfica del retroactivo/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Haber en .* vs ANSES/ }))
-    expect(screen.getByRole('group', { name: /Comparación gráfica del haber/ })).toBeInTheDocument()
-    expect(screen.getByText(/Lo que pagó ANSES/)).toBeInTheDocument()
+    const renglones = [...document.querySelectorAll<HTMLDetailsElement>('details.comparativo-detalle')]
+    expect(renglones).toHaveLength(resultado.escenarios.filter((e) => e.disponible).length)
+    const mayor = renglones.find((r) => r.dataset.mayor)!
+    expect(mayor.querySelector('summary')).toHaveTextContent(resultado.mayor_total!)
+    await user.click(mayor.querySelector('summary')!)
+    expect(mayor).toHaveAttribute('open')
+    // Los mismos números, en tabla para quien los quiere uno al lado del otro.
+    await user.click(screen.getByText('Ver los escenarios en una tabla'))
+    expect(screen.getByRole('table', { name: 'Escenarios' })).toBeInTheDocument()
   })
 
-  it('HaberCharts muestra composición PBU/PC/PAP, comparativa de criterios y fechas de cese', () => {
+  it('las partes del haber se tocan y muestran su cuenta, su norma y su fuente', async () => {
+    const user = userEvent.setup()
+    const haber = haberDorado.value as components['schemas']['HaberInicialResultado']
+    render(<Reparto rotulo="De qué está hecho el haber" partes={partesDelHaber(haber)} pie={pieDelHaber(haber)} />)
+
+    const partes = screen.getByRole('list', { name: 'De qué está hecho el haber' })
+    expect(within(partes).getAllByRole('listitem')).toHaveLength(3)
+    const pap = within(partes).getByRole('button', { name: /^PAP/ })
+    expect(pap).toHaveTextContent('$ 750.000,00')
+    await user.click(pap)
+    expect(pap).toHaveAttribute('aria-expanded', 'true')
+    const paso = haber.trazabilidad.find((p) => p.paso.startsWith('Prestación Adicional'))!
+    expect(screen.getByText(paso.formula)).toBeInTheDocument()
+    expect(screen.getByText('La norma').nextElementSibling).toHaveTextContent(paso.norma)
+    await user.click(pap)
+    expect(screen.queryByText(paso.formula)).not.toBeInTheDocument()
+  })
+
+  it('con un tope, dice cuánto suman las partes sin él', () => {
+    const conTope = haberTopes.value as components['schemas']['HaberInicialResultado']
+    expect(pieDelHaber(conTope).replaceAll('\u00a0', ' ')).toBe('Las partes suman $ 3.939.531,82 antes de los topes. Haber mínimo $ 444.158,46 · máximo $ 2.988.765,82.')
+  })
+
+  it('la comparativa de criterios y las fechas de cese se leen con el teclado', () => {
     const primary = haberDorado.value as components['schemas']['HaberInicialResultado']
     const alternate = haberTopes.value as components['schemas']['HaberInicialResultado']
+    const fechas = fechasResultado.value as unknown as FechasDeCese
     render(
       <>
-        <HaberCompositionChart result={primary} />
         <HaberCriteriaChart
           primary={primary}
           alternate={alternate}
@@ -150,12 +183,16 @@ describe('Gráficos integrados y comparativos', () => {
           altLabel="Judicial ISBIC"
           primaryIsJudicial={false}
         />
-        <FechasDeCeseChart resultado={fechasResultado.value as unknown as FechasDeCese} />
+        <FechasDeCeseGrafico resultado={fechas} />
       </>,
     )
 
-    expect(screen.getByRole('group', { name: /Composición proporcional de PBU, PC y PAP/ })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /Comparación gráfica por componentes/ })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: /Gráfico comparativo de diferencia mensual/ })).toBeInTheDocument()
+    const control = screen.getByRole('slider', { name: 'Fecha de cese para mirar' })
+    const mejor = fechas.fechas.findIndex((f) => f.mejor)
+    expect(control).toHaveValue(String(mejor))
+    expect(control).toHaveAttribute('aria-valuetext', expect.stringMatching(/Es la que más paga/))
+    fireEvent.change(control, { target: { value: '0' } })
+    expect(control).toHaveAttribute('aria-valuetext', expect.stringContaining(formatIsoDate(fechas.fechas[0]!.fecha_cese)))
   })
 })

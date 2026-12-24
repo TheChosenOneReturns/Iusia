@@ -1,0 +1,767 @@
+/* Tablas: importes, columnas por prioridad, detalle de la fila y versión impresa (DESIGN.md §8). */
+
+.data-table-wrap:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media screen {
+  .screen-filtered {
+    display: none;
+  }
+}
+
+/* ── Tablas de importes ── */
+
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.625rem;
+  background: var(--surface-recessed);
+}
+
+.data-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(38rem, 72vh);
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.625rem;
+  background: var(--surface-paper);
+}
+
+.data-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.data-table :is(th, td) {
+  padding: 0.625rem 0.75rem;
+  border-block-end: 1px solid var(--color-slate-200);
+}
+
+.data-table.is-compact :is(th, td) {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.data-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.data-table thead th {
+  background: var(--surface-recessed);
+  border-block-end: 1px solid var(--color-slate-300);
+  color: var(--color-slate-700);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.data-table thead th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 3;
+  background: var(--surface-recessed);
+  box-shadow: inset -1px 0 0 var(--color-slate-300);
+}
+
+.data-table tbody tr:last-child :is(th, td) {
+  border-block-end: 0;
+}
+
+.data-table tbody th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface-paper);
+  box-shadow: inset -1px 0 0 var(--color-slate-200);
+}
+
+.data-table tbody tr:nth-child(even) > :is(th, td) {
+  background: var(--table-row-even);
+}
+
+.data-table tbody tr .col-total {
+  background: var(--table-key-column-bg);
+}
+
+.data-table tbody tr.is-prescribed > :is(th, td) {
+  background: var(--table-row-prescribed);
+  color: var(--tone-prescribed-text);
+}
+
+.data-table tbody tr.is-topped > th[scope="row"] {
+  background: var(--tone-warning-bg);
+}
+
+.data-table tbody tr.is-judicial > :is(th, td) {
+  background: var(--table-row-judicial);
+}
+
+.data-table tbody tr.is-judicial > th[scope="row"] {
+  background: var(--table-row-judicial-anchor);
+}
+
+.data-table tbody tr:hover > :is(th, td) {
+  background: var(--table-row-hover);
+}
+
+.data-table tbody tr.is-judicial:hover > :is(th, td) {
+  background: var(--table-row-judicial-hover);
+}
+
+.data-table tbody tr.is-cutoff-start > :is(th, td) {
+  border-block-start: 2px solid var(--tone-official-accent);
+}
+
+.data-table tfoot :is(th, td) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  background: var(--surface-recessed);
+  border-block-start: 2px solid var(--color-slate-300);
+  border-block-end: 0;
+}
+
+.data-table tfoot th[scope="row"] {
+  inset-inline-start: 0;
+  z-index: 3;
+  box-shadow: inset -1px 0 0 var(--color-slate-300);
+}
+
+/* ── Tablas v3: región, prioridad de columnas y detalle por fila ──
+ * DESIGN.md §8. La tarjeta de la tabla (.table-card) es el contenedor de
+ * referencia: las columnas se esconden por el ancho de la tarjeta, no de la
+ * ventana.
+ */
+
+.table-card {
+  container: table-card / inline-size;
+}
+
+.table-region {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.table-region[data-min] .data-table {
+  min-inline-size: var(--table-min);
+}
+
+/* Sombras de desplazamiento: más columnas a la derecha, columnas ocultas
+   bajo el período fijo a la izquierda. */
+.table-region::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  inline-size: 1.75rem;
+  border-start-end-radius: 0.625rem;
+  border-end-end-radius: 0.625rem;
+  background: linear-gradient(to left, light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.45)), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.table-region[data-overflow-end]::after {
+  opacity: 1;
+}
+
+.data-table :is(thead th:first-child, tbody th[scope="row"], tfoot th[scope="row"]) {
+  transition: box-shadow var(--dur-base) var(--ease-out);
+}
+
+.table-region[data-overflow-start] .data-table :is(thead th:first-child, tbody th[scope="row"], tfoot th[scope="row"]) {
+  box-shadow:
+    inset -1px 0 0 var(--border-default),
+    10px 0 12px -10px light-dark(rgb(20 24 60 / 0.28), rgb(0 0 0 / 0.7));
+}
+
+.table-scroll-hint {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+@container table-card (max-width: 39.99rem) {
+  .table-scroll-hint {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .table-scroll-hint svg {
+    animation: pista-columnas 1.6s var(--ease-in-out) 3;
+  }
+}
+
+@keyframes pista-columnas {
+  0%,
+  100% {
+    translate: 0;
+  }
+
+  50% {
+    translate: 0.25rem;
+  }
+}
+
+/* Prioridad de columnas: p2 desde 40rem, p3 desde 62rem. */
+@container table-card (max-width: 61.99rem) {
+  .table-card:not([data-all-columns]) .col-p3 {
+    display: none;
+  }
+
+  .table-card:not([data-all-columns]) .data-table {
+    min-inline-size: 0;
+  }
+}
+
+@container table-card (max-width: 39.99rem) {
+  .table-card:not([data-all-columns]) .col-p2 {
+    display: none;
+  }
+
+  /* En móvil la densidad táctil es automática: el selector sobra y las
+     columnas visibles se acercan para entrar en el ancho. */
+  .table-card .table-toolbar .density-group {
+    display: none;
+  }
+
+  .table-card .data-table:not(.is-stackable) :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+
+  .table-card .data-table:not(.is-stackable) :is(th, td):first-child {
+    padding-inline-start: 0.75rem;
+  }
+
+  .table-card .data-table:not(.is-stackable) {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .table-card.surface {
+    padding-inline: 0.75rem;
+  }
+}
+
+.columns-toggle {
+  display: none;
+  border: 1px solid var(--border-default);
+  background: var(--surface-paper);
+}
+
+@container table-card (max-width: 61.99rem) {
+  .columns-toggle[data-level="p3"] {
+    display: inline-flex;
+  }
+}
+
+@container table-card (max-width: 39.99rem) {
+  .columns-toggle[data-level="p2"] {
+    display: inline-flex;
+  }
+}
+
+/* Celda ancla: texto en escritorio, botón que abre el detalle donde hay
+   columnas escondidas. */
+.row-detail-btn {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2.75rem;
+  margin-block: -0.5rem;
+  margin-inline: -0.375rem;
+  padding-inline: 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.row-detail-btn svg {
+  color: var(--text-muted);
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+.row-detail-btn:hover {
+  background: var(--tone-accent-bg);
+}
+
+.row-detail-btn:hover svg {
+  translate: 0.125rem;
+}
+
+@container table-card (max-width: 61.99rem) {
+  .row-detail-static {
+    display: none;
+  }
+
+  .row-detail-btn {
+    display: inline-flex;
+  }
+}
+
+/* Hoja de detalle: inferior en móvil, panel lateral desde 40rem. */
+.row-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: min(85dvh, 40rem);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-block-end: 0;
+  border-start-start-radius: 1.25rem;
+  border-start-end-radius: 1.25rem;
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: 0 -8px 32px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.5));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.row-sheet::backdrop {
+  background: light-dark(rgb(20 24 60 / 0.32), rgb(0 0 0 / 0.55));
+}
+
+.row-sheet-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.row-sheet-handle {
+  justify-self: center;
+  inline-size: 2.5rem;
+  block-size: 0.25rem;
+  border-radius: 9999px;
+  background: var(--border-default);
+}
+
+.row-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.row-sheet-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin: -0.375rem -0.5rem 0 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.row-sheet-close:hover {
+  background: var(--surface-recessed);
+}
+
+.row-sheet-list {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.row-sheet-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 3rem;
+  padding: 0.625rem 0.875rem;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.row-sheet-item:last-child {
+  border-block-end: 0;
+}
+
+.row-sheet-item dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.row-sheet-item dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  text-align: end;
+}
+
+.row-sheet-item.is-emphasis {
+  background: var(--table-key-column-bg);
+}
+
+.row-sheet-item.is-emphasis dd {
+  font-size: 1.125rem;
+}
+
+@media (min-width: 40rem) {
+  .row-sheet {
+    inset: 0 0 0 auto;
+    inline-size: min(26rem, 100%);
+    max-block-size: none;
+    block-size: 100dvh;
+    border-block-end: 1px solid var(--border-subtle);
+    border-inline-end: 0;
+    border-radius: 1.25rem 0 0 1.25rem;
+    box-shadow: -8px 0 32px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.5));
+  }
+
+  .row-sheet-body {
+    padding-block-start: 1.25rem;
+  }
+
+  .row-sheet-handle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row-sheet {
+    transition:
+      translate var(--dur-slow) var(--ease-out),
+      overlay var(--dur-slow) allow-discrete,
+      display var(--dur-slow) allow-discrete;
+    translate: 0 0;
+  }
+
+  .row-sheet::backdrop {
+    transition:
+      opacity var(--dur-slow) var(--ease-out),
+      overlay var(--dur-slow) allow-discrete,
+      display var(--dur-slow) allow-discrete;
+    opacity: 1;
+  }
+
+  @starting-style {
+    .row-sheet[open] {
+      translate: 0 100%;
+    }
+
+    .row-sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    @starting-style {
+      .row-sheet[open] {
+        translate: 100% 0;
+      }
+    }
+  }
+}
+
+/* Marca de recálculo: la celda que cambió se ilumina y vuelve a su fondo;
+   un punto en el período queda unos segundos más (DESIGN.md §9.3). */
+.data-table td.is-changed {
+  position: relative;
+}
+
+.data-table td.is-changed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--tone-accent-accent) 24%, transparent);
+  pointer-events: none;
+  animation: tinta-recalculo 1.2s var(--ease-out) forwards;
+}
+
+.data-table tr.has-changes > th[scope="row"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.1875rem;
+  inline-size: 0.3125rem;
+  block-size: 0.3125rem;
+  margin-block-start: -0.15625rem;
+  border-radius: 50%;
+  background: var(--tone-accent-accent);
+  pointer-events: none;
+  animation: punto-recalculo 4s var(--ease-out) forwards;
+}
+
+@keyframes tinta-recalculo {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes punto-recalculo {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-table td.is-changed::after,
+  .data-table tr.has-changes > th[scope="row"]::before {
+    animation: punto-recalculo 4s steps(1, end) forwards !important;
+  }
+}
+
+/* Densidad táctil automática (DESIGN.md §8.2). */
+@media (pointer: coarse) {
+  .data-table:not(.is-compact) :is(th, td) {
+    padding-block: 0.8125rem;
+  }
+}
+
+/* Tablas clave–valor y de registros: se apilan en pantallas angostas. */
+@container table-card (max-width: 39.99rem) {
+  .data-table.is-stackable {
+    min-inline-size: 0;
+  }
+
+  .data-table.is-stackable thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .data-table.is-stackable :is(tbody, tr, th, td) {
+    display: block;
+  }
+
+  .data-table.is-stackable tbody tr {
+    padding-block: 0.75rem;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .data-table.is-stackable tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .data-table.is-stackable tbody :is(th, td) {
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .data-table.is-stackable tbody th[scope="row"] {
+    position: static;
+    padding-block-end: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .data-table.is-stackable tbody td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: end;
+  }
+
+  .data-table.is-stackable tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .data-table.is-stackable tbody td[data-stack="block"] {
+    display: block;
+    text-align: start;
+  }
+
+  .data-table.is-stackable tbody td[data-stack="block"]::before {
+    display: block;
+    margin-block-end: 0.25rem;
+  }
+}
+
+.data-table td.table-empty {
+  padding-block: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.table-empty .state-art {
+  display: block;
+  margin: 0 auto 0.5rem;
+}
+
+/* Salidas de hojas, menú y paleta: más rápidas que la entrada. */
+@media (prefers-reduced-motion: no-preference) {
+  .row-sheet[data-closing] {
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  .row-sheet[data-closing]::backdrop {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-exit);
+  }
+
+  .row-sheet[data-closing] {
+    translate: 0 100%;
+  }
+
+  @media (min-width: 40rem) {
+    .row-sheet[data-closing] {
+      translate: 100% 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-detail-btn svg {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .table-toolbar {
+    display: none !important;
+  }
+
+  .data-table-wrap {
+    overflow: visible !important;
+    max-block-size: none !important;
+  }
+
+  .data-table {
+    min-inline-size: 0 !important;
+  }
+
+  .data-table thead,
+  .data-table thead th,
+  .data-table thead th:first-child,
+  .data-table tbody th[scope="row"],
+  .data-table tfoot :is(th, td) {
+    position: static !important;
+    box-shadow: none !important;
+  }
+
+  .data-table thead {
+    display: table-header-group;
+  }
+
+  .table-card .col-p2,
+  .table-card .col-p3 {
+    display: table-cell !important;
+  }
+
+  .row-detail-static {
+    display: inline !important;
+  }
+
+  .row-detail-btn,
+  .row-sheet,
+  .table-region::after {
+    display: none !important;
+  }
+
+  .data-table :is(th, td):not(.whitespace-nowrap) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Liquidación judicial (T-54, E3-03): con la curva, el piso legal, el origen y los descuentos son hasta 14 columnas,
+     que entran en A4 apaisado con letra y márgenes más chicos y encabezados en dos líneas. */
+  .data-table[data-wide] :is(th, td) {
+    padding: 0.2rem 0.25rem;
+    font-size: 0.625rem;
+  }
+
+  .data-table[data-wide] thead th {
+    font-size: 0.5625rem;
+    white-space: normal;
+    vertical-align: bottom;
+  }
+
+  .data-table[data-wide] :is(thead th, tfoot th) {
+    overflow-wrap: normal;
+  }
+
+  .data-table[data-wide] .status-pill {
+    padding-inline: 0.25rem;
+    font-size: 0.5625rem;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+}
+
+/* Fila anclada (DESIGN.md §8): el mes que llega desde otra etapa se marca 4 s. */
+.data-table tbody tr[data-anchored] > :is(th, td) {
+  background: var(--tone-accent-bg);
+  box-shadow: inset 0 1px 0 var(--tone-accent-accent), inset 0 -1px 0 var(--tone-accent-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .data-table tbody tr[data-anchored] > :is(th, td) {
+    animation: fila-anclada 4s var(--ease-out) both;
+  }
+}
+
+@keyframes fila-anclada {
+  0%, 70% {
+    background: var(--tone-accent-bg);
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Dentro de una tabla o de las pestañas, la columna, el encabezado y los totales fijos tampoco tapan lo que recibe el foco. */
+.table-region > * { scroll-padding: 3rem 1rem 3.25rem 8.5rem; }
+
+@media print {
+  .table-region > * { min-inline-size: 0 !important; }
+
+  /* Una fecha no se parte al medio. */
+  .data-table tbody th[scope="row"]:not(.whitespace-nowrap) { overflow-wrap: break-word; }
+}
+
+/* Apiladas en fichas, el desplazamiento es el de la página: una lista dentro de otra se pierde en el teléfono. */
+@container table-card (max-width: 39.99rem) {
+  .data-table-wrap:has(> :is(.conciliacion-datos, .conciliacion-tabla)) { max-block-size: none; }
+}

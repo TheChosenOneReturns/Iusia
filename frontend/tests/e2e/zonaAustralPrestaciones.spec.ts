@@ -54,6 +54,7 @@ test('la pensión manda la zona de cada beneficiario y muestra su bonificación'
   expect(body.beneficiarios[0]).toMatchObject({ tipo: 'conyuge', zona_austral: 'neuquen' })
   expect(body.beneficiarios[1]).not.toHaveProperty('zona_austral')
 
+  await page.getByText('Ver las partes en una tabla, con su fórmula').click()
   const tabla = page.getByRole('table', { name: 'Importe y derecho por beneficiario' })
   await expect(tabla.getByRole('columnheader', { name: 'Zona austral' })).toBeVisible()
   await expect(tabla.getByRole('row', { name: /^Cónyuge/ })).toContainText('$ 272.727,27')

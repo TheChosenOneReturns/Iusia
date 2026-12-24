@@ -1,0 +1,26 @@
+---
+/**
+ * La firma del final, con su aclaración como en cualquier escrito. La tinta tiene grueso de pluma y la descubre una guía
+ * que recorre cada trazo: la pluma la sigue (`Pluma.firmar`). Otra firma: `node scripts/firma.mjs "Iusia" > src/datos/firma.json`.
+ */
+import datos from '../datos/firma.json'
+interface Props { aclaracion: string }
+const { aclaracion } = Astro.props
+const { texto, ancho, alto, trazos } = datos
+---
+<figure class="firma-manuscrita" data-firma-manuscrita>
+  <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label={`Firma de ${texto}`}>
+    <defs>{trazos.map(({ guia }, i) => <mask id={`firma-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width={ancho} height={alto}><path d={guia} pathLength="1" /></mask>)}</defs>
+    {trazos.map(({ tinta }, i) => <path class="tinta" d={tinta} mask={`url(#firma-${i})`} />)}
+  </svg>
+  <figcaption>{aclaracion}</figcaption>
+</figure>
+<style>
+  figure { display: grid; justify-items: center; width: min(37rem, 86vw); margin: 1.2rem auto 0; }
+  svg { width: 100%; height: auto; overflow: visible; }
+  .tinta { fill: var(--firma, var(--oro)); }
+  mask path { fill: none; stroke: #fff; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
+  :global([data-mueve]) mask path:not([data-escrito]) { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; }
+  figcaption { margin-top: 0.2rem; padding-top: 0.5rem; border-top: 1px dotted currentcolor; min-width: 15rem; font-size: 0.95rem; opacity: 0.78; }
+  @media (forced-colors: active) { .tinta { fill: CanvasText; } }
+</style>

@@ -1,3 +1,4 @@
+import '../../styles/dibujos.css'
 import { useEffect, useId, type AnimationEvent, type TransitionEvent } from 'react'
 // Con `?url`, Vite y Astro (el sitio público) dan la dirección como texto; sin sufijo, Astro da un objeto.
 import roseta from '../../assets/guilloche/roseta.svg?url'

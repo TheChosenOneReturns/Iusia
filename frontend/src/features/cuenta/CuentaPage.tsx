@@ -1,3 +1,4 @@
+import '../../styles/cuenta.css'
 import {
   Building2,
   CircleUserRound,

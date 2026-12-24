@@ -1,0 +1,1345 @@
+/* Marco: el riel, la barra de arriba, la de abajo en el teléfono y el fondo de cada pantalla (`AppShell`). */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
+}
+
+/* El rail solo existe desde 62rem; debajo, panel lateral y barra inferior. */
+.app-rail {
+  display: none;
+  color: var(--text-on-ink);
+}
+
+.app-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: 0.5rem;
+  margin-block-end: 1.125rem;
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.app-navigation {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--rail-divider);
+}
+
+.app-nav-groups {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.app-nav-group {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.app-nav-group-label {
+  margin: 0;
+  padding-inline: 0.625rem;
+}
+
+.app-nav-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.app-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  position: relative;
+  min-block-size: 2.75rem;
+  padding: 0.4375rem 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--text-on-ink-soft);
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.app-nav-link svg {
+  flex: none;
+  opacity: 0.88;
+}
+
+.app-nav-link:hover {
+  background: var(--rail-link-hover);
+  color: #fff;
+}
+
+.app-nav-link[aria-current="page"] {
+  background: var(--rail-link-active);
+  color: var(--text-on-ink);
+  font-weight: 600;
+}
+
+.app-nav-link[aria-current="page"] svg {
+  color: var(--text-on-ink-accent);
+  opacity: 1;
+}
+
+:is(.app-rail, .nav-drawer) :focus-visible {
+  outline-color: var(--focus-ring-on-ink);
+}
+
+/* Botón para colapsar el rail a íconos (DESIGN.md §7.2). */
+.app-rail-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  margin-block-start: 1.25rem;
+  padding: 0.4375rem 0.75rem;
+  border: 0;
+  border-block-start: 1px solid var(--rail-divider);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-on-ink-label);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.app-rail-toggle:hover {
+  color: #fff;
+}
+
+/* Rail colapsado: solo íconos, con la etiqueta como tooltip. Solo el riel: el cajón del teléfono y la tablet usa los
+   mismos grupos y siempre muestra las etiquetas, aunque el riel de escritorio haya quedado colapsado. */
+.app-shell[data-rail="collapsed"] .app-rail :is(.app-nav-text, .app-brand-name, .app-nav-group-label) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-link,
+.app-shell[data-rail="collapsed"] .app-rail-toggle {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.app-shell[data-rail="collapsed"] .app-rail .app-rail-header {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-groups {
+  gap: 0.75rem;
+}
+
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-link::after {
+  content: attr(data-label);
+  position: absolute;
+  z-index: 40;
+  inset-inline-start: calc(100% + 0.625rem);
+  inset-block-start: 50%;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: 0 4px 16px light-dark(rgb(20 24 60 / 0.16), rgb(0 0 0 / 0.5));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -0.25rem -50%;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    translate var(--dur-fast) var(--ease-out);
+}
+
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-link:is(:hover, :focus-visible)::after {
+  opacity: 1;
+  translate: 0 -50%;
+  transition-delay: 120ms;
+}
+
+/* Elementos de la topbar que dependen del tamaño. */
+.app-menu-btn,
+.app-topbar-brand {
+  display: none;
+}
+
+.app-menu-btn {
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 9999px;
+  background: var(--surface-topbar-translucent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--panel-shadow);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.app-menu-btn:hover {
+  background: var(--surface-recessed);
+}
+
+.app-topbar-brand .brand-mark {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.5rem;
+}
+
+.app-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.375rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: var(--surface-paper);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.app-search-btn:hover {
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.app-search-kbd {
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.3125rem;
+  background: var(--surface-recessed);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+/* Barra inferior en móvil. */
+.app-bottom-bar {
+  display: none;
+}
+
+.app-bottom-link {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  min-block-size: 3.5rem;
+  padding: 0.375rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.app-bottom-link svg {
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+.app-bottom-link[aria-current="page"] {
+  color: var(--tone-accent-accent);
+  font-weight: 600;
+}
+
+.app-bottom-link[aria-current="page"] svg {
+  translate: 0 -0.0625rem;
+}
+
+/* Panel de navegación: lateral en tablet, hoja inferior en móvil. */
+.nav-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  inline-size: min(20rem, 86vw);
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 1.25rem 1.25rem 0;
+  background: var(--surface-ink);
+  color: var(--text-on-ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.nav-drawer::backdrop {
+  background: light-dark(rgb(20 24 60 / 0.32), rgb(0 0 0 / 0.55));
+}
+
+.nav-drawer-body {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.nav-drawer-handle {
+  display: none;
+  justify-self: center;
+  inline-size: 2.5rem;
+  block-size: 0.25rem;
+  margin-block-end: 0.75rem;
+  border-radius: 9999px;
+  background: var(--rail-divider);
+}
+
+.nav-drawer-close {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-on-ink-soft);
+  cursor: pointer;
+}
+
+.nav-drawer-close:hover {
+  background: var(--rail-link-hover);
+}
+
+.nav-drawer-theme {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 1rem;
+  padding: 1rem 0.75rem 0;
+  border-block-start: 1px solid var(--rail-divider);
+  color: var(--text-on-ink-soft);
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-drawer {
+    transition:
+      translate var(--dur-slow) var(--ease-out),
+      overlay var(--dur-slow) allow-discrete,
+      display var(--dur-slow) allow-discrete;
+  }
+
+  .nav-drawer::backdrop {
+    transition:
+      opacity var(--dur-slow) var(--ease-out),
+      overlay var(--dur-slow) allow-discrete,
+      display var(--dur-slow) allow-discrete;
+  }
+
+  @starting-style {
+    .nav-drawer[open] {
+      translate: -100% 0;
+    }
+
+    .nav-drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .nav-drawer {
+    inset: auto 0 0;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 85dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+
+  .nav-drawer-handle {
+    display: block;
+  }
+
+  .nav-drawer-theme {
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+      .nav-drawer[open] {
+        translate: 0 100%;
+      }
+    }
+  }
+}
+
+.app-workspace {
+  min-inline-size: 0;
+}
+
+.app-frame {
+  inline-size: 100%;
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(0.875rem, 3vw, 2.75rem);
+}
+
+.app-topbar {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 45;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.app-topbar-inner {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding-block: 0.75rem 0.25rem;
+  pointer-events: none;
+}
+
+.app-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  pointer-events: none;
+}
+
+.app-context > * {
+  pointer-events: auto;
+}
+
+.app-case-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--tone-accent-border);
+  border-radius: 9999px;
+  background: var(--tone-accent-bg);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--panel-shadow);
+  color: var(--tone-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-case-chip:hover {
+  background: var(--tone-accent-hover);
+}
+
+.app-topbar-actions {
+  position: relative;
+  isolation: isolate;
+  margin-inline-start: auto;
+  pointer-events: auto;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem;
+  border: 1px solid light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.14));
+  border-radius: 9999px;
+  background: light-dark(rgb(255 255 255 / 0.48), rgb(18 14 42 / 0.5));
+  box-shadow:
+    0 10px 30px -12px light-dark(rgb(20 24 60 / 0.18), rgb(0 0 0 / 0.55)),
+    0 2px 8px -2px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.34));
+}
+
+/* El vidrio va en una capa aparte: en la barra misma, los menús que se abren desde ella medirían lo que mide la barra. */
+.app-topbar-actions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+.app-topbar-actions .app-search-btn {
+  background: light-dark(rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.08));
+  border-color: light-dark(rgb(20 24 60 / 0.12), rgb(255 255 255 / 0.14));
+}
+
+.app-topbar-actions .app-search-btn:hover {
+  background: light-dark(rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.15));
+}
+
+.app-topbar-actions .app-search-kbd {
+  background: light-dark(rgb(20 24 60 / 0.06), rgb(255 255 255 / 0.1));
+  border-color: light-dark(rgb(20 24 60 / 0.12), rgb(255 255 255 / 0.14));
+}
+
+.app-topbar-actions .app-connection:not(.is-mock) summary {
+  background: light-dark(rgb(220 252 231 / 0.62), rgb(16 185 129 / 0.18));
+  border-color: light-dark(rgb(16 185 129 / 0.35), rgb(52 211 153 / 0.32));
+}
+
+.app-connection {
+  position: relative;
+  font-size: 0.8125rem;
+}
+
+.app-connection summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-block-size: 2rem;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 9999px;
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-connection summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-connection.is-mock summary {
+  border-color: var(--tone-warning-border);
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+}
+
+.app-connection[open] .app-connection-chevron {
+  rotate: 180deg;
+}
+
+.app-status-dot {
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border-radius: 50%;
+  background: var(--tone-positive-accent);
+}
+
+.app-connection-short {
+  display: none;
+}
+
+.app-status-dot.is-mock {
+  background: var(--tone-warning-accent);
+}
+
+.app-connection-detail {
+  position: absolute;
+  z-index: 20;
+  inset-inline-end: 0;
+  display: grid;
+  gap: 0.25rem;
+  inline-size: min(16rem, 84vw);
+  margin-block-start: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.625rem;
+  background: var(--surface-paper);
+  box-shadow: var(--panel-shadow);
+  color: var(--color-slate-800);
+  overflow-wrap: break-word;
+}
+
+.app-content {
+  padding-block: clamp(0.75rem, 1.8vw, 1.5rem) 3.25rem;
+  /* La viñeta entra desde la derecha: sin esto, en el teléfono ensancha la página mientras llega. */
+  overflow-x: clip;
+}
+
+/* Entre pantallas (DESIGN.md §9.3): el expediente cambia de hoja. Los nombres de View Transition se asignan
+   únicamente mientras navega ([data-nav-direction]), evitando capas compuestas permanentes en reposo. */
+:root[data-nav-direction]:not([data-theme-transition]) .app-content {
+  view-transition-name: contenido;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-nav-direction]:not([data-theme-transition]) .app-rail .app-nav-slider {
+    view-transition-name: nav-deslizador;
+  }
+
+  :root[data-nav-direction]:not([data-theme-transition]) .app-rail .app-nav-groups {
+    view-transition-name: nav-items;
+  }
+
+  :root[data-nav-direction]:not([data-theme-transition]) .app-bottom-slider {
+    view-transition-name: inferior-deslizador;
+  }
+
+  :root[data-nav-direction]:not([data-theme-transition]) .app-bottom-items {
+    view-transition-name: inferior-items;
+  }
+
+}
+
+/* Navegaciones sin View Transition (atrás y adelante del navegador, enlaces dentro de una pantalla, navegadores
+   sin la API): la pantalla nueva entra igual, más corto que la transición completa. */
+.pantalla {
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pantalla[data-entra] {
+    animation: pantalla-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pantalla[data-entra] {
+    animation: hoja-fundido-entra 200ms ease both;
+  }
+}
+
+@keyframes pantalla-entra {
+  from {
+    opacity: 0;
+    translate: 0 0.625rem;
+  }
+}
+
+/* Deslizadores del ítem activo: un solo fondo que viaja entre opciones,
+   detrás del texto. */
+.app-navigation {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-nav-slider {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--slider-w, 0);
+  block-size: var(--slider-h, 0);
+  border-radius: 0.5rem;
+  background: var(--rail-link-active);
+  translate: var(--slider-x, 0) var(--slider-y, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-navigation[style*="--slider-h"] .app-nav-slider {
+  opacity: 1;
+}
+
+/* Cuando no hay View Transition activa (atrás/adelante, plegado de riel o Firefox/Safari), el deslizador se mueve suavemente por CSS. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-nav-direction]) .app-navigation[data-slider-ready] .app-nav-slider {
+    transition:
+      translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      block-size 260ms var(--ease-out),
+      inline-size 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+}
+
+.app-bottom-link {
+  position: relative;
+}
+
+.app-bottom-slider {
+  position: absolute;
+  inset-block-start: 0.3125rem;
+  inset-inline-start: 0;
+  inline-size: 25%;
+  block-size: 1.875rem;
+  translate: calc(var(--bottom-index, 0) * 100%) 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-bottom-slider::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 3.25rem;
+  border-radius: 9999px;
+  background: var(--tone-accent-bg);
+  translate: -50% 0;
+}
+
+.app-bottom-bar[data-has-active] .app-bottom-slider {
+  opacity: 1;
+}
+
+.app-bottom-items {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-nav-direction]) .app-bottom-slider {
+    transition:
+      translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-drawer[data-closing] {
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  .nav-drawer[data-closing]::backdrop {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-exit);
+  }
+
+  .nav-drawer[data-closing] {
+    translate: -100% 0;
+  }
+
+  @media (max-width: 39.99rem) {
+    .nav-drawer[data-closing] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* Reflow (WCAG 1.4.10): las grillas de una columna no crecen por el ancho
+   mínimo de su contenido; lo largo se acomoda o se desplaza adentro. */
+.app-content .grid:not([class*="grid-cols"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-content :is(.flex, .grid) > * {
+  min-inline-size: 0;
+}
+
+.app-bottom-items > * {
+  min-inline-size: 0;
+}
+
+.app-bottom-link > span {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tablet: menú lateral desde la topbar. */
+@media (min-width: 40rem) and (max-width: 61.99rem) {
+  .app-menu-btn {
+    display: grid;
+  }
+
+  .app-search-label,
+  .app-search-btn .app-search-kbd {
+    display: none;
+  }
+
+  .app-search-btn {
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (max-width: 61.99rem) {
+  .app-topbar-brand {
+    display: inline-flex;
+  }
+
+  .app-workspace {
+    padding-block-start: 4rem;
+  }
+}
+
+/* Móvil: controles flotantes compactos y barra inferior de 4 destinos. */
+@media (max-width: 39.99rem) {
+  .app-connection-label,
+  .app-search-label,
+  .app-search-btn .app-search-kbd {
+    display: none;
+  }
+
+  .app-search-btn {
+    padding-inline: 0.625rem;
+  }
+
+  .app-connection-short {
+    display: inline;
+    font-size: 0.75rem;
+  }
+
+  /* El punto del servidor no pide nada: en el teléfono ese lugar es del buscador y la guía. */
+  .app-connection:not(.is-mock) { display: none; }
+  .app-topbar-actions { flex: none; }
+
+  .app-connection summary {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+
+  .app-topbar-inner {
+    flex-wrap: nowrap;
+  }
+
+  .app-context {
+    flex-wrap: nowrap;
+  }
+
+  .app-case-chip {
+    max-inline-size: clamp(5.5rem, 30vw, 8.25rem);
+  }
+
+  .app-case-chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-case-chip > svg {
+    flex-shrink: 0;
+  }
+
+  .app-bottom-bar {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    display: block;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-block-start: 1px solid var(--topbar-border);
+    background: var(--surface-topbar-translucent);
+    backdrop-filter: blur(12px);
+  }
+
+  .app-content {
+    padding-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 62rem) {
+  .app-rail {
+    position: relative;
+    z-index: 20;
+    display: block;
+    align-self: stretch;
+    padding: 1.5rem 1rem;
+  }
+
+  .app-shell[data-rail="collapsed"] .app-rail {
+    padding-inline: 0.625rem;
+  }
+
+  /* Escritorio: sin barra superior; buscador, tema, cuenta y estado flotan al seguir el scroll. */
+  .app-topbar {
+    inset-block-start: 0.875rem;
+    inset-inline-end: clamp(1rem, 2.25vw, 2rem);
+    inset-inline-start: auto;
+    inline-size: auto;
+  }
+
+  .app-topbar-inner {
+    inline-size: auto;
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    justify-content: flex-end;
+  }
+
+  .app-context {
+    gap: 0.375rem;
+  }
+
+  .app-context > :not(.app-menu-btn):not(.app-topbar-brand) {
+    margin-inline-end: 0.5rem;
+  }
+
+  .app-workspace .app-content:not(:has(> .pantalla > .inicio)) {
+    padding-block-start: 4.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-connection-chevron,
+  .app-bottom-link svg,
+  .app-nav-link::after {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-nav-link[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media print {
+  .app-shell {
+    display: block;
+  }
+
+  .app-rail {
+    display: none !important;
+  }
+
+  .app-content {
+    padding: 0;
+    max-inline-size: none;
+  }
+}
+
+/* ── Rail: la noche calcográfica con denominaciones. */
+.app-rail {
+  background:
+    radial-gradient(22rem 22rem at 0% 100%, rgb(139 108 245 / 0.16), transparent 65%),
+    var(--surface-ink);
+}
+
+.app-nav-group-label {
+  color: var(--text-on-ink-label);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-rail .app-nav-link svg,
+.nav-drawer .app-nav-link svg {
+  opacity: 1;
+}
+
+.app-rail .app-nav-link[aria-current="page"],
+.nav-drawer .app-nav-link[aria-current="page"] {
+  background: color-mix(in oklab, var(--hue-tinta) 16%, var(--rail-link-active));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue-tinta) 28%, transparent);
+}
+
+.app-bottom-link[aria-current="page"] svg {
+  color: var(--hue);
+}
+
+/* ── Topbar: con el servidor real, solo el punto de estado. */
+.app-connection:not(.is-mock) summary {
+  gap: 0;
+  inline-size: 2rem;
+  block-size: 2rem;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.app-connection:not(.is-mock) .app-connection-chevron {
+  display: none;
+}
+
+/* Riel colapsado: la pantalla actual lleva un punto de su denominación debajo del ícono. */
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 0.3rem;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  inline-size: 0.3125rem;
+  block-size: 0.3125rem;
+  border-radius: 9999px;
+  background: var(--hue-tinta);
+}
+
+/* Riel: íconos neutros; solo la pantalla actual toma el tono de su módulo. Menos colores compitiendo. */
+.app-rail .app-nav-link svg,
+.nav-drawer .app-nav-link svg {
+  color: var(--text-on-ink-label);
+}
+
+.app-rail .app-nav-link:hover svg,
+.nav-drawer .app-nav-link:hover svg {
+  color: var(--text-on-ink);
+}
+
+.app-rail .app-nav-link[aria-current="page"] svg,
+.nav-drawer .app-nav-link[aria-current="page"] svg {
+  color: var(--hue-tinta);
+}
+
+.app-nav-link {
+  font-size: 0.875rem;
+}
+
+/* Colapsar el riel: una manija redonda en su borde, no un ítem más del menú. */
+@media (min-width: 62rem) {
+  .app-rail { --rail-pad: 1rem; }
+  .app-shell[data-rail="collapsed"] .app-rail { --rail-pad: 0.625rem; }
+
+  .app-rail-toggle:hover {
+    background: var(--rail-link-active);
+    color: var(--text-on-ink);
+    scale: 1.08;
+  }
+
+  .app-rail-toggle .app-nav-text { display: none; }
+
+  .app-shell[data-rail="collapsed"] .app-rail-toggle {
+    justify-content: initial;
+  }
+}
+
+/* ── Riel: ancho que se anima, la columna grabada al pie y una manija a media altura */
+.app-rail-grabado { display: none; }
+
+@media (min-width: 62rem) {
+  .app-shell {
+    --rail-w: 15.75rem;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    overflow-x: clip;
+  }
+  .app-shell[data-rail="collapsed"] { --rail-w: 4.5rem; }
+  .app-rail {
+    background: transparent;
+    padding-block: 0;
+  }
+
+  .app-rail-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: var(--surface-ink);
+    border-inline-end: 1px solid var(--rail-border);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  .app-rail-inner {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    padding-block: 1.125rem 0.75rem;
+    contain: layout style;
+  }
+
+  .app-rail .app-rail-header {
+    flex: none;
+    margin-block-end: 0.75rem;
+  }
+
+  .app-rail .app-navigation {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding-block-start: 0.75rem;
+  }
+
+  .app-shell[data-rail="expanded"] .app-rail .app-navigation {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(201 181 255 / 0.28) transparent;
+    padding-inline-end: 0.125rem;
+  }
+
+  .app-rail .app-nav-groups { gap: 0.625rem; }
+  .app-rail .app-nav-group { gap: 0.125rem; }
+  .app-rail .app-nav-list { gap: 0.125rem; }
+
+  .app-rail .app-nav-link {
+    min-block-size: 2.125rem;
+    padding: 0.3125rem 0.6875rem;
+    font-size: 0.84375rem;
+  }
+
+  /* La columna va entera o no va: AppShell mide el lugar libre bajo el menú (--grabado-h) y la muestra solo si
+     entra con buen tamaño. Antes se encogía al hueco que quedaba y, plegado, era un garabato. */
+  .app-rail-grabado {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset-inline: calc(-1 * var(--rail-pad));
+    inset-block-end: 0;
+    block-size: var(--grabado-h, 0px);
+    background: var(--grabado-tinta);
+    opacity: 0;
+    translate: 0 0.75rem;
+    pointer-events: none;
+    mask:
+      url("../assets/grabados/columna.svg") center bottom / auto 100% no-repeat,
+      linear-gradient(to bottom, transparent 0%, #000 55%);
+    mask-composite: intersect;
+  }
+
+  .app-rail-inner[data-grabado="si"] .app-rail-grabado {
+    opacity: 0.3;
+    translate: 0 0;
+  }
+
+  /* La manija al centro vertical del riel: fácil de ubicar tanto colapsado como expandido. */
+  .app-rail-toggle {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 50%;
+    inset-inline-end: calc(-1 * var(--rail-pad) - 0.75rem);
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in oklab, var(--text-on-ink-accent) 34%, transparent);
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #2c1b6b 0%, var(--ink-night) 100%);
+    color: var(--text-on-ink-soft);
+    box-shadow: 0 8px 22px -8px rgb(8 4 28 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.1);
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow 260ms var(--ease-out),
+      scale 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .app-shell[data-rail="collapsed"] .app-rail-toggle { padding: 0; }
+
+  /* Plegado: cada ícono en su pastilla de 2,5rem, centrada, con aire hasta el borde del riel. */
+  .app-shell[data-rail="collapsed"] .app-rail .app-nav-link {
+    inline-size: 2.5rem;
+    min-block-size: 2.5rem;
+    margin-inline: auto;
+    padding: 0;
+    border-radius: 0.625rem;
+  }
+
+  .app-rail .app-nav-link svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+
+  /* 18 px a 16 px con una escala: no mueve nada alrededor. Animar el ancho y el alto de los doce íconos recalculaba
+     el diseño en cada cuadro del plegado. */
+  .app-shell[data-rail="collapsed"] .app-rail .app-nav-link svg { scale: 0.889; }
+
+  .app-rail-toggle:is(:hover, :focus-visible) {
+    color: #fff;
+    border-color: var(--text-on-ink-accent);
+    box-shadow: 0 0 0 4px rgb(139 108 245 / 0.22), 0 10px 26px -8px rgb(76 40 200 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.14);
+    scale: 1.12;
+  }
+
+  .app-rail-toggle:active { scale: 0.9; }
+
+  .app-rail-toggle svg {
+    display: block;
+    transition: rotate 560ms cubic-bezier(0.34, 1.56, 0.64, 1), translate 200ms var(--ease-out);
+  }
+
+  .app-shell[data-rail="collapsed"] .app-rail-toggle svg { rotate: 180deg; }
+  .app-rail-toggle:hover svg { translate: -2px 0; }
+  .app-shell[data-rail="collapsed"] .app-rail-toggle:hover svg { translate: 2px 0; }
+
+  /* Su rótulo, como los del riel colapsado */
+  .app-rail-toggle::after {
+    content: attr(data-label);
+    position: absolute;
+    inset-inline-start: calc(100% + 0.625rem);
+    inset-block-start: 50%;
+    padding: 0.375rem 0.625rem;
+    border-radius: 0.375rem;
+    background: var(--surface-overlay);
+    color: var(--text-primary);
+    box-shadow: 0 4px 16px light-dark(rgb(20 24 60 / 0.16), rgb(0 0 0 / 0.5));
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    translate: -0.25rem -50%;
+    transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
+  }
+
+  .app-rail-toggle:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    translate: 0 -50%;
+    transition-delay: 320ms;
+  }
+
+  /* Al acercarse a la manija, una línea de luz recorre el borde del riel: ese borde es lo que se mueve. */
+  .app-rail-inner::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(-1 * var(--rail-pad) - 1px);
+    inline-size: 2px;
+    background: linear-gradient(180deg, transparent 6%, rgb(201 181 255 / 0.85) 40%, #8d8cff 50%, rgb(201 181 255 / 0.85) 60%, transparent 94%);
+    opacity: 0;
+    scale: 1 0.2;
+    pointer-events: none;
+    transition: opacity 260ms var(--ease-out), scale 560ms var(--ease-out);
+  }
+
+  .app-rail-inner:has(.app-rail-toggle:is(:hover, :focus-visible))::after {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+
+@media (min-width: 62rem) and (max-height: 44rem) {
+  .app-rail-grabado { display: none; }
+}
+
+@media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
+  .app-rail .app-nav-link svg { transition: scale 240ms var(--ease-out); }
+  /* La columna se va rápido y vuelve cuando el riel ya casi terminó de moverse. */
+  .app-rail-grabado { transition: opacity 200ms var(--ease-out), translate 200ms var(--ease-out); }
+  .app-rail-inner[data-grabado="si"] .app-rail-grabado {
+    transition: opacity 320ms var(--ease-out) 180ms, translate 340ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+  }
+}
+
+@media print {
+  .app-rail-grabado { display: none; }
+}
+
+@media (forced-colors: active) {
+  .app-rail-grabado { display: none; }
+}
+
+.aviso-datos-vencidos svg { margin-block-start: 0.15rem; }
+
+/*
+ * El fondo de seguridad: un enrejado de ondas arriba de cada pantalla, en el color del módulo, que se desvanece hacia
+ * abajo y a los costados. Entra una vez y, al bajar, flota más lento que el contenido.
+ */
+.pantalla {
+  position: relative;
+  isolation: isolate;
+}
+
+.pantalla::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -1.75rem;
+  inset-inline: -0.5rem;
+  block-size: 24rem;
+  background: color-mix(in oklab, var(--hue) 34%, transparent);
+  opacity: 0.5;
+  contain: strict;
+  pointer-events: none;
+  mask:
+    url("../assets/grabados/fondo-seguridad.svg") 0 0 / 240px 120px repeat,
+    radial-gradient(ellipse 92% 95% at 50% 0%, #000 28%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Inicio y Cuenta abren con su propia portada de tinta: ahí el enrejado sobra. */
+.pantalla:has(> .inicio, > .cuenta)::before { display: none; }
+
+/* El riel: el mismo enrejado del fondo de seguridad, en tinta clara y casi imperceptible, detrás del menú. */
+.app-rail-inner { isolation: isolate; }
+
+.app-rail-inner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.625rem;
+  background: #c9b5ff;
+  opacity: 0.07;
+  contain: strict;
+  pointer-events: none;
+  mask:
+    url("../assets/grabados/fondo-seguridad.svg") 0 0 / 240px 120px repeat,
+    linear-gradient(180deg, #000 0%, transparent 55%, #000 100%);
+  mask-composite: intersect;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* El fondo es lo primero que se ve: entra enseguida y rápido (va en la tarjeta gráfica, no estorba a la transición). */
+  .pantalla::before { animation: fondo-entra 420ms var(--ease-out) both; }
+
+  @supports (animation-timeline: scroll()) {
+    .pantalla::before {
+      animation: fondo-entra 420ms var(--ease-out) both, fondo-flota linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 30rem;
+    }
+  }
+}
+
+@keyframes fondo-entra { from { opacity: 0; translate: 0 -0.75rem; } }
+@keyframes fondo-flota { to { translate: 0 6rem; } }
+
+@media print {
+  .pantalla::before { display: none; }
+}
+
+@media (forced-colors: active) {
+  .pantalla::before,
+  .app-rail-inner::before { display: none; }
+}
+
+.app-brand .nombre-iusia { font-size: 1.5rem; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-brand:hover .nombre-iusia-ius { animation: nombre-destello 1s cubic-bezier(0.45, 0.05, 0.4, 1) both; }
+}
+:root[data-movimiento="liviano"] .pantalla::before,
+:root[data-movimiento="liviano"] .pantalla::after {
+  animation: none !important;
+}
+@media (40rem <= width < 62rem) {
+  .app-context { flex-wrap: nowrap; }
+  .app-case-chip { max-inline-size: 9rem; }
+  :is(.app-menu-btn, .app-topbar-brand) { flex: none; }
+
+  .app-case-chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media print {
+  .pantalla > .grid { display: block; }
+  .pantalla > .grid > * + * { margin-block-start: 0.875rem; }
+}
+
+@media print {
+  /* Del marco no se imprime el lugar de la barra (un blanco arriba) ni el alto mínimo (una hoja vacía al final). */
+  .app-workspace { padding-block-start: 0; }
+  .app-shell { min-block-size: 0; }
+}
+
+.app-ayuda { position: relative; display: inline-flex; }

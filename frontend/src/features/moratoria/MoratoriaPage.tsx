@@ -139,8 +139,8 @@ export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; 
 
   return (
     <div className="grid min-w-0 gap-5">
-      <section aria-labelledby="moratoria-resumen" className="surface grid gap-3 p-4 sm:p-6">
-        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="surface-heading m-0">
+      <section aria-labelledby="moratoria-resumen" className="surface billetera grid gap-3">
+        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="billetera-titulo m-0">
           {resultado.meses_faltantes === 0
             ? 'Los servicios ya alcanzan los 30 años'
             : `Faltan ${meses(resultado.meses_faltantes)} con aportes`}
@@ -178,7 +178,7 @@ export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; 
       )}
 
       {resultado.servicios_propuestos.length > 0 && onSumar && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-guia="sumar-meses" className="flex flex-wrap items-center gap-3">
           <button type="button" className="inicio-primario" onClick={onSumar}>Sumar los meses del plan al caso</button>
           <span className="text-sm text-slate-700">Se agregan como servicios por moratoria y después recalculás el haber.</span>
         </div>
@@ -273,8 +273,8 @@ export function MoratoriaPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={CalendarClock} title="Planificador de moratoria" vineta="reloj-arena">
-        Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
+      <PageHeader icon={CalendarClock} title="Moratoria" vineta="reloj-arena">
+        Cuántos meses faltan para los 30 años y cuáles se pueden regularizar con cada ley.
       </PageHeader>
 
       <form noValidate onSubmit={submit} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
@@ -309,7 +309,7 @@ export function MoratoriaPage() {
         {plan.isError && (
           <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
         )}
-        <button type="submit" className="inicio-primario justify-self-start" aria-disabled={plan.isPending}>
+        <button type="submit" className="inicio-primario justify-self-end" aria-disabled={plan.isPending}>
           {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}
         </button>
       </form>

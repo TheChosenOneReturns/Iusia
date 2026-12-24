@@ -121,8 +121,10 @@ describe('Corregir en otra pantalla', () => {
 })
 
 describe('Abrir una solicitud guardada', () => {
-  const abrirArchivo = async (user: ReturnType<typeof userEvent.setup>) => user.upload(
-    document.querySelector<HTMLInputElement>('input[type="file"]')!, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
+  const abrirArchivo = async (user: ReturnType<typeof userEvent.setup>) => {
+    await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
+  }
 
   it('dice qué dato no aceptó el motor y por qué', async () => {
     const problema = 'El servicio termina (2019-05-01) antes de empezar (2020-05-01).'
@@ -130,7 +132,7 @@ describe('Abrir una solicitud guardada', () => {
     const { user } = abrir('/inicio', {})
     await abrirArchivo(user)
     const aviso = await screen.findByRole('alert')
-    expect(aviso).toHaveTextContent('El motor no aceptó un dato de «caso.json». Corregilo en el archivo y volvé a abrirlo.')
+    expect(aviso).toHaveTextContent('No se puede calcular con un dato de «caso.json». Corregilo en el archivo y volvé a abrirlo.')
     expect(aviso).toHaveTextContent(`Servicios › 1.º › Hasta: ${problema}`)
   })
 
@@ -139,7 +141,7 @@ describe('Abrir una solicitud guardada', () => {
     const { user } = abrir('/inicio', {})
     await abrirArchivo(user)
     const aviso = await screen.findByRole('alert')
-    expect(aviso).toHaveTextContent('El motor no aceptó 8 datos de «caso.json».')
+    expect(aviso).toHaveTextContent('No se puede calcular con 8 datos de «caso.json».')
     expect(within(aviso).getAllByRole('listitem')).toHaveLength(5)
     expect(aviso).toHaveTextContent('Y 3 más.')
   })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { useCaseStore } from '../../lib/caso/caseStore'
+import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
 import {
   esBorradorAutomatico,
   guardarCaso,
@@ -22,6 +22,8 @@ export function useSaveCaseAction() {
   const [naming, setNaming] = useState(false)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** El caso de ejemplo de la guía no se guarda: ni solo ni a mano. */
+  const [esEjemplo] = useCaseField<boolean | undefined>('carga.ejemplo', undefined)
   const tieneResultadosSinGuardar = useResultadosSinGuardar(session.casoAbierto?.id)
   const esBorradorAuto = useEsBorradorAutomatico(session.casoAbierto?.id)
   // Sin permiso para cambiarlo, o si ya no está, lo de la pantalla va a una copia (E4-02).
@@ -50,7 +52,7 @@ export function useSaveCaseAction() {
   const create = (nombre: string) => guardar(nombre)
 
   async function save() {
-    if (!store) return
+    if (!store || esEjemplo) return
     // Se avisa antes de intentar: con la suscripción vencida el servidor no guarda (402).
     if (!puedeGuardar(session.sesion)) {
       showToast('La suscripción del estudio está vencida: podés ver los casos, pero no guardar cambios.', 'error')
@@ -86,6 +88,7 @@ export function useSaveCaseAction() {
     soloEnCopia,
     necesitaNombre,
     tieneResultadosSinGuardar,
+    esEjemplo: Boolean(esEjemplo),
     canSave: puedeGuardar(session.sesion),
     defaultName: soloEnCopia ? `${session.casoAbierto!.nombre} (copia)` : store?.get<string | undefined>('carga.nombre') ?? '',
   }

@@ -12,7 +12,7 @@ test('compara los escenarios con el backend real y Liquidación reproduce el tot
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await expect(page.getByRole('form', { name: 'Datos del comparativo' })).toContainText('120 remuneraciones')
@@ -25,6 +25,7 @@ test('compara los escenarios con el backend real y Liquidación reproduce el tot
   expect(respuesta.request().postDataJSON()).toMatchObject({ fecha_reclamo: '2026-03-31', fecha_liquidacion: '2026-11-30' })
 
   await expect(page.getByRole('region', { name: 'El escenario que más paga' })).toContainText('ISBIC y Ley 27.426 en 2020')
+  await page.getByText('Ver los escenarios en una tabla').click()
   const tabla = page.getByRole('table', { name: 'Escenarios' })
   await expect(tabla.getByRole('row', { name: /^Cálculo legal/ })).toContainText('$ 0,00')
   await expect(tabla.getByRole('row', { name: /ISBIC y Ley 27\.426 en 2020/ })).toContainText('$ 4.713.524,48')
@@ -75,14 +76,14 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByLabel(/^Fecha del reclamo administrativo/).fill('2026-03-31')
   await page.getByLabel(/^Fecha de liquidación/).fill('2026-11-30')
 
   // Parte de la propuesta automática.
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
-  await expect(page.getByRole('table', { name: 'Escenarios' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Escenarios', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Duplicar o editar estos escenarios' }).click()
   await expect(page.getByText('4 de 8 escenarios')).toBeVisible()
 

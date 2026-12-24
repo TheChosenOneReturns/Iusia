@@ -1,0 +1,141 @@
+---
+/** El resultado de cada herramienta, en chico: siempre un cálculo real de un caso ficticio (src/datos/). */
+import anses from '../datos/anses.json'
+import escenarios from '../datos/escenarios.json'
+import familia from '../datos/familia.json'
+import haber from '../datos/haber.json'
+import liquidacion from '../datos/liquidacion.json'
+import movilidad from '../datos/movilidad.json'
+import otras from '../datos/otras.json'
+import { diferencia, pesos } from '../contenido/formato'
+import type { Slug } from '../contenido/herramientas'
+
+interface Props { de: Slug }
+const { de } = Astro.props
+const n = Number
+
+const arco = (parte: number) => Math.min(1, parte)
+const vias = otras.encuadre.vias.filter((v) => v.disponible)
+const mayorVia = Math.max(...vias.map((v) => n(v.haber)))
+const NOMBRE_DE_VIA: Record<string, string> = { docente: 'Régimen docente', general: 'Régimen general' }
+// Un cuadrito por mes: 30 años de 12 meses.
+const cuadrito = (i: number) => `M${Math.floor(i / 12) * 14} ${(i % 12) * 14}h10v10h-10z`
+const meses = (desde: number, hasta: number) => Array.from({ length: hasta - desde }, (_, i) => cuadrito(desde + i)).join('')
+const ancho = 480, alto = 180
+/** Dos líneas que se comparan van en la misma escala: la de `todos`. */
+const linea = (valores: readonly number[], todos = valores) => {
+  const [min, max] = [Math.min(...todos), Math.max(...todos)]
+  return valores.map((v, i) => `${i ? 'L' : 'M'}${((i / (valores.length - 1)) * ancho).toFixed(1)} ${(alto - ((v - min) / (max - min)) * alto).toFixed(1)}`).join('')
+}
+const curva = linea([n(movilidad.haber_base), ...movilidad.meses.map((m) => n(m.haber))])
+const series = Object.values(otras.indices).map((s) => s.valores.map((v) => n(v.variacion_mensual)))
+const mayorEscenario = Math.max(...escenarios.escenarios.map((e) => n(e.totales.total)))
+const grupo = familia.formas['1110']
+const mayorMes = Math.max(...liquidacion.meses.map((m) => n(m.haber_reajustado)))
+---
+<div class="muestra" data-de={de}>
+  {de === 'derecho-a-jubilarse' && <div class="relojes">
+    {([[otras.derecho.edad_actual, n(otras.derecho.edad_exigida), 'de edad'], [otras.derecho.anios_acreditados_total, otras.derecho.anios_exigidos, 'de aportes']] as const).map(([tiene, pide, que]) => <div>
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="pista" /><circle cx="60" cy="60" r="52" pathLength="1" class="tinta" style={`--l:${arco(tiene / pide)}`} transform="rotate(-90 60 60)" /></svg>
+      <p><strong class="display">{tiene}</strong> años {que}<br /><small>se exigen {pide}</small></p>
+    </div>)}
+  </div>}
+
+  {de === 'que-regimen-conviene' && <div class="barras es-altas">{vias.map((v) => <div><i style={`--p:${((n(v.haber) / mayorVia) * 100).toFixed(1)}%`}></i><strong class="cifra">{pesos(v.haber)}</strong><small>{NOMBRE_DE_VIA[v.codigo] ?? v.codigo}</small></div>)}</div>}
+
+  {de === 'moratoria' && <div>
+    <svg viewBox="0 0 416 164" class="meses"><path d={meses(0, otras.moratoria.meses_con_aportes)} /><path d={meses(otras.moratoria.meses_con_aportes, 360)} class="faltan" /></svg>
+    <p><strong class="display">{otras.moratoria.meses_faltantes} meses</strong> le faltan de {otras.moratoria.meses_exigidos}. Con el plan de la Ley 24.476 los completa.</p>
+  </div>}
+
+  {de === 'haber-inicial' && <dl class="suma">
+    <div><dt>PBU</dt><dd class="cifra">{pesos(haber.componentes.pbu)}</dd></div><div><dt>PC</dt><dd class="cifra">{pesos(haber.componentes.pc)}</dd></div><div><dt>PAP</dt><dd class="cifra">{pesos(haber.componentes.pap)}</dd></div>
+    <div class="total"><dt>Haber inicial</dt><dd class="cifra display">{pesos(haber.haber_inicial)}</dd></div>
+  </dl>}
+
+  {de === 'comparar-con-anses' && <dl class="suma">
+    {anses.causas.slice(0, 3).map((c) => <div><dt>{c.nombre}</dt><dd class="cifra">{diferencia(c.importe)}</dd></div>)}
+    <div class="total"><dt>Por mes</dt><dd class="cifra display">{diferencia(anses.diferencia)}</dd></div>
+  </dl>}
+
+  {de === 'retiro-por-invalidez' && <div class="porcion">
+    <p>Ingreso base <b class="cifra">{pesos(otras.retiro.ingreso_base)}</b></p><div class="tira"><i style={`--p:${otras.retiro.porcentaje_aplicado}%`}><span>{otras.retiro.porcentaje_aplicado} %</span></i></div>
+    <p>Retiro <strong class="cifra display">{pesos(otras.retiro.haber_inicial)}</strong></p>
+  </div>}
+
+  {de === 'pension-por-fallecimiento' && <div class="reparto">
+    <div class="tira">{grupo.partes.filter((p) => p.tiene_derecho).map((p) => <i style={`--p:${p.porcentaje_aplicado}%`}><span>{p.porcentaje_aplicado} %</span></i>)}</div>
+    <ul>{grupo.partes.map((p) => <li data-sin={!p.tiene_derecho || undefined}><b>{p.etiqueta}</b><span class="cifra">{p.tiene_derecho ? pesos(p.haber) : 'Sin derecho'}</span></li>)}</ul>
+  </div>}
+
+  {de === 'movilidad' && <div>
+    <svg viewBox="-6 -8 492 196" class="curva"><path d={`${curva}V180H0Z`} class="sombra" /><path d={curva} pathLength="1" class="tinta" style="--l:1" /></svg>
+    <p class="puntas"><span><small>11/2025</small><b class="cifra">{pesos(movilidad.haber_base)}</b></span><span><small>12/2026</small><b class="cifra">{pesos(movilidad.haber_final)}</b></span></p>
+  </div>}
+
+  {de === 'comparar-escenarios' && <ul class="carrera">{escenarios.escenarios.map((e) => <li><span>{e.nombre}</span><b class="cifra">{pesos(e.totales.total)}</b><i style={`--p:${((n(e.totales.total) / mayorEscenario) * 100).toFixed(1)}%`}></i></li>)}</ul>}
+
+  {de === 'liquidacion-de-sentencias' && <div>
+    <div class="columnas">{liquidacion.meses.map((m, i) => <i style={`--p:${((n(m.haber_reajustado) / mayorMes) * 100).toFixed(1)}%;--q:${((n(m.haber_cobrado) / n(m.haber_reajustado)) * 100).toFixed(1)}%;--i:${i}`}></i>)}</div>
+    <p><strong class="cifra display">{pesos(liquidacion.totales.total)}</strong> en 12 meses, con aguinaldo e intereses</p>
+  </div>}
+
+  {de === 'calculadoras' && <div class="porcion">
+    <p>Del 31/03/2024 <b class="cifra">{pesos(otras.intereses.monto)}</b></p><div class="tira"><i style={`--p:${((n(otras.intereses.monto) / n(otras.intereses.total)) * 100).toFixed(1)}%`}></i><i class="interes" style={`--p:${((n(otras.intereses.interes) / n(otras.intereses.total)) * 100).toFixed(1)}%`}><span>intereses</span></i></div>
+    <p>Al 30/11/2026 <strong class="cifra display">{pesos(otras.intereses.total)}</strong></p>
+  </div>}
+
+  {de === 'indices-oficiales' && <div>
+    <svg viewBox="-6 -8 492 196" class="curva">{series.map((s, i) => <path d={linea(s, series.flat())} pathLength="1" class:list={['tinta', i && 'segunda']} style="--l:1" />)}</svg>
+    <p class="leyenda"><span>IPC</span><span class="segunda">RIPTE</span><small>variación de cada mes, últimos dos años</small></p>
+  </div>}
+</div>
+
+<style>
+  .muestra { --c: var(--tono-luz); width: 100%; color: #fff; }
+  p { color: #ded4fb; } small { color: var(--lila-suave); font-size: 1rem; }
+  strong.display, dd.display { font-weight: 400; letter-spacing: -0.02em; color: #fff; }
+  svg { width: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .tinta { stroke: var(--c); stroke-width: 3.5; stroke-dasharray: var(--l) 1; }
+  .relojes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .relojes svg { width: min(100%, 9.5rem); }
+  .relojes p { margin-top: 0.8rem; line-height: 1.35; } .relojes strong { font-size: 2.6rem; line-height: 1; }
+  .pista { stroke: rgb(255 255 255 / 0.14); stroke-width: 9; } .relojes .tinta { stroke-width: 9; }
+  .barras { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.25rem; height: 15.5rem; }
+  .barras div { display: grid; grid-template-rows: 1fr auto auto; }
+  .barras i { align-self: end; height: var(--p); border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 45%, transparent)); transform-origin: 50% 100%; }
+  .barras div:nth-child(n+2) i { background: rgb(255 255 255 / 0.2); }
+  .barras strong { margin-top: 0.7rem; font-size: clamp(1.05rem, 4.6cqi, 1.45rem); }
+  .meses path { fill: color-mix(in srgb, var(--c) 82%, transparent); } .meses .faltan { fill: var(--oro); }
+  .meses + p { margin-top: 1.2rem; } p strong.display { font-size: clamp(1.8rem, 7.5cqi, 2.6rem); }
+  .suma div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.16); font-size: 1.15rem; }
+  .suma dt { color: #ded4fb; } .suma dd { font-weight: 600; }
+  .suma .total { flex-wrap: wrap; border: 0; padding-top: 1rem; } .suma .total dt { color: var(--c); font-weight: 600; } .suma .total dd { font-size: clamp(2.1rem, 10cqi, 3.4rem); line-height: 1; }
+  .porcion { display: grid; gap: 1.1rem; } .porcion p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; font-size: 1.15rem; }
+  .tira { display: flex; gap: 3px; height: 3.4rem; border-radius: 12px; background: rgb(255 255 255 / 0.13); overflow: clip; }
+  .tira i { display: grid; place-items: center; width: var(--p); background: var(--c); color: var(--noche); font-style: normal; font-weight: 600; transform-origin: 0 50%; }
+  .tira i:nth-child(2) { opacity: 0.78; } .tira i:nth-child(3) { opacity: 0.58; } .tira .interes { background: var(--oro); opacity: 1; }
+  .reparto ul { display: grid; gap: 0.3rem; margin-top: 1.1rem; } .reparto li { display: flex; justify-content: space-between; font-size: 1.12rem; }
+  .reparto [data-sin] { color: var(--lila-suave); } .reparto [data-sin] b { font-weight: 400; text-decoration: line-through; }
+  .sombra { fill: color-mix(in srgb, var(--c) 20%, transparent); }
+  .puntas { display: flex; justify-content: space-between; margin-top: 0.8rem; } .puntas span { display: grid; } .puntas span:last-child { text-align: end; }
+  .carrera { display: grid; gap: 0.95rem; } .carrera li { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1rem; font-size: 1.05rem; }
+  .carrera i { grid-column: 1 / -1; width: max(var(--p), 6px); height: 0.75rem; border-radius: 9px; background: var(--c); transform-origin: 0 50%; }
+  .columnas { display: flex; align-items: end; gap: 3.2%; height: 10.5rem; } .columnas i { flex: 1; height: var(--p); border-radius: 5px 5px 2px 2px; background: linear-gradient(0deg, rgb(255 255 255 / 0.26) var(--q), var(--c) var(--q)); transform-origin: 50% 100%; }
+  .columnas + p { margin-top: 1.1rem; } .columnas + p strong { display: block; }
+  .segunda { stroke: var(--oro); } .leyenda { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin-top: 0.9rem; font-weight: 600; } .leyenda span { color: var(--c); } .leyenda .segunda { color: var(--oro); } .leyenda small { width: 100%; font-weight: 400; }
+
+  /* Se arma cuando su tarjeta queda a la vista. */
+  :global([data-mueve] [data-abierta]) .tinta { animation: traza 1.2s cubic-bezier(0.5, 0, 0.2, 1) both; }
+  :global([data-mueve] [data-abierta]) :is(.barras i, .columnas i) { animation: sube 0.8s var(--salida) calc(var(--i, 0) * 45ms) both; }
+  :global([data-mueve] [data-abierta]) :is(.tira i, .carrera i) { animation: corre 0.9s var(--salida) both; }
+  :global([data-mueve] [data-abierta]) .meses path { animation: corta 0.9s ease-out both; }
+  :global([data-mueve] [data-abierta]) .meses .faltan { animation-delay: 0.75s; }
+  :global([data-mueve] [data-abierta]) .suma > div { animation: asienta 0.5s var(--salida) both; }
+  .suma > div:nth-child(2) { animation-delay: 0.1s !important; } .suma > div:nth-child(3) { animation-delay: 0.2s !important; } .suma > div:nth-child(4) { animation-delay: 0.35s !important; }
+  @keyframes traza { from { stroke-dasharray: 0 1; } }
+  @keyframes sube { from { scale: 1 0; } }
+  @keyframes corre { from { scale: 0 1; } }
+  @keyframes corta { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes asienta { from { opacity: 0; translate: 0 0.8rem; } }
+</style>

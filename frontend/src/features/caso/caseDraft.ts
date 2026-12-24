@@ -25,6 +25,12 @@ export type FlightHoursInput = NonNullable<ServiceInput['horas_vuelo']>
 export type PayInput = Omit<z.input<typeof paySchema>, 'moneda'> & { moneda?: Currency | '' }
 export type CaseDetails = z.input<typeof detailsSchema>
 
+export const emptyCaseDetails: CaseDetails = {
+  periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
+  afiliado: { sexo: '', fecha_nacimiento: '' },
+}
+
+
 // Las etiquetas viven aparte, sin zod, para que el marco y el inicio no carguen las reglas del formulario.
 export { averageModes, benefits, criteria, serviceTypes } from './caseLabels'
 

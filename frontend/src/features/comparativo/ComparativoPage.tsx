@@ -156,7 +156,7 @@ export function ComparativoPage() {
             ? periodosDe(body.cobrado)
             : body.escenarios?.length
               ? `Cobros estimados con «${body.escenarios[0].nombre}»`
-              : 'Cobros estimados por el motor',
+              : 'Cobros estimados por Iusia',
           body.escenarios?.length
             ? `${body.escenarios.length} ${body.escenarios.length === 1 ? 'escenario' : 'escenarios'} (base: ${body.escenarios[0].nombre})`
             : undefined,
@@ -401,8 +401,7 @@ export function ComparativoPage() {
             )} />
           )
           : undefined}>
-        Qué paga cada criterio y cada fallo para el mismo caso: el haber de hoy, la diferencia con lo que paga ANSES y el
-        retroactivo con intereses de cada escenario.
+        El mismo caso con cada criterio: el haber de hoy, la diferencia y el retroactivo.
       </PageHeader>
       <ResumenDeDatos destino="comparativo" registros={registros} periodo={caso?.periodo_alta}
         comparacion={{ fuente, version, estimar: borrador.cobrado === 'estimado', haberes, simulado: Boolean(caso?.promedio_actualizado) }} />
@@ -569,7 +568,7 @@ export function ComparativoPage() {
           {Object.keys(errores).some((campo) => campo.startsWith('remuneraciones_cargo')) && (
             <p role="alert" className="m-0 text-sm font-medium text-rose-900">Revisá la remuneración del cargo antes de comparar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-start" aria-disabled={comparacion.isPending}>
+          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={comparacion.isPending}>
             {comparacion.isPending ? 'Comparando…' : 'Comparar escenarios'}
           </button>
         </form>

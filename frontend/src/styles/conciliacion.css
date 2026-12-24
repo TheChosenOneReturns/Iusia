@@ -1,0 +1,83 @@
+/* Comparar con ANSES (`ConciliacionResults`). */
+
+/* ── Comparar con ANSES (T-192, DESIGN.md §21.1aw): las dos cuentas, dato por dato y mes por mes. */
+.conciliacion-datos td:not([data-label="Iusia"]) { white-space: nowrap; }
+.conciliacion-valor { display: inline-grid; gap: 0.0625rem; justify-items: end; }
+.conciliacion-valor small { color: var(--text-muted); font-family: var(--font-sans); font-size: 0.75rem; font-weight: 400; white-space: normal; }
+
+.conciliacion-causas { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+
+.conciliacion-causa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--border-subtle);
+}
+.conciliacion-causa:last-child { border-block-end: 0; }
+.conciliacion-causa-nombre { color: var(--color-slate-900); font-weight: 600; }
+.conciliacion-causa-importe { color: var(--color-slate-950); white-space: nowrap; }
+.conciliacion-causa-detalle { grid-column: 1 / -1; color: var(--text-secondary); font-size: 0.875rem; }
+
+.conciliacion-ver {
+  min-block-size: 1.5rem;
+  margin-inline-start: 0.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.conciliacion-tabla thead th small { display: block; color: var(--text-muted); font-size: 0.6875rem; font-weight: 500; }
+.conciliacion-tabla .conciliacion-iusia { background: color-mix(in oklab, var(--hue, var(--accent)) 5%, transparent); }
+.conciliacion-tabla :is(th, td):not(.conciliacion-motivo) { white-space: nowrap; }
+@media screen { .conciliacion-tabla .conciliacion-solo-papel { display: none !important; } }
+.conciliacion-motivo { min-inline-size: 17rem; font-size: 0.8125rem; text-align: start; }
+.conciliacion-motivo > span:last-child:not(.status-pill) { display: block; margin-block-start: 0.25rem; }
+
+.conciliacion-controles { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.conciliacion-controles > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; }
+.conciliacion-controles svg { margin-block-start: 0.125rem; color: var(--tone-positive-text); }
+.conciliacion-controles [data-coincide="false"] svg { color: var(--tone-warning-text); }
+
+.conciliacion-leido { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.conciliacion-leidos [data-ignorada] { color: var(--text-muted); text-decoration: line-through; }
+
+
+@media print {
+  .conciliacion-causa { break-inside: avoid; }
+  /* Todos los meses, con cualquier filtro, en una hoja apaisada: son nueve columnas. */
+  .conciliacion-hoja { page: iusia-wide; }
+  .conciliacion-tabla .conciliacion-solo-papel { display: table-row; }
+  .conciliacion-tabla :is(th, td) { padding: 0.25rem 0.375rem; font-size: 0.6875rem; }
+  .conciliacion-motivo { min-inline-size: 0; }
+}
+
+/* ── La escalera: del haber que otorgó ANSES al que calcula Iusia, causa por causa. */
+.cascada-cuadro { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 3rem); }
+.cascada-lista { display: grid; align-content: space-between; min-inline-size: 0; }
+.cascada-punta { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0; padding: 0.7rem 0.75rem; color: var(--hue-tinta, #c7a6ff); font-weight: 600; }
+.cascada-punta .tabular-amount { color: #fff; font-family: var(--font-display); font-size: 1.45rem; font-weight: 430; letter-spacing: -0.02em; }
+.billetera .conciliacion-causa { padding: 0.75rem; border-color: rgb(255 255 255 / 0.12); border-radius: 0.7rem; transition: background-color var(--dur-fast); }
+.billetera .conciliacion-causa[data-mirado] { background: rgb(255 255 255 / 0.09); }
+.billetera .conciliacion-causa-importe { color: #6fe0bb; }
+.billetera .conciliacion-causa[data-negativo] .conciliacion-causa-importe { color: #ff9dbb; }
+.cascada { display: grid; align-content: end; gap: 0.6rem; min-inline-size: 0; }
+.cascada-campo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: clamp(4px, 0.7vw, 11px); block-size: clamp(14rem, 27vw, 21rem); }
+.cascada-poste { border-radius: 0.6rem; background: #5d4f96; transform-origin: 50% 100%; transition: opacity 200ms; }
+.cascada-poste.is-iusia { background: linear-gradient(180deg, #b590ff, #6b2fd6); }
+.cascada-escalon { position: relative; block-size: 100%; transition: opacity 200ms; }
+.cascada-escalon b { position: absolute; inset-inline: 0; min-block-size: 5px; border-radius: 0.5rem; background: #63d8b4; transform-origin: 50% 100%; }
+.cascada-escalon[data-baja] b { background: repeating-linear-gradient(-55deg, #ff8aa8 0 5px, #e36a8b 5px 9px); transform-origin: 50% 0; }
+.cascada[data-mirando] :is(.cascada-poste, .cascada-escalon:not([data-mirado])) { opacity: 0.36; }
+.cascada small { color: rgb(255 255 255 / 0.7); font-size: 0.8125rem; }
+@media (min-width: 62rem) { .cascada-cuadro[data-escalera] { grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cascada-poste, .cascada-escalon b { animation: escalon-crece 720ms var(--ease-out) backwards; }
+}
+@keyframes escalon-crece { from { scale: 1 0; } }
+@media (forced-colors: active) { .cascada-poste, .cascada-escalon b { forced-color-adjust: none; background: CanvasText; } }

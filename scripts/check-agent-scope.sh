@@ -17,7 +17,7 @@ case "$branch" in
   claude/*)
     own="backend/ CLAUDE.md .claude/" ;;
   antigravity/*)
-    own="frontend/ .agent/" ;;
+    own="frontend/ sitio/ .agent/" ;;
   *)
     echo "agent-guard: la rama '$branch' no sigue la convención claude/<tema>, antigravity/<tema> o humano/<tema>."
     exit 1 ;;

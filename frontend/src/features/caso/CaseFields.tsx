@@ -1,3 +1,4 @@
+import '../../styles/formularios.css'
 import { useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { ChevronDown, CircleHelp, FileSpreadsheet } from 'lucide-react'
 import { DateInput } from '../../components/ui/DateInput'

@@ -84,7 +84,7 @@ describe('La etapa «Derecho»', () => {
   it('se marca al evaluar, sin adelantar ninguna otra', async () => {
     const store = caso()
     abrir(store)
-    expect(within(hilo()).getByRole('button', { name: 'Derecho · 1 de 7' })).toBeInTheDocument()
+    expect(within(hilo()).getByRole('button', { name: 'Etapa Derecho' })).toBeInTheDocument()
     expect(within(hilo()).getByRole('link', { name: /Carga.*Siguiente/ })).toHaveAttribute('href', '/caso')
     await userEvent.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
     await waitFor(() => expect(veredicto()).not.toBeNull())

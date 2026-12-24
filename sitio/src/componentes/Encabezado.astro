@@ -1,0 +1,47 @@
+---
+/** El encabezado flota sobre la página. En el teléfono, el menú es un `popover`: se abre y se cierra sin JavaScript. */
+import { NAVEGACION, urlApp, urlIngresar } from '../contenido/sitio'
+import Marca from './Marca.astro'
+interface Props { actual: string }
+const { actual } = Astro.props
+const marcada = (href: string) => (actual.startsWith(href) ? 'page' : undefined)
+---
+<header class="encabezado es-noche">
+  <a href="/" class="inicio" aria-label="Iusia, inicio"><Marca /></a>
+  <nav aria-label="Principal" class="principal">
+    {NAVEGACION.map(({ href, corto }) => <a href={href} aria-current={marcada(href)}>{corto}</a>)}
+  </nav>
+  <a href={urlIngresar()} class="ingresar">Ingresar</a>
+  <a href={urlApp('/crear-cuenta')} class="crear">Crear cuenta</a>
+  <button type="button" class="menu-boton" popovertarget="menu" aria-label="Menú"><span></span></button>
+</header>
+<nav id="menu" popover class="menu es-noche" aria-label="Menú">
+  <button type="button" class="cerrar" popovertarget="menu" popovertargetaction="hide">Cerrar</button>
+  {NAVEGACION.map(({ href, texto }) => <a href={href} aria-current={marcada(href)} class="display">{texto}</a>)}
+  <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href={urlIngresar()} class="boton es-linea">Ingresar</a></div>
+</nav>
+
+<style>
+  .encabezado { position: fixed; z-index: 50; inset: 0.9rem 0 auto; display: flex; align-items: center; gap: 0.4rem; width: min(100% - 1.6rem, 70rem); margin-inline: auto; padding: 0.45rem 0.5rem 0.45rem 0.6rem; border-radius: 999px; background: rgb(28 18 66 / 0.88); box-shadow: inset 0 0 0 1px rgb(201 181 255 / 0.2), 0 20px 40px -24px rgb(10 5 30 / 0.9); backdrop-filter: blur(18px) saturate(1.5); view-transition-name: encabezado; }
+  /* Lo leído, en el borde de abajo. */
+  .encabezado::after { content: ''; position: absolute; inset: auto 1.6rem -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--violeta), var(--lila)); transform-origin: 0 0; scale: 0 1; }
+  .inicio { display: flex; margin-inline-end: auto; padding: 0.15rem 0.6rem 0.15rem 0; text-decoration: none; border-radius: 999px; }
+  .principal { display: flex; }
+  .principal a, .ingresar { padding: 0.6rem 0.85rem; border-radius: 999px; color: #ded4fb; font-size: 1rem; font-weight: 500; text-decoration: none; transition: background 0.2s, color 0.2s; }
+  .principal a:hover, .ingresar:hover, .principal a[aria-current] { background: rgb(201 181 255 / 0.16); color: #fff; }
+  .crear { padding: 0.62rem 1.15rem; border-radius: 999px; background: #fff; color: var(--noche); font-size: 1rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background 0.2s; }
+  .crear:hover { background: var(--lila); }
+  .menu-boton { display: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+  .menu-boton span { display: block; width: 1.15rem; height: 8px; margin: auto; border-block: 2px solid #fff; }
+  .menu { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 5.5rem 1.6rem 2rem; overflow: auto; opacity: 0; translate: 0 -1.5rem; transition: opacity 0.25s, translate 0.45s var(--salida), display 0.25s allow-discrete, overlay 0.25s allow-discrete; }
+  .menu:popover-open { display: flex; flex-direction: column; gap: 0.35rem; opacity: 1; translate: none; }
+  @starting-style { .menu:popover-open { opacity: 0; translate: 0 -1.5rem; } }
+  .menu > a { padding: 0.55rem 0; color: #fff; font-size: 2.1rem; text-decoration: none; }
+  .menu > a[aria-current] { color: var(--lila); }
+  .cerrar { position: absolute; inset: 1.25rem 1.25rem auto auto; padding: 0.7rem 1.1rem; border-radius: 999px; color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1.5px rgb(201 181 255 / 0.5); }
+  @media (width < 62rem) { .principal, .ingresar { display: none; } .menu-boton { display: block; } }
+  @supports (animation-timeline: scroll()) {
+    .encabezado::after { animation: leido linear both; animation-timeline: scroll(root); }
+    @keyframes leido { to { scale: 1 1; } }
+  }
+</style>

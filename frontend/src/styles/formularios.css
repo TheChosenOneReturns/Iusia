@@ -1,0 +1,1039 @@
+/* Formularios de cálculo: los pasos, el libro mes por mes, «Desde una planilla», el resumen de errores y la base propuesta. */
+
+.wizard-steps-wrap {
+  position: relative;
+  padding: 0.375rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.875rem;
+  background: color-mix(in oklab, var(--surface-recessed) 72%, var(--surface-paper));
+  overflow: hidden;
+}
+
+.wizard-steps-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--tone-official-accent) 12%, transparent) 0%,
+    color-mix(in oklab, var(--tone-accent-accent) 15%, transparent) 88%,
+    transparent 100%
+  );
+  transform-origin: left center;
+  transform: scaleX(var(--step-ratio, 0.25));
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@container case-wizard (max-width: 34.99rem) {
+  .wizard-steps-fill {
+    display: none;
+  }
+}
+
+.wizard-steps-slider {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 0.625rem;
+  border: 1px solid var(--tone-accent-border);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--surface-paper) 92%, var(--tone-accent-bg)),
+    color-mix(in oklab, var(--tone-accent-accent) 14%, var(--surface-paper))
+  );
+  box-shadow:
+    0 4px 16px -4px color-mix(in oklab, var(--tone-accent-accent) 28%, transparent),
+    inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent);
+  transform: translate3d(var(--slider-x, 0px), var(--slider-y, 0px), 0);
+  inline-size: var(--slider-w, 0px);
+  block-size: var(--slider-h, 0px);
+  opacity: 0;
+}
+
+.wizard-steps-wrap[data-slider-ready] .wizard-steps-slider {
+  opacity: 1;
+}
+
+.wizard-steps {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.wizard-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-inline-size: 0;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: color-mix(in oklab, var(--surface-paper) 55%, transparent);
+  color: var(--color-slate-600);
+  font-weight: 500;
+  line-height: 1.25;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.wizard-step-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.375rem;
+  padding: 0.4375rem 0.625rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wizard-step-btn:disabled {
+  cursor: default;
+}
+
+.wizard-step-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.wizard-step:is(.is-complete, .is-reachable):hover {
+  border-color: var(--tone-accent-border);
+  background: color-mix(in oklab, var(--surface-paper) 88%, var(--tone-accent-bg));
+  color: var(--text-primary);
+}
+
+.wizard-step-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wizard-step[aria-current="step"] {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+  font-weight: 600;
+}
+
+.wizard-steps-wrap[data-slider-ready] .wizard-step[aria-current="step"] {
+  border-color: transparent;
+  background: transparent;
+}
+
+.wizard-step.is-complete {
+  border-color: var(--step-complete-border);
+  background: color-mix(in oklab, var(--step-complete-bg) 82%, transparent);
+  color: var(--color-slate-800);
+}
+
+.wizard-step-number {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.45rem;
+  block-size: 1.45rem;
+  border-radius: 50%;
+  background: var(--step-number-bg);
+  color: var(--color-slate-700);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wizard-step[aria-current="step"] .wizard-step-number {
+  background: var(--tone-accent-accent);
+  color: var(--action-on-accent);
+}
+
+.wizard-step[aria-current="step"] .wizard-step-number::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid color-mix(in oklab, var(--tone-accent-accent) 42%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.wizard-step.is-complete .wizard-step-number {
+  background: var(--step-number-complete-bg);
+  color: var(--tone-accent-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wizard-steps-wrap[data-slider-ready] .wizard-steps-slider {
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      inline-size 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      block-size 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease-out;
+  }
+
+  .wizard-step,
+  .wizard-step-number {
+    transition:
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .wizard-step:hover {
+    transform: translateY(-1px);
+  }
+
+  .wizard-step[aria-current="step"] .wizard-step-number::after {
+    animation: wizard-step-pulse 2.8s ease-in-out infinite;
+  }
+
+  .wizard-step.is-complete .wizard-step-number svg {
+    animation: wizard-check-pop 340ms ease-out both;
+    animation: wizard-check-pop 340ms linear(0, 0.45 18%, 1.12 42%, 0.96 66%, 1.02 82%, 1) both;
+  }
+}
+
+@keyframes wizard-step-pulse {
+  0%, 100% {
+    opacity: 0.85;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.25;
+    scale: 1.24;
+  }
+}
+
+@keyframes wizard-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.45) rotate(-18deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* Haberes percibidos como libro compacto. */
+.payment-ledger {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.payment-ledger-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  background: var(--surface-recessed);
+}
+
+.payment-ledger-head,
+.payment-ledger-row {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.payment-ledger-head {
+  padding-inline: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.payment-ledger-head span:nth-child(1),
+.payment-ledger-head span:nth-child(3) {
+  text-align: end;
+}
+
+.payment-ledger-rows {
+  display: grid;
+  gap: 0.125rem;
+  max-block-size: min(34rem, 65vh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+/* La serie del cargo es corta: hasta 12 filas se ve entera, sin desplazamiento propio que esconda la última. */
+.serie-cargo .payment-ledger-rows:not(:has(> :nth-child(13))) {
+  max-block-size: none;
+  overflow: visible;
+}
+
+.payment-ledger-row {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.payment-ledger-row:hover {
+  background: var(--table-row-hover);
+}
+
+.payment-ledger-row[data-invalid] {
+  background: var(--tone-danger-bg);
+}
+
+.payment-ledger-index {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+.payment-ledger-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.payment-ledger-remove:hover {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
+.payment-ledger-error {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--tone-danger-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.payment-ledger-note {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--color-slate-700);
+  font-size: 0.8125rem;
+}
+
+/* La moneda de una remuneración anterior a 1992 (T-239): un renglón debajo de su importe. */
+.payment-ledger-currency {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  color: var(--color-slate-700);
+  font-size: 0.8125rem;
+}
+
+.payment-ledger-currency .campo-desplegable {
+  flex: 0 1 18rem;
+  min-inline-size: 0;
+}
+
+/* El aviso de las que no dicen su moneda: la pregunta arriba y las dos respuestas abajo. */
+.atajo-carga.moneda-anterior {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.moneda-anterior-acciones {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.payment-ledger-ghost,
+.payment-ledger-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-ledger-ghost:hover {
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.payment-ledger-danger {
+  border-color: var(--tone-danger-border);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
+.payment-ledger-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.375rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--tone-accent-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-ledger-toggle svg {
+  transition: rotate var(--dur-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .payment-ledger-row {
+    animation: fila-entra var(--dur-base) var(--ease-out) both;
+  }
+}
+
+@keyframes fila-entra {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger-head,
+  .payment-ledger-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+    gap: 0.375rem;
+  }
+
+  .payment-ledger-row {
+    padding-inline: 0.25rem;
+  }
+}
+
+/* Libro con columna de tipo (remuneraciones). */
+.payment-ledger[data-with-type] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 10rem) 2.75rem;
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger[data-with-type] :is(.payment-ledger-head, .payment-ledger-row) {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-head span:nth-child(4) {
+    display: none;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-type {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-currency {
+    grid-column: 2 / 4;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-row {
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+}
+
+/* Libro con importes aparte del haber (liquidación: suplemento y subsidios, contrato T-46). */
+.payment-ledger[data-amount-columns="1"] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem repeat(3, minmax(0, 1fr)) 2.75rem;
+}
+
+.payment-ledger[data-amount-columns="2"] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem repeat(4, minmax(0, 1fr)) 2.75rem;
+}
+
+.payment-ledger-head .payment-ledger-head-amount {
+  text-align: end;
+}
+
+.payment-ledger-extra {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.125rem;
+}
+
+.payment-ledger-extra-label {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger[data-amount-columns] :is(.payment-ledger-head, .payment-ledger-row) {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-head-amount {
+    display: none;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-extra {
+    grid-row: 2;
+    grid-column: 2 / 4;
+  }
+
+  .payment-ledger[data-amount-columns="2"] .payment-ledger-extra[data-column="0"] {
+    grid-column: 2;
+  }
+
+  .payment-ledger[data-amount-columns="2"] .payment-ledger-extra[data-column="1"] {
+    grid-column: 3;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-extra-label {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-row {
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+}
+
+.handoff-note {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--tone-accent-border);
+  border-radius: 0.625rem;
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+  font-size: 0.875rem;
+}
+
+.base-propuesta {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--tone-accent-border);
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--tone-accent-bg) 78%, var(--surface-paper));
+  color: var(--text-strong);
+}
+
+.base-propuesta-cuerpo {
+  display: grid;
+  gap: 0.3125rem;
+  min-width: 0;
+}
+
+.base-propuesta-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  color: var(--tone-accent-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.base-propuesta-actual {
+  overflow-wrap: anywhere;
+}
+
+.base-propuesta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.base-desactualizada-lista {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+/* Resumen de errores: cada campo es un enlace que lleva a él. */
+.error-summary a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.error-summary a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.wizard-step > span:last-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .wizard-step[aria-current="step"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Atajo a datos que el caso ya tiene (T-66): una fila con su botón. */
+.atajo-carga {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid color-mix(in oklab, var(--hue, var(--hue-carga)) 30%, var(--border-subtle));
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 7%, var(--surface-paper));
+}
+
+.atajo-carga > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.atajo-carga-icono {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 14%, var(--surface-paper));
+  color: var(--hue, var(--hue-carga));
+}
+
+@media (width >= 48rem) {
+  .atajo-carga {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .atajo-carga > button {
+    grid-column: auto;
+  }
+}
+
+/* Completar los haberes percibidos desde lo cargado o desde el alta (T-242). */
+.atajo-carga.completar-haberes {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.completar-haberes-campos,
+.completar-haberes-estado {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.completar-haberes-estado:empty {
+  display: none;
+}
+
+.completar-haberes-campos > :has(#liquidacion-haber-anses) {
+  max-inline-size: 24rem;
+}
+
+/* «Desde una planilla» (T-66): plegado, con pegar filas y elegir un archivo. */
+.planilla .campo-opcional-resumen {
+  gap: 0.75rem;
+}
+
+.planilla-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 13%, var(--surface-paper));
+  color: var(--hue, var(--hue-carga));
+}
+
+.planilla-pegar {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 12;
+}
+
+.planilla-archivo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.planilla-archivo:hover {
+  background: var(--surface-canvas);
+}
+
+.planilla-archivo:has(.planilla-archivo-input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.planilla-archivo-input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.planilla-estado:empty {
+  display: none;
+}
+
+/* Lo que viene de una sentencia lleva el tono judicial: título de ejecución y tramos (DESIGN.md §5.6). */
+.fieldset-judicial {
+  border-color: var(--tone-judicial-border) !important;
+  background: color-mix(in oklab, var(--tone-judicial-bg) 55%, var(--surface-paper)) !important;
+}
+
+.fieldset-judicial > legend {
+  color: var(--tone-judicial-text) !important;
+}
+
+.fieldset-judicial > legend svg {
+  color: var(--tone-judicial-accent);
+}
+
+.wizard-steps {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+@container case-wizard (min-width: 35rem) {
+  .wizard-steps {
+    grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+  }
+}
+
+/* En la carga, cada paso mide lo que su nombre: con columnas iguales, «Remuneraciones» se partía en dos renglones. */
+.wizard-steps-wrap > .wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.wizard-steps-wrap .wizard-step {
+  flex: 1 0 auto;
+}
+
+/* Beneficiarios de la pensión: los que no se editan, en una tarjeta de una línea. */
+.beneficiario-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-recessed);
+}
+
+.beneficiario-titulo { color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; }
+.beneficiario-detalle { color: var(--text-muted); font-size: 0.8125rem; }
+
+.beneficiario-accion {
+  min-block-size: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.beneficiario-accion:hover { background: var(--surface-canvas); }
+
+/* Pasos de un formulario: no se tocan. En pantallas angostas, una fila de números y el nombre del actual. */
+.form-steps .wizard-step-btn { cursor: default; }
+
+@media (width < 34rem) {
+  .form-steps { flex-wrap: nowrap; gap: 0.375rem; }
+  .form-steps .wizard-step { flex: none; }
+  .form-steps .wizard-step[aria-current] { flex: 1 1 auto; }
+  .form-steps .wizard-step:not([aria-current]) .wizard-step-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Cambiar de paso: el contenido nuevo entra desde el costado hacia el que se avanza. */
+  .paso-panel {
+    animation: paso-entra var(--dur-slow) var(--ease-out);
+  }
+}
+
+/*
+ * Libro mensual simple (período e importe) en teléfonos angostos: el mes no entraba en media fila («septiem…»).
+ * Cada fila pasa a dos renglones: el mes entero arriba y el importe abajo, con el número y la cruz a los costados.
+ */
+@media (max-width: 29.99rem) {
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-head { display: none; }
+
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 2.75rem;
+    grid-template-areas:
+      "n periodo quitar"
+      "n monto .";
+    row-gap: 0.25rem;
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-index { grid-area: n; align-self: start; padding-block-start: 0.75rem; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > :is(input[type="month"], .fecha-campo-raiz) { grid-area: periodo; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > input[inputmode="decimal"] { grid-area: monto; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-remove { grid-area: quitar; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-note { grid-column: 2 / -1; }
+}
+
+.comparativo-opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+.comparativo-opcion:has(input:checked) { border-color: var(--hue, var(--accent)); background: var(--surface-recessed); }
+.comparativo-opcion input { margin-block-start: 0.125rem; }
+.comparativo-opcion[data-desactivada] { cursor: not-allowed; opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-steps-fill {
+    transition: none;
+  }
+}
+
+/* ── Resumen de errores flotante y campos marcados en rojo ── */
+.error-summary-floating {
+  position: fixed;
+  z-index: 58;
+  inset-inline-end: clamp(1rem, 2.25vw, 2rem);
+  inset-block-end: var(--floating-stack-bottom, 1.25rem);
+  inline-size: min(23.5rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8125rem 0.875rem;
+  border: 1px solid color-mix(in oklab, var(--tone-danger-accent) 42%, var(--panel-border));
+  border-inline-start: 4px solid var(--tone-danger-accent);
+  border-radius: 0.875rem;
+  background: light-dark(rgb(255 248 248 / 0.92), rgb(34 14 20 / 0.9));
+  backdrop-filter: blur(18px) saturate(1.4);
+  color: var(--tone-danger-text);
+  box-shadow:
+    0 18px 44px -14px light-dark(rgb(136 19 55 / 0.28), rgb(0 0 0 / 0.65)),
+    0 4px 12px -4px light-dark(rgb(20 24 60 / 0.1), rgb(0 0 0 / 0.4));
+}
+
+.error-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.error-summary-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--tone-danger-accent) 16%, transparent);
+  color: var(--tone-danger-accent);
+}
+
+.error-summary-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--tone-danger-text);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.error-summary-close:hover {
+  background: color-mix(in oklab, var(--tone-danger-accent) 14%, transparent);
+}
+
+.error-summary-list {
+  display: grid;
+  gap: 0.3125rem;
+  max-block-size: min(12.5rem, 30dvh);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.error-summary-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--tone-danger-accent) 24%, transparent);
+  border-radius: 0.5rem;
+  background: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.06));
+  color: var(--tone-danger-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.error-summary-link:hover {
+  background: color-mix(in oklab, var(--tone-danger-accent) 12%, var(--surface-paper));
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .error-summary-floating {
+    animation: error-summary-entra 260ms var(--ease-out) both;
+  }
+}
+
+@keyframes error-summary-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-error-pulse="true"] {
+    animation: campo-error-pulso 650ms var(--ease-out);
+  }
+}
+
+@keyframes campo-error-pulso {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tone-danger-accent) 45%, transparent); }
+  60% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--tone-danger-accent) 18%, transparent); }
+  100% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--tone-danger-accent) 24%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-summary-floating,
+  [data-error-pulse="true"] {
+    animation: none;
+  }
+}
+
+:root[data-movimiento="liviano"] .error-summary-floating {
+  animation: none !important;
+}
+.campo-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* El ícono es chico, pero el área de toque llega a 44 px sin correr el campo. */
+.campo-ayuda-boton {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-block: -0.125rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.campo-ayuda-boton::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem;
+}
+
+.campo-ayuda-boton:hover,
+.campo-ayuda-boton[aria-expanded="true"] { color: var(--tone-accent-accent); }
+
+.campo-ayuda {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-inline-start: 3px solid var(--tone-accent-accent);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--tone-accent-bg);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+}
+
+/* El aviso de errores flota sobre el final de la página, donde están los botones: este margen deja correrlos por encima. */
+body:has(.error-summary-floating) .app-workspace .app-content.app-frame { padding-block-end: calc(22rem + env(safe-area-inset-bottom)); }
+html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60dvh) + env(safe-area-inset-bottom)); }
+
+@media print {
+  .campo-ayuda-boton { display: none !important; }
+}
+
+/* Con el tipo y dos importes aparte: el tipo va en su propio renglón. */
+.payment-ledger[data-with-type][data-amount-columns="2"] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem repeat(4, minmax(0, 1fr)) 2.75rem;
+}
+.payment-ledger[data-with-type][data-amount-columns="2"] .payment-ledger-head span:nth-child(4) { display: none; }
+.payment-ledger[data-with-type][data-amount-columns="2"] .payment-ledger-type { grid-row: 2; grid-column: 2 / 4; }
+
+@media (max-width: 39.99rem) {
+  .payment-ledger[data-with-type][data-amount-columns="2"] :is(.payment-ledger-head, .payment-ledger-row) {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  }
+  .payment-ledger[data-with-type][data-amount-columns="2"] .payment-ledger-type { grid-row: 3; }
+}

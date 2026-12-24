@@ -27,6 +27,108 @@ Reglas:
 
 ## Claude
 
+### 2026-12-23 · humano/t250-resultados-como-la-presentacion · los resultados y los gráficos, como en la presentación (T-250, pedido por el humano)
+
+- **Cómo se mergea:** esta rama lleva T-247 a T-250 y los estilos por pantalla. Va con «Create a merge commit».
+- **Contexto:** el humano pidió que las pantallas muestren la información como las tarjetas de la presentación, más presencia de la pluma, gráficos más dinámicos y dejar todo listo para producción, casi sin tocar el backend. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t249-movimiento-en-la-app`.
+- **Decisión:** un resultado es una sola tarjeta de tinta: el importe, de qué está hecho, lo que queda en la mano y qué sigue (DESIGN.md §21.1bq). `Reparto` abre la cuenta de cada parte con su paso de la trazabilidad; no suma nada.
+- **Decisión:** los escenarios son renglones que se abren, la diferencia con ANSES es una escalera y la pensión tiene un medallón por persona. Las tablas siguen, plegadas en pantalla y abiertas en papel.
+- **Decisión:** los gráficos se leen arriba y en grande, sin el globo que seguía al mouse (§21.1br). La pluma los dibuja y acompaña a quien los recorre. También tilda requisitos, pasos y avisos, y escribe mientras se calcula (§15.7).
+- **Publicación:** `sh despliegue/publicar.sh` publica también la presentación, en la entrada del mismo dominio. Con T-248 había quedado afuera. La aplicación lleva `X-Robots-Tag: noindex`.
+- **Arreglo:** en el teléfono, «Mes por mes» mostraba los meses que el filtro esconde.
+- **Arreglo:** un doble clic en «Siguiente» no le daba tiempo a la pluma y la guía quedaba esperando un resultado que no llegaba. Ahora, lo que faltaba queda escrito.
+- **Presentación:** sus capturas son de las pantallas nuevas (`docs/presentacion/capturar.mjs` y `sitio/scripts/fotos.py`).
+- **Contratos:** sin cambios. El backend no cambia.
+- **Verificación:** 1.190 pruebas de la plataforma, 167 recorridos en el navegador y 31 del sitio, sobre las versiones construidas. Contra FastAPI, 109: siete archivos piden que la API esté en `localhost:8000`, y dos de sus casos, además, la página en el 5173. También en papel, con movimiento reducido, con «Livianas», con colores forzados y en oscuro. Las políticas de seguridad de las dos partes, servidas juntas en local, no bloquean nada.
+- **Publicación:** `despliegue-ci` la prueba entera en el PR. Ahí apareció que Caddy no reconocía la entrada con `{path}/`: se busca `{path}/index.html`.
+- **No verificado:** Safari, Firefox ni un teléfono de verdad.
+- **Pendiente para la otra parte:** para un importe que se reparte, usar `Reparto`; para un gráfico nuevo, los de `components/ui/charts`, que ya traen la lectura y la pluma.
+
+### 2026-12-23 · humano/t249-movimiento-en-la-app · el estilo de la presentación, en la plataforma (T-249, pedido por el humano)
+
+- **Contexto:** al humano le gustó cómo se mueve la presentación y pidió llevarlo a la plataforma, rehacer las casillas, recuperar animaciones que veía perdidas y una firma legible al final del sitio. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t248-sitio-aparte`.
+- **Las animaciones perdidas:** no se borró ninguna. Se compararon 21 pantallas con las de `main`, por tipo de animación, y son las mismas. Lo que las apagaba era el detector de equipos lentos: si una vez medía lento, quedaban quietas una semana y sin avisar. Ahora dura diez horas, avisa con «Animarlos igual» y descarta lo que ya estaba guardado.
+- **Decisión:** los gestos cortos siguen aun en un equipo lento (`gestosPermitidos`), salvo que la persona elija «Livianas».
+- **Decisión:** la pluma de la guía aparece un momento en la plataforma (`lib/pluma.ts`, DESIGN.md §15.7): tilda y tacha una tarea, hace la rúbrica de un resultado, subraya el título la primera vez que se abre una pantalla y encierra la diferencia con ANSES. Nunca hace esperar ni escribe importes.
+- **Decisión:** casillas, opciones e interruptores tienen un solo estilo para toda la plataforma (`styles/marcas.css`), sin clases: vale para cualquier `input` nuevo.
+- **También:** las secciones y las barras entran al bajar, las solapas se deslizan, los plegados se abren de a poco, la entrega muestra los papeles en abanico, la agenda terminada recibe un sello y el cielo de Inicio sigue la hora.
+- **Sitio:** la pluma firma «Ariel Balmaceda», con su aclaración. El dibujo sale de `sitio/scripts/firma.mjs`, letra por letra: no usa ninguna tipografía ajena.
+- **Verificación:** 1.188 pruebas de la plataforma y las nuevas de la pluma, 30 del sitio, y 22 pantallas a 1366 y 360 px sobre la versión construida, sin errores ni desborde. La agenda, además, en oscuro, con colores forzados, sin movimiento, en modo liviano y con «Livianas». Los 164 recorridos en Chrome, sobre la versión construida.
+- **Arreglos que salieron de esos recorridos:** la guía mostraba un instante el título de un paso que no está en la pantalla. Los botones y tarjetas que suben al señalarlos temblaban con el puntero en su borde de abajo: la zona que recibe el puntero ahora queda fija (`marcas.css`). En el teléfono, los avisos tapaban los botones y la barra de abajo.
+- **No verificado:** Safari, Firefox ni un teléfono de verdad.
+- **Pendiente para la otra parte:** para marcar algo a mano, usar `Marcado`; para un gesto de la pluma, `lib/pluma.ts`. Uno por pantalla, además del título.
+
+### 2026-12-23 · humano/t247-guia-e-inicio · presentación comercial en PDF (pedido por el humano)
+
+- **Decisión:** `docs/presentacion/` arma un PDF de diez páginas para vender Iusia, con capturas reales de los ejemplos de la guía. El PDF no se versiona. El README dice cómo rehacerlo y qué no se puede afirmar.
+- **Arreglo:** en «Comparar con ANSES», el mazo tapaba el final de la explicación de la diferencia.
+- **Decisión (humano):** el cierre va sin contacto.
+
+### 2026-12-23 · humano/t248-sitio-aparte · el sitio público, aparte de la aplicación y nuevo (T-248, pedido por el humano)
+
+- **Contexto:** el humano pidió separar la landing de la aplicación y rehacerla con los cálculos, el estudio y la guía. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t247-guia-e-inicio`.
+- **Decisión:** el sitio es un proyecto propio en `sitio/` (Astro), con sus dependencias, sus pruebas y su control automático (`sitio-ci.yml`). No importa nada de `frontend/`, así que se publica solo. Cómo usarlo: [`sitio/README.md`](sitio/README.md).
+- **Decisión:** en la aplicación, `/` lleva a `/inicio` y, sin sesión, al ingreso. Salieron `features/landing/`, sus grabados, sus pruebas y 330 paquetes de Astro. Ninguna versión de las demás dependencias cambió.
+- **Decisión:** sin React ni Tailwind en el sitio. Las animaciones son del navegador: CSS atado al desplazamiento, View Transitions y la pluma de la guía ([`sitio/DESIGN.md`](sitio/DESIGN.md)).
+- **Decisión:** los importes son respuestas de Iusia a casos ficticios, guardadas en `sitio/src/datos/`. `npm run datos` las renueva contra la aplicación local.
+- **Decisión:** `IUSIA_DEMO=1` (solo con `IUSIA_CASOS=mock`) arma una versión para compartir: el ingreso ofrece «Entrar a probar», sin pedir correo ni contraseña, y avisa que nada queda guardado.
+- **Contenido:** las doce herramientas, cada una con su página; «El estudio» (casos, clientes, agenda, equipo, papelera y copia); la guía; y la firma de una constancia, que se comprueba en el navegador.
+- **Corrección:** la página de privacidad decía que no hay borrado automático. La papelera elimina a los 10 días.
+- **Verificación:** 29 pruebas del sitio en Chrome (360, 820 y 1440 px, teclado, sin JavaScript y sin movimiento). Con un celular lento simulado, el primer dibujo tarda 2,3 s y responde en 112 ms. Se construye copiado fuera del repositorio. En la aplicación, 1.167 de 1.176 pruebas en una corrida con la computadora cargada; las 9 restantes son de cuatro archivos que solos pasan.
+- **No verificado:** Safari, Firefox y un teléfono de verdad.
+- **Reglas:** con la aprobación del humano, `AGENTS.md` y `scripts/check-agent-scope.sh` suman `sitio/` al dominio de antigravity, que ya lo tenía cuando estaba en `frontend/`.
+- **Pendiente:** el dominio del sitio (`PUBLIC_URL_SITIO`) y los textos legales.
+- **Pendiente para la otra parte:** una función nueva o que cambia se refleja también en `sitio/src/contenido/`.
+
+### 2026-12-23 · humano/t247-guia-e-inicio · la guía en todas las pantallas (T-247, pedido por el humano)
+
+- **Contexto:** al humano le gustó que la guía cambie según la pantalla y la pidió en todas, también en la cuenta y la papelera.
+- **Decisión:** las doce herramientas se ven funcionando. «Comparar con ANSES» y Haber inicial usan el ejemplo del contrato (`conciliacion.solicitud.json`).
+- **Decisión:** en casos, clientes, agenda, entrega y cuenta (`recorridosDelEstudio.ts`) la guía abre pestañas y menús, y no crea, mueve ni borra nada. Lo que no conviene probar con un caso real va en una escena chica (`Escenita.tsx`).
+- **Decisión:** un paso dice en qué pestaña o sección plegada está (`vista`). Al cerrar la guía, la pantalla vuelve a como estaba. Con la papelera abierta, el menú «Guía» empieza por ella (`tema`).
+- **Decisión:** de un caso o de un cliente se anota solo la forma de la dirección (`/casos/:id`), nunca cuál fue.
+- **Arreglo (también está en `main`):** en el teléfono, el menú de la cuenta salía de 170 px, porque el `backdrop-filter` de la barra lo encerraba. El vidrio va ahora en un `::before`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** una pantalla nueva necesita su recorrido en `porPantalla` y, si es una herramienta, en `enVivo`. Lo controlan `guia.test.tsx` y `guia.spec.ts`.
+### 2026-12-23 · humano/t247-guia-e-inicio · la guía escribe el caso con una pluma (T-247, pedido por el humano)
+
+- **Contexto:** el humano pidió una guía más dinámica y explorar librerías de animación. La rama ya incluye los estilos por pantalla (`humano/estilos-por-pantalla`), unidos en local.
+- **Decisión:** Motion, que ya estaba instalada. La guía usa `motion/mini` y `spring`, no `motion/react`: la guía viva pesa 19 kB comprimidos y se baja recién al abrirla. Las librerías de recorridos solo iluminan y muestran un cartel, o piden licencia comercial (Shepherd, Intro.js).
+- **Decisión:** `features/guia/escena.ts` mueve la luz, la tarjeta y la pluma en un solo `requestAnimationFrame`, sin renders. Un paso dice qué hace la pluma con `recorre`, `abre`, `lleva`, `hoja` o `escribe` (`recorridos.ts`).
+- **Decisión:** el caso de ejemplo arranca vacío y se escribe en la pantalla real (`demostracion.ts`). Si la persona sigue, cierra o toca la pantalla antes, queda completo. Con movimiento reducido o en modo liviano ya está escrito y no hay pluma.
+- **Decisión:** «Reproducir» pasa los pasos solo. Las herramientas ya vistas se marcan en `/guia` con `iusia-guia-vistos`, en el equipo: no guarda nada del caso.
+- **Decisión:** seis herramientas se ven funcionando con datos ficticios (`enVivo` en `features/guia/recorridos.ts`), solo si no hay nada propio cargado. El fundamento se abre dentro de la guía: `Dialogo` se muestra como `popover` si está `data-guia-abre`.
+- **Arreglos:** «Entregar» y la lista de etapas del caso se abrían cortados contra el borde en teléfono y tableta. Los controla `desplegables.spec.ts`.
+- **Decisión:** Derecho a jubilarse va en dos pasos (`derecho.paso`): la persona y sus trabajos. Si el caso ya tiene los trabajos, se evalúa desde el primero.
+- **Arreglos:** el hueco en blanco al pie de Haber inicial (un texto oculto se escapaba de un plegado) y el desenfoque de las barras, que en la versión final no se veía.
+- **Para un estilo nuevo:** escribir solo `backdrop-filter`, sin `-webkit-`: el build agrega el otro. Un contenedor que se pliega lleva `position: relative`.
+- **No verificado:** en Safari ni en Firefox, en un teléfono real ni con personas que no conocen Iusia.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** si cambia un campo de la carga que la pluma escribe (`#sexo`, `#fecha_nacimiento`, `#fecha_cese`, `#periodo_alta`, `data-guia="sumar-servicio"`), actualizar `demostracion.ts`. Lo mismo con los borradores de Movilidad, Liquidación, Calculadoras, Encuadre y Comparar escenarios, que ahora también se escriben solos. `tests/e2e/guia.spec.ts` avisa.
+### 2026-12-23 · humano/estilos-por-pantalla · una hoja de estilos por pantalla (pedido por el humano)
+
+- **Contexto:** `index.css` tenía 17.000 líneas y frenaba el primer dibujo de cualquier pantalla. Lo hizo claude, en una rama `humano/` porque toca `frontend/`, encima de T-247.
+- **Decisión:** `src/index.css` solo ordena las doce hojas del arranque. Las otras diecinueve de `src/styles/` las importa el componente que las usa. El CSS inicial baja de 70,9 a 33,9 kB comprimidos.
+- **Para un estilo nuevo:** va en la hoja de su pantalla, o en la del componente compartido. Dos hojas de pantalla no pueden pelearse por el mismo elemento, porque llegan en cualquier orden. `tests/unit/estilos.test.ts` avisa si a una pantalla le falta una hoja.
+- **Decisión:** salieron 166 selectores muertos, 103 declaraciones pisadas y 13 animaciones sin uso.
+- **Verificación:** antes y después, los estilos de 306 estados guardados (diálogos, errores, resultados, papel, colores forzados), 153 fotos de las páginas reales con y sin caso, 15 PDF y 105 fotos del sitio. Cambia una sola cosa: en producción, la tarjeta flotante de errores recupera el fondo desenfocado que en desarrollo siempre tuvo.
+- **No verificado:** en Safari ni en Firefox.
+- **Encontrado, sin tocar:** en producción, la barra de arriba y el pie del caso no desenfocan lo que tienen detrás. Tienen `backdrop-filter` y después `-webkit-backdrop-filter`, y el build deja solo el segundo, que Chrome no usa. Se arregla borrando la línea con `-webkit-`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** nada.
+
+### 2026-12-23 · humano/t247-guia-e-inicio · guía viva, nuevo Inicio y pantallas más claras (T-247, pedido por el humano)
+
+- **Contexto:** el humano pidió una guía interactiva sobre la aplicación, una guía de las herramientas, cambios en Inicio y sacar lo que confunde en vano. Lo hizo claude, en una rama `humano/` porque toca `frontend/`. Qué confundía, qué cambió y qué sigue: `docs/experiencia/recorrido-primer-uso.md`.
+- **Decisión:** la guía (`features/guia/`, DESIGN.md §11.20) señala la pantalla real y no la bloquea. Los pasos están en `recorridos.ts` y cada uno apunta a un selector. `tests/e2e/guia.spec.ts` los recorre todos.
+- **Decisión:** `features/inicio/preguntas.ts` es la única lista de herramientas por pregunta. La usan Inicio, el buscador y `/guia`. Una pantalla nueva del menú suma ahí la suya; un test lo exige.
+- **Decisión:** el caso de ejemplo (`carga.ejemplo`) no se guarda, ni solo ni a mano.
+- **Decisión:** un trabajo cargado a mano empieza con aportes. Antes arrancaba destildado y 36 años daban cero sin aviso.
+- **Decisión:** la barra del caso va abajo a la izquierda y el botón principal, siempre a la derecha. El título de cada pantalla es el nombre del menú.
+- **Verificación:** tipos, lint y builds. Unitarias completas, 133 recorridos con Prism y los de FastAPI. De 320 a 1440 px, en claro, oscuro, alto contraste y solo con teclado.
+- **No verificado:** con personas que no conocen Iusia, ni la velocidad en un teléfono real.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** una pantalla nueva usa `justify-self-end` en su botón principal, y sus textos no nombran la API ni el motor.
 ### 2026-12-23 · claude/t246-pdf-sellado-pdfa · el PDF sellado, validado con veraPDF (T-246, #591)
 
 - **Contexto:** lo que faltaba de B-15. El PDF declaraba PDF/A-3B y nunca se había controlado.

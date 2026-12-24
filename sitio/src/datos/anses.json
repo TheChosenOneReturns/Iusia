@@ -1,0 +1,31 @@
+{
+ "haber_informado": "1344079.61",
+ "haber_calculado": "1387099.73",
+ "diferencia": "43020.12",
+ "causas": [
+  {
+   "causa": "falta_en_el_documento",
+   "nombre": "Meses que el documento no toma",
+   "importe": "20838.89",
+   "detalle": "Mayo 2024. El promedio pasa de $ 2.173.137,89 a $ 2.212.831,02."
+  },
+  {
+   "causa": "sac",
+   "nombre": "SAC sin restar",
+   "importe": "-10705.27",
+   "detalle": "Junio 2025. El promedio pasa de $ 2.212.831,02 a $ 2.192.440,02."
+  },
+  {
+   "causa": "anios_pap",
+   "nombre": "Años de la PAP",
+   "importe": "32886.60",
+   "detalle": "31 años en el documento y 32 años en Iusia, desde julio de 1994."
+  },
+  {
+   "causa": "redondeo",
+   "nombre": "Redondeo",
+   "importe": "-0.10",
+   "detalle": "Diferencias de hasta $ 1,00 o el 0,01 % de cada importe."
+  }
+ ]
+}

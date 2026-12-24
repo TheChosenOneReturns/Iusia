@@ -56,7 +56,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
       <div role="status" className={error ? 'callout-banner is-danger text-xs' : 'sr-only'}>
         {error && (
           error instanceof TypeError || error instanceof SyntaxError
-            ? 'No pudimos leer la respuesta de la API. Verificá que el servicio esté en ejecución.'
+            ? 'No pudimos leer los montos publicados. Probá de nuevo en un momento.'
             : error.message
         )}
       </div>

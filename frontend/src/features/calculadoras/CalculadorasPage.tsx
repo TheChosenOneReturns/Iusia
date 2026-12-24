@@ -1,3 +1,4 @@
+import { pasoDelImporte } from '../../lib/fundamento'
 import { useMutation } from '@tanstack/react-query'
 import { Calculator } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
@@ -36,9 +37,7 @@ export function CalculadorasPage() {
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={Calculator} title="Calculadoras" vineta="abaco">
-        Los intereses de una lista de importes con la tasa pasiva del BCRA o las de ARCA, la actualización de importes
-        por IPC, RIPTE o ISBIC, el pase a pesos de importes en australes y otras monedas anteriores, y los montos oficiales
-        de un mes desde 1995. Cada número sale con su fuente.
+        Intereses, importes actualizados, monedas anteriores y los montos oficiales de un mes. Cada número, con su fuente.
       </PageHeader>
       <div role="group" aria-label="Calculadora" className="segmented-group no-print justify-self-start">
         <button type="button" className="segmented-btn" aria-pressed={vista === 'intereses'} onClick={() => setVista('intereses')}>
@@ -230,9 +229,11 @@ export function InterestResults({ result }: { result: InterestResult }) {
       seal={`${selloDeLaTasa(result)} al ${formatIsoDate(result.fecha_liquidacion)}`}
       report={<ExportToolbar buildReport={() => interestReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}
+      partes={[
+        { id: 'capital', nombre: 'Capital', valor: result.totales.capital, tono: 'verde', paso: pasoDelImporte(result.trazabilidad, result.totales.capital) },
+        { id: 'intereses', nombre: 'Intereses', valor: result.totales.intereses, tono: 'oro', tramada: true, paso: pasoDelImporte(result.trazabilidad, result.totales.intereses) },
+      ]}
       kpis={<>
-        <Kpi label="Capital" tone="official"><MoneyDisplay amount={result.totales.capital} /></Kpi>
-        <Kpi label="Intereses" tone="judicial"><MoneyDisplay amount={result.totales.intereses} /></Kpi>
         <Kpi label="Fecha de liquidación"><time dateTime={result.fecha_liquidacion} className="tabular-amount">{formatIsoDate(result.fecha_liquidacion)}</time></Kpi>
       </>}
       table={

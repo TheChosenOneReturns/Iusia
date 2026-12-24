@@ -18,7 +18,7 @@ test('verifica serie mixta, SAC, suplemento, subsidios, pagos, piso $ 0, INSSJP 
   // Inicio pasa solo al resultado: hacer clic en «Ver resultado» compite con esa transición.
   await page.waitForURL('**/haber-inicial')
   await page.locator('html:not([data-nav-direction])').waitFor()
-  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 
   await page.locator('a[href="/liquidacion"]').first().click()
   await expect(page.getByRole('form', { name: 'Datos de la sentencia' })).toBeVisible()

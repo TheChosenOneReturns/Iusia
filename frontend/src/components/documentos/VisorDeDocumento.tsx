@@ -1,3 +1,4 @@
+import '../../styles/documentos.css'
 import { ArrowLeft, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Original } from '../../lib/documentos/original'

@@ -1,0 +1,88 @@
+---
+/** «¿ANSES lo calculó bien?»: la escalera que va del haber otorgado al que calcula Iusia, causa por causa. */
+import anses from '../datos/anses.json'
+import Grabado from '../componentes/Grabado.astro'
+import Pluma from '../componentes/Pluma.astro'
+import { diferencia, pesos } from '../contenido/formato'
+
+const NOMBRES: Record<string, string> = { falta_en_el_documento: 'Un mes que no tomó', sac: 'Un aguinaldo sin restar', anios_pap: 'Un año de menos' }
+const DETALLES: Record<string, string> = { falta_en_el_documento: 'Mayo de 2024 no figura en la cuenta de ANSES.', sac: 'En junio de 2025 contó el aguinaldo como sueldo. Esta diferencia le jugaba a favor.', anios_pap: 'Contó 31 años de aportes desde julio de 1994. Son 32.' }
+const causas = anses.causas.filter((c) => c.causa !== 'redondeo')
+const [BASE, TOPE] = [1_330_000, 1_392_000]
+const alto = (v: number) => ((v - BASE) / (TOPE - BASE)) * 100
+let nivel = Number(anses.haber_informado)
+const escalones = causas.map((c) => {
+  const desde = nivel
+  nivel += Number(c.importe)
+  return { ...c, piso: alto(Math.min(desde, nivel)), alto: alto(Math.max(desde, nivel)) - alto(Math.min(desde, nivel)), baja: nivel < desde }
+})
+---
+<section class="seccion es-noche anses" aria-labelledby="anses-titulo" data-anses>
+  <Grabado dibujo="sello" class="lamina" />
+  <div class="ancho">
+    <h2 id="anses-titulo">¿ANSES lo calculó bien?</h2>
+    <p class="bajada">Ponés lo que dice el detalle del beneficio al lado de la cuenta de Iusia. Si no coinciden, te dice cuánto y por qué.</p>
+    <div class="cuadro">
+      <ol class="causas">
+        <li class="punta"><span>Otorgó ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b></li>
+        {escalones.map((c, i) => <li data-causa={i} tabindex="0"><span>{NOMBRES[c.causa]}</span><b class="cifra">{diferencia(c.importe)}</b><p>{DETALLES[c.causa]}</p></li>)}
+        <li class="punta es-iusia"><span>Calcula Iusia</span><b class="cifra">{pesos(anses.haber_calculado)}</b></li>
+      </ol>
+      <div class="escalera" aria-hidden="true">
+        <i class="poste" style={`--h:${alto(Number(anses.haber_informado)).toFixed(2)}%;--n:0`}></i>
+        {escalones.map((c, i) => <i class:list={['escalon', c.baja && 'baja']} data-escalon={i} style={`--b:${c.piso.toFixed(2)}%;--h:${c.alto.toFixed(2)}%;--n:${i + 1}`}></i>)}
+        <i class="poste es-iusia" style={`--h:${alto(Number(anses.haber_calculado)).toFixed(2)}%;--n:4`}></i>
+        <small>La escala empieza en $ {BASE.toLocaleString('es-AR')}, para que se vean los pasos.</small>
+      </div>
+      <p class="veredicto"><span>Son</span> <strong class="display cifra">{pesos(anses.diferencia)}</strong> <span>de menos, todos los meses</span>
+        <svg viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><path data-linea pathLength="1" d="M470 22C360 0 130-2 42 32-26 62 40 100 210 105 390 110 522 88 512 48 502 16 380 6 246 9" /></svg></p>
+      <Pluma />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { esperar, Pluma, seMueve, unaVez } from '../guiones/pluma'
+  const seccion = document.querySelector<HTMLElement>('[data-anses]')!
+  const cuadro = seccion.querySelector<HTMLElement>('.cuadro')!
+  const linea = seccion.querySelector<SVGPathElement>('[data-linea]')!
+  for (const causa of seccion.querySelectorAll<HTMLElement>('[data-causa]')) {
+    const escalon = seccion.querySelector<HTMLElement>(`[data-escalon="${causa.dataset.causa}"]`)!
+    const marcar = (si: boolean) => () => { escalon.toggleAttribute('data-mirado', si); cuadro.toggleAttribute('data-mirando', si) }
+    causa.addEventListener('pointerenter', marcar(true)); causa.addEventListener('pointerleave', marcar(false))
+    causa.addEventListener('focus', marcar(true)); causa.addEventListener('blur', marcar(false))
+  }
+  if (seMueve()) {
+    seccion.dataset.espera = ''
+    unaVez(seccion.querySelector('.escalera')!, () => { delete seccion.dataset.espera })
+    unaVez(seccion.querySelector('.veredicto')!, async () => {
+      await esperar(1100)
+      await new Pluma(seccion.querySelector<SVGSVGElement>('[data-pluma]')!, cuadro).trazar(linea, 1500)
+    }, '0px 0px -12% 0px')
+  } else linea.dataset.escrito = ''
+</script>
+
+<style>
+  .anses :global(.lamina) { position: absolute; z-index: -1; inset: 0 -7rem auto auto; width: min(46rem, 90vw); aspect-ratio: 1; color: var(--lila); opacity: 0.16; }
+  .cuadro { position: relative; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+  .causas { display: grid; align-content: space-between; }
+  li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1.2rem; align-items: baseline; padding: 0.95rem 1rem; border-radius: 14px; font-size: 1.3rem; transition: background 0.2s; }
+  li[data-causa] { cursor: default; } li[data-causa]:is(:hover, :focus-visible) { background: rgb(201 181 255 / 0.12); }
+  li p { grid-column: 1 / -1; max-width: 27rem; color: #cfc4f2; font-size: 1.08rem; }
+  .punta { color: var(--lila); } .punta b { font-size: 1.5rem; color: #fff; }
+  .escalera { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(5px, 0.9vw, 14px); height: clamp(17rem, 38vw, 31rem); padding-bottom: 2.4rem; }
+  i { position: relative; align-self: end; height: calc(var(--h)); margin-bottom: calc(var(--b, 0) * 1); border-radius: 10px; background: #5d4f96; transform-origin: 50% 100%; transition: scale 0.8s var(--salida) calc(var(--n) * 260ms + 100ms), opacity 0.25s; }
+  .escalera { align-items: end; } .escalon { align-self: stretch; height: auto; margin: 0; background: none; } 
+  .escalon::before { content: ''; position: absolute; inset: auto 0 var(--b); height: var(--h); min-height: 6px; border-radius: 8px; background: #63d8b4; transform-origin: 50% 100%; transition: scale 0.7s var(--salida) calc(var(--n) * 260ms + 100ms); }
+  .escalon.baja::before { background: #ff8aa8; transform-origin: 50% 0; }
+  .poste.es-iusia { background: linear-gradient(180deg, #b590ff, var(--violeta)); }
+  [data-espera] .poste, [data-espera] .escalon::before { scale: 1 0; }
+  [data-mirando] i:not([data-mirado]) { opacity: 0.35; }
+  small { position: absolute; inset: auto 0 0; color: var(--lila-suave); font-size: 1rem; }
+  .veredicto { position: relative; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 1.1rem; justify-self: center; padding: 1.6rem 3.4rem; font-size: clamp(1.15rem, 2vw, 1.6rem); text-align: center; }
+  strong { font-size: clamp(2.9rem, 8vw, 7rem); font-weight: 400; }
+  .veredicto svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  path { fill: none; stroke: var(--oro); stroke-width: 3; stroke-linecap: round; }
+  :global([data-mueve]) path:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  @media (width < 60rem) { .cuadro { grid-template-columns: 1fr; } .escalera { order: -1; height: 19rem; padding-bottom: 3.6rem; } li { padding-inline: 0.2rem; } .veredicto { padding: 1.4rem 1rem; } }
+</style>

@@ -20,7 +20,7 @@ import { differentialLabels } from '../caso/differentialRegime'
 import { regimeLabels, type RegimeDraft, type SpecialRegime } from '../caso/specialRegime'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
-  armarEncuadre, dosRegimenesConLaUniversidad, nombreDeLaBase, regimenDeLaCarga, regimenDeLaVia, regimenesDelCaso, sinDatos,
+  armarEncuadre, dosRegimenesConLaUniversidad, estadoDeVia, nombreDeLaBase, regimenDeLaCarga, regimenDeLaVia, regimenesDelCaso, sinDatos,
   type Caso, type DatosCargados, type EncuadreBorrador, type EncuadreResultado, type EncuadreSolicitud, type Via,
 } from './encuadreDraft'
 import { ReclamoPorDosRegimenes } from './ReclamoPorDosRegimenes'
@@ -92,6 +92,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
       },
     })
   }
+  const tope = Math.max(0, ...(resultado?.vias ?? []).filter((via) => estadoDeVia(via) !== 'no_cumple').map(({ haber }) => Number(haber ?? 0)))
   const errorDeEleccion = eleccion.isError
     ? 'No pudimos comunicarnos con el servidor de cálculo.'
     : eleccion.data && 'error' in eleccion.data ? eleccion.data.error?.mensaje : undefined
@@ -99,7 +100,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
   return (
     <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
       <PageHeader icon={Signpost} title="En qué régimen encuadra" vineta="escudo">
-        Todas las vías que los servicios del caso hacen posibles: cuáles se cumplen, qué falta en las demás y cuánto paga cada una.
+        Todas las vías posibles: cuáles se cumplen, qué falta en las demás y cuánto paga cada una.
       </PageHeader>
 
       {!caso ? (
@@ -155,7 +156,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           {encuadre.isError && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-start" aria-disabled={encuadre.isPending}>
+          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={encuadre.isPending}>
             {encuadre.isPending ? 'Comparando…' : 'Comparar regímenes'}
           </button>
         </form>
@@ -164,12 +165,12 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
       {encuadre.isPending && <CalculatingState label="Evaluando cada vía" />}
       {resultado && (
         <section aria-labelledby="encuadre-resultado" className="grid min-w-0 gap-4">
-          <div className="surface grid gap-3 p-4 sm:p-6">
+          <div className="surface billetera grid gap-3">
             {apiEnv.mode === 'mock' && (
               <p className="callout-banner is-warning m-0">Resultado de demostración: las vías y los importes son los del ejemplo fijo del contrato.</p>
             )}
-            <h2 id="encuadre-resultado" ref={titulo} tabIndex={-1} className="surface-heading m-0">Vías posibles</h2>
-            <p className="m-0 text-base font-medium text-slate-900">{resultado.resumen}</p>
+            <h2 id="encuadre-resultado" ref={titulo} tabIndex={-1} className="m-0 text-sm font-semibold text-white/90">Vías posibles</h2>
+            <p className="billetera-titulo is-frase m-0">{resultado.resumen}</p>
             <ul aria-label="Servicios por clase" className="m-0 flex flex-wrap gap-1.5 p-0 text-sm list-none">
               {resultado.clases.map((clase) => (
                 <li key={clase.clase + (clase.regimen ?? '')} className="wizard-chip tabular-amount">
@@ -185,7 +186,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           {errorDeEleccion && <p role="alert" className="callout-banner is-danger m-0">{mensajeLegible(errorDeEleccion)}</p>}
           <div className="moratoria-opciones">
             {resultado.vias.map((via) => (
-              <ViaDelEncuadre key={via.codigo} via={via} mayor={via.codigo === resultado.mayor_haber} accion={via.solicitud && (
+              <ViaDelEncuadre key={via.codigo} via={via} mayor={via.codigo === resultado.mayor_haber} tope={tope} accion={via.solicitud && (
                 <button type="button" className="no-print inline-flex min-h-11 items-center gap-2 justify-self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 aria-disabled:opacity-60"
                   aria-disabled={eleccion.isPending} onClick={() => elegir(via)}>
                   {eleccion.isPending && eleccion.variables?.regimen === via.solicitud.regimen && eleccion.variables.prestacion === via.prestacion

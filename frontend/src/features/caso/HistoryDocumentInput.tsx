@@ -1,3 +1,4 @@
+import '../../styles/documentos.css'
 import {
   AlertTriangle,
   ChevronDown,
@@ -497,7 +498,7 @@ function HistoriaReviewDialog({
                 </div>
                 <p className="m-0 text-xs text-slate-600">
                   {doc.formato === 'anses'
-                    ? 'REM. IMP. SS de cada mes, agrupada por empleador. El S.A.C. va aparte y la API lo descuenta del promedio.'
+                    ? 'REM. IMP. SS de cada mes, agrupada por empleador. El S.A.C. va aparte y no entra en el promedio.'
                     : 'Revisá cada importe contra el original.'}
                 </p>
               </div>

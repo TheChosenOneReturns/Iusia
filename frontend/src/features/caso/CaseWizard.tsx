@@ -11,7 +11,7 @@ import { contar, formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
-  servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+  emptyCaseDetails, servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { ayudas } from './ayudas'
 import { camposDeLaCarga, pasoDeLaCarga } from './camposDeLaCarga'
@@ -187,7 +187,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
   return (
     <div className="grid gap-4">
       <p className="m-0 text-sm text-slate-700">
-        Revisá la solicitud antes de enviarla al motor. Podés guardar una copia en tu equipo.
+        Revisá los datos antes de calcular. Podés guardar una copia en tu equipo.
       </p>
       <dl className="m-0 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
         <div>
@@ -351,11 +351,6 @@ function CaseReview({ request }: { request: CaseRequest }) {
 const fieldLabels: Record<string, string> = {
   fecha_cese: 'Fecha de cese',
   periodo_alta: 'Período de alta',
-}
-
-const emptyCaseDetails: CaseDetails = {
-  periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
-  afiliado: { sexo: '', fecha_nacimiento: '' },
 }
 
 export function CaseWizard({
@@ -872,7 +867,7 @@ export function CaseWizard({
                   className="wizard-step-btn"
                   onClick={() => { if (!isCurrent) jumpToStep(position) }}
                 >
-                  <span className="wizard-step-number" aria-hidden="true">
+                  <span className="wizard-step-number" aria-hidden="true" data-pluma={isComplete ? 'tilda' : undefined}>
                     {isComplete ? <Check size={14} strokeWidth={2.5} /> : index + 1}
                   </span>
                   <span className="wizard-step-label">
@@ -927,18 +922,30 @@ export function CaseWizard({
 
       {step === 0 && (
         <>
+          {/* Primero la persona y sus fechas, que es lo que se tiene a mano; el criterio, al final. */}
+          <div className="grid gap-5" data-guia="datos">
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-sm font-bold text-slate-700">Datos del afiliado</legend>
+            <div className={fieldGrid}>
+              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required ayuda={ayudas.sexo}
+                value={caseDetails.afiliado.sexo} error={errors['afiliado.sexo']} onChange={(value) => changeAffiliate('sexo', value)} />
+              <CaseInput id="fecha_nacimiento" label="Fecha de nacimiento" type="date" required
+                value={caseDetails.afiliado.fecha_nacimiento} error={errors['afiliado.fecha_nacimiento']}
+                onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
+            </div>
+          </fieldset>
           <fieldset className="min-w-0">
             <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
             <div className={fieldGrid}>
               <CaseSelect id="prestacion" label="Prestación" options={benefits} required ayuda={ayudas.prestacion}
                 hint={isLey27675 ? 'Pide 50 años de edad, 20 de servicios y 10 desde el diagnóstico. El haber es el general; con un régimen especial suma su suplemento.' : undefined}
                 value={caseDetails.prestacion} onChange={changeBenefit} />
-              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required ayuda={ayudas.criterio}
-                value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
-              <CaseInput id="periodo_alta" label="Período de alta" type="month" required ayuda={ayudas.periodoAlta}
-                value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
               <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required ayuda={ayudas.fechaCese}
                 value={caseDetails.fecha_cese} error={errors.fecha_cese} onChange={(value) => changeDetails('fecha_cese', value)} />
+              <CaseInput id="periodo_alta" label="Período de alta" type="month" required ayuda={ayudas.periodoAlta}
+                value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
+              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required ayuda={ayudas.criterio}
+                value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
               {isLey27675 && (
                 <>
                   <CaseInput id="fecha_solicitud" label="Fecha de la solicitud" type="date" required
@@ -953,16 +960,7 @@ export function CaseWizard({
               )}
             </div>
           </fieldset>
-          <fieldset className="min-w-0">
-            <legend className="mb-3 text-sm font-bold text-slate-700">Datos del afiliado</legend>
-            <div className={fieldGrid}>
-              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required ayuda={ayudas.sexo}
-                value={caseDetails.afiliado.sexo} error={errors['afiliado.sexo']} onChange={(value) => changeAffiliate('sexo', value)} />
-              <CaseInput id="fecha_nacimiento" label="Fecha de nacimiento" type="date" required
-                value={caseDetails.afiliado.fecha_nacimiento} error={errors['afiliado.fecha_nacimiento']}
-                onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
-            </div>
-          </fieldset>
+          </div>
           {showRegime && (
             <FoldedField title="Régimen de jubilación" value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
               <SpecialRegimeFields part="selector" draft={regime} errors={errors} onChange={changeRegime} />
@@ -1013,10 +1011,8 @@ export function CaseWizard({
 
       {step === 1 && (
         <>
-          <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
-          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busy || calculation.isPending} onAgregar={agregarSicam} />
           {services.length > 0 ? (
-            <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios cargados">
+            <section className="wizard-collection-panel" data-guia="servicios" data-open={showServicesList || undefined} aria-label="Servicios cargados">
               <div className="wizard-collection-head">
                 <div className="wizard-collection-info">
                   <span className="surface-icon"><Briefcase aria-hidden="true" size={18} strokeWidth={1.75} /></span>
@@ -1051,8 +1047,9 @@ export function CaseWizard({
                   <button
                     type="button"
                     className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                    data-guia="sumar-servicio"
                     onClick={() => {
-                      addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }, { fuente: 'manual' })], setServices)
+                      addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                       setServiceFilter('todos')
                       setServicesOpen(true)
                     }}
@@ -1116,9 +1113,13 @@ export function CaseWizard({
                             onChange={(change) => changeService(index, change)} />
                           <label className="flex min-h-12 items-center gap-2 self-end">
                             <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
+                              aria-labelledby={'con-aportes-nombre-' + service.id} aria-describedby={service.con_aportes ? undefined : 'con-aportes-ayuda-' + service.id}
                               className="size-5 accent-accent"
                               onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
-                            Con aportes
+                            <span>
+                              <span id={'con-aportes-nombre-' + service.id}>Con aportes</span>
+                              {!service.con_aportes && <span id={'con-aportes-ayuda-' + service.id} className="block text-xs text-slate-600">Sin aportes, no suma años.</span>}
+                            </span>
                           </label>
                           {!service.caja && (
                             <label className="flex min-h-12 items-center gap-2 self-end">
@@ -1150,16 +1151,21 @@ export function CaseWizard({
               </div>
             </section>
           ) : (
-            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+            <div className="justify-self-start" data-guia="servicios">
+            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} data-guia="sumar-servicio"
               onClick={() => {
-                addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }, { fuente: 'manual' })], setServices)
+                addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                 setServicesOpen(true)
               }}
             >
               <Plus aria-hidden="true" size={16} /> Agregar servicio
             </button>
+            </div>
           )}
           <ControlDeServicios control={control} onCargarImportes={() => changeStep(2)} />
+          {/* Después de los servicios: son otras maneras de sumarlos, para cuando la Historia Laboral no alcanza. */}
+          <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
+          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busy || calculation.isPending} onAgregar={agregarSicam} />
           <PlanillaInput id="csv-servicios" label="Elegir un archivo CSV de servicios"
             columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
             example={'01/03/1990	31/12/1999	dependencia	sí'}
@@ -1178,20 +1184,27 @@ export function CaseWizard({
 
       {step === 2 && (
         <>
-          <fieldset className="min-w-0 grid gap-2">
+          <fieldset className="min-w-0 grid gap-2" data-guia="importes">
             <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>
             <div className="wizard-radio-grid">
-              {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
-                <label key={key} className="wizard-radio-card" data-activo={mode === key || undefined}>
+              {([
+                ['mensual', 'Remuneraciones mensuales', 'El cálculo completo, con los sueldos de cada mes.'],
+                ['simulacion', 'Simular con promedio ya actualizado', 'Una estimación rápida, con un solo importe.'],
+              ] as const).map(([key, text, detalle]) => (
+                <label key={key} className="wizard-radio-card items-start" data-activo={mode === key || undefined}>
                   <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
-                    className="size-4.5 shrink-0 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
-                  <span className="font-medium text-slate-900">{text}</span>
+                    aria-labelledby={`modo-${key}-nombre`} aria-describedby={`modo-${key}-detalle`}
+                    className="mt-0.5 size-4.5 shrink-0 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
+                  <span>
+                    <span id={`modo-${key}-nombre`} className="font-medium text-slate-900">{text}</span>
+                    <span id={`modo-${key}-detalle`} className="block text-xs text-slate-600">{detalle}</span>
+                  </span>
                 </label>
               ))}
             </div>
           </fieldset>
           {mode === 'simulacion' ? (
-            <div className={`grid items-start gap-4${bothKinds ? ' sm:grid-cols-2' : ''}`}>
+            <div className={`grid items-start gap-4${bothKinds ? ' sm:grid-cols-2' : ''}`} data-guia="promedio">
               <CaseInput id="promedio_actualizado" label={bothKinds ? 'Promedio en dependencia' : 'Promedio actualizado'}
                 inputMode="decimal" required ayuda={ayudas.promedio}
                 hint={`${bothKinds ? 'Ya actualizado al cese. ' : ''}Importe en pesos sin separador de miles. Admite coma o punto decimal.`}
@@ -1393,9 +1406,9 @@ export function CaseWizard({
         {step === 3 && request && (
           <>
             <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} onClick={() => downloadRequest(request)}>
-              <Download aria-hidden="true" size={16} /> Descargar solicitud JSON
+              <Download aria-hidden="true" size={16} /> Descargar solicitud
             </button>
-            <button type="submit" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
+            <button type="submit" data-guia="calcular" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
               {calculation.isPending ? 'Calculando…' : 'Calcular haber inicial'} <ArrowRight aria-hidden="true" size={16} />
             </button>
           </>

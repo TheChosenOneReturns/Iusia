@@ -1,0 +1,105 @@
+{
+ "totales": {
+  "capital": "3225542.15",
+  "intereses": "325457.32",
+  "total": "3550999.47"
+ },
+ "meses": [
+  {
+   "periodo": "2025-11",
+   "haber_reajustado": "860000.00",
+   "haber_cobrado": "640000.00",
+   "diferencia": "220000.00",
+   "interes": "46568.50",
+   "total": "266568.50"
+  },
+  {
+   "periodo": "2025-12",
+   "haber_reajustado": "880124.00",
+   "haber_cobrado": "654976.00",
+   "diferencia": "262672.67",
+   "interes": "50207.25",
+   "total": "312879.92"
+  },
+  {
+   "periodo": "2026-01",
+   "haber_reajustado": "901863.06",
+   "haber_cobrado": "671153.91",
+   "diferencia": "230709.15",
+   "interes": "38561.19",
+   "total": "269270.34"
+  },
+  {
+   "periodo": "2026-02",
+   "haber_reajustado": "927566.16",
+   "haber_cobrado": "690281.80",
+   "diferencia": "237284.36",
+   "interes": "34695.48",
+   "total": "271979.84"
+  },
+  {
+   "periodo": "2026-03",
+   "haber_reajustado": "954280.07",
+   "haber_cobrado": "710161.92",
+   "diferencia": "244118.15",
+   "interes": "30627.31",
+   "total": "274745.46"
+  },
+  {
+   "periodo": "2026-04",
+   "haber_reajustado": "981954.19",
+   "haber_cobrado": "730756.62",
+   "diferencia": "251197.57",
+   "interes": "27213.49",
+   "total": "278411.06"
+  },
+  {
+   "periodo": "2026-05",
+   "haber_reajustado": "1015144.24",
+   "haber_cobrado": "755456.19",
+   "diferencia": "259688.05",
+   "interes": "23884.29",
+   "total": "283572.34"
+  },
+  {
+   "periodo": "2026-06",
+   "haber_reajustado": "1041334.96",
+   "haber_cobrado": "774946.96",
+   "diferencia": "399582.00",
+   "interes": "30805.77",
+   "total": "430387.77"
+  },
+  {
+   "periodo": "2026-07",
+   "haber_reajustado": "1063723.66",
+   "haber_cobrado": "791608.32",
+   "diferencia": "272115.34",
+   "interes": "16898.09",
+   "total": "289013.43"
+  },
+  {
+   "periodo": "2026-08",
+   "haber_reajustado": "1083828.04",
+   "haber_cobrado": "806569.72",
+   "diferencia": "277258.32",
+   "interes": "12811.28",
+   "total": "290069.60"
+  },
+  {
+   "periodo": "2026-09",
+   "haber_reajustado": "1106696.81",
+   "haber_cobrado": "823588.34",
+   "diferencia": "283108.47",
+   "interes": "8796.46",
+   "total": "291904.93"
+  },
+  {
+   "periodo": "2026-10",
+   "haber_reajustado": "1125067.98",
+   "haber_cobrado": "837259.91",
+   "diferencia": "287808.07",
+   "interes": "4388.21",
+   "total": "292196.28"
+  }
+ ]
+}

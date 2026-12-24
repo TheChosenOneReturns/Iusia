@@ -30,13 +30,16 @@ export function ResumenExcepciones({
   soloLectura?: boolean
 }) {
   const mostrarVersiones = !soloLectura && versiones.length > 0 && Boolean(onRestaurarVersion)
+  // Sin nada activo ni versiones para volver, el formulario ya muestra todo: alcanza con un renglón.
+  const vacio = !soloLectura && resumen.activos.length === 0 && !mostrarVersiones && !avisoRestauracion
 
   return (
     <section
       aria-label={titulo}
-      className="report-print grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4 [overflow-wrap:anywhere]"
+      className={vacio ? 'grid min-w-0 [overflow-wrap:anywhere]'
+        : 'report-print grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4 [overflow-wrap:anywhere]'}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {!vacio && <><div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <SlidersHorizontal aria-hidden="true" size={16} className="shrink-0 text-slate-700" />
           <h3 className="m-0 text-sm font-bold text-slate-900">{titulo}</h3>
@@ -73,6 +76,8 @@ export function ResumenExcepciones({
         </ul>
       )}
 
+      </>}
+
       {avisoRestauracion && (
         <p role="status" className="callout-banner is-info m-0 text-xs">
           {avisoRestauracion}
@@ -83,7 +88,7 @@ export function ResumenExcepciones({
         <details className="no-print group min-w-0 text-xs text-slate-700">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
             <ChevronDown aria-hidden="true" size={14} className="shrink-0 group-open:rotate-180" />
-            Revisar {resumen.restantes.length} {resumen.restantes.length === 1 ? 'ajuste sin efecto' : 'ajustes sin efecto'} (por defecto)
+            {resumen.activos.length === 0 ? 'Sin ajustes especiales' : 'Otros ajustes'}: ver {resumen.restantes.length === 1 ? 'el que se puede activar' : `los ${resumen.restantes.length} que se pueden activar`}
           </summary>
           <ul className="m-0 mt-2 grid min-w-0 list-none gap-1.5 p-0">
             {resumen.restantes.map((item) => (

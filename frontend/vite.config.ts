@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   envPrefix: ['VITE_', 'IUSIA_'],
   optimizeDeps: {
-    include: ['write-excel-file/browser'],
+    // Las que se descubren recién al abrir una pantalla: sin esto, el servidor de desarrollo recarga la página.
+    include: ['write-excel-file/browser', 'motion', 'motion/mini'],
   },
   build: {
     rollupOptions: {

@@ -1,3 +1,4 @@
+import '../../styles/entrega.css'
 import { Scale, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -133,7 +134,8 @@ export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: 
               </p>
             </fieldset>
 
-            <figure className="delivery-cover" aria-label="Vista previa de la portada">
+            <div className="delivery-papeles">
+            <figure key={`${formato}-${alcance}`} className="delivery-cover" aria-label="Vista previa de la portada">
               <div className="delivery-cover-band" aria-hidden="true" />
               <p className="delivery-cover-brand">
                 <span className="marca-ficha is-chica" aria-hidden="true"><Scale size={11} strokeWidth={2} /></span>
@@ -147,6 +149,7 @@ export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: 
                 {(alcance === 'resultado' ? sections.slice(0, 1) : sections).map((key) => <li key={key}>{sectionTitles[key]}</li>)}
               </ol>
             </figure>
+            </div>
 
             {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
             <button type="button" className="inicio-primario justify-self-stretch justify-center" onClick={() => void generate()} aria-disabled={busy}>

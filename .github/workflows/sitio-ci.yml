@@ -1,0 +1,51 @@
+name: sitio-ci
+
+# El sitio público (sitio/, Astro): un proyecto aparte de la aplicación. Se construye, se revisa para los buscadores y
+# se prueba en Chrome.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sitio/**'
+      - '.github/workflows/sitio-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sitio
+    env:
+      PUBLIC_URL_SITIO: http://localhost:4321
+      PUBLIC_URL_APP: http://localhost:5173
+      # Astro manda telemetría al compilar si no se apaga.
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: sitio/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Build (Astro)
+        run: npm run build
+
+      - name: Chequeo de tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Revisión para los buscadores
+        run: npm run revisar
+
+      - name: Navegador de las pruebas (Playwright)
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas (Playwright)
+        run: npm test

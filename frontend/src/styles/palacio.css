@@ -1,0 +1,308 @@
+/* El palacio que se construye en el acceso y los aros del sello (`PalacioEnObra` y `ArosDelSello`). */
+
+.palacio-obra > * {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.palacio-lienzo {
+  mask:
+    linear-gradient(to bottom, transparent 0%, #000 34%),
+    var(--tinta-irregular) 0 0 / 220px repeat;
+  mask-composite: intersect;
+}
+
+.palacio-lienzo > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.palacio-lienzo .palacio { opacity: 0.4; }
+
+/* La lumbre: luz lila detrás del templo, más viva al pie, que queda encendida y tenue. */
+.palacio-lumbre {
+  background:
+    radial-gradient(26% 62% at 50% 86%, rgb(222 206 255 / 0.26), rgb(160 132 255 / 0.1) 58%, transparent 100%),
+    radial-gradient(58% 44% at 50% 100%, rgb(109 125 255 / 0.18), transparent 100%);
+  transform-origin: 50% 100%;
+}
+
+/* La luz rasante: un haz en diagonal que cruza el lienzo una vez, mientras se construye. Son dos capas con el mismo
+   recorrido: la primera se mezcla en «overlay» y hace brillar lo grabado; el velo, en «screen», es el aire iluminado. */
+.palacio-rasante {
+  inset-inline: auto;
+  inset-inline-start: 0;
+  inline-size: 52%;
+  background: linear-gradient(90deg, transparent, rgb(225 212 255 / 0.6) 34%, #fff 50%, rgb(200 235 255 / 0.6) 66%, transparent);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transform: translateX(-115%) skewX(-18deg);
+  mask: linear-gradient(to bottom, transparent, #000 45%);
+}
+
+.palacio-rasante-velo {
+  background: linear-gradient(90deg, transparent 12%, rgb(190 170 255 / 0.1) 38%, rgb(236 230 255 / 0.22) 50%, rgb(170 220 255 / 0.1) 62%, transparent 88%);
+  mix-blend-mode: screen;
+}
+
+/* El sello, terminado: guarda un poco de la luz. */
+.palacio-sello-luz {
+  opacity: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Las luces de los trazos solo existen mientras se construye. */
+.palacio-luces { display: none; }
+/* El cometa de la pluma: estela lila tenue, núcleo blanco y un punto de luz en la punta (PalacioEnObra.tsx). */
+.palacio-luz { stroke: #fff; opacity: 0; }
+.palacio-luz-estela { stroke: #d9ccff; stroke-opacity: 0.32; }
+.palacio-luz-punta { stroke: #efe8ff; stroke-opacity: 0.55; }
+
+@media (width < 48rem) {
+  .palacio-lienzo .palacio { opacity: 0.48; }
+}
+
+/* Terminado: así queda y así aparece si no se anima. */
+.palacio .palacio-guia { opacity: 0.14; }
+
+/* El paso de la pluma: arranca suave, va pareja y se posa al final de la línea. La luz usa el mismo, así no se adelanta. */
+.palacio-obra { --pluma: cubic-bezier(0.4, 0.05, 0.3, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /*
+   * Mientras se construye, cada línea es una pieza propia que se traza de punta a punta (dibujo.ts). La que espera su
+   * turno queda oculta por su propio estilo, no por la animación: así el navegador solo recalcula las que se están
+   * trazando, y no las tres mil en cada cuadro.
+   */
+  .palacio-obra[data-animar] .palacio-pieza {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    /* Oculta del todo mientras espera: el navegador ni la pinta. */
+    visibility: hidden;
+    animation-name: palacio-graba;
+    animation-timing-function: var(--pluma);
+    animation-fill-mode: forwards;
+  }
+
+  .palacio-obra[data-animar] .palacio-pieza.palacio-guia {
+    animation-name: palacio-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
+  }
+
+  .palacio-obra[data-animar] .palacio-luces { display: block; }
+
+  /* La luz va en la punta de su línea, con su mismo ritmo, y se apaga cuando la línea termina. Antes y después no
+     existe para la animación: su estilo la deja invisible. */
+  .palacio-luz {
+    stroke-dasharray: var(--luz) 3;
+    visibility: hidden;
+    animation-name: palacio-luz-corre, palacio-luz-brilla;
+    animation-timing-function: var(--pluma), linear;
+    animation-fill-mode: none;
+  }
+
+  [data-guia] > .palacio-luz {
+    animation-name: palacio-luz-traza, palacio-luz-brilla-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1), linear;
+  }
+
+  .palacio-obra[data-animar] .palacio-lumbre {
+    animation: palacio-lumbre 5.2s cubic-bezier(0.3, 0.6, 0.35, 1) 0.15s both;
+  }
+
+  .palacio-obra[data-animar] .palacio-rasante {
+    animation: palacio-rasante 5s cubic-bezier(0.4, 0.12, 0.5, 0.94) 0.9s both;
+  }
+
+  .palacio-obra[data-animar] .palacio-sello-luz {
+    animation: palacio-sello-luz 1.8s cubic-bezier(0.3, 0.6, 0.35, 1) both;
+  }
+}
+
+@keyframes palacio-lumbre {
+  from { opacity: 0; transform: scale(0.5, 0.25); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes palacio-rasante {
+  0% { opacity: 0; transform: translateX(-115%) skewX(-18deg); }
+  12%, 84% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(300%) skewX(-18deg); }
+}
+
+@keyframes palacio-sello-luz {
+  0% { opacity: 0; transform: scale(0.3); }
+  32% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0.6; transform: none; }
+}
+
+/*
+ * El sello del frontón en limpio (2026-12-08): un medallón sobre el dibujo, sin el desvanecido del cielo. Se ubica con
+ * unidades del contenedor, con la misma cuenta que preserveAspectRatio="xMidYMax slice": la escala es la mayor entre
+ * ancho / 2400 y alto / 640, el sello está en el centro horizontal y a 518 unidades del pie. Cada aro gira en su capa,
+ * así el giro no repinta nada.
+ */
+/* Una capa propia, del tamaño del lienzo y detrás del texto como las demás, que hace de contenedor para las medidas.
+   No va en .palacio-obra: con `container-type` armaría su propio contexto de apilado y la luz rasante dejaría de
+   mezclarse con el fondo. */
+.sello-capa { container-type: size; }
+
+.sello-medallon {
+  --unidad: max(calc(100cqw / 2400), calc(100cqh / 640));
+  position: absolute;
+  inset-inline-start: calc(50% - 30 * var(--unidad));
+  inset-block-start: calc(100cqh - (518 + 30) * var(--unidad));
+  inline-size: calc(60 * var(--unidad));
+  block-size: calc(60 * var(--unidad));
+  opacity: 0.9;
+}
+
+.sello-aro,
+.sello-luz,
+.sello-rueda {
+  position: absolute;
+  inset: 0;
+}
+
+.sello-rueda > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.sello-aro-halo { stroke: #c9b5ff; stroke-opacity: 0.24; }
+.sello-aro-linea { stroke: #f1ebff; stroke-opacity: 0.85; }
+.sello-aro-brillo { stroke: #fff; }
+
+/* La misma luz quieta que los aros de la marca: dos haces, arriba a la izquierda y a la derecha. */
+.sello-luz {
+  opacity: 0.85;
+  mask: conic-gradient(from -64deg, transparent 0deg, #000 24deg, transparent 58deg, transparent 110deg, #000 134deg, transparent 168deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .palacio-obra[data-animar] .sello-medallon { animation: sello-medallon-entra 1.4s cubic-bezier(0.3, 0.6, 0.35, 1) both; }
+
+  .sello-rueda {
+    will-change: transform;
+    animation: aro-gira var(--vuelta) linear infinite;
+    animation-direction: var(--sentido);
+  }
+}
+
+@keyframes sello-medallon-entra {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 0.9; transform: none; }
+}
+
+.aros {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: -1;
+  inline-size: clamp(20rem, 32vw, 27rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  /* Se desvanecen hacia abajo: alrededor de la marca, sí; detrás del nombre y del lema, no. */
+  mask: linear-gradient(to bottom, #000 0%, #000 44%, transparent 76%);
+}
+
+.aros-defs { position: absolute; }
+
+.aro,
+.aro-luz {
+  position: absolute;
+  inset: 0;
+}
+
+.aro-giro {
+  position: absolute;
+  inset: 0;
+}
+
+.aro-giro > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.aro-linea { stroke-width: 0.8; opacity: 0.3; }
+.aro-brillo { stroke: #fff; stroke-width: 1.1; }
+
+/* Dos haces de luz quietos, arriba a la izquierda y a la derecha: cada línea brilla al pasar por ellos. */
+.aro-luz {
+  opacity: 0.5;
+  mask: conic-gradient(from -64deg, transparent 0deg, #000 24deg, transparent 58deg, transparent 110deg, #000 134deg, transparent 168deg);
+}
+
+.aro-cometa { display: none; }
+
+/* En el teléfono, la marca va en fila con el nombre: los aros la rodean, chicos, sin tapar el formulario. */
+@media (width < 48rem) {
+  .aros { inline-size: 11.5rem; }
+  .aro-linea { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aro-giro {
+    will-change: transform;
+    animation: aro-gira var(--vuelta) linear infinite;
+    animation-direction: var(--sentido);
+  }
+
+  /* Al llegar, cada aro se traza de punta a punta, de adentro hacia afuera; su brillo aparece cuando está entero. */
+  .aros[data-animar] .aro-linea {
+    stroke-dasharray: 1 1;
+    animation: aro-traza 1.9s var(--pluma, cubic-bezier(0.4, 0.05, 0.3, 1)) var(--entra) both;
+  }
+
+  .aros[data-animar] .aro-cometa { display: inline; }
+
+  .aro-cometa-punta,
+  .aro-cometa-halo {
+    visibility: hidden;
+    stroke-dasharray: var(--luz) 3;
+    animation:
+      palacio-luz-corre 1.9s var(--pluma, cubic-bezier(0.4, 0.05, 0.3, 1)) var(--entra),
+      palacio-luz-brilla 1.9s linear var(--entra);
+  }
+
+  .aro-cometa-punta { --luz: 0.012; stroke: #fff; stroke-width: 2.4; }
+  .aro-cometa-halo { --luz: 0.035; stroke: #d9ccff; stroke-width: 7; stroke-opacity: 0.4; }
+
+  /* El brillo aparece con el aro entero y destella cuando el sello del frontón se enciende. */
+  .aros[data-animar] .aro-luz {
+    animation:
+      aro-luz-entra 1.2s var(--ease-out) calc(var(--entra) + 1.5s) both,
+      aro-luz-destello 1.5s cubic-bezier(0.3, 0.6, 0.35, 1) calc(5.05s + var(--entra) * 0.3);
+  }
+}
+@keyframes aro-traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes aro-luz-entra { from { opacity: 0; } to { opacity: 0.5; } }
+
+@keyframes aro-luz-destello {
+  0% { opacity: 0.5; }
+  30% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@media (forced-colors: active), print {
+  .aros { display: none; }
+}
+
+/* El palacio terminado aparece de una vez, con un fundido que va en la tarjeta gráfica. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-movimiento="liviano"] .palacio-obra { animation: hoja-fundido-entra 600ms ease both !important; }
+}
+
+:root[data-movimiento="liviano"] .palacio-luces { display: none; }

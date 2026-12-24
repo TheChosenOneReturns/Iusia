@@ -24,7 +24,11 @@ export const exampleRequest: CaseRequest = {
  * (DESIGN.md §3.6). Solo copia lo que la solicitud trae; no deduce ni inventa datos.
  */
 export function loadIntoWizard(store: CaseStore | null, request: CaseRequest) {
-  store?.load({
+  store?.load(camposDelWizard(request))
+}
+
+export function camposDelWizard(request: CaseRequest): Record<string, unknown> {
+  return {
     'carga.paso': 0,
     'carga.datos': {
       periodo_alta: request.periodo_alta,
@@ -40,5 +44,5 @@ export function loadIntoWizard(store: CaseStore | null, request: CaseRequest) {
     'carga.promedio': request.promedio_actualizado ?? '',
     'carga.promedio_autonomo': request.promedio_autonomo ?? '',
     'carga.solicitud': undefined,
-  })
+  }
 }

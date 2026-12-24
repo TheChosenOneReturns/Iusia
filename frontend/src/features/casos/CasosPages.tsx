@@ -1,3 +1,5 @@
+import '../../styles/casos.css'
+import { Marcado } from '../../components/ui/Marcado'
 import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ArrowRight, Check, ChevronDown, Clock, ContactRound, FolderOpen, LockKeyhole, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
@@ -202,6 +204,7 @@ export function CasosPage() {
               type="button"
               role="tab"
               aria-selected={vista === 'activos'}
+              data-guia="pestana-casos"
               className="casos-pestana"
               onClick={() => setVista('activos')}
             >
@@ -212,6 +215,7 @@ export function CasosPage() {
               type="button"
               role="tab"
               aria-selected={vista === 'papelera'}
+              data-guia="pestana-papelera"
               className="casos-pestana"
               onClick={() => setVista('papelera')}
             >
@@ -536,7 +540,7 @@ export function CasoPortadaPage() {
       <header className="con-vineta caso-portada-encabezado grid gap-2">
         <Vineta grabado="legajos" />
         <Link to={`/casos${origen?.filtros ?? ''}`} className="text-sm font-semibold text-link underline">Volver a los casos</Link>
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{caso.nombre}</h1>
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave={caso.id} espera={420}>{caso.nombre}</Marcado></h1>
         <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">
           {tramiteLabels[caso.tramite]} · modificado {whenModified(caso.modificado)}
           <StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill>

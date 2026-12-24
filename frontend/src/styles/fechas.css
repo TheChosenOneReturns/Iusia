@@ -1,0 +1,372 @@
+/* El calendario de fechas y de meses (`DateInput` y `MonthInput`). */
+
+/* ── Selector de fecha temático Iusia (DateInput) ───────────────── */
+
+.fecha-campo-raiz {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.fecha-campo-input {
+  padding-inline-end: 2.875rem;
+}
+
+/* Vacío, el navegador escribe «---------- de ----»: hasta que se entra al campo se dice qué va. */
+.fecha-campo-raiz[data-mes-vacio]:not(:focus-within)::before {
+  content: "mes y año";
+  position: absolute;
+  inset-inline-start: 0.8125rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.fecha-campo-raiz[data-mes-vacio]:not(:focus-within) .fecha-campo-input::-webkit-datetime-edit { opacity: 0; }
+
+.fecha-campo-input::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+}
+
+.fecha-campo-input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.fecha-campo-btn {
+  position: absolute;
+  inset-inline-end: 0.375rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.5625rem;
+  background: color-mix(in oklab, var(--tone-accent-bg) 78%, transparent);
+  color: var(--tone-accent-accent);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    scale var(--dur-instant) var(--ease-out);
+}
+
+.fecha-campo-btn:hover {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--tone-accent-accent) 22%, transparent);
+}
+
+.fecha-campo-btn:active {
+  scale: 0.94;
+}
+
+.fecha-campo-raiz[data-open="true"] .fecha-campo-btn {
+  border-color: var(--tone-accent-accent);
+  background: var(--tone-accent-accent);
+  color: var(--action-on-accent);
+}
+
+.fecha-campo-btn:focus-visible,
+.calendario-nav-btn:focus-visible,
+.calendario-titulo-pill:focus-visible,
+.calendario-dia:focus-visible,
+.calendario-opcion-grande:focus-visible,
+.calendario-decada-chip:focus-visible,
+.calendario-pie-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.calendario-popover {
+  position: fixed;
+  z-index: 80;
+  inline-size: min(20.5rem, calc(100vw - 1.5rem));
+  padding: 0.875rem;
+  border: 1px solid var(--tone-accent-border);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--surface-overlay) 95%, transparent);
+  backdrop-filter: blur(10px) saturate(125%);
+  box-shadow:
+    0 20px 44px -12px light-dark(rgb(23 15 54 / 0.22), rgb(4 2 14 / 0.72)),
+    0 0 0 1px color-mix(in oklab, var(--tone-accent-accent) 12%, transparent);
+  color: var(--text-primary);
+  transform-origin: top left;
+}
+
+.calendario-popover[data-placement="top"] {
+  transform-origin: bottom left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendario-popover {
+    animation: calendario-entra 180ms ease-out both;
+    animation: calendario-entra 240ms linear(0, 0.48 18%, 1.05 46%, 0.99 72%, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendario-popover {
+    animation: hoja-fundido-entra 110ms ease-out both;
+  }
+}
+
+@keyframes calendario-entra {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.calendario-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.calendario-nav-btn {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5625rem;
+  background: var(--surface-recessed);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-instant) var(--ease-out);
+}
+
+.calendario-nav-btn:hover {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-nav-btn:active {
+  scale: 0.94;
+}
+
+.calendario-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.calendario-titulo-pill {
+  min-block-size: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5625rem;
+  background: color-mix(in oklab, var(--surface-recessed) 85%, transparent);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.calendario-titulo-pill:hover,
+.calendario-titulo-pill[aria-pressed="true"] {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.1875rem;
+  margin-block-end: 0.3125rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.calendario-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.1875rem;
+}
+
+.calendario-dia {
+  display: grid;
+  place-items: center;
+  block-size: 2.1875rem;
+  border: 1px solid transparent;
+  border-radius: 0.5625rem;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-instant) var(--ease-out);
+}
+
+.calendario-dia[data-outside] {
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.calendario-dia:hover:not(:disabled) {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-dia:active:not(:disabled) {
+  scale: 0.92;
+}
+
+.calendario-dia[aria-current="date"]:not([aria-pressed="true"]) {
+  border-color: var(--tone-accent-border);
+  color: var(--tone-accent-accent);
+  font-weight: 700;
+}
+
+.calendario-dia[aria-pressed="true"] {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-on-primary);
+  font-weight: 700;
+  opacity: 1;
+  box-shadow: 0 4px 12px -2px color-mix(in oklab, var(--tone-accent-accent) 42%, transparent);
+}
+
+.calendario-dia:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.calendario-decadas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.calendario-decada-chip {
+  flex: 1 0 auto;
+  min-block-size: 1.625rem;
+  padding: 0.125rem 0.4375rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: var(--surface-recessed);
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.calendario-decada-chip:hover,
+.calendario-decada-chip[aria-pressed="true"] {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-cuadricula-grande {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.calendario-opcion-grande {
+  min-block-size: 2.375rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  background: color-mix(in oklab, var(--surface-recessed) 65%, transparent);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-instant) var(--ease-out);
+}
+
+.calendario-opcion-grande:hover {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-opcion-grande[aria-current="date"]:not([aria-pressed="true"]) {
+  border-color: var(--tone-accent-border);
+  color: var(--tone-accent-accent);
+  font-weight: 700;
+}
+
+.calendario-opcion-grande[aria-pressed="true"] {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-on-primary);
+}
+
+.calendario-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.calendario-resumen {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.calendario-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.calendario-pie-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 1.875rem;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: var(--surface-recessed);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.calendario-pie-btn:hover:not(:disabled) {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-pie-btn.is-hoy {
+  border-color: var(--tone-accent-border);
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-text);
+}
+
+.calendario-pie-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

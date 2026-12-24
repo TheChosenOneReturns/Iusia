@@ -23,3 +23,4 @@ export function BotonGoogle({ onClick, ocupado = false, className }: {
     </button>
   )
 }
+import '../../styles/google.css'
