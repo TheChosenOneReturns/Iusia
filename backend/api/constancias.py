@@ -261,8 +261,6 @@ DOCUMENTOS: dict[str, tuple[str, Callable[[dict], bytes]]] = {
     "xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", documento_xlsx),
 }
 """Cada formato del documento de entrega (B-15): su tipo y quién lo arma."""
-MAXIMO_DOCUMENTO = 10 * 1024 * 1024
-"""Lo más grande que acepta la verificación de un archivo: 10 MB."""
 
 
 @constancias.get(
@@ -431,11 +429,8 @@ async def verificar_documento(
     """¿Es este archivo, byte a byte, uno que el servidor entregó para la constancia? (B-13)"""
     srv = servicios(request)
     limitar(request, (f"verificacion-ip:{ip(request)}", VERIFICACIONES_POR_MINUTO, 60))
-    declarado = request.headers.get("content-length")
-    if declarado and declarado.isdigit() and int(declarado) > MAXIMO_DOCUMENTO:
-        raise ErrorApi(422, "SOLICITUD_INVALIDA", "El archivo pesa más de 10 MB.")
-    archivo = await request.body()
-    if not archivo or len(archivo) > MAXIMO_DOCUMENTO:
+    archivo = await request.body()  # el tope de 10 MB lo pone `api.cuerpo`
+    if not archivo:
         raise ErrorApi(
             422, "SOLICITUD_INVALIDA", "Mandá el archivo descargado de Iusia, de hasta 10 MB."
         )

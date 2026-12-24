@@ -6,11 +6,14 @@ leen los enlaces. Con `IUSIA_SMTP_HOST` se envían por SMTP con STARTTLS.
 
 import logging
 import os
+import re
 import smtplib
 import ssl
 from dataclasses import dataclass, field
 from email.message import EmailMessage
 from typing import Protocol
+
+from starlette.background import BackgroundTask
 
 registro = logging.getLogger("iusia.correo")
 
@@ -77,6 +80,36 @@ def correo_desde_entorno(entorno: str) -> Correo:
     )
 
 
+def enviar_despues(correo: Correo, mensajes: list[Mensaje]) -> BackgroundTask | None:
+    """Los envía cuando la respuesta ya salió. Hablar con el servidor de correo tarda, y esa demora
+    diría que hay una cuenta con esa dirección. Si falla, queda en el registro, sin la dirección."""
+    if not mensajes:
+        return None
+
+    def enviar() -> None:
+        for mensaje in mensajes:
+            try:
+                correo.enviar(mensaje)
+            except Exception:
+                registro.exception("No se pudo enviar un correo: %s", mensaje.asunto)
+
+    return BackgroundTask(enviar)
+
+
+PARECE_DIRECCION = re.compile(r"[/@:\\<>]|\w\.\w|\bwww\b", re.IGNORECASE)
+
+
+def _citable(nombre: str, si_no: str) -> str:
+    """Un nombre que escribió otra persona, para citarlo en un correo. Si parece una dirección, no
+    se cita: cualquiera podría usar Iusia para mandar su enlace a quien quiera."""
+    return si_no if PARECE_DIRECCION.search(nombre) or len(nombre) > 80 else nombre
+
+
+def _hola(nombre: str) -> str:
+    citable = _citable(nombre, "")
+    return f"Hola, {citable}." if citable else "Hola."
+
+
 FIRMA = "\n\nSi no fuiste vos, ignorá este correo.\n— Iusia"
 
 
@@ -84,7 +117,7 @@ def verificacion(para: str, nombre: str, enlace: str) -> Mensaje:
     return Mensaje(
         para,
         "Confirmá tu correo en Iusia",
-        f"Hola, {nombre}.\n\nPara activar tu cuenta, abrí este enlace dentro de las próximas "
+        f"{_hola(nombre)}\n\nPara activar tu cuenta, abrí este enlace dentro de las próximas "
         f"48 horas:\n\n{enlace}{FIRMA}",
     )
 
@@ -93,7 +126,7 @@ def recuperacion(para: str, nombre: str, enlace: str) -> Mensaje:
     return Mensaje(
         para,
         "Elegí una contraseña nueva en Iusia",
-        f"Hola, {nombre}.\n\nPara elegir una contraseña nueva, abrí este enlace dentro de la "
+        f"{_hola(nombre)}\n\nPara elegir una contraseña nueva, abrí este enlace dentro de la "
         f"próxima hora:\n\n{enlace}{FIRMA}",
     )
 
@@ -111,7 +144,7 @@ def cuenta_existente(
         else "Podés ingresar o recuperar tu contraseña"
     )
     texto = (
-        f"Hola, {nombre}.\n\nAlguien intentó crear una cuenta con este correo, pero ya tenés una. "
+        f"{_hola(nombre)}\n\nAlguien intentó crear una cuenta con este correo, pero ya tenés una. "
         f"{como} desde:\n\n{enlace_ingreso}"
     )
     if enlace_invitacion:
@@ -123,6 +156,7 @@ def cuenta_existente(
 
 
 def invitacion(para: str, estudio: str, quien: str, enlace: str) -> Mensaje:
+    estudio, quien = _citable(estudio, "su estudio"), _citable(quien, "Un estudio")
     return Mensaje(
         para,
         f"{quien} te invitó a {estudio} en Iusia",

@@ -4,7 +4,10 @@ Pydantic los da en inglés y con la regla interna («String should match pattern
 traducen por el `type` del error; uno que no esté previsto cae en `GENERICO`.
 """
 
+import json
+import re
 from collections.abc import Callable
+from datetime import date
 
 from pydantic_core import PydanticCustomError
 
@@ -21,10 +24,17 @@ MAXIMO_CIFRAS = 26
 """Cifras de un importe antes de los centavos: con ellos son las 28 de precisión del motor."""
 DEMASIADO_GRANDE = f"El importe es demasiado grande: admite hasta {MAXIMO_CIFRAS} cifras."
 
+PRIMER_ANIO, ULTIMO_ANIO = 1900, 2100
+FUERA_DE_EPOCA = f"El año tiene que estar entre {PRIMER_ANIO} y {ULTIMO_ANIO}."
+NO_SE_GUARDA = "Trae un número o un carácter que no existe: no se puede guardar."
+
 INCOHERENTE = "dato_incoherente"
 ENORME = "importe_enorme"
-"""`type` de los errores propios: un dato bien escrito que no va con otro del mismo grupo, o un
-importe que no entra en la precisión del motor. El problema va en su `ctx`."""
+EPOCA = "anio_imposible"
+IRREPRESENTABLE = "dato_irrepresentable"
+"""`type` de los errores propios: un dato bien escrito que no va con otro del mismo grupo, un
+importe que no entra en la precisión del motor, un año en el que no hay nada que calcular o un
+valor que JSON no admite. El problema va en su `ctx`."""
 GENERICO = "El valor no es válido."
 FORMATOS = {
     PATRON_MONTO: "Debe ser un importe con dos decimales, por ejemplo 1253182.22.",
@@ -109,6 +119,35 @@ def que_entre(monto: str) -> str:
     return monto
 
 
+def de_esta_epoca[T: (date, str)](valor: T) -> T:
+    """Una fecha o un período con un año posible. Las cuentas mes por mes hasta el año 9999 no
+    dicen nada y ocuparían el servidor; y desde el año 1 no se puede ni restar un día."""
+    anio = valor.year if isinstance(valor, date) else int(valor[:4])
+    if not PRIMER_ANIO <= anio <= ULTIMO_ANIO:
+        raise PydanticCustomError(EPOCA, "{problema}", {"problema": FUERA_DE_EPOCA})
+    return valor
+
+
+def que_se_guarde(objeto: dict) -> dict:
+    """Lo que viaja libre (un borrador, un resultado) tiene que volver igual. Python acepta `NaN`,
+    `Infinity` y medio emoji, que no son JSON válido: se guardarían y no se podrían devolver."""
+    try:
+        json.dumps(objeto, allow_nan=False, ensure_ascii=False).encode()
+    except (ValueError, RecursionError) as error:
+        ctx = {"problema": NO_SE_GUARDA}
+        raise PydanticCustomError(IRREPRESENTABLE, "{problema}", ctx) from error
+    return objeto
+
+
+CORTES = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]+")
+
+
+def una_linea(texto: object) -> object:
+    """Un nombre va en una línea: los saltos y los caracteres de control pasan a ser un espacio.
+    Si no, romperían el asunto de un correo."""
+    return CORTES.sub(" ", texto) if isinstance(texto, str) else texto
+
+
 def incoherente(campo: str, problema: str) -> PydanticCustomError:
     """Para un `model_validator`: el problema es de `campo`, no del grupo entero."""
     return PydanticCustomError(INCOHERENTE, "{problema}", {"campo": campo, "problema": problema})
@@ -116,7 +155,7 @@ def incoherente(campo: str, problema: str) -> PydanticCustomError:
 
 def problema_de(error: dict) -> str:
     """El problema de un error de Pydantic (un elemento de `errors()`)."""
-    if error["type"] in (INCOHERENTE, ENORME):
+    if error["type"] in (INCOHERENTE, ENORME, EPOCA, IRREPRESENTABLE):
         return error["ctx"]["problema"]
     previsto = PROBLEMAS.get(error["type"], GENERICO)
     return previsto if isinstance(previsto, str) else previsto(error.get("ctx", {}))

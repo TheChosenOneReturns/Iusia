@@ -17,6 +17,7 @@ from api.problemas import (
     PATRON_PERIODO,
     PATRON_PORCENTAJE,
     PATRON_PORCENTAJE_MENSUAL,
+    de_esta_epoca,
     incoherente,
     que_entre,
 )
@@ -82,7 +83,10 @@ from motor.varias_actividades import agrupar
 Monto = Annotated[str, Field(pattern=PATRON_MONTO), AfterValidator(que_entre)]
 MontoNoNegativo = Annotated[str, Field(pattern=PATRON_MONTO_NO_NEGATIVO), AfterValidator(que_entre)]
 """Esquema MontoNoNegativo del contrato: cero o más."""
-Periodo = Annotated[str, Field(pattern=PATRON_PERIODO)]
+Fecha = Annotated[date, AfterValidator(de_esta_epoca)]
+Periodo = Annotated[str, Field(pattern=PATRON_PERIODO), AfterValidator(de_esta_epoca)]
+PeriodoHistorico = Annotated[str, Field(pattern=PATRON_PERIODO)]
+"""El conversor de monedas llega hasta 1881: la tabla dice qué meses cubre."""
 Coeficiente = Annotated[str, Field(pattern=PATRON_COEFICIENTE, max_length=40)]
 ZonaAustral = Literal[
     "rio_negro",
@@ -123,7 +127,7 @@ class HijosEntrada(_Estricto):
 
 class AfiliadoEntrada(_Estricto):
     sexo: Literal["mujer", "varon"]
-    fecha_nacimiento: date
+    fecha_nacimiento: Fecha
     hijos: HijosEntrada | None = None
 
 
@@ -133,7 +137,7 @@ EDAD_GENERAL = {"mujer": 60, "varon": 65}
 
 
 class DeclaracionInsalubridadEntrada(_Estricto):
-    fecha: date
+    fecha: Fecha
     norma: str = Field(min_length=1, max_length=200)
 
     def a_motor(self) -> DeclaracionInsalubridad:
@@ -156,8 +160,8 @@ REGIMENES_DOCENTES = {"docente", "docente_universitario"}
 
 
 class ServicioEntrada(_Estricto):
-    desde: date
-    hasta: date
+    desde: Fecha
+    hasta: Fecha
     tipo: Literal["dependencia", "autonomo"]
     con_aportes: bool = True
     regimen_diferencial: RegimenDiferencial | None = None
@@ -312,8 +316,8 @@ class RemuneracionEntrada(_Estricto):
 
 class CargoEntrada(_Estricto):
     cargo: str = Field(min_length=1)
-    desde: date
-    hasta: date
+    desde: Fecha
+    hasta: Fecha
     remuneracion: Monto
 
     def a_motor(self) -> CargoEspecial:
@@ -321,8 +325,8 @@ class CargoEntrada(_Estricto):
 
 
 class PeriodoEntrada(_Estricto):
-    desde: date
-    hasta: date
+    desde: Fecha
+    hasta: Fecha
 
 
 class SimultaneidadEntrada(_Estricto):
@@ -334,8 +338,8 @@ class SimultaneidadEntrada(_Estricto):
 class TituloEjecucionEntrada(_Estricto):
     tribunal: str = Field(min_length=1)
     autos: str = Field(min_length=1)
-    fecha_sentencia: date
-    fecha_firmeza: date
+    fecha_sentencia: Fecha
+    fecha_firmeza: Fecha
     alcance: list[Literal["sin_deduccion", "sin_tope_maximo"]] = Field(min_length=1)
     fuente: str = Field(min_length=1)
 
@@ -377,7 +381,7 @@ class RegimenEspecialContingenciaEntrada(_Estricto):
     remuneracion_cargo: Monto | None = None
     promedio_remuneraciones: Monto | None = None
     cargos: list[CargoEntrada] | None = Field(default=None, min_length=1)
-    fecha_cese: date | None = None
+    fecha_cese: Fecha | None = None
     suplemento: Monto | None = None
     titulo_ejecucion: TituloEjecucionEntrada | None = None
 
@@ -495,7 +499,7 @@ def _verificar_dos_promedios(solicitud: "HaberInicialEntrada | EncuadreEntrada")
 
 class HaberInicialEntrada(_Estricto):
     periodo_alta: Periodo
-    fecha_cese: date
+    fecha_cese: Fecha
     prestacion: Literal["jubilacion_ordinaria", "edad_avanzada", "jubilacion_ley_27675"]
     criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
     afiliado: AfiliadoEntrada
@@ -512,10 +516,10 @@ class HaberInicialEntrada(_Estricto):
     """Concurrencia de haberes: solo entra en el H del bono."""
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: suma la bonificación de la Ley 19.485."""
-    fecha_solicitud: date | None = None
+    fecha_solicitud: Fecha | None = None
     """Ventana de la construcción (cese o solicitud, la que da más meses), edad de la PUAM y
     requisitos de la Ley 27.675, que la exige."""
-    fecha_diagnostico: date | None = None
+    fecha_diagnostico: Fecha | None = None
     """Solo con la jubilación de la Ley 27.675: los 10 años desde el diagnóstico."""
     detalle_promedio: bool = False
     """Pide el promedio de dependencia mes por mes en el resultado (T-85)."""
@@ -688,7 +692,7 @@ class EncuadreEntrada(_Estricto):
     """El caso sin elegir la prestación ni el régimen: las vías las arma el motor (T-169)."""
 
     periodo_alta: Periodo
-    fecha_cese: date
+    fecha_cese: Fecha
     criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
     afiliado: AfiliadoEntrada
     servicios: list[ServicioEntrada] = Field(min_length=1)
@@ -700,8 +704,8 @@ class EncuadreEntrada(_Estricto):
     actividad_diferencial: ActividadDiferencial | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     zona_austral: ZonaAustral | None = None
-    fecha_solicitud: date | None = None
-    fecha_diagnostico: date | None = None
+    fecha_solicitud: Fecha | None = None
+    fecha_diagnostico: Fecha | None = None
     modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
 
     @model_validator(mode="after")
@@ -817,7 +821,7 @@ class RetiroInvalidezEntrada(_ConOtrasCajas):
     """Retiro por invalidez (Ley 24.241 arts. 48, 49 y 97)."""
 
     periodo_alta: Periodo
-    fecha_invalidez: date
+    fecha_invalidez: Fecha
     condicion_aportante: Literal["regular", "irregular_con_derecho"]
     porcentaje_incapacidad: Porcentaje
     criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
@@ -907,7 +911,7 @@ class CausantePensionEntrada(_ConOtrasCajas):
 class BeneficiarioPensionEntrada(_Estricto):
     tipo: Literal["conyuge", "conviviente", "hijo"]
     etiqueta: str | None = Field(default=None, max_length=60)
-    fecha_nacimiento: date | None = None
+    fecha_nacimiento: Fecha | None = None
     incapacitado: bool = False
     anios_convivencia: int | None = Field(default=None, ge=0)
     hijos_en_comun: bool = False
@@ -919,7 +923,7 @@ class PensionEntrada(_Estricto):
     """Pensión por fallecimiento (Ley 24.241 arts. 53 y 98)."""
 
     periodo_alta: Periodo
-    fecha_fallecimiento: date
+    fecha_fallecimiento: Fecha
     causante: CausantePensionEntrada
     beneficiarios: list[BeneficiarioPensionEntrada] = Field(min_length=1, max_length=20)
     otras_prestaciones: MontoNoNegativo | None = None
@@ -1056,7 +1060,7 @@ class PagoReconocidoEntrada(_Estricto):
 
 
 class PagoACuentaEntrada(_Estricto):
-    fecha: date
+    fecha: Fecha
     monto: Monto
     concepto: str | None = Field(default=None, min_length=1, max_length=120)
 
@@ -1066,7 +1070,7 @@ class AdicionalTituloEntrada(_Estricto):
 
     porcentaje_mensual: Annotated[str, Field(pattern=PATRON_PORCENTAJE_MENSUAL)]
     sentencia: Annotated[str, Field(min_length=3, max_length=300)]
-    desde: date | None = None
+    desde: Fecha | None = None
 
     @model_validator(mode="after")
     def _porcentaje_razonable(self):
@@ -1087,8 +1091,8 @@ class AdicionalTituloEntrada(_Estricto):
 
 class LiquidacionEntrada(_Estricto):
     periodo_alta: Periodo
-    fecha_reclamo: date
-    fecha_liquidacion: date
+    fecha_reclamo: Fecha
+    fecha_liquidacion: Fecha
     haber_inicial_judicial: Monto
     tramos_sentencia: list[TramoEntrada] = []
     cobrado: list[HaberCobradoEntrada] = Field(min_length=1)
@@ -1142,7 +1146,7 @@ class LiquidacionEntrada(_Estricto):
 
 
 class MoratoriaEntrada(_Estricto):
-    fecha_solicitud: date
+    fecha_solicitud: Fecha
     afiliado: AfiliadoEntrada
     servicios: list[ServicioEntrada]
     cuotas: int = Field(default=120, ge=1, le=120)
@@ -1169,7 +1173,7 @@ class MoratoriaEntrada(_Estricto):
 
 
 class DerechoEntrada(_Estricto):
-    fecha_evaluacion: date
+    fecha_evaluacion: Fecha
     prestacion: Literal["jubilacion_ordinaria", "edad_avanzada", "jubilacion_ley_27675"] = (
         "jubilacion_ordinaria"
     )
@@ -1178,7 +1182,7 @@ class DerechoEntrada(_Estricto):
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
     actividad_diferencial: ActividadDiferencial | None = None
     otras_prestaciones: MontoNoNegativo | None = None
-    fecha_diagnostico: date | None = None
+    fecha_diagnostico: Fecha | None = None
 
     def _solicitud_haber(self) -> SolicitudHaberInicial:
         hijos = self.afiliado.hijos or HijosEntrada()
@@ -1260,8 +1264,8 @@ class HaberPercibidoEntrada(_Estricto):
 
 class ComparativoEntrada(_Estricto):
     haber_inicial: HaberInicialEntrada
-    fecha_reclamo: date | None = None
-    fecha_liquidacion: date | None = None
+    fecha_reclamo: Fecha | None = None
+    fecha_liquidacion: Fecha | None = None
     cobrado: list[HaberPercibidoEntrada] = []
     escenarios: list[EscenarioEntrada] = Field(default=[], max_length=8)
     incluir_aguinaldo: bool = True
@@ -1302,7 +1306,7 @@ class FechasDeCeseEntrada(_Estricto):
 
 
 class ImporteFechadoEntrada(_Estricto):
-    fecha: date
+    fecha: Fecha
     monto: Monto
     concepto: str | None = Field(default=None, min_length=1, max_length=120)
 
@@ -1310,7 +1314,7 @@ class ImporteFechadoEntrada(_Estricto):
 class InteresesEntrada(_Estricto):
     """Calculadora de intereses (B-25): tasa pasiva del BCRA o una de ARCA hasta la liquidación."""
 
-    fecha_liquidacion: date
+    fecha_liquidacion: Fecha
     tasa: TasaInteres = "pasiva_bcra"
     importes: list[ImporteFechadoEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
     adicional_titulo: AdicionalTituloEntrada | None = None
@@ -1355,7 +1359,7 @@ class ActualizacionEntrada(_Estricto):
 class ImporteAConvertirEntrada(_Estricto):
     monto: Monto
     moneda: Moneda | None = None
-    periodo: Periodo | None = None
+    periodo: PeriodoHistorico | None = None
     concepto: str | None = Field(default=None, min_length=1, max_length=120)
 
 
@@ -1461,7 +1465,7 @@ class DetalleBeneficioEntrada(_Estricto):
     """Lo que dice el detalle del beneficio de ANSES (E2-04). Se compara lo que traiga."""
 
     periodo_alta: Periodo | None = None
-    fecha_cese: date | None = None
+    fecha_cese: Fecha | None = None
     haber_inicial: MontoNoNegativo | None = None
     pbu: MontoNoNegativo | None = None
     pc: MontoNoNegativo | None = None

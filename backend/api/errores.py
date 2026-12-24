@@ -12,7 +12,7 @@ from api.problemas import campo_de, problema_de
 from motor import DatosFaltantes, ErrorDeSolicitud
 from tablas import SinDatos
 
-CODIGOS_POR_ESTADO = {404: "SIN_DATOS", 405: "METODO_NO_PERMITIDO"}
+CODIGOS_POR_ESTADO = {404: "SIN_DATOS", 405: "METODO_NO_PERMITIDO", 422: "SOLICITUD_INVALIDA"}
 
 
 class ErrorApi(Exception):

@@ -27,6 +27,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-24 · claude/t252-endurecer-servidor · límites y validaciones de entrada (T-252)
+
+- **Contexto:** el humano pidió probar la seguridad del servidor antes de publicarlo. Sin cambios de contrato ni de resultados: `VERSION_MOTOR` no cambia.
+- **Decisión:** `api/cuerpo.py` corta el cuerpo en 4 MiB aunque no diga cuánto mide. La verificación de un archivo admite los 10 MB que promete el contrato; antes la frenaba el tope general.
+- **Decisión:** los correos de las cuentas salen después de responder (`correo.enviar_despues`). Uno que falla queda en el registro, sin la dirección.
+- **Decisión:** el límite de 5 ingresos fallidos es por correo y dirección. Otro, de 50 por correo, frena a quien prueba desde muchas direcciones.
+- **Decisión:** las fechas y los períodos de los cálculos van de 1900 a 2100. Fuera de eso, 422 con el campo. El conversor de monedas sigue desde 1881.
+- **Decisión:** un nombre va en una sola línea, y un correo no cita un nombre que parece una dirección. Un borrador con `NaN` o un carácter partido da 422.
+- **Verificación:** 3.990 pruebas y ruff, con las nuevas en `tests/test_endurecido.py`.
+- **Pendiente:** actualizar dependencias (`cryptography`, `vitest`, `zod`, `papaparse` y Astro), que espera la aprobación del humano.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-23 · humano/t250-resultados-como-la-presentacion · los resultados y los gráficos, como en la presentación (T-250, pedido por el humano)
 
 - **Cómo se mergea:** esta rama lleva T-247 a T-250 y los estilos por pantalla. Va con «Create a merge commit».

@@ -432,7 +432,7 @@ def test_sin_el_minimo_garantizado_un_haber_mas_bajo_vale(cliente):
 
 
 @pytest.mark.parametrize(
-    ("desde", "hasta"), [("1995-03", "2026-08"), ("2026-07", "2030-01"), ("0001-01", "9999-12")]
+    ("desde", "hasta"), [("1995-03", "2026-08"), ("2026-07", "2030-01"), ("1950-01", "2099-12")]
 )
 def test_fuera_de_las_tablas_no_hay_datos(cliente, desde, hasta):
     respuesta = cliente.post(

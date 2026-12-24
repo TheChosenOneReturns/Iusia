@@ -7,12 +7,13 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from api import correo
 from api.cuenta import borrar_estudio_vacio
 from api.errores import ErrorApi
 from api.esquemas import Correo
+from api.problemas import una_linea
 from api.sesion import (
     COOKIE,
     SIN_CONTRASENA,
@@ -36,7 +37,11 @@ from persistencia.secretos import (
 
 Contrasena = Annotated[str, Field(min_length=10, max_length=128)]
 Token = Annotated[str, Field(min_length=20, max_length=200)]
-Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Nombre = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=120),
+    BeforeValidator(una_linea),
+]
 
 AVISO_CUENTA = (
     "Si el correo es correcto, te enviamos un enlace para seguir. Revisá tu bandeja de entrada."
@@ -106,8 +111,10 @@ def _hash_de_relleno(costo: int) -> str:
     return hashear_contrasena("relleno-sin-cuenta", costo)
 
 
-def _aviso(mensaje: str) -> JSONResponse:
-    return JSONResponse({"mensaje": mensaje}, status_code=202)
+def _aviso(request: Request, mensaje: str, correos: list[correo.Mensaje]) -> JSONResponse:
+    """Lo mismo, haya o no una cuenta: también en lo que tarda, porque el correo sale después."""
+    despues = correo.enviar_despues(servicios(request).correo, correos)
+    return JSONResponse({"mensaje": mensaje}, status_code=202, background=despues)
 
 
 def _usuario_por_correo(con: sqlite3.Connection, correo_: str) -> sqlite3.Row | None:
@@ -157,28 +164,40 @@ def _usar_enlace(request: Request, con: sqlite3.Connection, tipo: str, token: st
 
 @cuentas.post("/sesion", operation_id="ingresar")
 def ingresar(request: Request, response: Response, datos: IngresoEntrada):
+    """El límite corto es por correo y dirección: si fuera solo por correo, cualquiera podría dejar
+    afuera a otra persona escribiendo mal su contraseña. El largo, por correo, frena a quien prueba
+    desde muchas direcciones."""
     srv = servicios(request)
-    por_correo = (f"ingreso:{datos.correo}", 5, 15 * MINUTOS)
-    por_ip = (f"ingreso-ip:{ip(request)}", 30, 15 * MINUTOS)
-    limitar(request, por_correo, por_ip, registrar=False)
-    with srv.almacen.transaccion() as con:
+    de = ip(request)
+    propio = (f"ingreso:{datos.correo}:{de}", 5, 15 * MINUTOS)
+    fallos = (
+        propio,
+        (f"ingreso-ip:{de}", 30, 15 * MINUTOS),
+        (f"ingreso-correo:{datos.correo}", 50, 15 * MINUTOS),
+    )
+    limitar(request, *fallos, registrar=False)
+    with srv.almacen.lectura() as con:
         usuario = _usuario_por_correo(con, datos.correo)
-        # Sin cuenta, o con una cuenta sin contraseña (creada con Google): se verifica contra el
-        # relleno, para que tarde lo mismo y no revele cuál de los dos casos es.
-        con_contrasena = usuario is not None and usuario["hash_contrasena"] != SIN_CONTRASENA
-        guardado = (
-            usuario["hash_contrasena"]
-            if con_contrasena
-            else _hash_de_relleno(srv.config.costo_scrypt)
-        )
-        if not verificar_contrasena(datos.contrasena, guardado) or not con_contrasena:
-            srv.limitador.registrar(por_correo[0])
-            srv.limitador.registrar(por_ip[0])
+    # Sin cuenta, o con una cuenta sin contraseña (creada con Google): se verifica contra el
+    # relleno, para que tarde lo mismo y no revele cuál de los dos casos es. Va afuera de la
+    # transacción: comprobar una contraseña es lento a propósito y nadie más tiene que esperarlo.
+    con_contrasena = usuario is not None and usuario["hash_contrasena"] != SIN_CONTRASENA
+    guardado = (
+        usuario["hash_contrasena"] if con_contrasena else _hash_de_relleno(srv.config.costo_scrypt)
+    )
+    if not verificar_contrasena(datos.contrasena, guardado) or not con_contrasena:
+        for clave, _, _ in fallos:
+            srv.limitador.registrar(clave)
+        raise ErrorApi(401, "CREDENCIALES_INVALIDAS", CREDENCIALES_INVALIDAS)
+    if not usuario["verificado"]:
+        raise ErrorApi(403, "CUENTA_SIN_VERIFICAR", CUENTA_SIN_VERIFICAR)
+    srv.limitador.olvidar(propio[0])
+    with srv.almacen.transaccion() as con:
+        # Si la contraseña cambió o la cuenta se dio de baja mientras tanto, ya no vale.
+        vigente = _usuario_por_correo(con, datos.correo)
+        if vigente is None or vigente["hash_contrasena"] != guardado:
             raise ErrorApi(401, "CREDENCIALES_INVALIDAS", CREDENCIALES_INVALIDAS)
-        if not usuario["verificado"]:
-            raise ErrorApi(403, "CUENTA_SIN_VERIFICAR", CUENTA_SIN_VERIFICAR)
-        srv.limitador.olvidar(por_correo[0])
-        return abrir_sesion(request, response, con, usuario["id"])
+        return abrir_sesion(request, response, con, vigente["id"])
 
 
 @cuentas.get("/sesion", operation_id="obtenerSesion")
@@ -215,6 +234,8 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
     srv = servicios(request)
     ahora = srv.ahora()
     mensajes: list[correo.Mensaje] = []
+    # Siempre, y antes de tocar la base: así tarda lo mismo si la cuenta ya existe, y nadie espera.
+    hash_contrasena = hashear_contrasena(datos.contrasena, srv.config.costo_scrypt)
     with srv.almacen.transaccion() as con:
         existente = _usuario_por_correo(con, datos.correo)
         invitacion = None
@@ -257,7 +278,7 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
                     estudio_id,
                     datos.nombre,
                     datos.correo,
-                    hashear_contrasena(datos.contrasena, srv.config.costo_scrypt),
+                    hash_contrasena,
                     rol,
                     verificado,
                     ahora.isoformat(),
@@ -271,9 +292,7 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
                 mensajes.append(
                     correo.verificacion(datos.correo, datos.nombre, srv.enlace("verificar", token))
                 )
-    for mensaje in mensajes:
-        srv.correo.enviar(mensaje)
-    return _aviso(AVISO_CUENTA)
+    return _aviso(request, AVISO_CUENTA, mensajes)
 
 
 def _invitacion_vigente(con: sqlite3.Connection, token: str, ahora: datetime) -> sqlite3.Row:
@@ -344,18 +363,18 @@ def aceptar_invitacion(request: Request, datos: TokenEntrada):
 def reenviar_verificacion(request: Request, datos: CorreoEntrada):
     limitar(request, (f"correo-ip:{ip(request)}", 10, HORA), (f"verif:{datos.correo}", 3, HORA))
     srv = servicios(request)
-    mensaje = None
+    mensajes: list[correo.Mensaje] = []
     with srv.almacen.transaccion() as con:
         usuario = _usuario_por_correo(con, datos.correo)
         if usuario is not None and not usuario["verificado"]:
             vence = srv.ahora() + timedelta(hours=HORAS_VERIFICACION)
             token = _crear_enlace(con, "verificacion", usuario["id"], vence)
-            mensaje = correo.verificacion(
-                usuario["correo"], usuario["nombre"], srv.enlace("verificar", token)
+            mensajes.append(
+                correo.verificacion(
+                    usuario["correo"], usuario["nombre"], srv.enlace("verificar", token)
+                )
             )
-    if mensaje:
-        srv.correo.enviar(mensaje)
-    return _aviso(AVISO_CORREO)
+    return _aviso(request, AVISO_CORREO, mensajes)
 
 
 @cuentas.post("/cuentas/verificacion/confirmacion", operation_id="verificarCuenta")
@@ -370,18 +389,18 @@ def verificar_cuenta(request: Request, response: Response, datos: TokenEntrada):
 def pedir_recuperacion(request: Request, datos: CorreoEntrada):
     limitar(request, (f"correo-ip:{ip(request)}", 10, HORA), (f"recup:{datos.correo}", 3, HORA))
     srv = servicios(request)
-    mensaje = None
+    mensajes: list[correo.Mensaje] = []
     with srv.almacen.transaccion() as con:
         usuario = _usuario_por_correo(con, datos.correo)
         if usuario is not None:
             vence = srv.ahora() + timedelta(hours=HORAS_RECUPERACION)
             token = _crear_enlace(con, "recuperacion", usuario["id"], vence)
-            mensaje = correo.recuperacion(
-                usuario["correo"], usuario["nombre"], srv.enlace("recuperar", token)
+            mensajes.append(
+                correo.recuperacion(
+                    usuario["correo"], usuario["nombre"], srv.enlace("recuperar", token)
+                )
             )
-    if mensaje:
-        srv.correo.enviar(mensaje)
-    return _aviso(AVISO_CORREO)
+    return _aviso(request, AVISO_CORREO, mensajes)
 
 
 @cuentas.post(
