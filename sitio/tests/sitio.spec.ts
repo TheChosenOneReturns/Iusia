@@ -111,6 +111,15 @@ test.describe('la portada', () => {
     }
   })
 
+  test('la guía no cambia lo que se eligió antes de que entre en pantalla', async ({ page }) => {
+    const guia = page.locator('[data-guia]')
+    await guia.getByRole('tab', { name: 'La papelera' }).evaluate((boton: HTMLElement) => boton.click())
+    await expect(guia.locator('.dice h3')).toHaveText('La papelera guarda 10 días')
+    await guia.locator('.ventana').evaluate((ventana) => ventana.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await page.waitForTimeout(600)
+    await expect(guia.locator('.dice h3')).toHaveText('La papelera guarda 10 días')
+  })
+
   test('la firma de la constancia vale, y deja de valer si se cambia un carácter', async ({ page }) => {
     const firma = page.locator('[data-firma]')
     const estado = firma.getByRole('status')
