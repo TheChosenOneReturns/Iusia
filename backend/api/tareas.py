@@ -16,13 +16,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import Field, StringConstraints
+from pydantic import BeforeValidator, Field, StringConstraints
 
 from api.casos import IdCaso, _buscar, version_pedida
 from api.cuentas import _Estricto
 from api.errores import ErrorApi
 from api.estudio import PATRON_ID
 from api.permisos import NIVEL_PROPIO, VE_EL_CASO, exigir, permisos_de, soltar_tareas, visibles
+from api.problemas import una_linea
 from api.sesion import Contexto, Servicios, autenticar, exigir_suscripcion, servicios
 from persistencia.base import instante
 from persistencia.cifrado import Cifrador
@@ -34,9 +35,17 @@ MAXIMO_POR_CASO = 200
 DIAS_PROXIMOS = 7
 
 Origen = Literal["estudio", "notificacion", "turno", "expediente"]
-Titulo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Titulo = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    BeforeValidator(una_linea),
+]
 Nota = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
-Detalle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Detalle = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    BeforeValidator(una_linea),
+]
 IdPersona = Annotated[str, Field(pattern=PATRON_ID)]
 IdTarea = Annotated[str, Path(pattern=PATRON_ID)]
 

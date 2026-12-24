@@ -10,6 +10,7 @@ import serif from '@fontsource-variable/newsreader/files/newsreader-latin-wght-n
 import sans from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url'
 import Encabezado from '../componentes/Encabezado.astro'
 import Pie from '../componentes/Pie.astro'
+import Pluma from '../componentes/Pluma.astro'
 import { NOMBRE, jsonLd, migaDePan, organizacion, type Miga } from '../contenido/sitio'
 
 interface Props {
@@ -58,7 +59,7 @@ const estructurados = [organizacion(sitio), ...(migas.length > 1 ? [migaDePan(si
   <body>
     <a href="#contenido" class="saltar">Saltar al contenido</a>
     <Encabezado actual={Astro.url.pathname} />
-    <main id="contenido" tabindex="-1"><slot /></main>
+    <main id="contenido" tabindex="-1"><slot /><Pluma /></main>
     <Pie />
     <script>
       import { unaVez } from '../guiones/pluma'

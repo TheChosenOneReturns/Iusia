@@ -5,7 +5,6 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from api.accesos import accesos
 from api.casos import casos
@@ -16,6 +15,7 @@ from api.correo import Correo, correo_desde_entorno
 from api.criterios import rutas_criterios
 from api.cuenta import cuenta
 from api.cuentas import cuentas
+from api.cuerpo import LimiteDeCuerpo
 from api.entregas import entregas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
@@ -70,9 +70,6 @@ RUTAS_DE_CALCULO = frozenset(
     )
 )
 """Los cálculos que informan con qué motor y qué datos calcularon (B-11)."""
-
-MAX_CUERPO = 4 * 1024 * 1024
-"""Tope del cuerpo de una solicitud: un resultado guardado puede llegar a 2 MiB."""
 
 registro_datos = logging.getLogger("iusia.datos")
 
@@ -164,15 +161,8 @@ def crear_app(
     app.include_router(cuenta)
     app.include_router(constancias)
 
-    @app.middleware("http")
-    async def limitar_cuerpo(request: Request, siguiente):
-        largo = request.headers.get("content-length")
-        if largo and largo.isdigit() and int(largo) > MAX_CUERPO:
-            return JSONResponse(
-                {"codigo": "SOLICITUD_INVALIDA", "mensaje": "La solicitud supera los 4 MiB."},
-                status_code=422,
-            )
-        return await siguiente(request)
+    # El de más adentro: lo que corta tiene que verlo la ruta, sin otro middleware en el medio.
+    app.add_middleware(LimiteDeCuerpo)
 
     huella_datos = f"sha256:{app.state.manifiesto.huella}"
 

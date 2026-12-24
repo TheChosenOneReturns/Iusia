@@ -2,11 +2,10 @@
 /** «¿ANSES lo calculó bien?»: la escalera que va del haber otorgado al que calcula Iusia, causa por causa. */
 import anses from '../datos/anses.json'
 import Grabado from '../componentes/Grabado.astro'
-import Pluma from '../componentes/Pluma.astro'
 import { diferencia, pesos } from '../contenido/formato'
 
 const NOMBRES: Record<string, string> = { falta_en_el_documento: 'Un mes que no tomó', sac: 'Un aguinaldo sin restar', anios_pap: 'Un año de menos' }
-const DETALLES: Record<string, string> = { falta_en_el_documento: 'Mayo de 2024 no figura en la cuenta de ANSES.', sac: 'En junio de 2025 contó el aguinaldo como sueldo. Esta diferencia le jugaba a favor.', anios_pap: 'Contó 31 años de aportes desde julio de 1994. Son 32.' }
+const DETALLES: Record<string, string> = { falta_en_el_documento: 'Mayo de 2024 no figura en la cuenta de ANSES.', sac: 'En junio de 2025 contó el aguinaldo como sueldo: le jugaba a favor.', anios_pap: 'Contó 31 años de aportes desde julio de 1994. Son 32.' }
 const causas = anses.causas.filter((c) => c.causa !== 'redondeo')
 const [BASE, TOPE] = [1_330_000, 1_392_000]
 const alto = (v: number) => ((v - BASE) / (TOPE - BASE)) * 100
@@ -17,11 +16,13 @@ const escalones = causas.map((c) => {
   return { ...c, piso: alto(Math.min(desde, nivel)), alto: alto(Math.max(desde, nivel)) - alto(Math.min(desde, nivel)), baja: nivel < desde }
 })
 ---
-<section class="seccion es-noche anses" aria-labelledby="anses-titulo" data-anses>
+<section class="seccion es-noche es-pantalla anses" aria-labelledby="anses-titulo" data-anses>
   <Grabado dibujo="sello" class="lamina" />
   <div class="ancho">
-    <h2 id="anses-titulo">¿ANSES lo calculó bien?</h2>
-    <p class="bajada">Ponés lo que dice el detalle del beneficio al lado de la cuenta de Iusia. Si no coinciden, te dice cuánto y por qué.</p>
+    <div class="cabeza">
+      <h2 id="anses-titulo">¿ANSES lo calculó bien?</h2>
+      <p class="bajada">Ponés el detalle del beneficio al lado de la cuenta de Iusia. Si no coinciden, te dice cuánto y por qué.</p>
+    </div>
     <div class="cuadro">
       <ol class="causas">
         <li class="punta"><span>Otorgó ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b></li>
@@ -36,13 +37,12 @@ const escalones = causas.map((c) => {
       </div>
       <p class="veredicto"><span>Son</span> <strong class="display cifra">{pesos(anses.diferencia)}</strong> <span>de menos, todos los meses</span>
         <svg viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><path data-linea pathLength="1" d="M470 22C360 0 130-2 42 32-26 62 40 100 210 105 390 110 522 88 512 48 502 16 380 6 246 9" /></svg></p>
-      <Pluma />
     </div>
   </div>
 </section>
 
 <script>
-  import { esperar, Pluma, seMueve, unaVez } from '../guiones/pluma'
+  import { esperar, pluma, seMueve, unaVez } from '../guiones/pluma'
   const seccion = document.querySelector<HTMLElement>('[data-anses]')!
   const cuadro = seccion.querySelector<HTMLElement>('.cuadro')!
   const linea = seccion.querySelector<SVGPathElement>('[data-linea]')!
@@ -55,11 +55,12 @@ const escalones = causas.map((c) => {
   if (seMueve()) {
     seccion.dataset.espera = ''
     unaVez(seccion.querySelector('.escalera')!, () => { delete seccion.dataset.espera })
-    unaVez(seccion.querySelector('.veredicto')!, async () => {
-      await esperar(1100)
-      await new Pluma(seccion.querySelector<SVGSVGElement>('[data-pluma]')!, cuadro).trazar(linea, 1500)
-    }, '0px 0px -12% 0px')
-  } else linea.dataset.escrito = ''
+  }
+  pluma?.gesto(seccion.querySelector<HTMLElement>('.veredicto')!, async (sigue) => {
+    await esperar(1100)
+    if (sigue()) await pluma!.trazar(linea, 1500)
+    await esperar(350)
+  }, { alFinal: () => { linea.dataset.escrito = '' }, abajo: 6 })
 </script>
 
 <style>
@@ -84,5 +85,11 @@ const escalones = causas.map((c) => {
   .veredicto svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   path { fill: none; stroke: var(--oro); stroke-width: 3; stroke-linecap: round; }
   :global([data-mueve]) path:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  @media (width >= 62rem) and (height >= 35rem) {
+    .ancho { display: grid; grid-template: 'cabeza escalera' auto 'causas escalera' auto 'veredicto veredicto' auto / minmax(0, 0.92fr) minmax(0, 1fr); gap: calc(var(--u) * 1.5) clamp(2rem, 4.4vw, 4.6rem); }
+    .cuadro { display: contents; } .cabeza { grid-area: cabeza; } .causas { grid-area: causas; margin-inline: -1rem; } .escalera { grid-area: escalera; height: auto; min-height: calc(var(--u) * 24); } .veredicto { grid-area: veredicto; padding: calc(var(--u) * 0.7) 3.4rem; }
+    li { padding-block: max(0.3rem, var(--u) * 0.62); font-size: max(1.08rem, var(--u) * 1.36); } li p { font-size: max(1rem, var(--u) * 1.1); max-width: none; } .punta b { font-size: 1.15em; }
+    strong { font-size: calc(var(--u) * 5.4); }
+  }
   @media (width < 60rem) { .cuadro { grid-template-columns: 1fr; } .escalera { order: -1; height: 19rem; padding-bottom: 3.6rem; } li { padding-inline: 0.2rem; } .veredicto { padding: 1.4rem 1rem; } }
 </style>

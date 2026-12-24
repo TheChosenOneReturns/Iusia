@@ -5,10 +5,11 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from api.errores import ErrorApi
 from api.esquemas import Correo
+from api.problemas import una_linea
 from api.sesion import (
     SIN_CONTRASENA,
     Contexto,
@@ -37,7 +38,11 @@ class _Estricto(BaseModel):
 
 
 class CuentaModificacionEntrada(_Estricto):
-    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    nombre: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=120),
+        BeforeValidator(una_linea),
+    ]
 
 
 ContrasenaEscrita = Annotated[str, Field(min_length=1, max_length=128)]

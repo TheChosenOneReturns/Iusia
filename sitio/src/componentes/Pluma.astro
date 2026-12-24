@@ -1,12 +1,24 @@
 ---
-/** La pluma de la guía: la punta está en el 0,0. La mueve `guiones/pluma.ts`; sin JavaScript no aparece. */
+/** La pluma: una por página, puesta por el marco. La punta está en el 0,0. La mueve `guiones/pluma.ts`; sin JavaScript no aparece. */
 ---
 <svg class="pluma" width="1" height="1" aria-hidden="true" data-pluma>
   <g><path d="M-4.1-25-3.1-58C-2.8-63.5 2.8-63.5 3.1-58L4.1-25Z" fill="#7d43e6" /><path d="M-1.9-27-1.5-56" stroke="#d9caff" stroke-width="1.1" /><path d="M-4.5-28.4h9v3.8h-9z" fill="#d9caff" /><path d="M0 0C-1-4.4-5.2-8.8-5.5-14.4-5.7-18.4-4.4-21.4-3.8-24.6H3.8C4.4-21.4 5.7-18.4 5.5-14.4 5.2-8.8 1-4.4 0 0Z" fill="#fbf9ff" stroke="#5a25bd" stroke-width=".8" /><path d="M0-1.5V-12" stroke="#5a25bd" stroke-width=".7" /><circle cy="-13.4" r="1.5" fill="#5a25bd" /></g>
 </svg>
 
-<style>
-  .pluma { position: absolute; z-index: 20; inset: 0 auto auto 0; overflow: visible; pointer-events: none; opacity: 0; filter: drop-shadow(0 8px 7px rgb(12 5 40 / 0.35)); will-change: translate; }
-  g { rotate: 36deg; scale: 1.25; }
-  @media (width < 48rem) { g { scale: 0.95; } }
+<style is:global>
+  .pluma { position: absolute; z-index: 30; inset: 0 auto auto 0; overflow: visible; pointer-events: none; opacity: 0; transition: opacity 0.25s; will-change: translate; }
+  .pluma[data-visible] { opacity: 1; }
+  .pluma g { filter: drop-shadow(0 8px 7px rgb(12 5 40 / 0.35)); rotate: var(--inclina, 36deg); scale: 1.2; transition: rotate 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (width < 48rem) { .pluma g { scale: 0.88; } }
+  /* Lo que ella dibuja: una raya debajo, una vuelta alrededor. */
+  .a-mano { position: absolute; overflow: visible; max-width: none; pointer-events: none; }
+  .a-mano path { fill: none; stroke: var(--tinta-a-mano, currentColor); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .a-mano path[data-escrito] { stroke-dashoffset: 0; }
+  /* El hilo va detrás de todo lo que se lee. */
+  .hilo { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--tono, var(--violeta)); }
+  .es-noche > .hilo { color: var(--lila); }
+  .hilo[data-activo] { will-change: transform; }
+  .hilo path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; opacity: 0.62; }
+  [data-mueve] .hilo path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  @media (forced-colors: active) { .hilo { display: none; } }
 </style>

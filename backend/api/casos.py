@@ -16,12 +16,13 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import Field, StringConstraints
+from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
 from api.cuentas import _Estricto
 from api.errores import ErrorApi
 from api.estudio import PATRON_ID
 from api.permisos import NIVEL_PROPIO, Accion, exigir, permisos_de, soltar_tareas, visibles
+from api.problemas import que_se_guarde, una_linea
 from api.sesion import (
     Contexto,
     Servicios,
@@ -40,7 +41,12 @@ Etapa = Literal[
 ]
 ETAPAS: tuple[str, ...] = Etapa.__args__
 EstadoFiltro = Literal["borrador", "calculado", "desactualizado", "archivado"]
-NombreCaso = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+NombreCaso = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    BeforeValidator(una_linea),
+]
+Objeto = Annotated[dict[str, Any], AfterValidator(que_se_guarde)]
 IdEntrada = Annotated[str, Field(pattern=PATRON_ID)]
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 IdCaso = Annotated[str, Path(pattern=PATRON_ID)]
@@ -61,19 +67,19 @@ class CasoCreacionEntrada(_Estricto):
     responsable_id: IdEntrada | None = None
     cliente_id: IdEntrada | None = None
     reservado: bool = False
-    borrador: dict[str, Any] | None = None
+    borrador: Objeto | None = None
 
 
 class CasoModificacionEntrada(_Estricto):
     nombre: NombreCaso | None = None
     responsable_id: IdEntrada | None = None
     cliente_id: IdEntrada | None = None
-    borrador: dict[str, Any] | None = None
+    borrador: Objeto | None = None
 
 
 class ResultadoEntrada(_Estricto):
-    solicitud: dict[str, Any]
-    resultado: dict[str, Any]
+    solicitud: Objeto
+    resultado: Objeto
     version_datos: Periodo
     constancias: Annotated[list[IdEntrada], Field(max_length=4)] = []
 

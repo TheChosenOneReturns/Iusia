@@ -12,9 +12,9 @@ function errores(page: Page) {
 /** Cuánto se sale la página de la pantalla, a lo ancho. */
 const sobra = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-/** Los textos que quedan cortados a la derecha. Una sección recorta lo que se le sale, así que el ancho de la página no lo dice. */
+/** Los textos que quedan cortados a la derecha. Una sección recorta lo que se le sale, así que el ancho de la página no lo dice. Lo que se pasa con el dedo (`data-de-lado`) no cuenta. */
 const cortados = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main *, footer *, header *')]
-  .filter((e) => !e.closest('[aria-hidden="true"], .oculto') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && e.checkVisibility({ visibilityProperty: true }))
+  .filter((e) => !e.closest('[aria-hidden="true"], .oculto, [data-de-lado]') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && e.checkVisibility({ visibilityProperty: true }))
   .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map((e) => e.textContent!.trim().slice(0, 40)))
 
 for (const ruta of PAGINAS) {
@@ -51,6 +51,52 @@ test('el menú del celular abre, lleva a una página y se cierra con Escape', as
   await page.getByRole('button', { name: /menú/i }).click()
   await menu.getByRole('link', { name: /estudio/i }).click()
   await expect(page).toHaveURL(/\/estudio\/$/)
+})
+
+for (const [width, height] of [[1366, 633], [1440, 900], [1920, 950]] as const) {
+  test(`a ${width}×${height}, cada sección entra justa en la pantalla`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    const altos = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.es-pantalla, .cierre')].map((e) => [e.id || e.className, Math.round(e.getBoundingClientRect().height)] as const))
+    expect(altos.length).toBeGreaterThanOrEqual(11)
+    for (const [cual, alto] of altos) expect(alto, cual).toBe(height)
+  })
+}
+
+test('el cielo del estudio cambia con las horas', async ({ page }) => {
+  await page.goto('/')
+  const linea = await page.locator('.estudio .cielo').evaluate((cielo) => cielo.getAnimations().map((a) => a.timeline?.constructor.name))
+  expect(linea).toEqual(['ViewTimeline'])
+  const reloj = page.locator('[data-reloj]')
+  await expect(reloj).toContainText('8:40')
+  await page.getByRole('heading', { name: 'Llega un caso delicado' }).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await expect(reloj).toContainText('15:00')
+})
+
+test('hay una sola pluma y su hilo une las preguntas con la firma', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-pluma]')).toHaveCount(1)
+  const tramos = await page.locator('main > section > .hilo path').evaluateAll((lineas) => lineas.map((linea) => {
+    const p = linea as SVGPathElement, largo = p.getTotalLength(), a = p.getPointAtLength(0), b = p.getPointAtLength(largo)
+    return { entra: Math.round(a.x), sale: Math.round(b.x), baja: Math.round(b.y), alto: p.ownerSVGElement!.clientHeight }
+  }))
+  expect(tramos).toHaveLength(12)
+  for (const [i, tramo] of tramos.slice(1).entries()) {
+    expect(tramo.entra, `tramo ${i + 1}`).toBe(tramos[i]!.sale)
+    expect(tramos[i]!.baja, `tramo ${i}`).toBe(tramos[i]!.alto)
+  }
+})
+
+test('si alguien toca una pieza, la pluma la deja', async ({ page }) => {
+  await page.goto('/')
+  const familia = page.locator('[data-familia]')
+  await familia.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+  // La pluma suma a la cuarta persona; tocar a otra la corta y deja todo como estaba.
+  await expect(familia).toHaveAttribute('data-forma', '1111')
+  await familia.getByRole('button', { name: /^Hija/ }).click()
+  await expect(familia).toHaveAttribute('data-forma', '1010')
+  await page.waitForTimeout(3200)
+  await expect(familia).toHaveAttribute('data-forma', '1010')
 })
 
 test.describe('la portada', () => {
@@ -160,6 +206,8 @@ test.describe('con movimiento reducido', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-mueve')
     await expect(page.locator('[data-firma-manuscrita] mask path').first()).toHaveCSS('stroke-dashoffset', '0px')
     await expect(page.locator('[data-anses] [data-linea]')).toHaveCSS('stroke-dashoffset', '0px')
+    await expect(page.locator('.hilo path').first()).toHaveCSS('stroke-dasharray', 'none')
+    await expect(page.locator('[data-pluma]')).toHaveCSS('opacity', '0')
     // Solo sigue la barra de lectura, que no se mueve sola: acompaña el desplazamiento.
     const corren = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.timeline === document.timeline).length)
     expect(corren).toBe(0)

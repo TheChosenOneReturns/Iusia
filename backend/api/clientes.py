@@ -13,7 +13,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import BeforeValidator, Field, StringConstraints, model_validator
 
 from api.casos import normalizar, patron_de_busqueda, version_pedida
 from api.cuentas import _Estricto
@@ -21,7 +21,7 @@ from api.errores import ErrorApi
 from api.esquemas import Correo
 from api.estudio import PATRON_ID
 from api.permisos import visibles
-from api.problemas import PATRON_CUIL, incoherente
+from api.problemas import PATRON_CUIL, incoherente, una_linea
 from api.sesion import (
     Contexto,
     Servicios,
@@ -50,8 +50,16 @@ def cuil_valido(cuil: str) -> bool:
 
 
 Cuil = Annotated[str, Field(pattern=PATRON_CUIL)]
-Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Telefono = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+Nombre = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
+    BeforeValidator(una_linea),
+]
+Telefono = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=60),
+    BeforeValidator(una_linea),
+]
 Nota = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 IdCliente = Annotated[str, Path(pattern=PATRON_ID)]
 

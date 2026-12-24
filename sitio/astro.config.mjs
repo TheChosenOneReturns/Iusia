@@ -23,5 +23,10 @@ export default defineConfig({
   integrations: [sitemap({ filter: (pagina) => !/\/404\/?$/.test(pagina) })],
   server: { port: 4321 },
   devToolbar: { enabled: false },
-  vite: { define: { 'import.meta.env.PUBLIC_URL_APP': JSON.stringify(APP.replace(/\/+$/, '')) } },
+  vite: {
+    define: { 'import.meta.env.PUBLIC_URL_APP': JSON.stringify(APP.replace(/\/+$/, '')) },
+    // Sin navegadores a los que apuntar, el compresor junta `animation-timeline` con `animation` y ningún navegador lo entiende:
+    // el cielo del estudio, la barra de lectura y la biblioteca del final quedaban quietos.
+    build: { cssTarget: ['chrome120', 'edge120', 'firefox121', 'safari17.4'] },
+  },
 })
