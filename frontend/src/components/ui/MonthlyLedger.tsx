@@ -1,8 +1,10 @@
 import '../../styles/formularios.css'
-import { useId, useState } from 'react'
+import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronDown, Trash2, X } from 'lucide-react'
 import { MonthInput } from './MonthInput'
+import { TiraDeMeses } from './TiraDeMeses'
 import { formatPeriodo } from '../../lib/format'
+import { importeDePlanilla } from '../../lib/readCsvRows'
 import { conSuMoneda, formatEnMoneda, llevaMoneda, monedasDelMes, nombreDeMoneda, type Currency } from '../../lib/monedas'
 
 export interface LedgerRow {
@@ -44,6 +46,32 @@ export interface LedgerText {
 }
 
 const visibleByDefault = 12
+
+/** Un importe entero o con sus centavos: recién entonces se muestra con los puntos. A medio escribir se ve tal cual. */
+const IMPORTE = /^\d+(?:[.,]\d{1,2})?$/
+
+/** La celda de un importe: escrita con sus puntos mientras nadie la toca; al entrar, el número tal como se cargó. */
+function Celda({ valor, moneda, children }: { valor: string; moneda?: Currency | ''; children: ReactNode }) {
+  const limpio = valor.trim()
+  return (
+    <span className="ledger-celda">
+      {children}
+      {IMPORTE.test(limpio) && <span aria-hidden="true" className="ledger-importe">{formatEnMoneda(limpio.replace(',', '.'), moneda)}</span>}
+    </span>
+  )
+}
+
+/** Enter y las flechas van a la misma columna de la fila de al lado, como en una planilla. */
+function moverse(evento: KeyboardEvent<HTMLInputElement>) {
+  const paso = evento.key === 'ArrowUp' || (evento.key === 'Enter' && evento.shiftKey) ? -1 : evento.key === 'ArrowDown' || evento.key === 'Enter' ? 1 : 0
+  if (!paso || evento.altKey || evento.ctrlKey || evento.metaKey) return
+  const columna = evento.currentTarget.dataset.columna
+  const campos = [...evento.currentTarget.closest('ol')?.querySelectorAll<HTMLInputElement>(`input[data-columna="${columna}"]`) ?? []]
+  const otro = campos[campos.indexOf(evento.currentTarget) + paso]
+  evento.preventDefault()
+  otro?.focus()
+  otro?.select()
+}
 const control = 'wizard-control min-h-11 w-full min-w-0 rounded-md border px-2.5 py-1.5 text-sm text-slate-950'
 
 /**
@@ -91,6 +119,7 @@ export function MonthlyLedger({
   const [expanded, setExpanded] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const hintId = useId()
+  const lista = useRef<HTMLOListElement>(null)
 
   if (rows.length === 0) return null
 
@@ -100,6 +129,15 @@ export function MonthlyLedger({
   const collapsed = !expanded && !hasErrors && rows.length > visibleByDefault
   const shown = collapsed ? rows.slice(0, visibleByDefault) : rows
   const periods = rows.map(({ periodo }) => periodo).filter(Boolean).sort()
+
+  /** «$ 1.234.567,89», como lo copia una planilla, entra limpio. */
+  const pegar = (evento: ClipboardEvent<HTMLInputElement>, guardar: (importe: string) => void) => {
+    const texto = evento.clipboardData.getData('text')
+    const limpio = importeDePlanilla(texto)
+    if (limpio === texto || !IMPORTE.test(limpio)) return
+    evento.preventDefault()
+    guardar(limpio)
+  }
 
   return (
     <div className="payment-ledger" data-with-type={typeOptions ? '' : undefined}
@@ -128,6 +166,7 @@ export function MonthlyLedger({
           )
         )}
       </div>
+      <TiraDeMeses filas={rows} lista={lista} onAbrir={() => setExpanded(true)} />
       {hint && <p id={hintId} className="m-0 text-xs text-slate-600">{hint}</p>}
 
       <div className="payment-ledger-head" aria-hidden="true">
@@ -139,7 +178,7 @@ export function MonthlyLedger({
         <span />
       </div>
 
-      <ol className="payment-ledger-rows">
+      <ol ref={lista} className="payment-ledger-rows">
         {shown.map((row, index) => {
           const n = index + 1
           const periodError = errorOf(index, 'periodo')
@@ -155,7 +194,7 @@ export function MonthlyLedger({
           const edit = (change: Partial<Omit<LedgerRow, 'id'>>) =>
             onEdit(row.id, withCurrency ? conSuMoneda(row, change) : change)
           return (
-            <li key={row.id}>
+            <li key={row.id} data-fila={row.id}>
               <div role="group" aria-label={`${text.group} ${n}`} className="payment-ledger-row" data-invalid={message ? '' : undefined}>
                 <span className="payment-ledger-index tabular-amount" aria-hidden="true">{n}</span>
                 <MonthInput
@@ -169,8 +208,11 @@ export function MonthlyLedger({
                   onChange={(periodo) => edit({ periodo })}
                   className={`${control} tabular-amount`}
                 />
-                <input
+                <Celda valor={row.monto ?? ''} moneda={row.moneda}><input
                   id={`${idPrefix}-monto-${row.id}`}
+                  data-columna="monto"
+                  onKeyDown={moverse}
+                  onPaste={(evento) => pegar(evento, (monto) => onEdit(row.id, { monto }))}
                   inputMode="decimal"
                   required={!amountOptional}
                   autoComplete="off"
@@ -180,7 +222,7 @@ export function MonthlyLedger({
                   value={row.monto ?? ''}
                   onChange={(event) => onEdit(row.id, { monto: event.target.value })}
                   className={`${control} tabular-amount text-end`}
-                />
+                /></Celda>
                 {typeOptions && (
                   <div className="campo-desplegable payment-ledger-type">
                     <select
@@ -202,8 +244,11 @@ export function MonthlyLedger({
                 {amountColumns.map(({ key, head, label }, column) => (
                   <div key={key} className="payment-ledger-extra" data-column={column}>
                     <span className="payment-ledger-extra-label" aria-hidden="true">{head}</span>
-                    <input
+                    <Celda valor={key === 'coeficiente' ? '' : row[key] ?? ''}><input
                       id={`${idPrefix}-${key}-${row.id}`}
+                      data-columna={key}
+                      onKeyDown={moverse}
+                      onPaste={(evento) => pegar(evento, (importe) => onEdit(row.id, { [key]: importe }))}
                       inputMode="decimal"
                       autoComplete="off"
                       aria-label={`${label} ${n}`}
@@ -212,7 +257,7 @@ export function MonthlyLedger({
                       value={row[key] ?? ''}
                       onChange={(event) => onEdit(row.id, { [key]: event.target.value })}
                       className={`${control} tabular-amount text-end`}
-                    />
+                    /></Celda>
                   </div>
                 ))}
                 <button type="button" className="payment-ledger-remove" aria-label={`${text.remove} ${n}`} title="Quitar" onClick={() => onRemove(row.id)}>
@@ -250,7 +295,7 @@ export function MonthlyLedger({
                     </button>
                   </p>
                 )}
-                {nota && <p className="payment-ledger-note">{nota}</p>}
+                {nota && <p className="payment-ledger-note" data-repetida={(index > 0 && rowNote?.(index - 1) === nota) || undefined}>{nota}</p>}
                 {message && <p id={errorId} className="payment-ledger-error">{message}</p>}
               </div>
             </li>

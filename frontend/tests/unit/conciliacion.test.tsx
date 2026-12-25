@@ -227,7 +227,9 @@ describe('La pantalla', () => {
     mostrar(comparado())
     const fila = screen.getByRole('row', { name: /^Promedio de remuneraciones/ })
     expect(fila).toHaveTextContent('Reconstruido con las remuneraciones del caso')
-    expect(fila).toHaveTextContent('Cargado a mano')
+    // Si todo lo informado salió del mismo lugar, se dice una vez.
+    expect(fila).not.toHaveTextContent('Cargado a mano')
+    expect(screen.getByText('Origen de los datos del documento: Cargado a mano.')).toBeInTheDocument()
   })
 
   it('con el promedio simulado lo dice y muestra qué quedó sin conciliar', () => {

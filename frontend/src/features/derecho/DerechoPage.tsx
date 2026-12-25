@@ -1,3 +1,5 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import '../../styles/carga.css'
 import '../../styles/derecho.css'
 import { useMutation } from '@tanstack/react-query'
@@ -601,16 +603,29 @@ export function DerechoPage() {
 
   // La carga se comparte con otros módulos. Una respuesta tardía o de otra versión del caso
   // no debe habilitar acciones para los datos actuales, ni siquiera al reabrir el expediente.
+  const pedida = JSON.stringify(prepararConsulta().body)
   const vigente = guardado && solicitud && guardado.fecha_evaluacion === solicitud.fecha_evaluacion
     && guardado.prestacion === solicitud.prestacion
-    && JSON.stringify(solicitud) === JSON.stringify(prepararConsulta().body)
+    && JSON.stringify(solicitud) === pedida
   const resultado = vigente ? guardado : undefined
   const viaDelHaber = resultado && viaParaElHaber(resultado)
+  const mesa = useMesa({
+    resultado, claves: [pedida], calculando: mutation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(mutation.data?.error) || mutation.isError,
+    recalcular: () => {
+      const { body } = busyImport ? {} : prepararConsulta()
+      if (body) mutation.mutate(body)
+      return Boolean(body)
+    },
+  })
+  const { automatico } = mesa
+  const evaluando = mutation.isPending && !automatico
   useEffect(() => {
-    if (!resultado) return
+    // Si la evaluación se rehízo sola, el foco sigue en el dato que se está cambiando.
+    if (!resultado || automatico) return
     resultRef.current?.focus({ preventScroll: true })
     resultRef.current?.scrollIntoView?.({ block: 'start' })
-  }, [resultado])
+  }, [resultado, automatico])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -684,6 +699,15 @@ export function DerechoPage() {
         Si ya cumple, qué le falta y qué otras vías tiene.
       </PageHeader>
 
+      <Mesa mesa={mesa} id="derecho"
+        datos={[
+          { rotulo: 'Se evalúa al', valor: formatIsoDate(fechaEval) },
+          { rotulo: 'Persona', valor: `${caseDetails.afiliado.sexo === 'mujer' ? 'Mujer' : 'Varón'}, nacimiento ${formatIsoDate(caseDetails.afiliado.fecha_nacimiento)}` },
+          { rotulo: 'Trabajos', valor: String(services.length) },
+          { rotulo: 'Prestación', valor: benefits[prestacion] },
+        ]}
+        lectura={resultado && { rotulo: benefits[resultado.prestacion], valor: { cumple: 'Cumple', solo_alternativa: 'Tiene otra vía', sin_derecho: 'Todavía no' }[lecturaDerecho(resultado).estado] }}
+        formulario={<div className="grid min-w-0 gap-6">
       <div className="no-print grid min-w-0 gap-6">
       <h2 className="sr-only">Cargar los datos</h2>
       <HistoryDocumentInput
@@ -725,7 +749,7 @@ export function DerechoPage() {
         <div className="derecho-cabecera-svg">
           <EscudoDerechoSvg
             variant="carga"
-            estado={mutation.isPending ? 'evaluando' : 'preparando'}
+            estado={evaluando ? 'evaluando' : 'preparando'}
             datosListos={datosListos}
             serviciosCargados={services.length > 0}
           />
@@ -733,7 +757,7 @@ export function DerechoPage() {
             <h2 ref={tituloDelPaso} tabIndex={-1} className="m-0 scroll-mt-24 font-serif text-lg font-normal text-slate-950 outline-none">
               {paso === 0 ? 'La persona' : 'Sus trabajos'}
             </h2>
-            {mutation.isPending && <p className="m-0 text-xs text-slate-600">Verificando la edad, los años y las otras vías…</p>}
+            {evaluando && <p className="m-0 text-xs text-slate-600">Verificando la edad, los años y las otras vías…</p>}
           </div>
         </div>
         <FormSteps label="Pasos de la evaluación" labels={['La persona', 'Sus trabajos']} current={paso} />
@@ -997,8 +1021,8 @@ export function DerechoPage() {
           )}
 
           {/* Después de los servicios: son otras maneras de sumarlos, para cuando la Historia Laboral no alcanza. */}
-          <CertificadoServicios cotejo={cotejo} disabled={busyImport || mutation.isPending} />
-          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busyImport || mutation.isPending} onAgregar={agregarSicam} />
+          <CertificadoServicios cotejo={cotejo} disabled={busyImport || evaluando} />
+          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busyImport || evaluando} onAgregar={agregarSicam} />
           <PlanillaInput
             id="derecho-csv-servicios"
             label="Elegir un archivo CSV de servicios"
@@ -1048,26 +1072,21 @@ export function DerechoPage() {
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {(paso === 1 || services.length > 0) && (
-            <button type="button" className={secondaryButton + ' me-auto'} disabled={mutation.isPending || busyImport} onClick={() => irAlPaso(paso === 1 ? 0 : 1)}>
+            <button type="button" className={secondaryButton + ' me-auto'} disabled={evaluando || busyImport} onClick={() => irAlPaso(paso === 1 ? 0 : 1)}>
               {paso === 1 ? 'Atrás' : `Revisar ${plural(services.length, 'servicio', 'servicios')}`}
             </button>
           )}
-          <button type="submit" className="inicio-primario" disabled={mutation.isPending || busyImport}>
+          <button type="submit" className="inicio-primario" disabled={evaluando || busyImport}>
             {paso === 0 && services.length === 0 ? 'Continuar' : (
               <>
                 <ShieldCheck aria-hidden="true" size={17} />
-                {mutation.isPending ? 'Evaluando derecho…' : 'Evaluar derecho'}
+                {evaluando ? 'Evaluando derecho…' : 'Evaluar derecho'}
               </>
             )}
           </button>
         </div>
       </form>
-
-      {guardado && !vigente && (
-        <p role="status" className="callout-banner is-warning m-0">
-          La evaluación anterior no corresponde a los datos actuales. Volvé a evaluar el derecho para ver las vías posibles.
-        </p>
-      )}
+      </div>}>
       {resultado && (
         <div ref={resultRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-5">
           {apiEnv.mode === 'mock' && (
@@ -1165,6 +1184,12 @@ export function DerechoPage() {
             <span>Consulta orientativa. ANSES verifica la documentación y resuelve el otorgamiento.</span>
           </div>
         </div>
+      )}
+      </Mesa>
+      {guardado && !vigente && !mesa.hay && (
+        <p role="status" className="callout-banner is-warning m-0">
+          La evaluación anterior no corresponde a los datos actuales. Volvé a evaluar el derecho para ver las vías posibles.
+        </p>
       )}
     </div>
   )

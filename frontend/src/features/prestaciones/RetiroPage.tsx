@@ -1,3 +1,6 @@
+import { regimeLabels } from '../caso/specialRegime'
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { HeartPulse } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
@@ -8,7 +11,7 @@ import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { ayudas } from '../caso/ayudas'
 import { RegimeSection } from '../caso/RegimeSection'
@@ -252,9 +255,8 @@ export function RetiroPage() {
     setErrors((current) => withoutRegimeErrors(current, field === 'regimen' ? contingencyFields : clear))
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy || calculation.isPending) return
+  /** La solicitud que sale de lo cargado, y qué le falta. */
+  function leer(): { body?: Request; all: Record<string, string> } {
     const parsed = retiroDraftSchema.safeParse({ details, income })
     const special = parseContingency(regime, 'retiro', details.fecha_invalidez)
     const cajas = otrasCajasSchema.safeParse(otrasCajas)
@@ -264,6 +266,13 @@ export function RetiroPage() {
       ...(cajas.success ? {} : erroresPorCampo(cajas.error.issues, (path) =>
         (path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)] : path).join('.'))),
     }
+    return { all, body: parsed.success && special.success && cajas.success ? { ...parsed.data, ...special.data, ...cajas.data } : undefined }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || calculation.isPending) return
+    const { all, body } = leer()
     // En el primer paso se validan solo sus campos; al calcular, todo, y se vuelve al primer paso con errores.
     const pending = step === 0 ? Object.fromEntries(Object.entries(all).filter(([field]) => retiroStepOf(field) === 0)) : all
     if (Object.keys(pending).length > 0) {
@@ -278,8 +287,19 @@ export function RetiroPage() {
       setStep(1)
       return
     }
-    if (parsed.success && special.success && cajas.success) calculation.mutate({ ...parsed.data, ...special.data, ...cajas.data })
+    if (body) calculation.mutate(body)
   }
+
+  const mesa = useMesa({
+    resultado: result, claves: [details, income, regime, otrasCajas], calculando: calculation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(calculation.data?.error),
+    recalcular: () => {
+      const { body } = busy ? {} : leer()
+      if (body) calculation.mutate(body)
+      return Boolean(body)
+    },
+  })
+  const ocupado = busy || (calculation.isPending && !mesa.automatico)
 
   return (
     <div className="report-print grid min-w-0 gap-6">
@@ -287,7 +307,16 @@ export function RetiroPage() {
         El haber según los sueldos de los últimos 60 meses y los aportes de la persona (Ley 24.241 art. 97).
       </PageHeader>
 
-      <form
+      <Mesa mesa={mesa} id="retiro"
+        datos={[
+          { rotulo: 'Alta', valor: formatPeriodo(details.periodo_alta) },
+          { rotulo: 'Invalidez', valor: formatIsoDate(details.fecha_invalidez) },
+          { rotulo: 'Incapacidad', valor: `${details.porcentaje_incapacidad} %` },
+          income.mode === 'simulacion' ? { rotulo: 'Ingreso base', valor: formatPesos(income.ingreso_base || '0') } : { rotulo: 'Sueldos', valor: contar(income.remuneraciones.length, 'mes', 'meses') },
+          regime.regimen !== 'general' && { rotulo: 'Régimen', valor: regimeLabels[regime.regimen] },
+        ]}
+        lectura={result && { rotulo: 'Haber del retiro', valor: formatPesos(result.haber_inicial) }}
+        formulario={<form
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
         method="post"
         noValidate
@@ -299,7 +328,7 @@ export function RetiroPage() {
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={'Revisá estos campos antes de calcular'} />
         )}
-        {step === 0 && <fieldset disabled={calculation.isPending || busy} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
+        {step === 0 && <fieldset disabled={ocupado} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-sm font-bold text-slate-700">Afiliado y fecha de invalidez</legend>
           <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={details.periodo_alta} ayuda={ayudas.periodoAlta}
             error={errors.periodo_alta} onChange={(value) => updateDetails('periodo_alta', value)} />
@@ -318,28 +347,28 @@ export function RetiroPage() {
         </fieldset>}
         {step === 1 && <div className="paso-panel grid min-w-0 gap-5">
         {regime.regimen !== 'general' && (
-          <fieldset disabled={calculation.isPending || busy} className="min-w-0">
+          <fieldset disabled={ocupado} className="min-w-0">
             <legend className="sr-only">Régimen especial</legend>
             <ContingencyRegimeFields contingency="retiro" draft={regime} errors={regimeErrors(errors)} onChange={changeRegime} />
           </fieldset>
         )}
-        <fieldset disabled={calculation.isPending || busy} className="min-w-0">
+        <fieldset disabled={ocupado} className="min-w-0">
           <legend className="sr-only">Base del cálculo</legend>
           <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
             onBusy={setBusy} errors={errors}
             regularidad={regime.regimen !== 'general' && regime.en_funciones === 'si' ? regularityNorm[regime.regimen] : undefined} />
         </fieldset>
         {/* Un borrador guardado antes de T-53 no tiene el campo. */}
-        <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
+        <OtherBenefitsField disabled={ocupado} value={details.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
         {regime.regimen === 'general' && (
-          <fieldset disabled={calculation.isPending || busy} className="min-w-0">
+          <fieldset disabled={ocupado} className="min-w-0">
             <legend className="sr-only">Aportes en otra caja</legend>
             <OtrasCajasFields value={otrasCajas} onChange={setOtrasCajas} errors={errors} />
           </fieldset>
         )}
         {/* Zona austral (T-76). Un borrador guardado antes no tiene el campo. */}
-        <ZonaAustralField id="retiro-zona-austral" disabled={calculation.isPending || busy} value={details.zona_austral ?? ''}
+        <ZonaAustralField id="retiro-zona-austral" disabled={ocupado} value={details.zona_austral ?? ''}
           error={errors.zona_austral} onChange={(value) => updateDetails('zona_austral', value)}
           hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. La ley nombra jubilaciones y pensiones: aplicarla al retiro es un criterio que el resultado advierte. Iusia no verifica la residencia." />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
@@ -361,11 +390,11 @@ export function RetiroPage() {
             {step === 0 ? 'Continuar' : calculation.isPending ? 'Calculando…' : 'Calcular retiro'}
           </button>
         </div>
-      </form>
+      </form>}>
       {result && (
         <>
           <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/retiro-invalidez" />
-          <RetiroResult result={result} focusResult={!calculation.isIdle} siguiente={
+          <RetiroResult result={result} focusResult={!calculation.isIdle && !mesa.automatico} siguiente={
             <NextStep to="/movilidad" label="Proyectar con movilidad"
               state={{ versionDatos: result.version_datos, haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro', ...(result.bonificacion_zona_austral?.zona ? { zona_austral: result.bonificacion_zona_austral.zona } : {}), regimen_especial: regimenDelResultado(result) }}
               hint={result.regimen_especial
@@ -374,6 +403,7 @@ export function RetiroPage() {
           } />
         </>
       )}
+      </Mesa>
     </div>
   )
 }

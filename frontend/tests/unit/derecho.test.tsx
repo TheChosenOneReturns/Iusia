@@ -357,7 +357,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(screen.queryByText('Posible alternativa')).not.toBeInTheDocument()
   })
 
-  it('oculta una evaluación anterior si cambia la fecha y permite volver a evaluar', async () => {
+  it('atenúa una evaluación anterior si cambia la fecha y permite volver a evaluar', async () => {
     const user = userEvent.setup()
     const store = consulta()
     post.mockResolvedValueOnce({ data: ejemploPuam })
@@ -365,8 +365,9 @@ describe('Derecho a jubilarse (/derecho)', () => {
     await evaluar(user)
     expect(await screen.findByText('Posible alternativa')).toBeVisible()
     act(() => store.set('derecho.fecha', '2026-11-01'))
-    expect(screen.getByText(/Volvé a evaluar el derecho/)).toBeVisible()
-    expect(screen.queryByText('Posible alternativa')).not.toBeInTheDocument()
+    // Lo de antes queda atenuado y sin poder usarse hasta que llega la evaluación de la fecha nueva.
+    expect(screen.getByText('Cambiaste un dato')).toBeVisible()
+    expect(screen.getByText('Posible alternativa').closest('[inert]')).not.toBeNull()
     post.mockResolvedValueOnce({ data: { ...ejemploPuam, fecha_evaluacion: '2026-11-01' } })
     await evaluar(user)
     expect(await screen.findByText(/Evaluado al 01\/11\/2026/)).toBeVisible()

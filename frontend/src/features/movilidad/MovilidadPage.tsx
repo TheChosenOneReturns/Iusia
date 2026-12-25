@@ -38,7 +38,9 @@ import { registrarCambioSupuesto, restaurarVersionSupuesto, type VersionSupuesto
 import { useSession } from '../../lib/casos/session'
 import { cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo, type RegimenMovilDraft } from './regimenMovil'
 import { RegimenMovilFields } from './RegimenMovilFields'
+import { Mesa } from '../../components/ui/Mesa'
 import { usePreviousResult } from '../../lib/useChangedCells'
+import { useMesa } from '../../lib/useMesa'
 import { compareMovement, movementSchema, type MovementComparison } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
@@ -48,7 +50,7 @@ import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { useLocation } from 'react-router'
-import { formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatMesLargo, formatPeriodo, formatPesos } from '../../lib/format'
 import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type ContractError = components['schemas']['Error']
@@ -173,12 +175,14 @@ export function MovilidadPage() {
   }, [propuestaHandoff, locationKey, setDraft, tieneDatos, anotar])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const validation = useRef<HTMLDivElement>(null)
+  const pedido = useRef<MovementComparison>(undefined)
   const calculation = useMutation({
     mutationFn: compareMovement,
     gcTime: 0,
     onSuccess: ({ legal, judicial }, body) => {
       const shown = legal.data ?? judicial?.data
-      if (!shown) return
+      // Si mientras tanto se cambió un dato, esto ya no es lo que se pidió.
+      if (!shown || pedido.current !== body) return
       setSaved({ legal: legal.data, judicial: judicial?.data })
       setSolicitud(body)
       rondaNueva.current = true
@@ -239,6 +243,7 @@ export function MovilidadPage() {
       return next
     })
     setErrors({})
+    pedido.current = undefined
     calculation.reset()
     setSaved(undefined)
   }
@@ -251,6 +256,7 @@ export function MovilidadPage() {
     setAvisoRestauracion('Se restauró la versión previa de los supuestos. El haber de partida y los períodos se conservaron.')
     rondaNueva.current = true
     setErrors({})
+    pedido.current = undefined
     calculation.reset()
     setSaved(undefined)
   }
@@ -261,6 +267,7 @@ export function MovilidadPage() {
     anotar(paseDeBase(propuesta))
     setErrors({})
     setDescartada(undefined)
+    pedido.current = undefined
     calculation.reset()
     setSaved(undefined)
   }
@@ -271,22 +278,40 @@ export function MovilidadPage() {
 
   const corregir = (campo: string, problema: string) => setErrors({ [campo]: problema })
 
-  function calculate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (calculation.isPending) return
+  /** La solicitud que sale de lo cargado, o qué le falta. */
+  function leer(): { body: MovementComparison; errores?: undefined } | { errores: Record<string, string> } {
     const parsed = movementSchema.safeParse(draft)
     const regimen = leerRegimenMovil(draft.especial, serie, {
       base: draft.periodo_base, hasta: draft.periodo_hasta, conTramos: draft.tramos_sentencia.length > 0,
     })
-    if (!parsed.success || regimen.errors) {
-      setErrors({
-        ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues)),
-        ...regimen.errors,
-      })
-      return
-    }
-    calculation.mutate({ ...parsed.data, ...(regimen.data ? { regimen_especial: regimen.data } : {}) })
+    if (parsed.success && !regimen.errors) return { body: { ...parsed.data, ...(regimen.data ? { regimen_especial: regimen.data } : {}) } }
+    return { errores: { ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues)), ...regimen.errors } }
   }
+
+  function enviar(body: MovementComparison) {
+    pedido.current = body
+    calculation.mutate(body)
+  }
+
+  function calculate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (calculation.isPending) return
+    const leido = leer()
+    if (leido.errores) setErrors(leido.errores)
+    else enviar(leido.body)
+  }
+
+  const mesa = useMesa({
+    resultado: base, claves: [draft, serie], calculando: calculation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(legalError || courtError),
+    recalcular: () => {
+      const leido = leer()
+      if (!leido.errores) enviar(leido.body)
+      return !leido.errores
+    },
+  })
+  const ocupado = calculation.isPending && !mesa.automatico
+  const ultimo = (judicial ?? legal)?.haber_final
 
   return (
     <div className="report-print grid min-w-0 gap-6">
@@ -313,7 +338,18 @@ export function MovilidadPage() {
         />
       )}
 
-      <form method="post" onSubmit={calculate} noValidate aria-labelledby="movilidad-parametros"
+      <Mesa mesa={mesa} id="movilidad"
+        datos={[
+          { rotulo: 'Haber de partida', valor: formatPesos(draft.haber || '0') },
+          { rotulo: 'Período', valor: `${formatPeriodo(draft.periodo_base)} a ${formatPeriodo(draft.periodo_hasta)}` },
+          draft.tramos_sentencia.length > 0 && { rotulo: 'Sentencia', valor: contar(draft.tramos_sentencia.length, 'tramo', 'tramos') },
+          especial.regimen ? { rotulo: 'Régimen', valor: regimeLabels[especial.regimen] } : undefined,
+          draft.treinta_anios_efectivos && { rotulo: 'Aportes efectivos', valor: '30 años o más' },
+          draft.minimo_garantizado ? { rotulo: 'Haber mínimo', valor: 'Garantizado' } : undefined,
+          draft.zona_austral ? { rotulo: 'Zona austral', valor: zonasAustrales[draft.zona_austral as ZonaAustral] } : undefined,
+        ]}
+        lectura={base && ultimo ? { rotulo: `Haber de ${formatMesLargo(base.periodo_final)}${judicial && legal ? `, ${errorJudicial.toLowerCase()}` : ''}`, valor: formatPesos(ultimo) } : undefined}
+        formulario={<form method="post" onSubmit={calculate} noValidate aria-labelledby="movilidad-parametros"
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
@@ -338,7 +374,7 @@ export function MovilidadPage() {
           <ErrorSummary ref={validation} errors={errors}
             title={errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de calcular'} />
         )}
-        <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-3">
+        <fieldset disabled={ocupado} className="grid min-w-0 gap-4 sm:grid-cols-3">
           <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber} ayuda={ayudas.haberMovilidad}
             hint="Importe en pesos, sin separador de miles." error={errors.haber} onChange={(haber) => edit({ haber })} />
           <CaseInput id="movilidad-base" label="Período base" type="month" required value={draft.periodo_base} ayuda={ayudas.periodoBase}
@@ -349,7 +385,7 @@ export function MovilidadPage() {
         </fieldset>
 
         <label className="flex min-h-11 items-start gap-3 text-sm">
-          <input type="checkbox" checked={draft.treinta_anios_efectivos} disabled={calculation.isPending}
+          <input type="checkbox" checked={draft.treinta_anios_efectivos} disabled={ocupado}
             aria-describedby="movilidad-efectivos-ayuda"
             className="mt-0.5 size-5 shrink-0 accent-accent"
             onChange={(event) => edit({ treinta_anios_efectivos: event.target.checked })} />
@@ -362,7 +398,7 @@ export function MovilidadPage() {
         </label>
 
         <label className="flex min-h-11 items-start gap-3 text-sm">
-          <input type="checkbox" checked={draft.minimo_garantizado ?? false} disabled={calculation.isPending}
+          <input type="checkbox" checked={draft.minimo_garantizado ?? false} disabled={ocupado}
             aria-describedby="movilidad-minimo-ayuda"
             className="mt-0.5 size-5 shrink-0 accent-accent"
             onChange={(event) => edit({ minimo_garantizado: event.target.checked })} />
@@ -381,13 +417,13 @@ export function MovilidadPage() {
             value={draft.zona_austral ?? ''} onChange={(zona_austral) => edit({ zona_austral })} />
         </div>
 
-        <RegimenMovilFields id="movilidad-especial" value={especial} filas={serie} errors={errors} disabled={calculation.isPending}
+        <RegimenMovilFields id="movilidad-especial" value={especial} filas={serie} errors={errors} disabled={ocupado}
           mesBase="el período base" base={draft.periodo_base} hasta={draft.periodo_hasta} delCese={cargoDelCese(calculo)}
           tramos={draft.tramos_sentencia.length} onQuitarTramos={() => edit({ tramos_sentencia: [] })}
           onChange={(siguiente) => edit({ especial: siguiente })}
           onSerie={(filas) => { setSerie(filas); edit({}) }} />
 
-        <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
+        <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={ocupado}
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."
           ventana={ventanaTramos}
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
@@ -413,15 +449,14 @@ export function MovilidadPage() {
           )}
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la movilidad" />}
-        <button type="submit" aria-disabled={calculation.isPending}
+        <button type="submit" aria-disabled={ocupado}
           className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
         >
           {calculation.isPending ? 'Calculando…' : 'Calcular movilidad'} <ArrowRight aria-hidden="true" size={16} />
         </button>
-      </form>
-
+      </form>}>
       {base && (
-        <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle} previous={previousScenarios}
+        <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle && !mesa.automatico} previous={previousScenarios}
           excepciones={excepciones}
           anchorPeriod={handoff?.anclar}
           next={(
@@ -441,6 +476,7 @@ export function MovilidadPage() {
                 : 'Siguiente paso: liquidar las diferencias con este haber y los tramos de la sentencia.'} />
           )} />
       )}
+      </Mesa>
     </div>
   )
 }

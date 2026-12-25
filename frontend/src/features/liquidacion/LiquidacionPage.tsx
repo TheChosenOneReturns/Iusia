@@ -21,7 +21,7 @@ import {
   type PropuestaLiquidacion,
 } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados, OrigenDeBase, PropuestaDeBase } from '../../components/ui/PropuestaDeBase'
-import { formatPeriodo, formatPesos } from '../../lib/format'
+import { contar as contarFilas, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { apiClient, apiEnv } from '../../api/client'
 import { CaseInput, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { ayudas } from '../caso/ayudas'
@@ -49,6 +49,8 @@ import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
 import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { origenEditado, type ProcedenciaCobro } from './procedenciaCobros'
 import { advertenciasDuplicacionDescuentos, clasificarSerieCobros } from './serieCobros'
 import type { CobroConfirmado } from '../recibo/loteRecibos'
@@ -212,11 +214,13 @@ export function LiquidacionPage() {
   const coincide = propuesta ? liquidacionCoincideConPropuesta(draft, propuesta) : true
   const mostrarPropuesta = Boolean(propuesta && !coincide && descartada !== firmaPropuesta)
   const hayPropuestaDescartada = Boolean(propuesta && !coincide && descartada === firmaPropuesta)
+  const pedido = useRef<Parameters<typeof sendLiquidation>[0]>(undefined)
   const calculation = useMutation({
     mutationFn: sendLiquidation,
     gcTime: 0,
     onSuccess: ({ data }, body) => {
-      if (!data) return
+      // Si mientras tanto se cambió un dato, esto ya no es lo que se pidió.
+      if (!data || pedido.current !== body) return
       setSaved(data)
       setSolicitud(body)
       rondaNueva.current = true
@@ -279,6 +283,7 @@ export function LiquidacionPage() {
       return next
     })
     setErrors({})
+    pedido.current = undefined
     calculation.reset()
     setSaved(undefined)
   }
@@ -291,6 +296,7 @@ export function LiquidacionPage() {
     setAvisoRestauracion('Se restauró la versión previa de los supuestos. Los haberes percibidos y las fechas se conservaron.')
     rondaNueva.current = true
     setErrors({})
+    pedido.current = undefined
     calculation.reset()
     setSaved(undefined)
   }
@@ -308,6 +314,7 @@ export function LiquidacionPage() {
     anotar(paseDeBase(propuesta))
     setErrors({})
     setDescartada(undefined)
+    pedido.current = undefined
     calculation.reset()
     setSaved(undefined)
     setStep(0)
@@ -368,8 +375,8 @@ export function LiquidacionPage() {
       ? { ...row, ...change, procedencia: origenEditado(row.procedencia) } : row) })
   }
 
-  /** Valida los pasos hasta `upTo` (incluido) y devuelve los errores; si hay, vuelve al primer paso con alguno. */
-  function check(upTo: number) {
+  /** La solicitud que sale de lo cargado, y qué le falta. */
+  function leer() {
     const parsed = parseLiquidation(draft)
     const regimen = leerRegimenMovil(draft.especial, serie, {
       base: draft.periodo_alta, hasta: ultimoMes, conTramos: draft.tramos_sentencia.length > 0,
@@ -378,13 +385,24 @@ export function LiquidacionPage() {
       ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues)),
       ...regimen.errors,
     }
-    const pending = Object.fromEntries(Object.entries(all).filter(([field]) => liquidationStepOf(field) <= upTo))
-    setErrors(pending)
-    if (Object.keys(pending).length > 0) setStep(firstStepWithErrors(pending, liquidationStepOf))
     const body = parsed.success && !regimen.errors
       ? { ...parsed.data, ...(regimen.data ? { regimen_especial: regimen.data } : {}) }
       : undefined
+    return { body, all }
+  }
+
+  /** Valida los pasos hasta `upTo` (incluido) y devuelve los errores; si hay, vuelve al primer paso con alguno. */
+  function check(upTo: number) {
+    const { body, all } = leer()
+    const pending = Object.fromEntries(Object.entries(all).filter(([field]) => liquidationStepOf(field) <= upTo))
+    setErrors(pending)
+    if (Object.keys(pending).length > 0) setStep(firstStepWithErrors(pending, liquidationStepOf))
     return { body, ok: Object.keys(pending).length === 0 }
+  }
+
+  function enviar(body: NonNullable<ReturnType<typeof leer>['body']>) {
+    pedido.current = body
+    calculation.mutate(body)
   }
 
   function goTo(next: number) {
@@ -401,8 +419,19 @@ export function LiquidacionPage() {
       return
     }
     const { body, ok } = check(2)
-    if (ok && body) calculation.mutate(body)
+    if (ok && body) enviar(body)
   }
+
+  const mesa = useMesa({
+    resultado: result, claves: [draft, serie], calculando: calculation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(errorMessage),
+    recalcular: () => {
+      const { body } = reading ? {} : leer()
+      if (body) enviar(body)
+      return Boolean(body)
+    },
+  })
+  const ocupado = calculation.isPending && !mesa.automatico
 
   const registrar = draft.registrar ?? {}
   const especial = draft.especial ?? regimenMovilVacio
@@ -464,7 +493,16 @@ export function LiquidacionPage() {
         />
       )}
 
-      <form method="post" onSubmit={submit} noValidate aria-labelledby="liquidacion-parametros"
+      <Mesa mesa={mesa} id="liquidacion"
+        datos={[
+          { rotulo: 'Haber de la sentencia', valor: formatPesos(draft.haber_inicial_judicial || '0') },
+          { rotulo: 'Desde', valor: formatPeriodo(draft.periodo_alta) },
+          { rotulo: 'Lo cobrado', valor: contarFilas(draft.cobrado.length, 'mes', 'meses') },
+          { rotulo: 'Se liquida al', valor: formatIsoDate(draft.fecha_liquidacion) },
+          ajustes.length > 0 && { rotulo: 'Con', valor: ajustes.join(', ') },
+        ]}
+        lectura={result && { rotulo: 'Total de la liquidación', valor: formatPesos(result.totales.neto ?? result.totales.saldo ?? result.totales.total) }}
+        formulario={<form method="post" onSubmit={submit} noValidate aria-labelledby="liquidacion-parametros"
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
@@ -501,7 +539,7 @@ export function LiquidacionPage() {
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de liquidar'} />
         )}
-        {step === 0 && <fieldset disabled={calculation.isPending} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
+        {step === 0 && <fieldset disabled={ocupado} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta} ayuda={ayudas.periodoAlta}
             error={errors.periodo_alta} onChange={(periodo_alta) => edit({ periodo_alta })} />
           <CaseInput id="liquidacion-haber" label="Haber inicial judicial" inputMode="decimal" required ayuda={ayudas.haberJudicial}
@@ -539,13 +577,13 @@ export function LiquidacionPage() {
 
         {step === 0 && (
           <RegimenMovilFields id="liquidacion-especial" value={especial} filas={serie} errors={errors}
-            disabled={reading || calculation.isPending} mesBase="el alta" base={draft.periodo_alta} hasta={ultimoMes}
+            disabled={reading || ocupado} mesBase="el alta" base={draft.periodo_alta} hasta={ultimoMes}
             delCese={cargoDelCese(calculo)} tramos={draft.tramos_sentencia.length} onQuitarTramos={() => edit({ tramos_sentencia: [] })}
             onChange={(siguiente) => edit({ especial: siguiente })}
             onSerie={(filas) => { setSerie(filas); edit({}) }} onBusy={setReading} />
         )}
 
-        {step === 1 && <fieldset disabled={reading || calculation.isPending}
+        {step === 1 && <fieldset disabled={reading || ocupado}
           className="paso-panel grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4"
         >
           <legend className="px-1 text-sm font-bold text-slate-800">Haberes percibidos</legend>
@@ -591,10 +629,10 @@ export function LiquidacionPage() {
             )}
           </fieldset>
           <ReciboInput existentes={draft.cobrado} periodoAlta={draft.periodo_alta || undefined} destacado={desdeRecibo}
-            disabled={calculation.isPending} onSumar={(cobrado, origen) => sumarRecibos([{ cobrado, origen }])}
+            disabled={ocupado} onSumar={(cobrado, origen) => sumarRecibos([{ cobrado, origen }])}
             onAplicarLote={sumarRecibos} />
           <CompletarHaberes periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
-            cobrado={draft.cobrado} conSuplemento={Boolean(registrar.suplemento)} disabled={calculation.isPending}
+            cobrado={draft.cobrado} conSuplemento={Boolean(registrar.suplemento)} disabled={ocupado}
             aviso={avisoDePago(especial.regimen)} onCompletar={completarHaberes} />
           <div data-guia="haberes" className="grid min-w-0 gap-3">
           <PaymentLedger
@@ -630,7 +668,7 @@ export function LiquidacionPage() {
           avisoRestauracion={avisoRestauracion}
         />
 
-        <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
+        <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={ocupado}
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           ventana={ventanaTramos}
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
@@ -644,26 +682,26 @@ export function LiquidacionPage() {
           </div>
         )}
 
-        <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
+        <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={ocupado}
           onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
 
-        <PagosACuenta rows={draft.pagos_a_cuenta ?? []} errors={errors} disabled={calculation.isPending}
+        <PagosACuenta rows={draft.pagos_a_cuenta ?? []} errors={errors} disabled={ocupado}
           onChange={(pagos_a_cuenta) => edit({ pagos_a_cuenta })} />
 
-        <AporteInssjpSelector value={draft.aporte_inssjp ?? ''} disabled={calculation.isPending}
+        <AporteInssjpSelector value={draft.aporte_inssjp ?? ''} disabled={ocupado}
           onChange={(aporte_inssjp) => edit({ aporte_inssjp })} />
 
-        <TasaInteresSelector name="liquidacion-tasa" value={draft.tasa ?? TASA_POR_DEFECTO} disabled={calculation.isPending}
+        <TasaInteresSelector name="liquidacion-tasa" value={draft.tasa ?? TASA_POR_DEFECTO} disabled={ocupado}
           onChange={(tasa) => edit({ tasa })}>
           Los intereses corren desde el último día de cada mes hasta la fecha de liquidación. Para una deuda previsional,
           la Corte fijó la tasa pasiva: elegí otra solo si la sentencia la ordena.
         </TasaInteresSelector>
         {(draft.tasa ?? TASA_POR_DEFECTO) === TASA_POR_DEFECTO && (
           <AdicionalTituloFields id="liquidacion-adicional" value={draft.adicional ?? adicionalVacio} errors={errors}
-            disabled={calculation.isPending} onChange={(adicional) => edit({ adicional })} />
+            disabled={ocupado} onChange={(adicional) => edit({ adicional })} />
         )}
 
-        <ZonaAustralField id="liquidacion-zona-austral" value={draft.zona_austral ?? ''} disabled={calculation.isPending}
+        <ZonaAustralField id="liquidacion-zona-austral" value={draft.zona_austral ?? ''} disabled={ocupado}
           error={errors.zona_austral} onChange={(zona_austral) => edit({ zona_austral })}
           hint="Cargá lo cobrado sin la bonificación: Iusia la suma a la diferencia de cada mes y del aguinaldo (hoy, el 40 %). Iusia no verifica la residencia." />
         </div>}
@@ -681,13 +719,13 @@ export function LiquidacionPage() {
         {calculation.isPending && <CalculatingState label="Calculando la liquidación" />}
         <div className="flex flex-wrap items-center justify-end gap-3">
           {step > 0 && (
-            <button type="button" className={secondaryButton + ' me-auto'} disabled={calculation.isPending}
+            <button type="button" className={secondaryButton + ' me-auto'} disabled={ocupado}
               onClick={() => goTo(step - 1)}>
               Atrás
             </button>
           )}
           {step === 1 && (
-            <button type="button" className={secondaryButton} disabled={reading || calculation.isPending} onClick={() => goTo(2)}>
+            <button type="button" className={secondaryButton} disabled={reading || ocupado} onClick={() => goTo(2)}>
               Ajustes opcionales
             </button>
           )}
@@ -697,19 +735,19 @@ export function LiquidacionPage() {
             {step === 0 ? 'Continuar' : calculation.isPending ? 'Calculando…' : 'Calcular liquidación'} <ArrowRight aria-hidden="true" size={16} />
           </button>
         </div>
-      </form>
-
+      </form>}>
       {result && (
         <LiquidationResults
           result={result}
           previous={previousResult}
           serieCobros={serieResultado}
           excepciones={excepciones}
-          focusResult={!calculation.isIdle}
+          focusResult={!calculation.isIdle && !mesa.automatico}
           abrirMes={calculation.isSuccess && mesAbierto !== locationKey ? handoff?.mes : undefined}
           onMesAbierto={marcarMesAbierto}
         />
       )}
+      </Mesa>
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, XCircle, ChevronDown } from 'lucide-react'
@@ -10,7 +12,7 @@ import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { conOrigen } from '../caso/certificados'
-import { formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { normalizeServiceMoratoria, withDifferentialData, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
@@ -130,9 +132,14 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
   )
 }
 
-export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; onSumar?: () => void }) {
+export function MoratoriaResult({ resultado, enfocar = true, onSumar }: {
+  resultado: Resultado
+  /** Lleva el foco al resultado; si la cuenta se rehízo sola, no. */
+  enfocar?: boolean
+  onSumar?: () => void
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current?.focus(), [resultado])
+  useEffect(() => { if (enfocar) heading.current?.focus() }, [resultado, enfocar])
   const cubiertos = resultado.meses_faltantes - resultado.meses_faltantes_tras_el_plan
   const porcentaje = Math.min(100, Math.round((resultado.meses_con_aportes / resultado.meses_exigidos) * 100))
   const conPlan = Math.min(100, Math.round(((resultado.meses_con_aportes + cubiertos) / resultado.meses_exigidos) * 100))
@@ -225,23 +232,42 @@ export function MoratoriaPage() {
     },
   })
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  /** La solicitud que sale de lo cargado, o qué le falta. */
+  function leer(): { body?: Solicitud; faltan: Record<string, string> } {
     const next: Record<string, string> = {}
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) next.fecha = 'Ingresá la fecha de la solicitud.'
     if (sexo !== 'mujer' && sexo !== 'varon') next.sexo = 'Elegí el sexo a efectos del régimen.'
     if (!/^\d{4}-\d{2}-\d{2}$/.test(nacimiento)) next.nacimiento = 'Ingresá la fecha de nacimiento.'
     if (!/^\d+$/.test(cuotas) || Number(cuotas) < 1 || Number(cuotas) > 120) next.cuotas = 'Entre 1 y 120 cuotas.'
-    setErrores(next)
-    if (Object.keys(next).length) return
-    plan.mutate({
-      fecha_solicitud: fecha,
-      afiliado: { sexo: sexo as 'mujer' | 'varon', fecha_nacimiento: nacimiento },
-      servicios: servicios as Solicitud['servicios'],
-      cuotas: Number(cuotas),
-      ...(calculo?.result.haber_inicial ? { haber_estimado: calculo.result.haber_inicial } : {}),
-    })
+    if (Object.keys(next).length) return { faltan: next }
+    return {
+      faltan: next,
+      body: {
+        fecha_solicitud: fecha,
+        afiliado: { sexo: sexo as 'mujer' | 'varon', fecha_nacimiento: nacimiento },
+        servicios: servicios as Solicitud['servicios'],
+        cuotas: Number(cuotas),
+        ...(calculo?.result.haber_inicial ? { haber_estimado: calculo.result.haber_inicial } : {}),
+      },
+    }
   }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const { body, faltan } = leer()
+    setErrores(faltan)
+    if (body) plan.mutate(body)
+  }
+
+  const mesa = useMesa({
+    resultado, claves: [fecha, sexo, nacimiento, cuotas], calculando: plan.isPending,
+    conErrores: Object.keys(errores).length > 0 || Boolean(plan.data?.error) || plan.isError,
+    recalcular: () => {
+      const { body } = leer()
+      if (body) plan.mutate(body)
+      return Boolean(body)
+    },
+  })
 
   function sumar() {
     if (!resultado) return
@@ -277,7 +303,15 @@ export function MoratoriaPage() {
         Cuántos meses faltan para los 30 años y cuáles se pueden regularizar con cada ley.
       </PageHeader>
 
-      <form noValidate onSubmit={submit} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
+      <Mesa mesa={mesa} id="moratoria"
+        datos={[
+          { rotulo: 'Solicitud', valor: formatIsoDate(fecha) },
+          { rotulo: 'Nacimiento', valor: formatIsoDate(nacimiento) },
+          { rotulo: 'Servicios del caso', valor: String(servicios.length) },
+          { rotulo: 'Cuotas', valor: cuotas },
+        ]}
+        lectura={resultado && { rotulo: 'Para los 30 años', valor: resultado.meses_faltantes ? contar(resultado.meses_faltantes, 'mes', 'meses') : 'No falta nada' }}
+        formulario={<form noValidate onSubmit={submit} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
         {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title="Revisá estos campos antes de seguir" />}
         <p className="m-0 text-sm text-slate-700">
           {servicios.length
@@ -312,10 +346,12 @@ export function MoratoriaPage() {
         <button type="submit" className="inicio-primario justify-self-end" aria-disabled={plan.isPending}>
           {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}
         </button>
-      </form>
-
-      {resultado && <MoratoriaResult resultado={resultado} onSumar={sumar} />}
-      {resultado && <Link to="/caso" className={secondaryButton + ' justify-self-start'}>Ir a la carga del caso</Link>}
+      </form>}>
+        {resultado && <>
+          <MoratoriaResult resultado={resultado} enfocar={!mesa.automatico} onSumar={sumar} />
+          <Link to="/caso" className={secondaryButton + ' justify-self-start'}>Ir a la carga del caso</Link>
+        </>}
+      </Mesa>
     </div>
   )
 }

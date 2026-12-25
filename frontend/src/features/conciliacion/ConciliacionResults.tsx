@@ -17,12 +17,10 @@ import {
   etiquetaDeCausa, grupoDe, gruposDeCausas, textoDeProcedencia, tiposDelMes,
   type CampoDelDetalle, type Causa, type ConciliacionResultado, type DetalleBorrador, type MesConciliado,
 } from './conciliacionDraft'
+import { conSigno, esCero } from './lectura'
 
 type Concepto = ConciliacionResultado['conceptos'][number]
 
-const esCero = (valor: string) => !/[1-9]/.test(valor)
-/** «+» o «−» como llega de la API; cero, sin signo. Solo da formato. */
-const conSigno = (monto: string) => (monto.startsWith('-') || esCero(monto) ? formatPesos(monto) : `+${formatPesos(monto)}`)
 const MESES_A_LA_VISTA = 24
 
 function valorDe(valor: string | undefined, unidad: Concepto['unidad']) {
@@ -46,6 +44,10 @@ function origenDelCalculado({ concepto, calculado }: Concepto, resultado: Concil
 
 function Conceptos({ resultado, procedencias }: { resultado: ConciliacionResultado; procedencias?: DetalleBorrador['procedencias'] }) {
   const sinDato = resultado.conceptos.filter(({ estado, informado }) => estado === 'sin_dato' && informado === undefined)
+  // Si todo salió del mismo lugar se dice una vez, debajo.
+  const lugares = new Set(procedencias && resultado.conceptos.filter(({ informado }) => informado !== undefined)
+    .map(({ concepto }) => textoDeProcedencia(procedencias[concepto as CampoDelDetalle])))
+  const unico = lugares.size === 1 ? [...lugares][0] : undefined
   return (
     <section aria-labelledby="conciliacion-conceptos" className="surface table-card grid gap-3 p-4 sm:p-6">
       <h2 id="conciliacion-conceptos" className="surface-heading m-0">Dato por dato</h2>
@@ -71,7 +73,7 @@ function Conceptos({ resultado, procedencias }: { resultado: ConciliacionResulta
                   <td className="tabular-amount text-end" data-label="Documento">
                     <span className="conciliacion-valor">
                       {valorDe(informado, unidad)}
-                      {informado !== undefined && procedencias && (
+                      {informado !== undefined && procedencias && !unico && (
                         <small>{textoDeProcedencia(procedencias[concepto.concepto as CampoDelDetalle])}</small>
                       )}
                     </span>
@@ -93,6 +95,7 @@ function Conceptos({ resultado, procedencias }: { resultado: ConciliacionResulta
           </tbody>
         </table>
       </DataTableRegion>
+      {unico && <p className="planilla-nota m-0">Origen de los datos del documento: {unico}.</p>}
       {sinDato.length > 0 && (
         <p className="m-0 text-sm text-slate-700">
           <strong>Sin conciliar:</strong> el documento no informa: {sinDato.map(({ nombre }) => nombre).join(', ')}. Esa parte no se comparó.
@@ -161,6 +164,23 @@ function Causas({ explicacion, desde, hasta, onVerMeses }: {
 
 const dato = (valor: string | undefined, formato: (texto: string) => string) => (valor === undefined ? '—' : formato(valor))
 
+/** El mismo dato en las dos cuentas, uno arriba del otro. Si es igual, una sola vez. */
+function Par({ rotulo, documento, iusia, nota }: { rotulo: string; documento: string; iusia: string; nota?: string }) {
+  return (
+    <td className="tabular-amount text-end conciliacion-par" data-label={rotulo}>
+      <span>
+        {documento === iusia && !nota ? documento : (
+          <>
+            <span><small>Documento</small> {documento}</span>
+            <span data-iusia><small>Iusia</small> {iusia}</span>
+            {nota && <small>{nota}</small>}
+          </>
+        )}
+      </span>
+    </td>
+  )
+}
+
 /** `oculta`: no pasa el filtro o queda más abajo. En el papel van todas. */
 function Fila({ mes, oculta }: { mes: MesConciliado; oculta: boolean }) {
   const { informado, calculado, causa, detalle, diferencia } = mes
@@ -175,16 +195,11 @@ function Fila({ mes, oculta }: { mes: MesConciliado; oculta: boolean }) {
           : <StatusPill tone="positive" icon={CheckCircle2}>Coincide</StatusPill>}
       </td>
       <td className="tabular-amount text-end font-semibold" data-label="Diferencia">{dato(diferencia, conSigno)}</td>
-      <td className="tabular-amount text-end" data-label="Remuneración en el documento">{dato(informado?.remuneracion, formatPesos)}</td>
-      <td className="tabular-amount text-end" data-label="Coeficiente en el documento">{dato(informado?.coeficiente, formatDecimal)}</td>
-      <td className="tabular-amount text-end" data-label="Actualizada en el documento">{dato(informado?.actualizada, formatPesos)}</td>
-      <td className="tabular-amount text-end conciliacion-iusia" data-label="Remuneración en Iusia">
-        {calculado?.originales
-          ? <>{formatPesosExacto(calculado.tomada_exacta!)}<small className="block">{formatOriginales(calculado.originales)}</small></>
-          : dato(calculado?.tomada ?? calculado?.remuneracion, formatPesos)}
-      </td>
-      <td className="tabular-amount text-end conciliacion-iusia" data-label="Coeficiente en Iusia">{dato(calculado?.coeficiente, formatDecimal)}</td>
-      <td className="tabular-amount text-end conciliacion-iusia" data-label="Actualizada en Iusia">{dato(calculado?.actualizada, formatPesos)}</td>
+      <Par rotulo="Remuneración" documento={dato(informado?.remuneracion, formatPesos)}
+        iusia={calculado?.originales ? formatPesosExacto(calculado.tomada_exacta!) : dato(calculado?.tomada ?? calculado?.remuneracion, formatPesos)}
+        nota={calculado?.originales && formatOriginales(calculado.originales)} />
+      <Par rotulo="Coeficiente" documento={dato(informado?.coeficiente, formatDecimal)} iusia={dato(calculado?.coeficiente, formatDecimal)} />
+      <Par rotulo="Actualizada" documento={dato(informado?.actualizada, formatPesos)} iusia={dato(calculado?.actualizada, formatPesos)} />
     </tr>
   )
 }
@@ -224,7 +239,7 @@ function Meses({ meses, resumen, filtro, onFiltro }: {
       <DataTableControls summary={`${elegidos.length} de ${meses.length} meses`} filters={filtros} activeFilter={activo} onFilterChange={onFiltro}
         showPeriodSearch={meses.length > MESES_A_LA_VISTA} periodQuery={busqueda} onPeriodQueryChange={setBusqueda}
         density={densidad} onDensityChange={setDensidad} />
-      <DataTableRegion labelledBy="conciliacion-meses-titulo" minWidth="78rem">
+      <DataTableRegion labelledBy="conciliacion-meses-titulo" minWidth="52rem">
         <table className={`data-table is-stackable conciliacion-tabla ${densidad === 'compact' ? 'is-compact' : ''}`}>
           <caption className="sr-only">Cada mes en las dos cuentas. La diferencia es Iusia menos el documento.</caption>
           <thead>
@@ -232,17 +247,14 @@ function Meses({ meses, resumen, filtro, onFiltro }: {
               <th scope="col" className="text-start">Mes</th>
               <th scope="col" className="text-start">Por qué</th>
               <th scope="col" className="text-end">Diferencia</th>
-              <th scope="col" className="text-end">Remuneración<small>Documento</small></th>
-              <th scope="col" className="text-end">Coeficiente<small>Documento</small></th>
-              <th scope="col" className="text-end">Actualizada<small>Documento</small></th>
-              <th scope="col" className="text-end conciliacion-iusia">Remuneración<small>Iusia</small></th>
-              <th scope="col" className="text-end conciliacion-iusia">Coeficiente<small>Iusia</small></th>
-              <th scope="col" className="text-end conciliacion-iusia">Actualizada<small>Iusia</small></th>
+              <th scope="col" className="text-end">Remuneración</th>
+              <th scope="col" className="text-end">Coeficiente</th>
+              <th scope="col" className="text-end">Actualizada</th>
             </tr>
           </thead>
           <tbody>
             {meses.map((mes) => <Fila key={mes.tipo + mes.periodo} mes={mes} oculta={!vistos.has(mes)} />)}
-            {!vistos.size && <tr className="no-print"><td colSpan={9} className="table-empty">Ningún mes con ese filtro.</td></tr>}
+            {!vistos.size && <tr className="no-print"><td colSpan={6} className="table-empty">Ningún mes con ese filtro.</td></tr>}
           </tbody>
         </table>
       </DataTableRegion>

@@ -156,7 +156,6 @@ function IndicesGraficoPanel({
         ? [{
             id: punto.periodo,
             label: formatPeriodo(punto.periodo),
-            shortLabel: formatPeriodo(punto.periodo),
             value: punto.variacion_mensual,
             tooltipRows: [{ label: 'Valor', value: formatDecimal(punto.valor) }],
           }]
@@ -171,7 +170,7 @@ function IndicesGraficoPanel({
   const failedExtras = comparadas.filter((s) => extras[s]?.isError).map((s) => SERIES_BY_KEY[s].nombre)
 
   return (
-    <div className="indices-grafico grid gap-3">
+    <div className="indices-grafico lamina-grafico">
       <div className="indices-grafico-controles">
         <div role="group" aria-label="Métrica del gráfico" className="segmented-group indices-metrica">
           <button
@@ -182,7 +181,7 @@ function IndicesGraficoPanel({
             aria-describedby={comparadas.length > 1 ? 'indices-metrica-motivo' : undefined}
             onClick={() => onMetrica('nivel')}
           >
-            {allowDualLevel ? 'Nivel (doble eje)' : 'Nivel del índice'}
+            {allowDualLevel ? 'Nivel de cada una' : 'Nivel del índice'}
           </button>
           <button
             type="button"
@@ -252,8 +251,7 @@ function IndicesGraficoPanel({
         <InteractiveLineChart
           periods={aligned.periods}
           series={lineSeries}
-          dualAxis={allowDualLevel && effectiveMetrica === 'nivel' && lineSeries.length === 2}
-          zeroBaseline={effectiveMetrica === 'variacion'}
+          separadas={allowDualLevel && effectiveMetrica === 'nivel' && lineSeries.length === 2}
           ariaLabel={`Gráfico comparativo de ${lineSeries.map((s) => s.label).join(' y ')}. Usá las flechas para recorrer los períodos.`}
           chartKey={`line-${seriePrincipal}-${activeExtras.join(',')}-${meses}-${effectiveMetrica}`}
           tooltipExtras={!isComparing && effectiveMetrica === 'nivel'

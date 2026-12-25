@@ -127,7 +127,7 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
   return (
     <section aria-labelledby={id} className="grid min-w-0 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={id} className="surface-heading m-0 text-xl">Resultado</h2>
+        <h2 id={id} tabIndex={-1} className="surface-heading m-0 text-xl">Resultado</h2>
         {report}
       </div>
       {apiEnv.mode === 'mock' && (

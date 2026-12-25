@@ -90,7 +90,7 @@ export function EstimacionDelHaber({ evaluada, via, alta, datos, onContinuar }: 
       )}
       {falta === 'base' && (
         <p className="m-0 max-w-prose text-slate-700">
-          Para saber cuánto cobraría falta la base. Importá la Historia Laboral arriba, cargá las remuneraciones en el paso siguiente o escribí el promedio, si ya lo tenés.
+          Para saber cuánto cobraría falta la base. Importá la Historia Laboral, cargá las remuneraciones en el paso siguiente o escribí el promedio, si ya lo tenés.
         </p>
       )}
 

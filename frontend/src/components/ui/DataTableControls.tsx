@@ -71,7 +71,7 @@ export function DataTableControls({
               value={periodQuery}
               onChange={(event) => onPeriodQueryChange(event.target.value)}
               placeholder="Período (ej. 2026)"
-              className="w-28 min-w-0 border-0 bg-transparent p-0 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
+              className="w-32 min-w-0 border-0 bg-transparent p-0 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
             />
           </label>
         )}

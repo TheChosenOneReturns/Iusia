@@ -191,7 +191,7 @@ describe('Volver a la consulta', () => {
     // Elegir otra prestación acá vuelve a ser la del caso.
     await user.selectOptions(screen.getByLabelText(/Prestación a evaluar/), 'edad_avanzada')
     expect(store.get('derecho.prestacion')).toBeUndefined()
-    expect(screen.getByText(/La evaluación anterior no corresponde/)).toBeVisible()
+    expect(veredicto()?.closest('[inert]')).not.toBeNull()
   })
 
   it('un caso con solo la consulta se abre en ella; si siguió con la carga, en la carga', () => {

@@ -223,74 +223,50 @@
   }
 }
 
-/* Haberes percibidos como libro compacto. */
-.payment-ledger {
-  display: grid;
-  gap: 0.5rem;
-}
+/*
+ * El libro de meses (§21.1bw): una hoja de cuentas. Los renglones son del papel, los campos no tienen caja hasta que se tocan y
+ * el importe se lee con sus puntos.
+ */
+.payment-ledger { --renglon: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 17%, transparent); display: grid; gap: 0.625rem; }
+.payment-ledger-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 
-.payment-ledger-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
-  background: var(--surface-recessed);
-}
+.tira-meses { display: flex; align-items: end; gap: 2px; block-size: 3.4rem; padding-block-end: 1.05rem; }
+.tira-meses i { position: relative; flex: 1 1 0; display: flex; align-items: end; max-inline-size: 1.4rem; block-size: 100%; cursor: pointer; }
+.tira-meses b { inline-size: 100%; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 44%, var(--surface-paper)); transition: block-size 420ms var(--ease-out), background-color var(--dur-fast); }
+.tira-meses i:hover b { background: var(--hue, var(--tone-accent-accent)); }
+.tira-meses i[data-falta] { cursor: default; }
+.tira-meses i[data-falta] b { block-size: 100% !important; border: 1px dashed var(--tone-warning-accent); background: var(--tone-warning-bg); }
+.tira-meses i[data-anio]::after { content: attr(data-anio); position: absolute; inset-block-start: calc(100% + 0.15rem); inset-inline-start: 0; color: var(--text-muted); font-size: 0.6875rem; font-style: normal; font-weight: 600; line-height: 1; }
 
 .payment-ledger-head,
-.payment-ledger-row {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
-  gap: 0.5rem;
-  align-items: center;
-}
+.payment-ledger-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem; gap: 0 0.5rem; align-items: center; }
+.payment-ledger-head { padding: 0 0.25rem 0.4rem; border-block-end: 1.5px solid color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 58%, transparent); color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; }
+.payment-ledger-head span:nth-child(1), .payment-ledger-head span:nth-child(3) { text-align: end; }
+.payment-ledger-head span:nth-child(3) { padding-inline-end: 0.7rem; }
+.payment-ledger-head span:nth-child(2) { padding-inline-start: 0.7rem; }
 
-.payment-ledger-head {
-  padding-inline: 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
+.payment-ledger-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.payment-ledger-rows:has(> :nth-child(25)) { max-block-size: min(38rem, 70vh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.payment-ledger-rows > li { border-block-end: 1px solid var(--renglon); }
 
-.payment-ledger-head span:nth-child(1),
-.payment-ledger-head span:nth-child(3) {
-  text-align: end;
-}
+.payment-ledger-row { padding: 0.15rem 0.25rem; transition: background-color var(--dur-fast) var(--ease-out); }
+.payment-ledger-row:hover { background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 5%, transparent); }
+.payment-ledger-row:focus-within { background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 8%, transparent); }
+.payment-ledger-row:focus-within .payment-ledger-index { color: var(--hue, var(--tone-accent-accent)); font-weight: 650; }
+.payment-ledger-row[data-invalid] { background: var(--tone-danger-bg); }
 
-.payment-ledger-rows {
-  display: grid;
-  gap: 0.125rem;
-  max-block-size: min(34rem, 65vh);
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-  overscroll-behavior: contain;
+/* La caja aparece al tocar el campo, o si algo está mal. */
+.payment-ledger-row .wizard-control:not(:focus, [aria-invalid="true"]) { border-color: transparent; background-color: transparent; box-shadow: none; }
+.payment-ledger-row .wizard-control:hover:not(:focus, [aria-invalid="true"]) { border-color: var(--border-subtle); }
+.ledger-celda { position: relative; display: block; min-inline-size: 0; }
+.ledger-importe { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-inline: calc(0.625rem + 1px); overflow: hidden; color: var(--text-primary); font-size: 0.9375rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.ledger-celda:focus-within .ledger-importe { display: none; }
+.ledger-celda:not(:focus-within):has(.ledger-importe) input { color: transparent; }
+@media (hover: hover) {
+  .payment-ledger-row :is(.payment-ledger-remove, .fecha-campo-btn, .campo-desplegable-chevron) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+  .payment-ledger-row:is(:hover, :focus-within) :is(.payment-ledger-remove, .fecha-campo-btn, .campo-desplegable-chevron) { opacity: 1; }
 }
-
-/* La serie del cargo es corta: hasta 12 filas se ve entera, sin desplazamiento propio que esconda la última. */
-.serie-cargo .payment-ledger-rows:not(:has(> :nth-child(13))) {
-  max-block-size: none;
-  overflow: visible;
-}
-
-.payment-ledger-row {
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.5rem;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.payment-ledger-row:hover {
-  background: var(--table-row-hover);
-}
-
-.payment-ledger-row[data-invalid] {
-  background: var(--tone-danger-bg);
-}
+@media (forced-colors: active) { .ledger-importe { display: none; } .ledger-celda input { color: FieldText !important; } }
 
 .payment-ledger-index {
   color: var(--text-muted);
@@ -326,9 +302,12 @@
   font-weight: 500;
 }
 
+.payment-ledger-note[data-repetida] { display: none; }
+
 .payment-ledger-note {
   grid-column: 2 / -1;
   margin: 0;
+  padding: 0 0.7rem 0.4rem;
   color: var(--color-slate-700);
   font-size: 0.8125rem;
 }
@@ -802,29 +781,16 @@
   }
 }
 
-/*
- * Libro mensual simple (período e importe) en teléfonos angostos: el mes no entraba en media fila («septiem…»).
- * Cada fila pasa a dos renglones: el mes entero arriba y el importe abajo, con el número y la cruz a los costados.
- */
-@media (max-width: 29.99rem) {
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-head { display: none; }
-
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row {
-    grid-template-columns: 1.5rem minmax(0, 1fr) 2.75rem;
-    grid-template-areas:
-      "n periodo quitar"
-      "n monto .";
-    row-gap: 0.25rem;
-    padding-block: 0.5rem;
-    border-block-end: 1px solid var(--border-subtle);
-    border-radius: 0;
-  }
-
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-index { grid-area: n; align-self: start; padding-block-start: 0.75rem; }
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > :is(input[type="month"], .fecha-campo-raiz) { grid-area: periodo; }
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > input[inputmode="decimal"] { grid-area: monto; }
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-remove { grid-area: quitar; }
-  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-note { grid-column: 2 / -1; }
+/* En un teléfono el mes se elige tocándolo: sin el botón del calendario entra entero, con su importe al lado. */
+@media (max-width: 39.99rem) {
+  .payment-ledger .fecha-campo-btn { display: none; }
+  .payment-ledger .payment-ledger-row :is(.wizard-control, .fecha-campo-input) { padding-inline: 0.4rem; font-size: 0.875rem; }
+  .payment-ledger .ledger-importe { padding-inline: calc(0.4rem + 1px); font-size: 0.875rem; }
+  .payment-ledger :is(.payment-ledger-head, .payment-ledger-row) { gap: 0; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) :is(.payment-ledger-head, .payment-ledger-row) { grid-template-columns: 1.4rem minmax(0, 1.4fr) minmax(0, 1fr) 2rem; }
+  .payment-ledger[data-amount-columns] :is(.payment-ledger-head, .payment-ledger-row) { grid-template-columns: 1.4rem minmax(0, 1.25fr) minmax(0, 1fr) 2rem; }
+  .payment-ledger .fecha-campo-input { font-size: 0.8125rem !important; }
+  .payment-ledger .payment-ledger-remove { inline-size: 2rem; }
 }
 
 .comparativo-opcion {

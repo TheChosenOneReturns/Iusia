@@ -230,7 +230,10 @@ describe('E3-03 · PaymentLedger, LiquidationResults y Excel', () => {
 
     const conceptos = screen.getByRole('region', { name: 'Control de conceptos y descuentos' })
     expect(conceptos).toHaveTextContent('Aguinaldo (SAC)')
-    expect(conceptos).toHaveTextContent('Suplemento 125 bis y subsidios')
+    expect(conceptos).toHaveTextContent('Suplemento 125 bis$ 15.129,03')
+    expect(conceptos).toHaveTextContent('Subsidios y bonos$ 145.777,43')
+    // Lo que no está se dice una vez, sin un recuadro por cada cosa.
+    expect(conceptos).toHaveTextContent('No hay en esta liquidación: pagos reconocidos ni a cuenta, retenciones y aporte al INSSJP.')
     expect(conceptos).toHaveTextContent('cajas provinciales')
     await user.click(within(conceptos).getByRole('button', { name: 'Ver esos meses en la tabla' }))
     expect(within(table).getByRole('row', { name: new RegExp(primerPeriodo) })).not.toHaveClass('screen-filtered')

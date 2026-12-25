@@ -609,24 +609,24 @@
 }
 
 /* ── Las fechas de cese: doce columnas que se recorren, con la lectura de la elegida arriba. */
-.cese-grafico { display: grid; gap: 1rem; overflow: hidden; padding: clamp(1rem, 2.6vw, 1.75rem) clamp(0.75rem, 2vw, 1.25rem) 0; border-radius: 1.1rem; background: linear-gradient(180deg, color-mix(in oklab, var(--hue) 5%, var(--surface-paper)), color-mix(in oklab, var(--hue) 17%, var(--surface-paper))); }
+.cese-grafico { display: grid; gap: 1rem; overflow: hidden; padding: clamp(1rem, 2.6vw, 1.75rem) clamp(0.75rem, 2vw, 1.25rem) 0; border-radius: 1.25rem; color-scheme: dark; color: var(--text-on-ink); background: radial-gradient(44rem 24rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, #8b6cf5) 20%, transparent), transparent 68%), linear-gradient(160deg, var(--verdict-from), #1d1246 78%); }
 .cese-lectura { display: grid; align-content: start; gap: 0.15rem; min-block-size: 7.5rem; padding-inline: 0.25rem; }
-.cese-fecha { color: var(--hue); font-weight: 650; }
-.cese-lectura strong { color: var(--text-primary); font-family: var(--font-display); font-size: clamp(1.75rem, 1.3rem + 2vw, 2.9rem); font-weight: 420; letter-spacing: -0.028em; line-height: 1.08; }
-.cese-detalle { max-inline-size: 38rem; color: var(--text-secondary); font-size: 0.9375rem; }
+.cese-fecha { color: var(--hue-tinta, #c7a6ff); font-weight: 650; }
+.cese-lectura strong { color: #fff; font-family: var(--font-display); font-size: clamp(1.75rem, 1.3rem + 2vw, 2.9rem); font-weight: 420; letter-spacing: -0.028em; line-height: 1.08; }
+.cese-detalle { max-inline-size: 38rem; color: var(--text-on-ink-soft); font-size: 0.9375rem; }
 .cese-campo { position: relative; block-size: clamp(11rem, 24vw, 16rem); }
 .cese-columnas { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: clamp(2px, 0.5vw, 7px); }
-.cese-columna { position: relative; flex: 1 1 0; min-inline-size: 0; border-radius: clamp(4px, 0.8vw, 11px) clamp(4px, 0.8vw, 11px) 0 0; background: color-mix(in oklab, var(--hue) 42%, var(--surface-paper)); font-style: normal; transform-origin: 50% 100%; transition: background-color 200ms, translate 420ms var(--resorte); }
-.cese-columna[data-no] { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--hue) 34%, transparent) 0 2px, transparent 2px 8px); }
-.cese-columna[data-elegida] { background: var(--hue); translate: 0 -0.5rem; box-shadow: 0 0.75rem 0 var(--hue); }
-.cese-columna[data-no][data-elegida] { background: var(--text-secondary); box-shadow: 0 0.75rem 0 var(--text-secondary); }
-.cese-columna span { position: absolute; inset: auto 0 0.8rem; color: var(--text-primary); font-size: clamp(0.6875rem, 0.62rem + 0.25vw, 0.875rem); font-weight: 650; text-align: center; }
-.cese-columna[data-elegida] span { color: var(--surface-paper); }
-.cese-columna[data-mejor]::before { content: ''; position: absolute; inset: -0.95rem auto auto 50%; inline-size: 0.55rem; aspect-ratio: 1; border-radius: 50%; background: var(--tone-accent-accent); translate: -50% 0; }
+.cese-columna { position: relative; flex: 1 1 0; min-inline-size: 0; border-radius: clamp(4px, 0.8vw, 11px) clamp(4px, 0.8vw, 11px) 0 0; background: color-mix(in oklab, var(--hue-tinta, #c7a6ff) 40%, #1a1140); font-style: normal; transform-origin: 50% 100%; transition: background-color 200ms, translate 420ms var(--resorte); }
+.cese-columna[data-no] { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--hue-tinta, #c7a6ff) 46%, transparent) 0 2px, transparent 2px 8px); }
+.cese-columna[data-elegida] { background: var(--hue-tinta, #c7a6ff); translate: 0 -0.5rem; box-shadow: 0 0.75rem 0 var(--hue-tinta, #c7a6ff); }
+.cese-columna[data-no][data-elegida] { background: #b9b1d8; box-shadow: 0 0.75rem 0 #b9b1d8; }
+.cese-columna span { position: absolute; inset: auto 0 0.8rem; color: #fff; font-size: clamp(0.6875rem, 0.62rem + 0.25vw, 0.875rem); font-weight: 650; text-align: center; }
+.cese-columna[data-elegida] span { color: #170f36; }
+.cese-columna[data-mejor]::before { content: ''; position: absolute; inset: -0.95rem auto auto 50%; inline-size: 0.55rem; aspect-ratio: 1; border-radius: 50%; background: #fff; translate: -50% 0; }
 .cese-campo input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .cese-campo:has(input:focus-visible) .cese-columna[data-elegida] { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .cese-pluma { position: absolute; overflow: visible; translate: -50% -0.5rem; pointer-events: none; filter: drop-shadow(0 3px 4px rgb(10 6 32 / 0.3)); transition: inset 190ms cubic-bezier(0.3, 0, 0.2, 1); }
-.cese-clave { margin: 0 calc(-1 * clamp(0.75rem, 2vw, 1.25rem)); padding: 0.55rem 1rem; background: var(--surface-paper); color: var(--text-secondary); font-size: 0.8125rem; }
+.cese-clave { margin: 0 calc(-1 * clamp(0.75rem, 2vw, 1.25rem)); padding: 0.55rem 1rem; background: #120b2c; color: var(--text-on-ink-soft); font-size: 0.8125rem; }
 @media (prefers-reduced-motion: no-preference) {
   .cese-columna { animation: columna-crece 760ms var(--ease-out) backwards; }
   .cese-lectura strong { animation: lectura-cambia 260ms var(--ease-out); }

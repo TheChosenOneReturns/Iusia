@@ -1,3 +1,5 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Signpost } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -12,7 +14,7 @@ import { CalculatingState } from '../../components/ui/StateIllustration'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 import { esDeLaCarga } from '../caso/camposDeLaCarga'
 import { CaseInput, CaseSelect } from '../caso/CaseFields'
 import type { CaseDetails } from '../caso/caseDraft'
@@ -61,8 +63,6 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
   const camposDeBase = Object.fromEntries((encuadre.variables?.regimenes ?? []).flatMap(({ regimen }, i) =>
     ['remuneracion_cargo', 'promedio_remuneraciones'].map((campo) => [`regimenes.${i}.datos.${campo}`, `base.${regimen}`])))
 
-  useEffect(() => { if (resultado) titulo.current?.focus() }, [resultado])
-
   function editar(regimen: SpecialRegime, cambio: Partial<DatosCargados>) {
     setBorrador((actual) => ({ ...actual, [regimen]: { ...sinDatos, ...actual[regimen], ...cambio } }))
     setErrores({})
@@ -76,6 +76,19 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
     setErrores(siguientes)
     if (solicitud) encuadre.mutate(solicitud)
   }
+
+  const mesa = useMesa({
+    resultado, claves: [borrador], calculando: encuadre.isPending,
+    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi) || encuadre.isError,
+    recalcular: () => {
+      const { solicitud } = caso ? armarEncuadre(caso, borrador) : {}
+      if (solicitud) encuadre.mutate(solicitud)
+      return Boolean(solicitud)
+    },
+  })
+  const { automatico } = mesa
+  // Si la comparación se rehízo sola, el foco sigue en el dato que se está cambiando.
+  useEffect(() => { if (resultado && !automatico) titulo.current?.focus() }, [resultado, automatico])
 
   /** Calcula la vía completa y la deja como el caso en curso: la carga queda con ese régimen. */
   function elegir(via: Via) {
@@ -113,7 +126,17 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
         </div>
       ) : (
-        <form noValidate onSubmit={comparar} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para comparar regímenes">
+        <Mesa mesa={mesa} id="encuadre"
+          datos={[
+            { rotulo: 'Alta', valor: formatPeriodo(caso.periodo_alta) },
+            { rotulo: 'Servicios', valor: String(caso.servicios.length) },
+            ...aPreguntar.map((regimen) => {
+              const base = borrador[regimen]?.base
+              return { rotulo: regimeLabels[regimen], valor: base ? formatPesos(base) : 'Sin importe' }
+            }),
+          ]}
+          lectura={resultado && { rotulo: 'Vías que se cumplen', valor: `${resultado.vias.filter((via) => estadoDeVia(via) !== 'no_cumple').length} de ${resultado.vias.length}` }}
+          formulario={<form noValidate onSubmit={comparar} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para comparar regímenes">
           {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title="Revisá estos importes antes de comparar" />}
           <p className="m-0 text-sm text-slate-700">
             Caso con alta en <span className="font-semibold tabular-amount">{formatPeriodo(caso.periodo_alta)}</span> y {caso.servicios.length === 1 ? 'un servicio' : `${caso.servicios.length} servicios`}.{' '}
@@ -159,10 +182,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           <button type="submit" className="inicio-primario justify-self-end" aria-disabled={encuadre.isPending}>
             {encuadre.isPending ? 'Comparando…' : 'Comparar regímenes'}
           </button>
-        </form>
-      )}
-
-      {encuadre.isPending && <CalculatingState label="Evaluando cada vía" />}
+        </form>}>
       {resultado && (
         <section aria-labelledby="encuadre-resultado" className="grid min-w-0 gap-4">
           <div className="surface billetera grid gap-3">
@@ -199,6 +219,9 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           <CriteriosAplicados criterios={resultado.criterios} />
         </section>
       )}
+        </Mesa>
+      )}
+      {encuadre.isPending && !automatico && <CalculatingState label="Evaluando cada vía" />}
     </div>
   )
 }

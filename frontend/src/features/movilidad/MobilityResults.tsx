@@ -1,37 +1,23 @@
 import { BriefcaseBusiness, Gavel, Landmark, Scale } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { apiEnv } from '../../api/client'
-import { DataTableControls } from '../../components/ui/DataTableControls'
-import { usePersistentDensity } from '../../lib/usePersistentDensity'
-import { DataTableRegion } from '../../components/ui/DataTableRegion'
-import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { formulaNames } from '../../lib/courtIntervals'
 import { formatPeriodo, formatPesos } from '../../lib/format'
-import { useChangedCells } from '../../lib/useChangedCells'
-import { valoresEnTexto } from '../../lib/valoresOficiales'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { movementReport } from '../exportacion/reportData'
+import { crearMesLeido, MesLeidoContext } from '../../lib/mesLeido'
+import { PlanillaDeMovilidad, type MobilityRow } from './PlanillaDeMovilidad'
 import { MesesDelRegimen } from './MesesDelRegimen'
 import { MobilityChart } from './MobilityChart'
 import { esDelRegimen, nombresDeEscenarios, type MovementResult } from './movementDraft'
-import { detalleDelRegimen } from './regimenMovil'
-import { StateIllustration } from '../../components/ui/StateIllustration'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { ResumenExcepciones } from './ResumenExcepciones'
 import type { ResumenDeExcepciones } from './excepcionesCalculo'
-
-type MobilityFilter = 'all' | 'adjusted'
-
-type MobilityRow = MovementResult['meses'][number] & { scenario: string; isJudicial: boolean }
-
-const comparedFields = ['movilidad', 'haber'] as const
-const rowKey = (row: MobilityRow) => row.periodo + row.scenario
 
 /**
  * Cada mes del criterio legal seguido del mismo mes con sentencia. Un mes que solo trae la sentencia se muestra
@@ -53,10 +39,6 @@ function buildRows(legal: MovementResult | undefined, judicial?: MovementResult)
   if (onlyCourt.length === 0) return rows
   return [...rows, ...onlyCourt.map((month) => ({ ...month, scenario: judicialCorto, isJudicial: true }))]
     .sort((a, b) => a.periodo.localeCompare(b.periodo))
-}
-
-function isNonZeroAdjustment(value: string) {
-  return !/^[+-]?0+(?:\.0+)?$/.test(value.trim())
 }
 
 function MovementTotal({
@@ -146,54 +128,14 @@ export function MobilityResults({
   const special = esDelRegimen(judicial)
   const names = nombresDeEscenarios(judicial)
   const title = useRef<HTMLHeadingElement>(null)
-  const [filter, setFilter] = useState<MobilityFilter>('all')
-  const [periodQuery, setPeriodQuery] = useState('')
-  const [density, setDensity] = usePersistentDensity()
-  const [showAllColumns, setShowAllColumns] = useState(false)
-  const [detail, setDetail] = useState<MobilityRow>()
-
+  const [enlace] = useState(crearMesLeido)
   const rows = useMemo(() => buildRows(legal, judicial), [legal, judicial])
   const regimeMonths = useMemo(() => (judicial?.meses ?? []).flatMap(({ periodo, haber, haber_garantizado, regimen_especial }) => regimen_especial
     ? [{ periodo, haber, regimen: regimen_especial, ...(haber_garantizado && haber_garantizado !== haber ? { nota: 'Se paga el mínimo' } : {}) }]
     : []), [judicial])
-  const hasSupplement = rows.some((row) => row.suplemento_smvm !== undefined)
-  const hasBonus = rows.some((row) => row.bono_previsional !== undefined)
-  const hasZone = rows.some((row) => row.bonificacion_zona_austral !== undefined)
-  const hasMinimum = rows.some((row) => row.haber_garantizado !== undefined)
-  const extraColumns = Number(hasSupplement) + Number(hasBonus) + Number(hasZone) + Number(hasMinimum)
+  // Con el suplemento, el bono o la zona en la planilla no hay lugar para el gráfico al lado.
+  const conMasColumnas = rows.some((row) => row.haber_garantizado !== undefined || [row.suplemento_smvm, row.bono_previsional, row.bonificacion_zona_austral].some((v) => v && /[1-9]/.test(v)))
   const previousRows = useMemo(() => previous && buildRows(previous.legal, previous.judicial), [previous])
-  const [anchored, setAnchored] = useState<string>()
-
-  useEffect(() => {
-    if (!anchorPeriod) return
-    const row = document.getElementById(`movilidad-mes-${anchorPeriod}`)
-    if (!row) return
-    row.scrollIntoView?.({ block: 'center' })
-    setAnchored(anchorPeriod)
-    const timer = window.setTimeout(() => setAnchored(undefined), 4000)
-    return () => window.clearTimeout(timer)
-  }, [anchorPeriod])
-
-  const adjustedCount = useMemo(
-    () => rows.filter((row) => isNonZeroAdjustment(row.movilidad)).length,
-    [rows],
-  )
-
-  const visibleRows = useMemo(() => {
-    const cleanQuery = periodQuery.trim().toLowerCase()
-    return rows.filter((row) => {
-      if (filter === 'adjusted' && !isNonZeroAdjustment(row.movilidad)) return false
-      if (!cleanQuery) return true
-      return (
-        row.periodo.toLowerCase().includes(cleanQuery) ||
-        formatPeriodo(row.periodo).toLowerCase().includes(cleanQuery)
-      )
-    })
-  }, [rows, filter, periodQuery])
-  const visibleRowSet = new Set(visibleRows)
-  const changed = useChangedCells(rows, previousRows, rowKey, comparedFields)
-  const cellChange = (row: MobilityRow, field: (typeof comparedFields)[number]) =>
-    changed.has(`${rowKey(row)}|${field}`) ? { className: ' is-changed', key: `${field}-cambio` } : { className: '', key: field }
 
   useEffect(() => {
     if (focusResult && title.current) {
@@ -202,20 +144,12 @@ export function MobilityResults({
     }
   }, [focusResult, legal, judicial])
 
-  const filterOptions = useMemo(() => {
-    if (adjustedCount === rows.length || adjustedCount === 0) return undefined
-    return [
-      { id: 'all', label: 'Todos los meses', count: rows.length },
-      { id: 'adjusted', label: 'Con ajuste', count: adjustedCount },
-    ]
-  }, [rows.length, adjustedCount])
-
   const anchorItems = rows.length > 0
     ? [
         { id: 'movilidad-veredicto', label: legal && judicial ? 'Comparativa' : 'Resultado' },
         ...(showChart ? [{ id: 'movilidad-grafico', label: 'Gráfico' }] : []),
-        ...(regimeMonths.length > 0 ? [{ id: 'movilidad-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
         { id: 'movilidad-detalle', label: 'Detalle mensual', count: rows.length },
+        ...(regimeMonths.length > 0 ? [{ id: 'movilidad-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
       ]
     : []
 
@@ -255,183 +189,13 @@ export function MobilityResults({
       {rows.length > 0 ? (
         <>
           <SectionAnchorNav items={anchorItems} />
-          {showChart && legal && <MobilityChart legal={legal} judicial={judicial} />}
-          <MesesDelRegimen id="movilidad-regimen" meses={regimeMonths} />
-
-          <section
-            className="report-print surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6"
-            aria-labelledby="movilidad-detalle"
-            data-all-columns={showAllColumns || undefined}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="movilidad-detalle" tabIndex={-1} className="surface-heading m-0 scroll-mt-16">
-                Detalle mensual de movilidad
-              </h3>
-              <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-accent-text' : 'sr-only'}>
-                {changed.size > 0
-                  ? `${changed.size} ${changed.size === 1 ? 'valor cambió' : 'valores cambiaron'} respecto del cálculo anterior`
-                  : ''}
-              </p>
+          <MesLeidoContext value={enlace}>
+            <div className="pliego" data-a-la-par={(showChart && !judicial && !conMasColumnas) || undefined}>
+              {showChart && legal && <MobilityChart legal={legal} judicial={judicial} />}
+              <PlanillaDeMovilidad rows={rows} previousRows={previousRows} conSentencia={Boolean(judicial)} anchorPeriod={anchorPeriod} />
             </div>
-
-            <DataTableControls
-              summary={
-                visibleRows.length === rows.length
-                  ? `${rows.length} ${rows.length === 1 ? 'registro mensual' : 'registros mensuales'}`
-                  : `${visibleRows.length} de ${rows.length} registros`
-              }
-              filters={filterOptions}
-              activeFilter={filter}
-              onFilterChange={(id) => setFilter(id as MobilityFilter)}
-              periodQuery={periodQuery}
-              onPeriodQueryChange={setPeriodQuery}
-              showPeriodSearch={rows.length > 6}
-              density={density}
-              onDensityChange={setDensity}
-              columns={{ level: 'p2', showAll: showAllColumns, onChange: setShowAllColumns }}
-            />
-
-            <DataTableRegion label="Tabla mensual desplazable" minWidth={extraColumns > 0 ? `${34 + extraColumns * 8}rem` : '34rem'}>
-              <table className={density === 'compact' ? 'data-table is-compact' : 'data-table'}>
-                <caption className="sr-only">Importes y fuentes por mes</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className="text-start">Período</th>
-                    <th scope="col" className="col-p2 text-start">Fórmula, norma y fuente</th>
-                    <th scope="col" className="text-end whitespace-nowrap">Movilidad</th>
-                    <th scope="col" className="col-total text-end">Haber</th>
-                    {hasMinimum && <th scope="col" className="col-p2 text-end">Haber garantizado</th>}
-                    {hasSupplement && <th scope="col" className="col-p2 text-end">Suplemento 82 % SMVM</th>}
-                    {hasBonus && <th scope="col" className="col-p2 text-end">Bono previsional</th>}
-                    {hasZone && <th scope="col" className="col-p2 text-end">Zona austral</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const hasAdjustment = isNonZeroAdjustment(row.movilidad)
-                    const rowChanged = comparedFields.some((field) => changed.has(`${rowKey(row)}|${field}`))
-                    const rowClass = [
-                      'align-top',
-                      judicial ? (row.isJudicial ? 'is-judicial' : 'is-official') : '',
-                      rowChanged ? 'has-changes' : '',
-                    ].filter(Boolean).join(' ')
-
-                    return (
-                      <tr
-                        key={rowKey(row)}
-                        id={row.isJudicial ? undefined : `movilidad-mes-${row.periodo}`}
-                        data-anchored={anchored === row.periodo || undefined}
-                        className={visibleRowSet.has(row) ? rowClass : `${rowClass} screen-filtered`}
-                      >
-                        <th
-                          scope="row"
-                          key={rowChanged ? 'periodo-cambio' : 'periodo'}
-                          className="text-start font-medium tabular-amount whitespace-nowrap"
-                        >
-                          <RowDetailTrigger
-                            label={`Ver detalle de ${formatPeriodo(row.periodo)}${judicial ? ` (${row.scenario})` : ''}`}
-                            onOpen={() => setDetail(row)}
-                          >
-                            <time dateTime={row.periodo}>{formatPeriodo(row.periodo)}</time>
-                          </RowDetailTrigger>
-                          {judicial && (
-                            <div className="mt-1">
-                              <StatusPill tone={row.isJudicial ? 'judicial' : 'official'}>
-                                {row.scenario}
-                              </StatusPill>
-                            </div>
-                          )}
-                        </th>
-                        <td className="col-p2">
-                          <p className="m-0 font-semibold text-slate-900">{formulaNames[row.formula]}</p>
-                          <p className="m-0 text-slate-700">{row.norma}</p>
-                          <p className="m-0 text-xs text-slate-600">{row.fuente}</p>
-                        </td>
-                        <td
-                          key={cellChange(row, 'movilidad').key}
-                          className={`text-end whitespace-nowrap tabular-amount ${
-                            hasAdjustment ? 'font-medium text-slate-900' : 'text-slate-500'
-                          }${cellChange(row, 'movilidad').className}`}
-                        >
-                          {row.movilidad.replace('.', ',')} %
-                        </td>
-                        <td key={cellChange(row, 'haber').key} className={`col-total text-end whitespace-nowrap${cellChange(row, 'haber').className}`}>
-                          <MoneyDisplay amount={row.haber} weight="semibold" />
-                        </td>
-                        {hasSupplement && (
-                          <td className="col-p2 text-end whitespace-nowrap">
-                            {row.suplemento_smvm ? <MoneyDisplay amount={row.suplemento_smvm} weight="normal" /> : <span className="text-slate-500">—</span>}
-                          </td>
-                        )}
-                        {hasMinimum && (
-                          <td className="col-p2 text-end whitespace-nowrap">
-                            {row.haber_garantizado && row.haber_garantizado !== row.haber
-                              ? <><MoneyDisplay amount={row.haber_garantizado} weight="normal" /><span className="block text-xs text-slate-600">el mínimo</span></>
-                              : <span className="text-slate-500">—</span>}
-                          </td>
-                        )}
-                        {hasBonus && (
-                          <td className="col-p2 text-end whitespace-nowrap">
-                            {row.bono_previsional ? <MoneyDisplay amount={row.bono_previsional} weight="normal" /> : <span className="text-slate-500">—</span>}
-                          </td>
-                        )}
-                        {hasZone && (
-                          <td className="col-p2 text-end whitespace-nowrap">
-                            {row.bonificacion_zona_austral ? <MoneyDisplay amount={row.bonificacion_zona_austral} weight="normal" /> : <span className="text-slate-500">—</span>}
-                          </td>
-                        )}
-                      </tr>
-                    )
-                  })}
-                  {visibleRows.length === 0 && (
-                    <tr className="no-print">
-                      <td colSpan={4 + extraColumns} className="table-empty">
-                        <StateIllustration name="sin-coincidencias" size={88} />
-                        <span>Ningún período coincide con el filtro seleccionado.</span>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </DataTableRegion>
-
-            {detail && (
-              <RowDetailSheet
-                title={<time dateTime={detail.periodo}>{formatPeriodo(detail.periodo)}</time>}
-                subtitle={judicial && (
-                  <StatusPill tone={detail.isJudicial ? 'judicial' : 'official'}>{detail.scenario}</StatusPill>
-                )}
-                onClose={() => setDetail(undefined)}
-                items={[
-                  { label: 'Fórmula', value: formulaNames[detail.formula] },
-                  { label: 'Norma', value: detail.norma },
-                  { label: 'Fuente', value: detail.fuente },
-                  { label: 'Movilidad', value: <span className="tabular-amount">{detail.movilidad.replace('.', ',')} %</span> },
-                  ...(detail.insumos ?? []).map((insumo) => ({
-                    label: insumo.concepto, value: <span className="tabular-amount">{valoresEnTexto(insumo)}</span>,
-                  })),
-                  ...detalleDelRegimen(detail.regimen_especial)
-                    .map(([label, amount]) => ({ label, value: <MoneyDisplay amount={amount} weight="normal" /> })),
-                  { label: 'Haber', value: <MoneyDisplay amount={detail.haber} weight="semibold" />, emphasis: true },
-                  ...(detail.haber_minimo && detail.haber_garantizado
-                    ? [
-                        { label: 'Haber mínimo del mes', value: <MoneyDisplay amount={detail.haber_minimo} weight="medium" /> },
-                        { label: 'Haber garantizado', value: <MoneyDisplay amount={detail.haber_garantizado} weight="medium" /> },
-                      ]
-                    : []),
-                  ...(detail.suplemento_smvm
-                    ? [{ label: 'Suplemento 82 % SMVM', value: <MoneyDisplay amount={detail.suplemento_smvm} weight="medium" /> }]
-                    : []),
-                  ...(detail.bono_previsional
-                    ? [{ label: 'Bono previsional', value: <MoneyDisplay amount={detail.bono_previsional} weight="medium" /> }]
-                    : []),
-                  ...(detail.bonificacion_zona_austral
-                    ? [{ label: 'Bonificación por zona austral', value: <MoneyDisplay amount={detail.bonificacion_zona_austral} weight="medium" /> }]
-                    : []),
-                ]}
-              />
-            )}
-          </section>
+          </MesLeidoContext>
+          <MesesDelRegimen id="movilidad-regimen" meses={regimeMonths} />
         </>
       ) : (
         <p className="m-0 text-sm text-slate-700">El período base coincide con el período final.</p>

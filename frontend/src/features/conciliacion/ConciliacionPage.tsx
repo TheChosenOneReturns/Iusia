@@ -1,3 +1,5 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { useMutation } from '@tanstack/react-query'
 import { GitCompareArrows, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
@@ -13,7 +15,7 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 import type { OtraPantalla } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
-import { formatPeriodo } from '../../lib/format'
+import { contar, formatPeriodo, formatPesos } from '../../lib/format'
 import { esDeLaCarga } from '../caso/camposDeLaCarga'
 import { CaseInput, FoldedField, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
@@ -24,6 +26,7 @@ import {
   type BaseComparada, type CampoDelDetalle, type Caso, type ConciliacionResultado, type ConciliacionSolicitud, type DetalleBorrador,
 } from './conciliacionDraft'
 import { ConciliacionResults } from './ConciliacionResults'
+import { lecturaDeLaDiferencia } from './lectura'
 import { conciliacionReport } from './conciliacionWorkbook'
 import { DecisionDeLaBase } from './DecisionDeLaBase'
 import { DetalleInput } from './DetalleInput'
@@ -88,6 +91,12 @@ export function ConciliacionPage() {
     if (detalle) comparacion.mutate({ haber_inicial: casoParaComparar(caso), detalle_beneficio: detalle })
   }
 
+  // La decisión del profesional es sobre una comparación: acá se vuelve a comparar a mano.
+  const mesa = useMesa({
+    resultado, claves: [guardado], calculando: comparacion.isPending,
+    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi) || comparacion.isError,
+  })
+
   const campo = (nombre: CampoDelDetalle, extra: { hint?: string; type?: 'date' | 'month' } = {}) => (
     <CaseInput key={nombre} id={`detalle-${nombre}`} label={camposDelDetalle[nombre]} value={borrador.datos[nombre]} type={extra.type}
       inputMode={extra.type ? undefined : esImporte(nombre) ? 'decimal' : 'numeric'} error={errores[nombre]}
@@ -111,7 +120,14 @@ export function ConciliacionPage() {
           <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
         </div>
       ) : (
-        <form noValidate onSubmit={comparar} className="surface no-print grid gap-5 p-4 sm:p-6" aria-label="Datos del detalle del beneficio">
+        <Mesa mesa={mesa} id="conciliacion" rehacer="Volver a comparar"
+          datos={[
+            { rotulo: 'Alta', valor: formatPeriodo(caso.periodo_alta) },
+            borrador.datos.haber_inicial !== '' && { rotulo: 'Haber según ANSES', valor: formatPesos(borrador.datos.haber_inicial) },
+            borrador.meses.length > 0 && { rotulo: 'Sueldos del detalle', valor: contar(borrador.meses.length, 'mes', 'meses') },
+          ]}
+          lectura={resultado && lecturaDeLaDiferencia(resultado)}
+          formulario={<form noValidate onSubmit={comparar} className="surface no-print grid gap-5 p-4 sm:p-6" aria-label="Datos del detalle del beneficio">
           {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title={errores.detalle ?? 'Revisá estos datos antes de comparar'} />}
           <p className="m-0 text-sm text-slate-700">
             Caso con alta en <span className="font-semibold tabular-amount">{formatPeriodo(caso.periodo_alta)}</span>
@@ -199,10 +215,7 @@ export function ConciliacionPage() {
           <button type="submit" className="inicio-primario justify-self-end" aria-disabled={comparacion.isPending}>
             {comparacion.isPending ? 'Comparando…' : 'Comparar con ANSES'}
           </button>
-        </form>
-      )}
-
-      {comparacion.isPending && <CalculatingState label="Comparando las dos cuentas" />}
+        </form>}>
       {resultado && comparada && !comparacion.isPending && (
         <>
           {apiEnv.mode === 'mock' && (
@@ -219,6 +232,9 @@ export function ConciliacionPage() {
           </ConciliacionResults>
         </>
       )}
+        </Mesa>
+      )}
+      {comparacion.isPending && <CalculatingState label="Comparando las dos cuentas" />}
     </div>
   )
 }

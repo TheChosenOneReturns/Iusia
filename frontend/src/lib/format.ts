@@ -73,3 +73,12 @@ export function formatDecimal(value: string): string {
   const [, sign = '', integer, fraction] = match
   return `${sign}${groupThousands(integer)}${fraction ? `,${fraction}` : ''}`
 }
+
+const NOMBRES_DE_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+
+/** «octubre de 2026», para leer; en las tablas y en lo que se copia va `formatPeriodo`. */
+export function formatMesLargo(periodo: string): string {
+  const [anio, mes] = periodo.split('-')
+  const nombre = NOMBRES_DE_MESES[Number(mes) - 1]
+  return anio && nombre ? `${nombre} de ${anio}` : periodo
+}

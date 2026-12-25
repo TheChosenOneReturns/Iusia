@@ -96,7 +96,7 @@ describe('Gráficos integrados y comparativos', () => {
     expect(graficoComparado).toHaveTextContent(/IPC 2,15 %/)
     expect(graficoComparado).toHaveTextContent(/RIPTE 2,40 %/)
 
-    await user.click(screen.getByRole('button', { name: 'Nivel (doble eje)' }))
+    await user.click(screen.getByRole('button', { name: 'Nivel de cada una' }))
     expect(screen.getByRole('group', { name: /Gráfico comparativo de IPC y RIPTE/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Remuneraciones' }))

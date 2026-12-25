@@ -32,8 +32,15 @@
   cursor: pointer;
 }
 
-.conciliacion-tabla thead th small { display: block; color: var(--text-muted); font-size: 0.6875rem; font-weight: 500; }
-.conciliacion-tabla .conciliacion-iusia { background: color-mix(in oklab, var(--hue, var(--accent)) 5%, transparent); }
+.conciliacion-par > span { display: inline-grid; gap: 0.15rem; justify-items: end; }
+.conciliacion-par > span > span { display: grid; grid-template-columns: auto minmax(8rem, auto); align-items: baseline; gap: 0.75rem; }
+/* Los renglones van parejos: cuál es cada uno se dice en la primera columna. En el teléfono, en todas. */
+@container table-card (width >= 40rem) {
+  .conciliacion-par ~ .conciliacion-par > span > span { grid-template-columns: auto; }
+  .conciliacion-par ~ .conciliacion-par > span > span > small { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.conciliacion-par small { color: var(--text-muted); font-family: var(--font-sans); font-size: 0.75rem; font-weight: 400; }
+.conciliacion-par [data-iusia] { color: var(--text-primary); font-weight: 600; }
 .conciliacion-tabla :is(th, td):not(.conciliacion-motivo) { white-space: nowrap; }
 @media screen { .conciliacion-tabla .conciliacion-solo-papel { display: none !important; } }
 .conciliacion-motivo { min-inline-size: 17rem; font-size: 0.8125rem; text-align: start; }
@@ -50,7 +57,7 @@
 
 @media print {
   .conciliacion-causa { break-inside: avoid; }
-  /* Todos los meses, con cualquier filtro, en una hoja apaisada: son nueve columnas. */
+  /* Todos los meses, con cualquier filtro, en una hoja apaisada. */
   .conciliacion-hoja { page: iusia-wide; }
   .conciliacion-tabla .conciliacion-solo-papel { display: table-row; }
   .conciliacion-tabla :is(th, td) { padding: 0.25rem 0.375rem; font-size: 0.6875rem; }
