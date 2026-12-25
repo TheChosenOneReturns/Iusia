@@ -9,6 +9,7 @@ import { importPayRows } from '../../src/features/caso/historyCsv'
 import { IncomeBaseFields } from '../../src/features/prestaciones/IncomeBaseFields'
 import { emptyIncomeBase, type IncomeBaseDraft } from '../../src/features/prestaciones/incomeBase'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
+import { readCsvRows } from '../../src/lib/readCsvRows'
 
 vi.mock('../../src/api/client', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../src/api/client')>(),
@@ -23,6 +24,22 @@ function conProveedores(children: React.ReactNode, store = new CaseStore()) {
     </QueryClientProvider>
   )
 }
+
+describe('El separador de una planilla (T-253)', () => {
+  const leer = (filas: string[]) => readCsvRows(filas.join('\n'), ['fecha', 'monto'], ['concepto']).map(Object.values)
+
+  it.each([['tabulador', '\t'], ['punto y coma', ';']])('con %s, la coma de los decimales no separa columnas aunque falte la última', (_, separador) => {
+    expect(leer([
+      ['31/03/2024', '100000,00', 'Diferencia de marzo'].join(separador),
+      ['30/06/2025', '50000,00'].join(separador),
+      ['15/01/2026', '25000,50', 'a, b'].join(separador),
+    ])).toEqual([['31/03/2024', '100000,00', 'Diferencia de marzo'], ['30/06/2025', '50000,00', ''], ['15/01/2026', '25000,50', 'a, b']])
+  })
+
+  it('con coma, un punto y coma en el texto no separa columnas', () => {
+    expect(leer(['31/03/2024,1000.50,"marzo; abril"', '30/06/2025,"50000,00"'])).toEqual([['31/03/2024', '1000.50', 'marzo; abril'], ['30/06/2025', '50000,00', '']])
+  })
+})
 
 describe('Desde una planilla (T-66)', () => {
   it('pegar filas copiadas de una planilla las agrega sin armar un archivo', async () => {

@@ -82,20 +82,20 @@ export const courtIntervalSchema = z.object({
 }).superRefine(({ desde, hasta, formula, norma, fuente, ajustes }, context) => {
   if (formula === 'badaro') {
     const message = 'Badaro rige solo entre 01/2002 y 12/2006.'
-    if (desde < badaroRange.desde || desde > badaroRange.hasta) context.addIssue({ code: z.ZodIssueCode.custom, path: ['desde'], message })
-    if (hasta < badaroRange.desde || hasta > badaroRange.hasta) context.addIssue({ code: z.ZodIssueCode.custom, path: ['hasta'], message })
+    if (desde < badaroRange.desde || desde > badaroRange.hasta) context.addIssue({ code: 'custom', path: ['desde'], message })
+    if (hasta < badaroRange.desde || hasta > badaroRange.hasta) context.addIssue({ code: 'custom', path: ['hasta'], message })
   }
   if (formula !== 'titulo') return
   const rule = titleRuleSchema.safeParse({ norma: norma ?? '', fuente: fuente ?? '', ajustes: ajustes ?? [] })
-  if (!rule.success) rule.error.issues.forEach((issue) => context.addIssue(issue))
+  if (!rule.success) rule.error.issues.forEach(({ path, message }) => context.addIssue({ code: 'custom', path, message }))
   const seen = new Set<string>()
   ;(ajustes ?? []).forEach(({ periodo }, index) => {
     if (!contractMonth.safeParse(periodo).success) return
     const path = ['ajustes', index, 'periodo']
     if (periodo < desde || periodo > hasta) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'El ajuste debe caer dentro del tramo.' })
+      context.addIssue({ code: 'custom', path, message: 'El ajuste debe caer dentro del tramo.' })
     } else if (seen.has(periodo)) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'Ya hay un ajuste en ese mes del tramo.' })
+      context.addIssue({ code: 'custom', path, message: 'Ya hay un ajuste en ese mes del tramo.' })
     }
     seen.add(periodo)
   })

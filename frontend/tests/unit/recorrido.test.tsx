@@ -79,7 +79,7 @@ describe('Hilo del caso (DESIGN.md §3.5)', () => {
     )
     const thread = screen.getByRole('navigation', { name: 'Etapas del caso' })
     expect(thread.querySelector('[aria-current="step"]')).toHaveTextContent('Haber inicial')
-    expect(within(thread).getByRole('link', { name: /^Carga \(hecha el/ })).toHaveAttribute('href', '/caso')
+    expect(within(thread).getByRole('link', { name: /^Carga ?\(hecha el/ })).toHaveAttribute('href', '/caso')
     const next = within(thread).getByRole('link', { name: /Movilidad/ })
     expect(next).toHaveTextContent('Siguiente')
     expect(next).toHaveAttribute('href', '/movilidad')

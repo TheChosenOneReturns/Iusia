@@ -3,6 +3,7 @@ import type { components } from '../../api/schema'
 import { contractMoney, contractMonth } from '../../lib/contractFields'
 import { importeDePlanilla, periodoDePlanilla } from '../../lib/readCsvRows'
 import type { ReciboLeido, Signo } from './leerRenglones'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 export type ReciboSolicitud = components['schemas']['ReciboSolicitud']
 export type ReciboResultado = components['schemas']['ReciboResultado']
@@ -78,7 +79,7 @@ const sinVacios = <T extends object>(objeto: T) => Object.fromEntries(Object.ent
 export function parseRecibo({ periodo, neto, filas }: ReciboDraft): { body?: ReciboSolicitud; errores: Record<string, string> } {
   const parsed = reciboSchema.safeParse({ periodo, neto, conceptos: filas })
   if (!parsed.success) {
-    return { errores: Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]).reverse()) }
+    return { errores: erroresPorCampo(parsed.error.issues) }
   }
   return { body: sinVacios({ ...parsed.data, conceptos: parsed.data.conceptos.map(sinVacios) }) as ReciboSolicitud, errores: {} }
 }

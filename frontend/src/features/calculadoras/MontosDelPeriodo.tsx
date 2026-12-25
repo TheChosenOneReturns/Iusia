@@ -13,6 +13,7 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { contractMonth } from '../../lib/contractFields'
 import { formatPeriodo } from '../../lib/format'
 import { CaseInput } from '../caso/CaseFields'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 export type Amounts = components['schemas']['Montos']
 type ApiError = components['schemas']['Error']
@@ -65,7 +66,7 @@ export function AmountsByPeriod() {
     const parsed = periodSchema.safeParse({ periodo })
     if (!parsed.success) {
       query.reset()
-      setErrors(Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message])))
+      setErrors(erroresPorCampo(parsed.error.issues))
       requestAnimationFrame(() => validation.current?.focus())
       return
     }

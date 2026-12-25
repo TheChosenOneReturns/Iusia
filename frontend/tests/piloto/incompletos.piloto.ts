@@ -8,6 +8,7 @@ test('I1 · derecho sin servicios', async ({ page, recorrido }) => {
   await r.escribir(page.locator('#derecho-fecha'), datos.evaluacion)
   await r.escribir(page.locator('#derecho-sexo'), datos.sexo)
   await r.escribir(page.locator('#derecho-nacimiento'), datos.nacimiento)
+  await r.continuar()
   const [derecho] = await r.calcular<{ resumen: string; alternativas: { prestacion: string; a_confirmar: string[] }[] }>('Evaluar derecho', 'derecho')
   await expect(page.locator('#derecho-veredicto-titulo')).toHaveText(/PUAM.*a confirmar/)
   await expect(page.getByRole('main')).not.toContainText(/califica para|accede a/i)

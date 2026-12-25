@@ -5,6 +5,7 @@ import { fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } fr
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
 import { currencyKeys, monedaDePlanilla, type Currency } from '../../lib/monedas'
 import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 export type InterestRequest = components['schemas']['InteresesSolicitud']
 export type InterestResult = components['schemas']['InteresesResultado']
@@ -70,7 +71,7 @@ export const interestSchema = z.object({
   // La misma regla que la API (contrato T-79): ningún importe posterior a la liquidación.
   importes.forEach(({ fecha }, index) => {
     if (fecha_liquidacion && fecha > fecha_liquidacion) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path: ['importes', index, 'fecha'], message: 'La fecha no puede ser posterior a la de liquidación.' })
+      context.addIssue({ code: 'custom', path: ['importes', index, 'fecha'], message: 'La fecha no puede ser posterior a la de liquidación.' })
     }
   })
 }).transform(({ fecha_liquidacion, tasa, importes, adicional_titulo }): InterestRequest => ({
@@ -90,7 +91,7 @@ export const currencySchema = z.object({
     periodo: z.union([z.literal(''), contractMonth]), moneda: z.enum(currencyKeys).or(z.literal('')), monto: positiveMoney, concepto: concept,
   }).superRefine(({ periodo, moneda }, context) => {
     // La misma regla que la API (contrato T-234): el mes, la moneda o los dos.
-    if (!periodo && !moneda) context.addIssue({ code: z.ZodIssueCode.custom, path: ['periodo'], message: 'Ingresá el mes o elegí la moneda.' })
+    if (!periodo && !moneda) context.addIssue({ code: 'custom', path: ['periodo'], message: 'Ingresá el mes o elegí la moneda.' })
   })),
 }).transform(({ importes }): CurrencyRequest => ({
   importes: importes.map(({ periodo, moneda, ...row }) => ({
@@ -156,7 +157,7 @@ export function importCurrencyRows(text: string): Omit<CurrencyRow, 'id'>[] {
 
 /** Errores de zod por ruta: `importes.2.monto`. */
 export function issuesByPath(issues: z.ZodIssue[]) {
-  return Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message]))
+  return erroresPorCampo(issues)
 }
 
 /** Agrega las filas leídas de la planilla; si la primera fila está vacía, la reemplaza. */

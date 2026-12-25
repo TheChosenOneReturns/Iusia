@@ -1,10 +1,11 @@
-import { z, type ZodIssue, type ZodRawShape } from 'zod'
+import { z, type ZodIssue, type ZodType } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate } from '../../lib/contractFields'
 import {
   baseLabel, cargoSchema, crossIssues, deductionScales, hasDeduction, initialRegimeDraft, optionalPositiveMoney,
   positiveMoney, regimeDetails, titleFor, usesCargo, usesLimit, type RegimeDetail, type RegimeDraft, type SpecialRegime,
 } from '../caso/specialRegime'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type ContingencyRequest = components['schemas']['RegimenEspecialContingencia']
 type PensionRegime = components['schemas']['RegimenEspecialPensionResultado']
@@ -61,8 +62,8 @@ const optionalDate = z.literal('').transform(() => undefined).or(contractDate)
 const supplement = z.string().trim().min(1, 'Ingresá el suplemento que cobraba, aparte del haber.').pipe(positiveMoney)
 
 /** Los campos de la solicitud según quién pide: lo que no está acá no viaja. */
-function shapeFor(draft: ContingencyDraft, regimen: SpecialRegime, contingency: Contingency): ZodRawShape {
-  const shape: ZodRawShape = {}
+function shapeFor(draft: ContingencyDraft, regimen: SpecialRegime, contingency: Contingency) {
+  const shape: Record<string, ZodType> = {}
   if (contingency === 'jubilado') {
     shape.suplemento = needsSupplement(regimen) ? supplement : optionalPositiveMoney
   } else {
@@ -102,7 +103,7 @@ export function parseContingency(draft: ContingencyDraft, contingency: Contingen
 /** Las claves de error del régimen llevan la ruta del contrato: `regimen_especial.cargos.0.hasta`. */
 export const REGIME_FIELD = 'regimen_especial'
 export const regimeIssues = (issues: readonly ZodIssue[]) =>
-  Object.fromEntries(issues.map(({ path, message }) => [[REGIME_FIELD, ...path].join('.'), message]))
+  erroresPorCampo(issues, (path) => [REGIME_FIELD, ...path].join('.'))
 export const regimeErrors = (errors: Record<string, string>) => Object.fromEntries(Object.entries(errors)
   .filter(([key]) => key.startsWith(REGIME_FIELD + '.')).map(([key, message]) => [key.slice(REGIME_FIELD.length + 1), message]))
 

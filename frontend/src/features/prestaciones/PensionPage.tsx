@@ -25,6 +25,7 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { OtrasCajasFields } from '../reciprocidad/OtrasCajasFields'
 import { otrasCajasSchema, sinOtrasCajas, type OtrasCajasDraft } from '../reciprocidad/otrasCajasDraft'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type Request = components['schemas']['PensionSolicitud']
 
@@ -117,10 +118,10 @@ export function PensionPage() {
     if (!parsed.success || !special.success || !cajas.success) {
       calculation.reset()
       setErrors({
-        ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))),
+        ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues)),
         ...(special.success ? {} : regimeIssues(special.issues)),
-        ...(cajas.success ? {} : Object.fromEntries(cajas.error.issues.map(({ path, message }) => [
-          ['causante', ...(path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)] : path)].join('.'), message]))),
+        ...(cajas.success ? {} : erroresPorCampo(cajas.error.issues, (path) =>
+          ['causante', ...(path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)] : path)].join('.'))),
       })
       requestAnimationFrame(() => validation.current?.focus())
       return

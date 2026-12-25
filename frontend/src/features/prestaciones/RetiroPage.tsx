@@ -44,6 +44,7 @@ import { OtrasCajasFields } from '../reciprocidad/OtrasCajasFields'
 import { otrasCajasSchema, sinOtrasCajas, type OtrasCajasDraft } from '../reciprocidad/otrasCajasDraft'
 import { CajasSection } from '../reciprocidad/CajasSection'
 import { notaDelImporte, otorgaOtraCaja } from '../reciprocidad/reciprocidad'
+import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -258,10 +259,10 @@ export function RetiroPage() {
     const special = parseContingency(regime, 'retiro', details.fecha_invalidez)
     const cajas = otrasCajasSchema.safeParse(otrasCajas)
     const all = {
-      ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.slice(1).join('.'), message]))),
+      ...(parsed.success ? {} : erroresPorCampo(parsed.error.issues, (path) => path.slice(1).join('.'))),
       ...(special.success ? {} : regimeIssues(special.issues)),
-      ...(cajas.success ? {} : Object.fromEntries(cajas.error.issues.map(({ path, message }) => [
-        path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)].join('.') : path.join('.'), message]))),
+      ...(cajas.success ? {} : erroresPorCampo(cajas.error.issues, (path) =>
+        (path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)] : path).join('.'))),
     }
     // En el primer paso se validan solo sus campos; al calcular, todo, y se vuelve al primer paso con errores.
     const pending = step === 0 ? Object.fromEntries(Object.entries(all).filter(([field]) => retiroStepOf(field) === 0)) : all
