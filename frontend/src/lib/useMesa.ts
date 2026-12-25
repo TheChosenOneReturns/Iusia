@@ -8,7 +8,7 @@ const ESPERA_MS = 850
 const distintas = (unas: readonly unknown[], otras: readonly unknown[]) => unas.some((una, i) => una !== otras[i])
 
 /**
- * El ida y vuelta entre los datos y el resultado (DESIGN.md §21.1bw). Al calcular, los datos se pliegan y queda el resultado; al
+ * El ida y vuelta entre los datos y el resultado (DESIGN.md §21.1bs). Al calcular, los datos se pliegan y queda el resultado; al
  * cambiar uno, la cuenta se rehace sola y el resultado anterior espera atenuado, para ver qué cambió.
  *
  * Con la guía abierta no pliega nada ni calcula solo: ella muestra cada paso.

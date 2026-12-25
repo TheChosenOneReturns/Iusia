@@ -90,6 +90,14 @@ export async function expectTitleMovement(page: Page, { legal }: { legal: boolea
 
   // El siguiente paso lleva el tramo entero a la liquidación.
   await page.getByRole('link', { name: 'Liquidar la sentencia' }).click()
+  await page.waitForURL('**/liquidacion')
+  await page.getByLabel(/^Fecha del reclamo/).fill('2026-03-31')
+  await page.getByLabel(/^Fecha de liquidación/).fill('2026-11-30')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('button', { name: 'Agregar haber percibido' }).click()
+  await page.getByLabel(/^Período percibido/).fill('2026-10')
+  await page.getByLabel(/^Importe percibido/).fill('500000')
+  await page.getByRole('button', { name: 'Ajustes opcionales' }).click()
   const interval = page.getByRole('group', { name: 'Tramo 1', exact: true })
   await expect(interval.getByLabel(/^Fórmula indicada/)).toHaveValue('titulo')
   await expect(interval.getByLabel(/^Regla del título/)).toHaveValue(titleRequest.value.tramos_sentencia[0].norma)

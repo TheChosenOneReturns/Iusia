@@ -11,7 +11,7 @@
   }
 }
 
-/* ── La planilla (§21.1bw) ───────────────────────────────────
+/* ── La planilla (§21.1bs) ───────────────────────────────────
    Un pliego de contaduría y no una grilla de oficina: sin caja ni cebra, renglones finos en la tinta del módulo, el importe
    que importa con su barra detrás y los totales sobre tinta. */
 
@@ -648,6 +648,7 @@
 
 @media print {
   .con-barra::before, .fila-anio { display: none !important; }
+  .data-table tbody td.con-barra { min-inline-size: 0 !important; }
 
   .table-toolbar {
     display: none !important;

@@ -7,7 +7,7 @@ import type { EstadoDeMesa } from '../../lib/useMesa'
 export interface DatoDeMesa { rotulo: string; valor: ReactNode }
 
 /**
- * Los datos y su resultado en la misma mesa (§21.1bw). Calculado, los datos quedan en un renglón con «Cambiar datos». Abiertos, el
+ * Los datos y su resultado en la misma mesa (§21.1bs). Calculado, los datos quedan en un renglón con «Cambiar datos». Abiertos, el
  * importe acompaña al pie y se rehace al editar.
  */
 export function Mesa({ mesa, id, datos, lectura, rehacer = 'Volver a calcular', formulario, children }: {
@@ -86,7 +86,8 @@ export function Mesa({ mesa, id, datos, lectura, rehacer = 'Volver a calcular', 
         </div>
       )}
       {(vivo || mesa.hay) && (
-        <div ref={resultado} className="mesa-resultado" data-viejo={viejo || undefined} inert={viejo}>
+        // Si la cuenta se rehace sola, lo de antes no se toca. Si se rehace a mano, se sigue leyendo, con el aviso de su pantalla.
+        <div ref={resultado} className="mesa-resultado" data-viejo={viejo ? (mesa.seRehace ? 'espera' : 'aviso') : undefined} inert={viejo && mesa.seRehace}>
           {vivo ? children : ultimo.current.children}
         </div>
       )}

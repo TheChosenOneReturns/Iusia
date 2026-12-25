@@ -42,6 +42,7 @@ test('al cambiar una fecha conserva el aviso al imprimir y retira los pases a Li
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
   await expect(page.getByRole('region', { name: 'Escenarios', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.locator('#comparativo-liquidacion').fill('2026-11-30')
   const aviso = page.getByRole('status').filter({ hasText: /Cambiaron las fechas de la comparación/ })
   await expect(aviso).toBeVisible()
@@ -104,6 +105,7 @@ test('personaliza escenarios desde la propuesta, advierte cambio de base y enví
   await expect(page.getByText(/No constituye recomendación profesional/)).toBeVisible()
 
   // Al volver a automático tras comparar personalizados, no ofrece copiar el resultado personalizado.
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.getByRole('button', { name: 'Volver a la propuesta automática' }).click()
   await page.getByRole('button', { name: 'Confirmar vuelta a automático' }).click()
   await expect(page.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toHaveCount(0)
@@ -116,6 +118,7 @@ test('oculta editar desde la propuesta cuando cambian los datos y conserva escen
   await abrirEjemplo(page)
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await expect(page.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toBeVisible()
 
   await page.locator('#comparativo-liquidacion').fill('2026-11-30')
@@ -123,6 +126,7 @@ test('oculta editar desde la propuesta cuando cambian los datos y conserva escen
   await expect(page.getByText(/Cambiaron datos del cálculo respecto de la propuesta anterior/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await expect(page.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar a partir de esta propuesta' }).click()
   await page.getByRole('list', { name: 'Lista de escenarios personalizados' }).getByRole('listitem').nth(1).getByRole('button', { name: 'Usar como base' }).click()

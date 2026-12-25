@@ -1184,6 +1184,10 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Reparto** (`Reparto`) | De qué está hecho un importe: barra repartida y partes que se tocan (§21.1bq) |
 | **Tabla plegada** (`TablaPlegada`) | Los números uno al lado del otro, para quien los quiere así. En papel sale abierta |
 | **Lectura** (`Lectura`) | Lo que dice un gráfico en el punto elegido, en grande (§21.1br) |
+| **Mesa** (`Mesa` y `useMesa`) | Los datos y su resultado: se pliegan al calcular, y al cambiar uno la cuenta se rehace (§21.1bs) |
+| **Año de la planilla** (`FilaDeAnio` y `usePorAnio`) | Los meses de un año, plegados en una fila con sus barras (§21.1bs) |
+| **Regleta** (`Regleta`) | Acerca un tramo de un gráfico largo (§21.1bs) |
+| **Tira de meses** (`TiraDeMeses`) | Los meses cargados y los que faltan, para ir a uno (§21.1bs) |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
 | **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
@@ -2306,6 +2310,35 @@ Lo pidió el humano: que la información se lea como en la presentación (`sitio
 - **Las fechas de cese** son doce columnas que se recorren con el mouse, el dedo o las flechas (`FechasDeCeseGrafico`, un `range` accesible). Las que no cumplen los requisitos van rayadas.
 - **Nada entra antes de que se vea** (`useEntrada`): lo que está más abajo espera en su primer cuadro. En papel, y sin adornos, está entero.
 
+### 21.1bs Planillas, láminas y la mesa de trabajo (T-254)
+
+Lo pidió el humano: que las planillas y los gráficos se parezcan a la presentación, y que el recorrido sea más ágil y más sólido.
+
+**La planilla** (`.data-table`):
+
+- Sin caja ni rayas: una línea del color del módulo debajo del encabezado, una fina entre filas y los totales en tinta.
+- **La barra detrás del importe principal** (`.con-barra`, `barras.ts`) ubica cada mes frente al mayor; los intereses van rayados. Solo dibuja la proporción, no calcula.
+- **Lo que no cambia se dice una vez.** Una columna en cero todos los meses, el mismo origen en todas las filas o la misma norma pasan a una nota debajo (`.planilla-nota`). En papel y en «Todas las columnas» están.
+- **Las series largas van por año** (`usePorAnio`, `FilaDeAnio`): con más de 26 filas quedan plegados todos menos el último, con sus barras en chico. Un filtro o una búsqueda abren lo que hace falta. En papel van todos los meses.
+- **Dos cuentas del mismo dato** van una arriba de la otra en la misma celda (Comparar con ANSES), y una sola vez si son iguales.
+- **El libro de meses** (`MonthlyLedger`) es una hoja: los renglones son del papel y los campos no tienen caja hasta que se entra. Enter y las flechas pasan de mes. La tira de arriba (`TiraDeMeses`) muestra los meses cargados y los huecos, y lleva al que se toca.
+
+**La lámina** (`.lamina-grafico`), todos los gráficos sobre tinta:
+
+- **Un solo eje.** Dos medidas de distinta escala (la liquidación por mes y el índice) van en dos paneles con los meses alineados, nunca con dos escalas en el mismo.
+- La escala usa la misma unidad en todas sus marcas. Los cuatro colores se controlaron sobre la tinta, también para quien no distingue algunos.
+- **La regleta** acerca un tramo desde 19 meses: dos controles accesibles y «Últimos 12, 24, 36».
+- **El gráfico y su planilla se siguen** (`mesLeido`): el mes que se recorre en uno se marca en el otro. Tocar el gráfico fija el mes y abre su año. Desde 78rem van uno al lado del otro.
+
+**La mesa** (`Mesa`, `useMesa`), en las diez pantallas de cálculo:
+
+- Al calcular, los datos se pliegan en un renglón con «Cambiar datos» y el foco va al resultado.
+- Con los datos abiertos, el importe acompaña al pie con «Ver el resultado». Al cambiar un dato, el resultado anterior queda atenuado y sin poder usarse, y la cuenta se rehace sola a los 850 ms. Si falta un dato lo dice ahí, sin marcar errores.
+- **No es recalcular en silencio** (§22): lo dispara quien está editando y se ve. Un caso que se abre desactualizado sigue esperando un clic.
+- **Comparar escenarios y Comparar con ANSES no se rehacen solas:** cada comparación queda en el registro del caso o lleva una decisión del profesional. El pie ofrece «Volver a comparar».
+- Con la guía abierta no pliega ni calcula: la guía muestra cada paso.
+- Una pantalla de cálculo nueva usa `useMesa` con los datos que determinan el resultado y una lectura corta para el pie.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -2340,7 +2373,8 @@ Lo pidió el humano: que la información se lea como en la presentación (`sitio
 - Datos personales reales en ejemplos, capturas, pruebas o Figma.
 - Plegar un requisito incumplido, un error o una advertencia jurídica.
 - Mandar al motor campos de una modalidad que no está elegida.
-- Recalcular en silencio un caso desactualizado.
+- Recalcular en silencio un caso desactualizado. Rehacer la cuenta mientras se edita, a la vista, sí (§21.1bs).
+- Dos escalas en un mismo gráfico.
 - Llevar a otra pantalla un monto transformado.
 - Inventar normas, enlaces, precios, planes, clientes o testimonios.
 - Fotos en la aplicación.

@@ -1,4 +1,4 @@
-/* La mesa de trabajo (DESIGN.md §21.1bw): los datos arriba, su resultado abajo y el importe siempre a la vista. */
+/* La mesa de trabajo (DESIGN.md §21.1bs): los datos arriba, su resultado abajo y el importe siempre a la vista. */
 .mesa-datos { display: grid; grid-template-rows: 1fr; min-inline-size: 0; scroll-margin-block-start: 5rem; }
 .mesa-datos > div { display: grid; min-inline-size: 0; min-block-size: 0; }
 .mesa-datos[data-plegada] { display: none; }
@@ -33,12 +33,16 @@
 
 /* Lo de antes espera atenuado hasta que llega lo nuevo. */
 .mesa-resultado { display: grid; gap: 1.5rem; min-inline-size: 0; transition: opacity 260ms var(--ease-out), filter 260ms var(--ease-out); }
-.mesa-resultado[data-viejo] { opacity: 0.42; filter: saturate(0.4); }
+.mesa-resultado[data-viejo="espera"] { opacity: 0.42; filter: saturate(0.4); }
 .mesa-resultado h2[tabindex="-1"] { scroll-margin-block-start: 11rem; }
 /* Al rehacerse sola, la cuenta no mueve los datos que se están tocando. */
 .mesa-datos[data-sola] .calculating-state { display: none; }
 
+/* El campo con el foco nunca queda detrás del pie. */
+html:has(.mesa-lectura) { scroll-padding-block-end: 6.5rem; }
+
 @media (width < 62rem) {
+  html:has(.mesa-lectura) { scroll-padding-block-end: calc(14rem + env(safe-area-inset-bottom)); }
   .mesa-lectura { inset-block-end: 5.25rem; }
   /* Encima de la barra del caso, no detrás. */
   :root:has(.case-bar) .mesa-lectura { inset-block-end: calc(9.1rem + env(safe-area-inset-bottom)); }
@@ -50,5 +54,5 @@
   .mesa-lectura b { font-size: 1.3rem; }
   .mesa-resultado h2[tabindex="-1"] { scroll-margin-block-start: 5.75rem; }
 }
-@media print { .mesa-resultado[data-viejo] { display: none; } }
+@media print { .mesa-resultado[data-viejo="espera"] { display: none; } }
 @media (forced-colors: active) { .mesa-ficha, .mesa-lectura { border: 1px solid CanvasText; } }

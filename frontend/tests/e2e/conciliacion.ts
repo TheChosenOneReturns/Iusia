@@ -45,6 +45,7 @@ export async function revisarLaComparacion(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   await page.getByRole('radio', { name: /^Diferencia pendiente/ }).check()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.getByLabel('Años de la PAP', { exact: true }).fill('32')
   await expect(page.getByText('Esta comparación quedó desactualizada')).toBeVisible()
   await expect(page.getByText(/^La decisión «Diferencia pendiente» es de una comparación anterior/)).toBeVisible()

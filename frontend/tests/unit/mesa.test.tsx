@@ -103,6 +103,8 @@ describe('El ida y vuelta entre los datos y el resultado', () => {
     pasa(3000)
     expect(pedidos).toEqual([])
     expect(screen.getByRole('status')).toHaveTextContent('Es de antes del cambio')
+    // Lo de antes se puede seguir leyendo: el aviso lo da la pantalla.
+    expect(screen.getByRole('region', { name: 'Resultado' }).closest('[inert]')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Volver a calcular' }))
     expect(pedidos).toEqual(['1007'])
   })

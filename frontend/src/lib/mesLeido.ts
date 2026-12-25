@@ -4,7 +4,7 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 export interface MesLeido { mes?: string; origen?: 'grafico' | 'planilla'; fijo?: string; vez: number }
 
 /**
- * Une un gráfico con su planilla (DESIGN.md §21.1bw): el mes que se recorre en uno se marca en el otro. Vive fuera de React
+ * Une un gráfico con su planilla (DESIGN.md §21.1bs): el mes que se recorre en uno se marca en el otro. Vive fuera de React
  * porque cambia con cada movimiento del mouse: la planilla marca su fila sin volver a dibujarse.
  */
 export function crearMesLeido() {

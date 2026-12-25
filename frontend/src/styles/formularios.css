@@ -224,7 +224,7 @@
 }
 
 /*
- * El libro de meses (§21.1bw): una hoja de cuentas. Los renglones son del papel, los campos no tienen caja hasta que se tocan y
+ * El libro de meses (§21.1bs): una hoja de cuentas. Los renglones son del papel, los campos no tienen caja hasta que se tocan y
  * el importe se lee con sus puntos.
  */
 .payment-ledger { --renglon: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 17%, transparent); display: grid; gap: 0.625rem; }

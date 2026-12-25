@@ -127,7 +127,7 @@
   color: var(--tone-accent-text);
 }
 
-/* ── La lámina (§21.1bw) ─────────────────────────────────────
+/* ── La lámina (§21.1bs) ─────────────────────────────────────
    Los gráficos van sobre tinta, como en la presentación: renglones grabados, la línea que dibuja la pluma y la cifra en
    grande. Adentro rige el tema oscuro: los tokens con `light-dark()` toman solos su valor de noche. Los dos colores de los
    datos se eligieron para esta tinta y pasan el control de daltonismo y de contraste. */
@@ -188,7 +188,7 @@
 
 /* Con lugar, el título y las vistas van a la izquierda y lo que se lee, a la derecha. */
 @media (width >= 62rem) {
-  .lamina-grafico:not([data-a-la-par] > *) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; }
+  .lamina-grafico:not([data-a-la-par] > *) { /* Columnas fijas: si dependieran del texto, la lámina cambiaría de alto al recorrerla. */ grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 2rem; }
   .lamina-grafico:not([data-a-la-par] > *) > .iusia-chart-frame { display: contents; }
   .lamina-grafico:not([data-a-la-par] > *) .lectura { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-items: end; text-align: end; }
   .lamina-grafico:not([data-a-la-par] > *) .lectura :is(.lectura-valores, .lectura-extras) { justify-content: flex-end; }

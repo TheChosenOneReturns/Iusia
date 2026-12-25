@@ -132,17 +132,20 @@ export function InteractiveBarChart({
 
   // Sin nada elegido, la lectura es la de la última barra a la vista.
   const leida = items[activeIndex ?? Math.min(count - 1, Math.ceil(vista.b))]!
-  const valores = mode === 'divergent'
-    ? leida.value === undefined ? [] : [{ id: 'valor', rotulo: 'Valor', texto: formatValue(leida.value), color: TONE_COLORS.official }]
-    : [
-        ...(leida.totalValue === undefined ? [] : [{ id: 'total', rotulo: 'Total del mes', texto: formatValue(leida.totalValue), color: 'transparent' }]),
-        ...(leida.segments ?? []).map((seg) => ({ id: seg.label, rotulo: seg.label, texto: formatValue(seg.value), color: TONE_COLORS[seg.tone] })),
-      ]
+  const leer = (item: BarItem) => ({
+    valores: mode === 'divergent'
+      ? item.value === undefined ? [] : [{ id: 'valor', rotulo: 'Valor', texto: formatValue(item.value), color: TONE_COLORS.official }]
+      : [
+          ...(item.totalValue === undefined ? [] : [{ id: 'total', rotulo: 'Total del mes', texto: formatValue(item.totalValue), color: 'transparent' }]),
+          ...(item.segments ?? []).map((seg) => ({ id: seg.label, rotulo: seg.label, texto: formatValue(seg.value), color: TONE_COLORS[seg.tone] })),
+        ],
+    extras: item.tooltipRows ?? [],
+  })
   const tonos = [...new Set(geometry.barras.flatMap(({ partes }) => partes.map(({ tone }) => tone)))]
 
   return (
     <div className="iusia-chart-frame grid min-w-0 gap-3">
-      <Lectura titulo={formatMesLargo(leida.id)} valores={valores} extras={leida.tooltipRows ?? []} fijo={activeIndex !== undefined && activeIndex === fijo} />
+      <Lectura titulo={formatMesLargo(leida.id)} {...leer(leida)} fijo={activeIndex !== undefined && activeIndex === fijo} clave={chartKey ?? ''} puntos={() => items.map(leer)} />
       <div ref={containerRef} className="mobility-chart iusia-chart-canvas" role="group" tabIndex={0} aria-label={ariaLabel} {...handlers}>
         <svg key={chartKey} viewBox={`0 0 ${viewWidth} ${viewHeight}`} className={`iusia-chart-svg ${heightClass} w-full min-w-0 select-none`} aria-hidden="true" focusable="false">
           <defs>

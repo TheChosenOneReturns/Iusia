@@ -94,7 +94,7 @@ export function ConciliacionPage() {
   // La decisión del profesional es sobre una comparación: acá se vuelve a comparar a mano.
   const mesa = useMesa({
     resultado, claves: [guardado], calculando: comparacion.isPending,
-    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi) || comparacion.isError,
+    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi || cambio) || comparacion.isError,
   })
 
   const campo = (nombre: CampoDelDetalle, extra: { hint?: string; type?: 'date' | 'month' } = {}) => (

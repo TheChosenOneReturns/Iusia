@@ -270,8 +270,10 @@ export function ComparativoPage() {
     [caso?.periodo_alta, hasta],
   )
 
+  /** Los datos pueden estar plegados: se va al editor cuando ya se abrieron. */
   function enfocarEditor() {
-    document.getElementById('comparativo-editor-escenarios')?.scrollIntoView?.({ block: 'start' })
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+      document.getElementById('comparativo-editor-escenarios')?.scrollIntoView?.({ block: 'start' })))
   }
 
   function personalizarDesdePropuesta() {
@@ -388,7 +390,8 @@ export function ComparativoPage() {
   // Cada comparación queda en el registro del caso: acá se vuelve a comparar a mano.
   const mesa = useMesa({
     resultado, claves: [elegido, serie, borrador.cobrado === 'liquidacion' ? liquidacion?.cobrado : undefined], calculando: comparacion.isPending,
-    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi) || comparacion.isError,
+    // Al volver a un caso con la comparación vieja, los datos se ven abiertos: hay que comparar otra vez.
+    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi || motivoDesactualizado) || comparacion.isError,
   })
 
   const igualQueEnLiquidacion = (campo: 'fecha_reclamo' | 'fecha_liquidacion') =>

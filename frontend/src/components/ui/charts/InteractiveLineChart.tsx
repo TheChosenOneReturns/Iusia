@@ -178,16 +178,19 @@ export function InteractiveLineChart({
 
   // Sin nada elegido, la lectura es la del último punto a la vista.
   const leido = activeIndex ?? Math.min(count - 1, Math.max(...geometry.mapped.map((s) => s.lastIndex)))
-  const valores = leido < 0 ? [] : series.flatMap((s) => {
-    const raw = s.values[leido]
-    return raw === undefined ? [] : [{ id: s.id, rotulo: s.shortLabel ?? s.label, texto: s.formatValue(raw), color: TONE_COLORS[s.tone], trazo: s.pattern }]
+  const leer = (i: number) => ({
+    valores: series.flatMap((s) => {
+      const raw = s.values[i]
+      return raw === undefined ? [] : [{ id: s.id, rotulo: s.shortLabel ?? s.label, texto: s.formatValue(raw), color: TONE_COLORS[s.tone], trazo: s.pattern }]
+    }),
+    extras: tooltipExtras?.(i) ?? [],
   })
-  const extras = leido >= 0 && tooltipExtras ? tooltipExtras(leido) : []
   const conDestacados = geometry.mapped.some((s) => s.highlights?.some(Boolean))
 
   return (
     <div className="iusia-chart-frame grid min-w-0 gap-3">
-      {leido >= 0 && <Lectura titulo={<time dateTime={periods[leido]}>{formatMesLargo(periods[leido]!)}</time>} valores={valores} extras={extras} fijo={activeIndex !== undefined && activeIndex === fijo} />}
+      {leido >= 0 && <Lectura titulo={<time dateTime={periods[leido]}>{formatMesLargo(periods[leido]!)}</time>} {...leer(leido)}
+        fijo={activeIndex !== undefined && activeIndex === fijo} clave={chartKey ?? ''} puntos={() => periods.map((_, i) => leer(i))} />}
       <div
         ref={containerRef}
         className="mobility-chart iusia-chart-canvas"

@@ -6,7 +6,7 @@ const MES = /^\d{4}-(0[1-9]|1[0-2])$/
 const numeroDeMes = (periodo: string) => Number(periodo.slice(0, 4)) * 12 + Number(periodo.slice(5, 7)) - 1
 
 /**
- * Los meses cargados, en una tira: el alto es el importe y los huecos son los que faltan (§21.1bw). Es un dibujo para ubicarse:
+ * Los meses cargados, en una tira: el alto es el importe y los huecos son los que faltan (§21.1bs). Es un dibujo para ubicarse:
  * lo mismo está en las filas. Al tocar un mes se va a su importe.
  */
 export function TiraDeMeses({ filas, lista, onAbrir }: { filas: readonly LedgerRow[]; lista: RefObject<HTMLOListElement | null>; onAbrir: () => void }) {
