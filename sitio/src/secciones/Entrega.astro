@@ -5,15 +5,15 @@ import constancia from '../datos/constancia.json'
 import { foto } from '../contenido/herramientas'
 import { urlApp } from '../contenido/sitio'
 const PAPELES = [
-  { foto: 'resumen-1', titulo: 'Para el cliente', texto: 'Una sola hoja: el importe, qué se tuvo en cuenta y qué hay que saber.', alt: 'El resumen de una hoja, con el importe grande y sin palabras técnicas' },
-  { foto: 'informe-2', titulo: 'Para el expediente', texto: 'El informe completo, con la norma y la fuente de cada paso. Y la planilla en Excel.', alt: 'Una hoja del informe, con los pasos del cálculo y su norma' },
-  { foto: 'constancia-1', titulo: 'Para comprobarlo', texto: 'Una constancia sellada, con su QR. Cualquiera ve, sin cuenta, si el papel es el que se emitió.', alt: 'La constancia sellada, con el código de verificación y el QR' },
+  { foto: 'resumen-1', titulo: 'Para el cliente', texto: 'Una hoja con el importe, los datos considerados y las advertencias.', alt: 'El resumen de una hoja, con el importe grande y sin palabras técnicas' },
+  { foto: 'informe-2', titulo: 'Para el expediente', texto: 'El informe completo, con la norma y la fuente de cada paso, y la planilla en Excel.', alt: 'Una hoja del informe, con los pasos del cálculo y su norma' },
+  { foto: 'constancia-1', titulo: 'Para la verificación', texto: 'Una constancia sellada, con código QR, que cualquier persona comprueba sin cuenta.', alt: 'La constancia sellada, con el código de verificación y el QR' },
 ]
 const partes = constancia.huella.match(/.{8}/g)!
 ---
 <section class="seccion es-papel entrega" aria-labelledby="entrega-titulo" data-entrega>
   <div class="ancho es-pantalla"><div>
-    <h2 id="entrega-titulo">Un cálculo, tres papeles que <span data-lo-mismo>dicen lo mismo</span></h2>
+    <h2 id="entrega-titulo">Un cálculo, tres documentos <span data-lo-mismo>coincidentes</span></h2>
     <ul class="papeles" data-entra data-de-lado>
       {PAPELES.map((p, i) => <li style={`--i:${i}`}><div class="papel"><Image src={foto(p.foto)} alt={p.alt} widths={[420, 700, 1000]} sizes="(width < 60rem) 88vw, 28rem" /></div><h3>{p.titulo}</h3><p>{p.texto}</p></li>)}
     </ul>
@@ -21,13 +21,13 @@ const partes = constancia.huella.match(/.{8}/g)!
   <div class="ancho es-pantalla segunda">
     <div class="firma" id="firma" data-firma={JSON.stringify(constancia)}>
       <div>
-        <h3>¿Y si alguien cambia un número?</h3>
-        <p>Se nota. Esta es la huella de una constancia de ejemplo. Tocá un grupo para cambiarle un carácter y comprobá la firma: la cuenta la hace tu navegador.</p>
-        <p class="enlaces"><a class="enlace" href={urlApp('/verificacion')}>Verificar una constancia de verdad</a></p>
+        <h3>La firma detecta cualquier alteración</h3>
+        <p>Esta es la huella de una constancia de ejemplo. Al seleccionar un grupo se modifica un carácter y la firma deja de ser válida. La comprobación se realiza en el propio navegador.</p>
+        <p class="enlaces"><a class="enlace" href={urlApp('/verificacion')}>Verificar una constancia emitida</a></p>
       </div>
       <div class="sello">
         <div class="huella" role="group" aria-label="La huella, en ocho partes">{partes.map((parte, i) => <button type="button" data-parte={i} aria-pressed="false" aria-label={`Parte ${i + 1} de 8: cambiar un carácter`}>{parte}</button>)}</div>
-        <p class="estado" role="status" data-estado="espera"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength="1" /><path class="si" pathLength="1" d="m20 33 9 9 16-19" /><path class="no" pathLength="1" d="m23 23 18 18M41 23 23 41" /></svg><span data-texto>Tocá «Comprobar la firma».</span></p>
+        <p class="estado" role="status" data-estado="espera"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" pathLength="1" /><path class="si" pathLength="1" d="m20 33 9 9 16-19" /><path class="no" pathLength="1" d="m23 23 18 18M41 23 23 41" /></svg><span data-texto>Firma pendiente de comprobación.</span></p>
         <button type="button" class="boton" data-comprobar>Comprobar la firma</button>
       </div>
     </div>
@@ -44,9 +44,9 @@ const partes = constancia.huella.match(/.{8}/g)!
   const texto = caja.querySelector<HTMLElement>('[data-texto]')!
   const original = partes.map((p) => p.textContent!)
   const DICE = {
-    si: 'La firma vale: la constancia está como se emitió.',
-    no: 'La firma no vale: esto cambió después de emitirse.',
-    nose: 'Este navegador no sabe comprobar esta firma. Probá con uno más nuevo.',
+    si: 'Firma válida: el contenido es el que se emitió.',
+    no: 'Firma no válida: el contenido cambió después de su emisión.',
+    nose: 'Este navegador no admite la comprobación. Se requiere una versión más reciente.',
   }
   async function comprobar() {
     const cual = await firmaValida({ huella: partes.map((p) => p.textContent).join('') || huella, firma, clave })
@@ -106,8 +106,8 @@ const partes = constancia.huella.match(/.{8}/g)!
   @media (width >= 62rem) and (height >= 35rem) {
     .ancho, .ancho.segunda { padding-block: clamp(5.2rem, 10svh, 7rem) clamp(1.4rem, 4.6svh, 3.4rem); }
     h2 { max-width: none; } .papeles { margin-top: calc(var(--u) * 2.8); }
-    .papel { aspect-ratio: auto; height: calc(var(--u) * 27); } li h3 { margin-top: calc(var(--u) * 1.3); font-size: max(1.5rem, var(--u) * 1.9); } li p { font-size: max(1.04rem, var(--u) * 1.2); }
-    .firma { min-height: min(calc(100svh - 9.5rem), 44rem); } .firma h3 { font-size: calc(var(--u) * 3.9); } .huella button { min-height: calc(var(--u) * 4.4); font-size: max(1rem, var(--u) * 1.3); }
+    .papel { aspect-ratio: auto; height: calc(var(--u) * 25); } li h3 { margin-top: calc(var(--u) * 1.3); font-size: max(1.5rem, var(--u) * 2); } li p { font-size: max(1.08rem, var(--u) * 1.3); }
+    .firma { min-height: min(calc(100svh - 9.5rem), 44rem); } .firma h3 { font-size: calc(var(--u) * 3.9); } .huella button { min-height: calc(var(--u) * 4.4); font-size: max(1.12rem, var(--u) * 1.42); }
   }
   @media (width < 60rem) { .papeles, .firma { grid-template-columns: minmax(0, 1fr); } 
     /* En el teléfono los papeles van en fila: se pasan con el dedo y asoma el que sigue. */

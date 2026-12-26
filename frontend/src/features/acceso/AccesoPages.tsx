@@ -1,5 +1,5 @@
 import '../../styles/acceso.css'
-import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, Scale, ShieldCheck, TrendingUp, User, type LucideIcon } from 'lucide-react'
+import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, User, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Marcado } from '../../components/ui/Marcado'
@@ -16,10 +16,12 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { ArosDelSello } from '../../components/brand/ArosDelSello'
 import { Marca } from '../../components/brand/Marca'
-import { Mazo } from '../../components/brand/Mazo'
 import { NombreIusia } from '../../components/brand/NombreIusia'
 import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
 import { usePrimeraVez } from '../../lib/entradas'
+import { sonar, useSonido } from '../../lib/sonido'
+import { Carteles } from './Carteles'
+import { MazoDeFondo, type Resolucion } from './MazoDeFondo'
 
 // El palacio que se construye viaja aparte (90 KB de trazos) y no frena el formulario.
 const cargarPalacio = () => import('../../components/brand/palacio/PalacioEnObra')
@@ -30,20 +32,16 @@ function safeReturn(value: string | null) {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/inicio'
 }
 
-const PILARES_ACCESO = [
-  { icono: Scale, titulo: 'Haber inicial', texto: 'Ley 24.241 y criterio judicial ISBIC' },
-  { icono: TrendingUp, titulo: 'Movilidad y liquidación', texto: 'Mes a mes con intereses' },
-  { icono: ShieldCheck, titulo: 'Trazabilidad auditable', texto: 'Cada fórmula con su norma oficial' },
-] as const
+/** Lo que dice el sello de la tarjeta cuando la sala resuelve: la fórmula de los juzgados. */
+const SELLO = { admite: 'Ha lugar', rechaza: 'No ha lugar' } as const
 
 /**
- * Dos mitades en escritorio (DESIGN.md §11.1): la noche violeta con el tribunal grabado, aurora sutil, pilares que
- * rotan, la marca y el mazo, y la tarjeta del formulario sobre papel. Al llegar, la columna se levanta y el mazo golpea
- * en silencio cuando el sello se imprime; `golpe` lo hace golpear de nuevo, con sonido (al ingresar).
+ * La sala (DESIGN.md §11.1): una sola escena de noche. A la izquierda, la marca, los carteles y el palacio que se
+ * construye; a la derecha, la tarjeta del formulario y, detrás, el mazo grabado. Al ingresar el mazo golpea y la tarjeta
+ * queda sellada; si no se admite, llama al orden.
  */
-function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; intro: ReactNode; children: ReactNode; golpe?: number }) {
+function AccessLayout({ title, intro, children, resolucion }: { title: string; intro: ReactNode; children: ReactNode; resolucion?: Resolucion }) {
   const [hidden, setHidden] = useState(false)
-  const [pilarActivo, setPilarActivo] = useState(0)
   // Se construye la primera vez de la carga; al pasar de «Ingresar» a «Crear cuenta» aparece ya construido.
   const primeraVez = usePrimeraVez('acceso-palacio')
   // El palacio llega cuando el navegador queda libre: primero el formulario, que es lo que se usa. Sin un motor que
@@ -61,19 +59,15 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
     const id = window.setTimeout(() => setPalacio(true), 150)
     return () => window.clearTimeout(id)
   }, [])
-  const [llegada, setLlegada] = useState(0)
+  // Al pasar de una pantalla de acceso a otra suena la hoja; al llegar, nada.
   useEffect(() => {
-    if (!movimientoPermitido()) return
-    const golpeInicial = window.setTimeout(() => setLlegada(1), 840)
-    return () => window.clearTimeout(golpeInicial)
-  }, [])
+    if (!primeraVez) sonar('foja')
+  }, [primeraVez])
   useEffect(() => {
-    if (hidden || !movimientoPermitido()) return
-    const timer = window.setInterval(() => {
-      setPilarActivo((actual) => (actual + 1) % PILARES_ACCESO.length)
-    }, 4800)
-    return () => window.clearInterval(timer)
-  }, [hidden])
+    if (!resolucion) return
+    if (resolucion.tipo === 'admite') sonar('admision', { demora: movimientoPermitido() ? IMPACTO_MS / 1000 : 0 })
+    else sonar('orden', { demora: movimientoPermitido() ? 0.16 : 0 })
+  }, [resolucion])
   // Fuera del marco nadie pone el título de la pestaña: lo pone cada pantalla de acceso.
   useEffect(() => {
     document.title = `${title} | Iusia`
@@ -85,7 +79,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
   }, [])
 
   return (
-    <div className="acceso">
+    <div className="acceso" data-resuelve={resolucion?.tipo}>
       <aside className="acceso-tinta" data-paused={hidden || undefined} data-obra={primeraVez || undefined} aria-hidden="true">
         <span className="acceso-aurora" />
         {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. */}
@@ -94,46 +88,66 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
             <PalacioEnObra animar={primeraVez} className="acceso-palacio" />
           </Suspense>
         )}
+        <MazoDeFondo resolucion={resolucion} />
         <div className="acceso-tinta-contenido">
           <div className="acceso-identidad">
             {/* Los aros de la roseta rodean la marca y llegan con el palacio, así destellan con su sello. */}
             <span className="acceso-sello">
               {palacio && <ArosDelSello animar={primeraVez} />}
-              <Marca tamano={92} animar className="acceso-marca" />
+              <Marca tamano={104} animar className="acceso-marca" />
             </span>
             <p className="acceso-nombre-grande"><NombreIusia /></p>
           </div>
-          <p className="acceso-lema">Cálculos previsionales con trazabilidad normativa paso a paso.</p>
-          <div className="acceso-pilares">
-            {PILARES_ACCESO.map(({ icono: Icono, titulo, texto }, index) => (
-              <div key={titulo} className="acceso-pilar" data-activo={index === pilarActivo || undefined}>
-                <span className="acceso-pilar-icono"><Icono size={16} strokeWidth={1.85} /></span>
-                <span className="acceso-pilar-texto">
-                  <strong>{titulo}</strong>
-                  <span>{texto}</span>
-                </span>
-              </div>
-            ))}
-          </div>
+          <Carteles pasan={movimientoPermitido()} />
         </div>
       </aside>
       <main className="acceso-papel">
-        <span className="acceso-papel-fondo" aria-hidden="true" />
         <div className="acceso-papel-tema">
+          <BotonSonido />
           <ThemeSwitcher barra />
         </div>
         <div className="acceso-formulario acceso-card">
-          <div className="acceso-cabecera">
-            <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={104} className="acceso-mazo" />
-            <span className="acceso-eyebrow">Acceso profesional</span>
+          <div className="grid gap-2">
+            <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave={title} espera={700}>{title}</Marcado></h1>
+            <p className="m-0 text-slate-700">{intro}</p>
           </div>
-          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0"><Marcado clave={title} espera={700}>{title}</Marcado></h1>
-          <p className="m-0 text-slate-700">{intro}</p>
           {children}
+          {resolucion && <span key={resolucion.vez} className="acceso-resuelto" data-tipo={resolucion.tipo} aria-hidden="true">{SELLO[resolucion.tipo]}</span>}
         </div>
       </main>
     </div>
   )
+}
+
+/** Los sonidos de la sala se apagan también acá, antes de entrar. Es la misma preferencia de la cuenta. */
+function BotonSonido() {
+  const [activo, setActivo] = useSonido()
+  const Icono = activo ? Volume2 : VolumeX
+  return (
+    <button type="button" className="acceso-sonido" aria-pressed={activo} aria-label="Sonidos de la sala" title={activo ? 'Apagar los sonidos' : 'Encender los sonidos'}
+      onClick={() => {
+        setActivo(!activo)
+        if (!activo) sonar('aviso')
+      }}>
+      <Icono aria-hidden="true" size={17} strokeWidth={1.9} />
+    </button>
+  )
+}
+
+/** La resolución de la sala: `admite()` y `rechaza()` hacen actuar al mazo, al sello y al sonido a la vez. */
+function useResolucion() {
+  const [resolucion, setResolucion] = useState<Resolucion>()
+  const resolver = (tipo: Resolucion['tipo']) => setResolucion((antes) => ({ tipo, vez: (antes?.vez ?? 0) + 1 }))
+  return {
+    resolucion,
+    rechazar: () => resolver('rechaza'),
+    retomar: () => setResolucion(undefined),
+    /** Espera al golpe: es lo último que se ve antes de entrar. */
+    admitir: async () => {
+      resolver('admite')
+      if (movimientoPermitido()) await new Promise((listo) => window.setTimeout(listo, IMPACTO_MS + 520))
+    },
+  }
 }
 
 function Field({ id, label, type = 'text', autoComplete, inputMode, value, onChange, error, describedBy, icon: Icon, children }: {
@@ -223,8 +237,7 @@ export function IngresarPage() {
   const [busy, setBusy] = useState(false)
   // Mientras entra, el formulario queda tal cual: la transición captura esta pantalla, no la de «Ya ingresaste».
   const [entrando, setEntrando] = useState(false)
-  // El mazo golpea al ingresar: es lo último que se ve antes de entrar a la plataforma.
-  const [golpe, setGolpe] = useState(0)
+  const { resolucion, admitir, rechazar, retomar } = useResolucion()
   // La cuenta existe pero falta verificar el correo: se ofrece reenviar el enlace.
   const [sinVerificar, setSinVerificar] = useState(false)
   const [reenviado, setReenviado] = useState(false)
@@ -239,12 +252,12 @@ export function IngresarPage() {
     try {
       await session.ingresarConGoogle(volver)
       // Solo el mock llega acá: con el backend, el navegador ya se fue a Google.
-      setGolpe((n) => n + 1)
-      if (movimientoPermitido()) await new Promise((listo) => window.setTimeout(listo, IMPACTO_MS + 280))
+      await admitir()
       navigateWithTransition((to) => void navigate(to), '/ingresar', volver, undefined, { tipo: 'acceso' })
     } catch (error) {
       setEntrando(false)
       setConGoogle(false)
+      rechazar()
       setProblem(error instanceof Error && error.message ? error.message : 'No pudimos abrir el ingreso con Google.')
     }
   }
@@ -262,17 +275,18 @@ export function IngresarPage() {
     if (!contrasena) next.contrasena = 'Ingresá tu contraseña.'
     setErrors(next)
     setProblem('')
-    if (Object.keys(next).length > 0) return
+    if (Object.keys(next).length > 0) return rechazar()
+    retomar()
     setBusy(true)
     setEntrando(true)
     try {
       await session.ingresar(correo, contrasena)
-      setGolpe((n) => n + 1)
-      if (movimientoPermitido()) await new Promise((listo) => window.setTimeout(listo, IMPACTO_MS + 280))
+      await admitir()
       // El panel de tinta se vuelve el riel y la columna viaja al logo (DESIGN.md §9.3).
       navigateWithTransition((to) => void navigate(to), '/ingresar', volver, undefined, { tipo: 'acceso' })
     } catch (error) {
       setEntrando(false)
+      rechazar()
       setSinVerificar(error instanceof CasosError && error.codigo === 'CUENTA_SIN_VERIFICAR')
       setReenviado(false)
       // Error genérico: nunca se dice si la cuenta existe (DESIGN.md §11.3).
@@ -293,7 +307,7 @@ export function IngresarPage() {
   // Una versión para compartir: no pide correo ni contraseña, así nadie escribe los suyos.
   if (esDemostracion()) {
     return (
-      <AccessLayout title="Probá Iusia" golpe={golpe} intro="Es una demostración: entrás con una cuenta inventada y nada de lo que cargues queda guardado.">
+      <AccessLayout title="Probá Iusia" resolucion={resolucion} intro="Es una demostración: entrás con una cuenta inventada y nada de lo que cargues queda guardado.">
         <p className="callout-banner m-0">Usá datos de ejemplo, no los de un cliente. Los cálculos son de verdad.</p>
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
         <button type="button" className="boton-principal acceso-enviar" aria-disabled={conGoogle} onClick={() => void ingresarConGoogle()}>
@@ -304,14 +318,14 @@ export function IngresarPage() {
   }
 
   return (
-    <AccessLayout title="Ingresar" golpe={golpe} intro="Iusia se usa con una cuenta: ingresá para calcular, guardar y entregar los casos de tu estudio.">
+    <AccessLayout title="Ingresar" resolucion={resolucion} intro="Acceso a los cálculos y expedientes del estudio.">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Ingresar">
         {errorGoogle && <p role="alert" className="callout-banner is-danger m-0">{mensajeErrorGoogle(errorGoogle)}</p>}
-        {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
+        {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" sonoro={false} />}
         <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo} icon={Mail}
-          onChange={(value) => { setCorreo(value); setErrors({}) }} error={errors.correo} />
+          onChange={(value) => { setCorreo(value); setErrors({}); retomar() }} error={errors.correo} />
         <Field id="contrasena" label="Contraseña" type={visible ? 'text' : 'password'} autoComplete="current-password" icon={Lock}
-          value={contrasena} onChange={(value) => { setContrasena(value); setErrors({}) }} error={errors.contrasena}>
+          value={contrasena} onChange={(value) => { setContrasena(value); setErrors({}); retomar() }} error={errors.contrasena}>
           <PasswordToggle visible={visible} onToggle={() => setVisible(!visible)} />
         </Field>
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
@@ -319,7 +333,7 @@ export function IngresarPage() {
           ? <p role="status" className="callout-banner m-0">Si la cuenta está sin verificar, te enviamos un enlace nuevo a {correo.trim()}.</p>
           : <button type="button" className="boton justify-self-start" onClick={() => void reenviar()}>Reenviar el enlace</button>)}
         <button type="submit" className="boton-principal acceso-enviar" aria-disabled={busy}>
-          {busy ? 'Ingresando…' : 'Ingresar'}
+          {resolucion?.tipo === 'admite' ? 'Sesión iniciada' : busy ? 'Verificando…' : 'Ingresar'}
         </button>
         <ConGoogle disponible={session.google} ocupado={conGoogle} onClick={() => void ingresarConGoogle()} />
         <div className="flex flex-wrap justify-between gap-2 text-sm">

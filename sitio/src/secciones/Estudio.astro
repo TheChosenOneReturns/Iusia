@@ -1,5 +1,5 @@
 ---
-/** Un martes en el estudio: del primer café a la noche. El cielo cambia con el recorrido y cada hora muestra una función. */
+/** Una jornada en el estudio, de la mañana a la noche. El cielo cambia con el recorrido y cada hora muestra una función. */
 import Grabado from '../componentes/Grabado.astro'
 interface Props { conEnlace?: boolean }
 const { conEnlace = false } = Astro.props
@@ -7,26 +7,26 @@ const { conEnlace = false } = Astro.props
 <section class="estudio" aria-labelledby="estudio-titulo" data-estudio>
   <div class="cielo" aria-hidden="true"><i class="estrellas"></i><i class="sol"></i><i class="luna"></i><Grabado dibujo="palacio" class="palacio" /></div>
   <div class="contenido">
-    <header><h2 id="estudio-titulo">Un martes en el estudio</h2><p>Iusia no es solo la cuenta. Es dónde está cada caso, quién lo lleva y qué falta hacer.</p></header>
+    <header><h2 id="estudio-titulo">Una jornada en el estudio</h2><p>Además del cálculo, Iusia organiza el trabajo: el estado de cada caso, su responsable y las tareas pendientes.</p></header>
     <div class="reloj" aria-hidden="true" data-reloj style="--min:520">
       <svg viewBox="-100 -100 200 200"><circle r="96" class="esfera" /><circle r="87" class="borde" />{Array.from({ length: 60 }, (_, i) => <path d={`M0 ${i % 5 ? -80 : -75}V-84`} class={i % 5 ? 'minuto' : 'hora'} transform={`rotate(${i * 6})`} />)}<path d="M0 12V-46" class="aguja corta" /><path d="M0 16V-68" class="aguja" /><circle r="5" class="eje" /></svg>
       <b data-hora>8:40</b>
     </div>
     <ol>
-      <li><time datetime="08:40">8:40</time><div class="hoja"><h3>Abrís y ya sabés qué espera</h3><p>Los casos detenidos, los que falta entregar y los que se calcularon con datos anteriores.</p>
+      <li><time datetime="08:40">8:40</time><div class="hoja"><h3>Estado de los casos</h3><p>Los detenidos, los pendientes de entrega y los calculados con datos anteriores, a la vista desde el inicio.</p>
         <div class="pieza numeros" aria-hidden="true"><span><b>2</b>detenidos</span><span><b>1</b>sin entregar</span><span><b>1</b>con datos anteriores</span></div></div></li>
-      <li><time datetime="10:15">10:15</time><div class="hoja"><h3>Vuelve alguien del año pasado</h3><p>Lo buscás por nombre o por CUIL. Aparece con todos sus casos, donde los dejaste.</p>
+      <li><time datetime="10:15">10:15</time><div class="hoja"><h3>Búsqueda de clientes</h3><p>Por nombre o por CUIL, con todos los casos de la persona y la etapa de cada uno.</p>
         <div class="pieza" aria-hidden="true"><div class="busca" data-busca><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4.5 4.5" /></svg><span class="tipea">gómez</span></div><div class="fila"><span class="inicial">AG</span><b>Gómez Ficticia, Ana</b><em>2 casos</em></div></div></div></li>
-      <li><time datetime="11:30">11:30</time><div class="hoja"><h3>Repartís el trabajo</h3><p>Cada tarea tiene una fecha y una persona. Al marcarla, queda quién la hizo y cuándo.</p>
-        <div class="pieza" aria-hidden="true"><div class="fila tarea es-hecha" data-tarea><i></i><b>Pedir la certificación de servicios</b><em>Laura</em></div><div class="fila tarea"><i></i><b>Llevar la carpeta a la UDAI</b><em>Tomás</em></div></div></div></li>
-      <li><time datetime="15:00">15:00</time><div class="hoja"><h3>Llega un caso delicado</h3><p>Lo reservás. Lo ven solo quien lo lleva, quienes vos elijas y el titular del estudio.</p>
+      <li><time datetime="11:30">11:30</time><div class="hoja"><h3>Asignación de tareas</h3><p>Cada tarea tiene fecha y responsable. Al cumplirla, queda registrado quién la realizó y cuándo.</p>
+        <div class="pieza" aria-hidden="true"><div class="fila tarea es-hecha" data-tarea><i></i><b>Pedir la certificación de servicios</b><em>Laura</em></div><div class="fila tarea"><i></i><b>Presentar la documentación en la UDAI</b><em>Tomás</em></div></div></div></li>
+      <li><time datetime="15:00">15:00</time><div class="hoja"><h3>Casos reservados</h3><p>El acceso se limita al responsable, a las personas que designe y al titular del estudio.</p>
         <div class="pieza" aria-hidden="true"><div class="fila"><svg class="candado" viewBox="0 0 20 20"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" /><rect x="4" y="9" width="12" height="8" rx="2" /></svg><b>Caso reservado</b><span class="gente"><i>LF</i><i>TF</i></span></div></div></div></li>
-      <li><time datetime="17:20">17:20</time><div class="hoja"><h3>Pedís que lo miren antes de presentar</h3><p>Otra persona del estudio lo abre con todo cargado, lo revisa y te deja la respuesta en el caso.</p>
-        <div class="pieza" aria-hidden="true"><div class="fila"><span class="inicial">TF</span><b>¿Lo revisás antes de presentar?</b></div><div class="fila es-respuesta" data-respuesta><span class="inicial">LF</span><b>Revisado</b><em>listo</em></div></div></div></li>
-      <li><time datetime="19:30">19:30</time><div class="hoja"><h3>Lo seguís desde el celular</h3><p>El mismo caso, en el mismo paso. Lo que cargaste a la tarde ya está ahí.</p>
+      <li><time datetime="17:20">17:20</time><div class="hoja"><h3>Revisión previa a la presentación</h3><p>Otro integrante abre el caso completo, lo revisa y deja su respuesta en el mismo caso.</p>
+        <div class="pieza" aria-hidden="true"><div class="fila"><span class="inicial">TF</span><b>Se solicita revisión</b></div><div class="fila es-respuesta" data-respuesta><span class="inicial">LF</span><b>Revisado</b><em>listo</em></div></div></div></li>
+      <li><time datetime="19:30">19:30</time><div class="hoja"><h3>Continuidad entre dispositivos</h3><p>El mismo caso, en la misma etapa, desde la computadora o el teléfono.</p>
         <div class="pieza celular" aria-hidden="true"><span class="pantallita es-compu"><s></s><s></s><s></s></span><span class="viaje"></span><span class="pantallita es-celu"><s></s><s></s><s></s></span></div></div></li>
     </ol>
-    {conEnlace && <p class="mas"><a href="/estudio/" class="boton">Ver todo lo del estudio</a></p>}
+    {conEnlace && <p class="mas"><a href="/estudio/" class="boton">Ver las funciones del estudio</a></p>}
   </div>
 </section>
 
@@ -68,7 +68,7 @@ const { conEnlace = false } = Astro.props
   .reloj { display: none; }
   .contenido { position: relative; max-width: 84rem; margin-inline: auto; padding: var(--aire) var(--margen) clamp(9rem, 26vh, 16rem); }
   header { max-width: 40rem; } header p { margin-top: 1.2rem; max-width: 30rem; font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem); line-height: 1.4; }
-  ol { display: grid; gap: clamp(2.5rem, 11vh, 7rem); margin-top: clamp(3rem, 12vh, 7rem); }
+  ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2.5rem, 11vh, 7rem); margin-top: clamp(3rem, 12vh, 7rem); }
   li { width: min(100%, 35rem); } li:nth-child(even) { justify-self: end; }
   .hoja { position: relative; padding: clamp(1.4rem, 2.4vw, 2.1rem); border-radius: 24px; background: #fff; box-shadow: 0 40px 80px -40px rgb(20 8 60 / 0.65); }
   time { display: inline-block; position: relative; z-index: 1; margin: 0 0 -0.85rem 1.2rem; padding: 0.1rem 1.1rem 0.25rem; border-radius: 99px; background: var(--noche); color: #fff; font: 400 clamp(1.7rem, 2.6vw, 2.3rem)/1.3 var(--serif); font-variant-numeric: lining-nums; }
@@ -77,7 +77,7 @@ const { conEnlace = false } = Astro.props
   .fila, .busca { display: flex; align-items: center; gap: 0.8rem; min-height: 3.3rem; padding: 0.55rem 0.9rem; border-radius: 13px; background: #f5f1fe; } .fila b { flex: 1; line-height: 1.25; } em { font-style: normal; color: var(--suave); font-size: 1rem; white-space: nowrap; }
   .inicial, .gente i { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--violeta); color: #fff; font-style: normal; font-weight: 600; font-size: 0.85rem; }
   .gente { display: flex; } .gente i + i { margin-inline-start: -0.5rem; background: #0b7a60; box-shadow: 0 0 0 2px #f5f1fe; }
-  .numeros { grid-template-columns: repeat(3, 1fr); } .numeros span { display: grid; padding: 0.8rem 0.9rem; border-radius: 13px; background: #f5f1fe; font-size: 1rem; line-height: 1.2; } .numeros b { font: 400 2.5rem/1 var(--serif); color: var(--violeta); }
+  .numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); } .numeros span { display: grid; padding: 0.8rem 0.9rem; border-radius: 13px; background: #f5f1fe; font-size: 1rem; line-height: 1.2; } .numeros b { font: 400 2.5rem/1 var(--serif); color: var(--violeta); }
   svg { width: 1.35rem; flex: none; fill: none; stroke: var(--violeta); stroke-width: 2; stroke-linecap: round; } .busca { background: #fff; box-shadow: inset 0 0 0 2px var(--violeta); } .candado rect { fill: var(--violeta); }
   .tarea i { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 7px; box-shadow: inset 0 0 0 2px #a593d8; } .es-hecha i { background: #0b8467 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") center / 74% no-repeat; box-shadow: none; } .es-hecha b { text-decoration: line-through; }
   /* Lo que la pluma todavía no hizo. */
@@ -107,18 +107,18 @@ const { conEnlace = false } = Astro.props
   /* En la computadora, a la izquierda queda el reloj y a la derecha pasan las horas, una por pantalla. */
   @media (width >= 62rem) and (height >= 35rem) {
     .contenido { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); column-gap: clamp(2rem, 4.4vw, 4.6rem); padding-block: 0; }
-    header { height: calc(var(--u) * 17 + 6.2rem); padding-top: 6.2rem; } h2 { font-size: calc(var(--u) * 4.3); } header p { margin-top: calc(var(--u) * 1.1); font-size: max(1.06rem, var(--u) * 1.36); }
+    header { height: calc(var(--u) * 17 + 6.2rem); padding-top: 6.2rem; } h2 { font-size: calc(var(--u) * 4.3); } header p { margin-top: calc(var(--u) * 1.1); font-size: max(1.12rem, var(--u) * 1.42); }
     .reloj { --r: calc(var(--u) * 25); position: sticky; top: calc(50svh - var(--r) / 2 + 1rem); grid-row: 1; grid-column: 1; align-self: start; display: grid; justify-items: center; width: var(--r); margin-top: calc(var(--u) * 17 + 6.2rem); }
     header { grid-row: 1; grid-column: 1; }
     ol { grid-row: 1; grid-column: 2; gap: 0; margin-top: 0; }
-    li { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 60svh; } li:nth-child(even) { justify-self: auto; } li:is(:first-child, :last-child) { min-height: 100svh; padding-top: 3rem; } .hoja { width: 100%; }
+    li { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 100svh; padding-top: 3rem; } li:nth-child(even) { justify-self: auto; } .hoja { width: 100%; }
     .luna { inset: 16% auto auto 39%; }
-    .mas { grid-column: 1 / -1; margin: 0; padding-bottom: calc(var(--u) * 6); }
+    .mas { position: absolute; inset: auto 0 calc(var(--u) * 2.4); margin: 0; }
   }
   .reloj svg { width: 100%; overflow: visible; filter: drop-shadow(0 30px 40px rgb(20 8 60 / 0.35)); } .reloj path, .reloj circle { stroke-linecap: round; }
   .esfera { fill: var(--noche); stroke: none; } .borde { stroke: var(--oro); stroke-width: 1; opacity: 0.7; } .hora { stroke: #fff; stroke-width: 2.6; } .minuto { stroke: var(--lila); stroke-width: 1; opacity: 0.6; }
   .aguja { stroke: #fff; stroke-width: 4; rotate: calc(var(--min) * 6deg); transition: rotate 1.3s cubic-bezier(0.4, 0, 0.1, 1); } .aguja.corta { stroke: var(--lila); stroke-width: 5.5; rotate: calc(var(--min) * 0.5deg); } .eje { fill: var(--oro); stroke: none; }
   .reloj b { position: relative; margin-top: -1.3rem; padding: 0.05rem 1.2rem 0.2rem; border-radius: 99px; background: #fff; color: var(--noche); font: 400 calc(var(--u) * 2.6)/1.3 var(--serif); font-variant-numeric: lining-nums tabular-nums; box-shadow: 0 14px 30px -14px rgb(20 8 60 / 0.6); }
   @media (forced-colors: active) { .reloj { forced-color-adjust: none; } }
-  @media (width < 48rem) { .cielo :global(.palacio) { height: 24vh; } .numeros span { padding: 0.65rem; } .sol { opacity: 0.8; } }
+  @media (width < 48rem) { .cielo :global(.palacio) { height: 24vh; } .numeros span { padding: 0.55rem; font-size: 0.92rem; overflow-wrap: anywhere; hyphens: auto; } .sol { opacity: 0.8; } }
 </style>

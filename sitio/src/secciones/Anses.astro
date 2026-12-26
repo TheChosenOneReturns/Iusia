@@ -1,11 +1,11 @@
 ---
-/** «¿ANSES lo calculó bien?»: la escalera que va del haber otorgado al que calcula Iusia, causa por causa. */
+/** El control de lo que otorgó ANSES: la escalera que va del haber otorgado al que calcula Iusia, causa por causa. */
 import anses from '../datos/anses.json'
 import Grabado from '../componentes/Grabado.astro'
 import { diferencia, pesos } from '../contenido/formato'
 
-const NOMBRES: Record<string, string> = { falta_en_el_documento: 'Un mes que no tomó', sac: 'Un aguinaldo sin restar', anios_pap: 'Un año de menos' }
-const DETALLES: Record<string, string> = { falta_en_el_documento: 'Mayo de 2024 no figura en la cuenta de ANSES.', sac: 'En junio de 2025 contó el aguinaldo como sueldo: le jugaba a favor.', anios_pap: 'Contó 31 años de aportes desde julio de 1994. Son 32.' }
+const NOMBRES: Record<string, string> = { falta_en_el_documento: 'Un mes no computado', sac: 'Un aguinaldo sin deducir', anios_pap: 'Un año de aportes omitido' }
+const DETALLES: Record<string, string> = { falta_en_el_documento: 'Mayo de 2024 no figura en el detalle de ANSES.', sac: 'En junio de 2025 se computó como remuneración, a favor del titular.', anios_pap: 'Se computaron 31 años desde julio de 1994. Corresponden 32.' }
 const causas = anses.causas.filter((c) => c.causa !== 'redondeo')
 const [BASE, TOPE] = [1_330_000, 1_392_000]
 const alto = (v: number) => ((v - BASE) / (TOPE - BASE)) * 100
@@ -20,22 +20,22 @@ const escalones = causas.map((c) => {
   <Grabado dibujo="sello" class="lamina" />
   <div class="ancho">
     <div class="cabeza">
-      <h2 id="anses-titulo">¿ANSES lo calculó bien?</h2>
-      <p class="bajada">Ponés el detalle del beneficio al lado de la cuenta de Iusia. Si no coinciden, te dice cuánto y por qué.</p>
+      <h2 id="anses-titulo">Control del haber otorgado por ANSES</h2>
+      <p class="bajada">El detalle del beneficio se compara con el cálculo de Iusia. Cuando no coinciden, se informan el importe y las causas de la diferencia.</p>
     </div>
     <div class="cuadro">
       <ol class="causas">
-        <li class="punta"><span>Otorgó ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b></li>
+        <li class="punta"><span>Otorgado por ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b></li>
         {escalones.map((c, i) => <li data-causa={i} tabindex="0"><span>{NOMBRES[c.causa]}</span><b class="cifra">{diferencia(c.importe)}</b><p>{DETALLES[c.causa]}</p></li>)}
-        <li class="punta es-iusia"><span>Calcula Iusia</span><b class="cifra">{pesos(anses.haber_calculado)}</b></li>
+        <li class="punta es-iusia"><span>Calculado por Iusia</span><b class="cifra">{pesos(anses.haber_calculado)}</b></li>
       </ol>
       <div class="escalera" aria-hidden="true">
         <i class="poste" style={`--h:${alto(Number(anses.haber_informado)).toFixed(2)}%;--n:0`}></i>
         {escalones.map((c, i) => <i class:list={['escalon', c.baja && 'baja']} data-escalon={i} style={`--b:${c.piso.toFixed(2)}%;--h:${c.alto.toFixed(2)}%;--n:${i + 1}`}></i>)}
         <i class="poste es-iusia" style={`--h:${alto(Number(anses.haber_calculado)).toFixed(2)}%;--n:4`}></i>
-        <small>La escala empieza en $ {BASE.toLocaleString('es-AR')}, para que se vean los pasos.</small>
+        <small>La escala comienza en $ {BASE.toLocaleString('es-AR')} para distinguir los tramos.</small>
       </div>
-      <p class="veredicto"><span>Son</span> <strong class="display cifra">{pesos(anses.diferencia)}</strong> <span>de menos, todos los meses</span>
+      <p class="veredicto"><span>Diferencia de</span> <strong class="display cifra">{pesos(anses.diferencia)}</strong> <span>por mes</span>
         <svg viewBox="0 0 520 110" preserveAspectRatio="none" aria-hidden="true"><path data-linea pathLength="1" d="M470 22C360 0 130-2 42 32-26 62 40 100 210 105 390 110 522 88 512 48 502 16 380 6 246 9" /></svg></p>
     </div>
   </div>
@@ -86,10 +86,10 @@ const escalones = causas.map((c) => {
   path { fill: none; stroke: var(--oro); stroke-width: 3; stroke-linecap: round; }
   :global([data-mueve]) path:not([data-escrito]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
   @media (width >= 62rem) and (height >= 35rem) {
-    .ancho { display: grid; grid-template: 'cabeza escalera' auto 'causas escalera' auto 'veredicto veredicto' auto / minmax(0, 0.92fr) minmax(0, 1fr); gap: calc(var(--u) * 1.5) clamp(2rem, 4.4vw, 4.6rem); }
-    .cuadro { display: contents; } .cabeza { grid-area: cabeza; } .causas { grid-area: causas; margin-inline: -1rem; } .escalera { grid-area: escalera; height: auto; min-height: calc(var(--u) * 24); } .veredicto { grid-area: veredicto; padding: calc(var(--u) * 0.7) 3.4rem; }
-    li { padding-block: max(0.3rem, var(--u) * 0.62); font-size: max(1.08rem, var(--u) * 1.36); } li p { font-size: max(1rem, var(--u) * 1.1); max-width: none; } .punta b { font-size: 1.15em; }
-    strong { font-size: calc(var(--u) * 5.4); }
+    .ancho { display: grid; grid-template: 'cabeza cabeza' auto 'causas escalera' auto 'veredicto veredicto' auto / minmax(0, 0.92fr) minmax(0, 1fr); gap: calc(var(--u) * 1.3) clamp(2rem, 4.4vw, 4.6rem); }
+    .cuadro { display: contents; } .cabeza { grid-area: cabeza; } .causas { grid-area: causas; margin-inline: -1rem; } .escalera { grid-area: escalera; height: auto; min-height: calc(var(--u) * 20); } .veredicto { grid-area: veredicto; padding: calc(var(--u) * 0.7) 3.4rem; }
+    li { padding-block: max(0.2rem, var(--u) * 0.55); font-size: max(1.08rem, var(--u) * 1.36); } li p { font-size: max(1rem, var(--u) * 1.1); max-width: none; } .punta b { font-size: 1.15em; }
+    .bajada { max-width: none; } strong { font-size: calc(var(--u) * 5); }
   }
   @media (width < 60rem) { .cuadro { grid-template-columns: 1fr; } .escalera { order: -1; height: 19rem; padding-bottom: 3.6rem; } li { padding-inline: 0.2rem; } .veredicto { padding: 1.4rem 1rem; } }
 </style>

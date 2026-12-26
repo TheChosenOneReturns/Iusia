@@ -607,7 +607,7 @@ function ElegirRetrato({ id, nombre, actual }: { id: string; nombre: string; act
   )
 }
 
-/** El golpe del mazo al dar un resultado (DESIGN.md §15.6). «Probar» lo hace sonar acá mismo, con este gesto. */
+/** Los sonidos de la sala (DESIGN.md §15.6). «Probar» lo hace sonar acá mismo, con este gesto. */
 function PreferenciaSonido() {
   const [activo, setActivo] = useSonido()
   const [golpe, setGolpe] = useState(0)
@@ -615,8 +615,8 @@ function PreferenciaSonido() {
     <div className="preferencia-sonido">
       <label className="cuenta-interruptor">
         <span className="grid gap-0.5">
-          <span className="font-semibold text-slate-900">Sonido del mazo</span>
-          <span id="cuenta-sonido-ayuda" className="text-xs text-slate-600">Un golpe de madera, breve, cuando llega un resultado o al ingresar. Nunca suena solo.</span>
+          <span className="font-semibold text-slate-900">Sonidos de la sala</span>
+          <span id="cuenta-sonido-ayuda" className="text-xs text-slate-600">El mazo cuando llega un resultado, un sello al guardar y dos golpes secos si algo no se pudo. Nunca suenan solos.</span>
         </span>
         <input type="checkbox" role="switch" className="interruptor" checked={activo} onChange={(event) => setActivo(event.target.checked)}
           aria-describedby="cuenta-sonido-ayuda" />
@@ -785,7 +785,7 @@ export function CuentaPage() {
           <Seccion id="cuenta-animaciones" titulo="Animaciones" icono={Clapperboard} detalle="Los dibujos que se trazan y los cambios de pantalla, en este equipo.">
             <ElegirAnimaciones />
           </Seccion>
-          <Seccion id="cuenta-sonido" titulo="Sonido" icono={Volume2} detalle="El mazo golpea cuando llega un resultado.">
+          <Seccion id="cuenta-sonido" titulo="Sonido" icono={Volume2} detalle="El mazo, el sello y los avisos.">
             <PreferenciaSonido />
           </Seccion>
           <Seccion id="cuenta-privado" titulo="Privacidad" icono={EyeOff} detalle="Para compartir pantalla con un cliente.">

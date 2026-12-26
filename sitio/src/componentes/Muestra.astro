@@ -45,7 +45,7 @@ const mayorMes = Math.max(...liquidacion.meses.map((m) => n(m.haber_reajustado))
 
   {de === 'moratoria' && <div>
     <svg viewBox="0 0 416 164" class="meses"><path d={meses(0, otras.moratoria.meses_con_aportes)} /><path d={meses(otras.moratoria.meses_con_aportes, 360)} class="faltan" /></svg>
-    <p><strong class="display">{otras.moratoria.meses_faltantes} meses</strong> le faltan de {otras.moratoria.meses_exigidos}. Con el plan de la Ley 24.476 los completa.</p>
+    <p><strong class="display">{otras.moratoria.meses_faltantes} meses</strong> pendientes de {otras.moratoria.meses_exigidos}. El plan de la Ley 24.476 los completa.</p>
   </div>}
 
   {de === 'haber-inicial' && <dl class="suma">
@@ -87,7 +87,7 @@ const mayorMes = Math.max(...liquidacion.meses.map((m) => n(m.haber_reajustado))
 
   {de === 'indices-oficiales' && <div>
     <svg viewBox="-6 -8 492 196" class="curva">{series.map((s, i) => <path d={linea(s, series.flat())} pathLength="1" class:list={['tinta', i && 'segunda']} style="--l:1" />)}</svg>
-    <p class="leyenda"><span>IPC</span><span class="segunda">RIPTE</span><small>variación de cada mes, últimos dos años</small></p>
+    <p class="leyenda"><span>IPC</span><span class="segunda">RIPTE</span><small>variación mensual, últimos dos años</small></p>
   </div>}
 </div>
 

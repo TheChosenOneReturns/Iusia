@@ -79,6 +79,15 @@
     view-transition-name: marca;
   }
 
+  /* La escena entera es la tinta: la tarjeta va en su propia capa, por encima, y se retira mientras el panel se cierra. */
+  :root[data-transicion="acceso"] .acceso-card {
+    view-transition-name: credencial;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-old(credencial) {
+    animation: credencial-sale 300ms var(--ease-exit) both;
+  }
+
   /* El menú viaja dentro del riel: sin capas propias, aparece con él. */
   :root[data-transicion="acceso"] .app-rail :is(.app-nav-slider, .app-nav-groups) {
     view-transition-name: none;
@@ -128,6 +137,10 @@
   :root[data-transicion="acceso"] .app-topbar-brand .brand-mark {
     view-transition-name: marca;
   }
+}
+
+@keyframes credencial-sale {
+  to { opacity: 0; transform: translateY(-1rem) scale(0.97); }
 }
 
 @keyframes acceso-sale {

@@ -27,6 +27,22 @@ Reglas:
 
 ## Claude
 
+### 2026-12-26 · humano/t256-presentacion-e-ingreso · el sitio más serio y el acceso como una sala (T-256, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/` y `sitio/`.
+- **Decisión (sitio):** cada sección ocupa una pantalla entera y, al soltar la rueda o el teclado, la página se acomoda en la más cercana (`guiones/acomodar.ts`). El `scroll-snap` del navegador no sirve: con la rueda volvía atrás.
+- **Decisión (sitio):** la letra es más grande y la redacción, formal e impersonal, sin tuteo. Un texto nuevo del sitio sigue ese tono (`sitio/DESIGN.md`). La aplicación conserva el voseo.
+- **Decisión (acceso):** una sola escena de noche en los dos temas, con el nombre solo, tres carteles que pasan y un mazo grabado de fondo. Al ingresar, golpea y la tarjeta queda sellada con «Ha lugar»; si no se admite, da dos golpes cortos y sella «No ha lugar» (DESIGN.md §21.1bv).
+- **Decisión (sonidos):** `sonar()` de `lib/sonido.ts` tiene cinco: admisión, orden, sello, aviso y foja. `showToast` y `ErrorSummary` ya suenan solos: una pantalla nueva no hace nada. La preferencia pasa a llamarse «Sonidos de la sala» y también se cambia desde el acceso.
+- **Decisión:** lo que arma los sonidos (`lib/sintesis.ts`) llega aparte, con el primer gesto. El paquete principal queda en 497,4 kB.
+- **Contratos:** sin cambios.
+- **Verificación:**
+  - Tipos, lint, build de la aplicación y del sitio, y su revisión. 1.230 pruebas unitarias; una del comparativo venció por tiempo con la suite completa y pasa sola.
+  - En Chrome: 42 del sitio, 181 recorridos con Prism (siete vencieron por tiempo y pasan al repetirlos) y 11 del estudio con cuentas y FastAPI. No se corrieron los de integración ni el piloto: no cambia ningún cálculo.
+  - El acceso se miró a 360, 390, 700, 820, 1000, 1366, 1536 y 1920 px, en claro y oscuro, acostado y con movimiento reducido. El golpe y el rechazo, cuadro por cuadro.
+  - Los sonidos se midieron fuera de línea: ninguno satura (pico de 0,78) ni pasa de 1,2 s. Nadie los escuchó en otro equipo.
+- **Pendiente para la otra parte:** revisar el PR cuando se abra. Las propiedades y los colores de la escena son `--sala-*` en tema.css.
+
 ### 2026-12-26 · humano/t254-planillas-y-graficos · módulos en lugar de menús que se despliegan (T-255, pedido por el humano)
 
 - **Contexto:** sigue en la misma rama. El humano mostró el resultado del haber: «no me gusta que se desplieguen esos menús así sin más». Las reglas están en DESIGN.md §21.1bu, y `/dev/piezas` muestra cada pieza.

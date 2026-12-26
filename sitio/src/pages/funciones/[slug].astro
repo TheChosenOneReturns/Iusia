@@ -20,16 +20,16 @@ const imagen = foto(h.foto)
   </Portada>
   <section class="seccion es-papel" data-tono={h.tono} aria-labelledby="resuelve-titulo">
     <div class="ancho dos">
-      <div><h2 id="resuelve-titulo">Qué te resuelve</h2>{h.resuelve.map((parrafo) => <p class="parrafo">{parrafo}</p>)}</div>
+      <div><h2 id="resuelve-titulo">Alcance</h2>{h.resuelve.map((parrafo) => <p class="parrafo">{parrafo}</p>)}</div>
       <div class="incluye"><h3>Incluye</h3><ul>{h.incluye.map((punto) => <li>{punto}</li>)}</ul></div>
     </div>
     <figure class="ancho" data-entra><Image src={imagen} alt={`${h.nombre} en Iusia, con un caso ficticio. ${h.alt}.`} class="captura" widths={[480, 800, 1100, 1400].filter((w) => w <= imagen.width)} sizes="(width < 75rem) 92vw, 70rem" /></figure>
   </section>
   {h.preguntas.length > 0 && <section class="seccion preguntas" data-tono={h.tono} aria-labelledby="preguntas-titulo"><div class="ancho"><h2 id="preguntas-titulo">Preguntas</h2><dl>{h.preguntas.map(({ pregunta, respuesta }) => <div><dt>{pregunta}</dt><dd>{respuesta}</dd></div>)}</dl></div></section>}
   <nav class="vecinas" aria-label="Otras herramientas">
-    {[anterior, siguiente].map((v, i) => <a href={v.ruta} data-tono={v.tono} class:list={[i && 'es-siguiente']}><Grabado dibujo={v.grabado} class="lamina" /><small>{i ? 'La que sigue' : 'La anterior'}: {v.nombre}</small><strong>{v.pregunta}</strong></a>)}
+    {[anterior, siguiente].map((v, i) => <a href={v.ruta} data-tono={v.tono} class:list={[i && 'es-siguiente']}><Grabado dibujo={v.grabado} class="lamina" /><small>{i ? 'Siguiente' : 'Anterior'}: {v.nombre}</small><strong>{v.pregunta}</strong></a>)}
   </nav>
-  <Llamado titulo="Hacelo con tu caso" bajada="Cargalo una vez y usalo en las doce herramientas." volver={h.pantalla} />
+  <Llamado titulo="Evaluación con un caso propio" bajada="Se carga una sola vez y queda disponible en las doce herramientas." volver={h.pantalla} />
 </Sitio>
 
 <style>

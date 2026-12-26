@@ -9,26 +9,26 @@ import Estudio from '../secciones/Estudio.astro'
 import Guia from '../secciones/Guia.astro'
 const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'El estudio', ruta: '/estudio/' }]
 const FUNCIONES = [
-  { titulo: 'Casos', tono: 'haber', puntos: ['Se guardan mientras cargás y se retoman donde quedaron.', 'Un aviso marca los que se calcularon con datos anteriores.', 'La papelera los guarda 10 días. Después se eliminan para siempre.', 'Queda anotado qué documento se generó, quién lo hizo y cuándo.'] },
+  { titulo: 'Casos', tono: 'haber', puntos: ['Se guardan durante la carga y se retoman en la misma etapa.', 'Un aviso señala los calculados con datos anteriores.', 'La papelera los conserva 10 días. Luego se eliminan de forma definitiva.', 'Queda registrado qué documento se generó, quién lo hizo y cuándo.'] },
   { titulo: 'Clientes', tono: 'pension', puntos: ['Cada persona, con todos sus casos.', 'Se buscan por nombre o por CUIL.', 'El CUIL, el teléfono y las notas se guardan cifrados.'] },
-  { titulo: 'Agenda', tono: 'comparativo', puntos: ['Tareas y vencimientos de todos los casos, con su responsable.', 'Al marcar una, queda quién la hizo y cuándo.', 'Las fechas las ponés vos: Iusia no calcula plazos legales.'] },
-  { titulo: 'Equipo', tono: 'movilidad', puntos: ['Quien es titular invita por correo.', 'Cada caso lo cambian quien lo lleva, el titular y las personas que elijan.', 'Un caso reservado no les aparece a los demás.', 'Podés pedir que alguien lo revise antes de presentarlo.'] },
-  { titulo: 'Datos oficiales', tono: 'liquidacion', puntos: ['Topes, haberes, índices y tasas, con la norma de cada valor.', 'Cada cálculo dice hasta qué mes llegan los datos que usó.', 'Si una tabla venció, Iusia lo avisa en la pantalla.'] },
-  { titulo: 'Tu copia', tono: 'calculadoras', puntos: ['El titular puede descargar todo lo del estudio en un archivo.', 'Trae los casos, los clientes, los resultados y las constancias.', 'Es tuya: se abre sin Iusia.'] },
+  { titulo: 'Agenda', tono: 'comparativo', puntos: ['Tareas y vencimientos de todos los casos, con su responsable.', 'Al cumplir una, queda registrado quién la realizó y cuándo.', 'Las fechas las fija el usuario: Iusia no calcula plazos legales.'] },
+  { titulo: 'Equipo', tono: 'movilidad', puntos: ['El titular invita por correo electrónico.', 'Modifican un caso su responsable, el titular y las personas que designen.', 'Un caso reservado no es visible para los demás integrantes.', 'Se puede solicitar la revisión de otro integrante antes de presentar.'] },
+  { titulo: 'Datos oficiales', tono: 'liquidacion', puntos: ['Topes, haberes, índices y tasas, con la norma de cada valor.', 'Cada cálculo indica hasta qué mes llegan los datos utilizados.', 'Si una tabla está vencida, Iusia lo advierte en pantalla.'] },
+  { titulo: 'Copia del estudio', tono: 'calculadoras', puntos: ['El titular puede descargar toda la información del estudio en un archivo.', 'Incluye los casos, los clientes, los resultados y las constancias.', 'Se consulta sin necesidad de Iusia.'] },
 ]
 ---
-<Sitio titulo="Para todo el estudio · Iusia" descripcion="Casos, clientes, agenda, equipo y papelera: cómo organiza Iusia el trabajo de un estudio previsional, en la computadora y en el celular." migas={migas}>
-  <Portada migas={migas} titulo="El estudio entero, en orden" bajada="Dónde está cada caso, quién lo lleva, qué falta y para cuándo. Sin planillas sueltas ni carpetas perdidas." grabado="biblioteca" />
+<Sitio titulo="Para todo el estudio · Iusia" descripcion="Casos, clientes, agenda, equipo y papelera: cómo organiza Iusia el trabajo de un estudio previsional, en la computadora y en el teléfono." migas={migas}>
+  <Portada migas={migas} titulo="La gestión del estudio, en un solo lugar" bajada="El estado de cada caso, su responsable, las tareas pendientes y sus vencimientos." grabado="biblioteca" />
   <Estudio />
   <section class="seccion es-papel" aria-labelledby="todo-titulo">
     <div class="ancho">
-      <h2 id="todo-titulo">Todo lo que trae</h2>
+      <h2 id="todo-titulo">Funciones incluidas</h2>
       <ul class="funciones">{FUNCIONES.map(({ titulo, tono, puntos }) => <li data-tono={tono}><h3>{titulo}</h3><ul>{puntos.map((p) => <li>{p}</li>)}</ul></li>)}</ul>
       <Image src={foto('agenda')} alt="La agenda de Iusia, con las tareas de casos ficticios ordenadas por fecha y con su responsable" class="captura agenda" widths={[480, 800, 1100, 1400]} sizes="(width < 64rem) 92vw, 60rem" />
     </div>
   </section>
   <Guia />
-  <Llamado titulo="Traé un caso y sumá a tu equipo" bajada="Al crear la cuenta se abre tu estudio. Después invitás a quienes trabajan con vos." volver="/casos" />
+  <Llamado titulo="Incorporación del equipo de trabajo" bajada="Al crear la cuenta se abre el estudio. El titular invita luego a los demás integrantes." volver="/casos" />
 </Sitio>
 
 <style>

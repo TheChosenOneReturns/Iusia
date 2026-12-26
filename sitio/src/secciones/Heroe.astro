@@ -14,22 +14,22 @@ const { pbu, pc, pap } = haber.componentes
 const total = Number(haber.haber_inicial)
 const partes = [['PBU', pbu, 'Ley 24.241, art. 20'], ['PC', pc, 'Ley 24.241, art. 24'], ['PAP', pap, 'Ley 24.241, art. 30']] as const
 const PASOS = [
-  { titulo: 'Cargás el caso', texto: 'Soltás la Historia Laboral de Mi ANSES, en PDF o en fotos, y elegís qué sumar. Se lee en tu computadora: el archivo no se sube.' },
-  { titulo: 'Iusia calcula', texto: 'El haber, lo que queda en la mano y la cuenta completa. Cada parte lleva su norma y el enlace a la fuente oficial.' },
-  { titulo: 'Controlás lo de ANSES', texto: 'Ponés lo que otorgó ANSES al lado. Si no coincide, sabés cuánto falta por mes y por qué.' },
-  { titulo: 'Entregás', texto: 'Una hoja que el cliente entiende, el informe para el expediente y una constancia que cualquiera puede comprobar.' },
+  { titulo: 'Carga del caso', texto: 'La Historia Laboral de Mi ANSES se lee en el propio equipo, en PDF o en fotos, y se confirma qué datos se incorporan. El archivo no se envía.' },
+  { titulo: 'Cálculo del haber', texto: 'El haber, el neto estimado y el desarrollo completo. Cada componente indica su norma y el enlace a la fuente oficial.' },
+  { titulo: 'Control de lo otorgado', texto: 'El haber que otorgó ANSES se compara con el calculado. Si no coinciden, se informan la diferencia mensual y sus causas.' },
+  { titulo: 'Entrega', texto: 'Un resumen para el cliente, el informe técnico para el expediente y una constancia que cualquier persona puede verificar.' },
 ]
 ---
 <section class="heroe es-noche" aria-labelledby="titular" data-heroe>
   <div class="cielo" aria-hidden="true"><Grabado dibujo="palacio" class="palacio" /></div>
   <div class="ancho recorrido" data-recorrido data-paso="1">
     <div class="texto">
-      <h1 id="titular">Cálculo previsional que se defiende número por número</h1>
+      <h1 id="titular">Cálculo previsional con fundamento en cada importe</h1>
       <svg class="subrayado" viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 17C120 6 250 22 400 13S690 3 896 12" /></svg>
-      <p class="bajada">Para abogados, gestores y peritos que trabajan con jubilaciones, pensiones y sentencias.</p>
+      <p class="bajada">Para abogados, gestores y peritos que intervienen en jubilaciones, pensiones y sentencias previsionales.</p>
       <div class="acciones"><a href={urlApp('/crear-cuenta')} class="boton">Crear cuenta</a><a href="#preguntas" class="boton es-linea">Ver las doce herramientas</a></div>
     </div>
-    <h2 class="oculto">Un caso, de punta a punta</h2>
+    <h2 class="oculto">Las etapas de un caso</h2>
     <ol class="pasos">
       {PASOS.map(({ titulo, texto }, i) => <li data-n={i + 1}><h3 class="display"><span aria-hidden="true">{i + 1}</span>{titulo}</h3><p>{texto}</p></li>)}
     </ol>
@@ -40,9 +40,9 @@ const PASOS = [
           <div class="escena cargar" data-escena="1">
             <div class="hoja"><b>Historia Laboral</b>{Array.from({ length: 9 }, (_, i) => <span style={`--w:${[92, 74, 88, 66, 94, 80, 58, 90, 70][i]}%`}></span>)}<em></em></div>
             <dl>
-              <div><dt>Nació</dt><dd data-escribe>20/05/1961</dd></div>
-              <div><dt>Trabajó</dt><dd data-escribe>03/1990 a 10/2026</dd></div>
-              <div><dt>Sueldos</dt><dd data-escribe>36 meses</dd></div>
+              <div><dt>Nacimiento</dt><dd data-escribe>20/05/1961</dd></div>
+              <div><dt>Servicios</dt><dd data-escribe>03/1990 a 10/2026</dd></div>
+              <div><dt>Remuneraciones</dt><dd data-escribe>36 meses</dd></div>
               <div class="calcular" data-boton>Calcular</div>
             </dl>
           </div>
@@ -52,11 +52,11 @@ const PASOS = [
             <svg viewBox="0 0 300 14" preserveAspectRatio="none"><path data-linea pathLength="1" d="M2 9C50 3 90 12 140 7S230 2 298 8" /></svg>
             <div class="reparto">{partes.map(([nombre, valor]) => <i data-parte={nombre} style={`--p:${((Number(valor) / total) * 100).toFixed(2)}%`}></i>)}</div>
             <ul>{partes.map(([nombre, valor, norma]) => <li data-parte={nombre}><b>{nombre}</b><span class="cifra">{pesos(valor)}</span><small>{norma}</small></li>)}</ul>
-            <p class="mano">En la mano <b class="cifra">{pesos(haber.neto.neto)}</b></p>
+            <p class="mano">Neto estimado <b class="cifra">{pesos(haber.neto.neto)}</b></p>
           </div>
           <div class="escena controla" data-escena="3">
-            <div class="cuenta"><span>Otorgó ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b><i style="--p:78%"></i></div>
-            <div class="cuenta es-iusia"><span>Calcula Iusia</span><b class="cifra">{pesos(anses.haber_calculado)}</b><i style="--p:100%"></i></div>
+            <div class="cuenta"><span>Otorgado por ANSES</span><b class="cifra">{pesos(anses.haber_informado)}</b><i style="--p:78%"></i></div>
+            <div class="cuenta es-iusia"><span>Calculado por Iusia</span><b class="cifra">{pesos(anses.haber_calculado)}</b><i style="--p:100%"></i></div>
             <p class="falta"><span class="cifra display">{diferencia(anses.diferencia)}</span> por mes
               <svg viewBox="0 0 320 90" preserveAspectRatio="none"><path data-linea pathLength="1" d="M288 20C220 2 80 0 26 26-14 48 24 82 130 86 240 90 318 70 312 40 306 14 230 6 150 8" /></svg></p>
           </div>
@@ -154,22 +154,21 @@ const PASOS = [
   .cielo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 72%, var(--noche)); }
   .cielo :global(.palacio) { position: absolute; inset: auto auto 0 50%; width: max(100%, 74rem); aspect-ratio: 2400 / 640; translate: -50% 0; color: #8f77e4; opacity: 0.62; }
   .texto { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-top: 3.6rem; }
-  h1 { max-width: 9.7em; font-size: min(4.3vw, 8.4svh, 4.45rem); }
+  h1 { max-width: 9.7em; font-size: min(4.5vw, 9svh, 4.7rem); }
   .subrayado { width: min(94%, 36rem); height: 1.5rem; margin-top: 0.2rem; overflow: visible; }
   path { fill: none; stroke: var(--lila); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .subrayado path { vector-effect: none; stroke-width: 3.2; }
-  .bajada { margin-top: 0.7rem; max-width: 29rem; }
+  .bajada { margin-top: 0.9rem; max-width: 30rem; font-size: clamp(1.2rem, 0.9rem + 0.75vw, 1.5rem); }
   .acciones { margin-top: 1.7rem; }
 
   .recorrido { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); column-gap: clamp(2rem, 4.4vw, 4.6rem); }
   .texto, .pasos { grid-column: 1; }
-  .pasos li { display: flex; flex-direction: column; justify-content: center; min-height: 64svh; }
-  .pasos li:last-child { min-height: 100svh; padding-top: 3.6rem; }
+  .pasos li { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding-top: 3.6rem; }
   .pasos li > * { transition: opacity 0.4s; }
-  :global([data-js]) [data-paso="1"] li:not([data-n="1"]) > *, :global([data-js]) [data-paso="2"] li:not([data-n="2"]) > *, :global([data-js]) [data-paso="3"] li:not([data-n="3"]) > *, :global([data-js]) [data-paso="4"] li:not([data-n="4"]) > * { opacity: 0.45; }
-  .pasos h3 { display: flex; align-items: baseline; gap: 0.9rem; font-size: clamp(2rem, 1.2rem + 1.9vw, 3.1rem); font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; }
+  :global([data-js]) [data-paso="1"] li:not([data-n="1"]) > *, :global([data-js]) [data-paso="2"] li:not([data-n="2"]) > *, :global([data-js]) [data-paso="3"] li:not([data-n="3"]) > *, :global([data-js]) [data-paso="4"] li:not([data-n="4"]) > * { opacity: 0; }
+  .pasos h3 { display: flex; align-items: baseline; gap: 0.9rem; font-size: clamp(2rem, 1.2rem + 2.2vw, 3.5rem); font-family: var(--serif); font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; }
   .pasos h3 span { color: var(--lila); }
-  .pasos p { max-width: 25rem; margin-top: 0.8rem; color: #d3c8f6; font-size: 1.22rem; }
+  .pasos p { max-width: 27rem; margin-top: 0.9rem; color: #d3c8f6; font-size: clamp(1.2rem, 0.95rem + 0.65vw, 1.45rem); }
   /* La ventana ocupa la pantalla entera, centrada, y no se mueve hasta el último paso. */
   .ventana-lugar { grid-area: 1 / 2 / span 3; position: sticky; top: 0; align-self: start; display: grid; align-items: center; height: 100svh; padding-top: 3.6rem; }
   .ventana-lugar > .ventana { width: 100%; }
@@ -243,15 +242,15 @@ const PASOS = [
   @media (width < 60rem) {
     .recorrido { display: flex; flex-direction: column; }
     .ventana-lugar { order: 1; } .pasos { order: 2; }
-    /* La primera pantalla es del titular, con el palacio entero abajo; asoma la ventana. */
-    .texto { min-height: calc(100svh - 3.4rem); padding-top: clamp(5.6rem, 13svh, 8rem); justify-content: flex-start; }
+    /* La primera pantalla es del titular, con el palacio entero abajo. */
+    .texto { min-height: 100svh; padding-top: clamp(5.6rem, 13svh, 8rem); justify-content: flex-start; }
     h1 { font-size: clamp(2.3rem, 11.1vw, 5.2rem); }
     .subrayado { width: min(100%, 36rem); }
     .ventana-lugar { top: 4.9rem; z-index: 2; display: block; width: 100%; height: auto; padding-top: 0; }
     /* Lo que sube no se ve por arriba de la ventana. */
     .ventana-lugar::before { content: ''; position: absolute; z-index: -1; inset: -5rem calc(var(--margen) * -1) -2rem; background: linear-gradient(180deg, var(--noche) 92%, transparent); opacity: 0; transition: opacity 0.3s; }
     .recorrido:not([data-paso="1"]) .ventana-lugar::before { opacity: 1; }
-    .pasos li, .pasos li:last-child { min-height: 56svh; justify-content: flex-start; padding-top: 3rem; }
+    .pasos li { min-height: 56svh; justify-content: flex-start; padding-top: 3rem; }
     .pasos li:last-child { min-height: 46svh; }
     .escenas { height: 21.5rem; }
     .calcula small, .hoja span:nth-of-type(n+7) { display: none; }

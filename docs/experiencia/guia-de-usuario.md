@@ -77,7 +77,7 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 - **Tu cuenta:** tu nombre, con tus iniciales, abre el **menú de la cuenta**:
   - arriba, tu tarjeta con el estudio y **Ver mi cuenta**;
   - **Perfil y contraseña** y **Estudio y suscripción** llevan a esas secciones de `/cuenta`;
-  - **Pantalla y sonido** abre, dentro del mismo menú, el tema, el **sonido del mazo** y el **modo privado** (con «Volver» para regresar);
+  - **Pantalla y sonido** abre, dentro del mismo menú, el tema, los **sonidos de la sala** y el **modo privado** (con «Volver» para regresar);
   - **Buscar en Iusia** y **Salir**.
 
   Escape vuelve atrás o cierra el menú; un clic afuera también lo cierra.
@@ -140,10 +140,10 @@ Cada pantalla de trabajo tiene, detrás del título, un grabado propio en el col
 
 **Para qué:** entrar a Iusia. La plataforma se usa siempre con una cuenta.
 
-A la izquierda, sobre la noche violeta y el palacio de justicia grabado, la marca se levanta pieza por pieza y el mazo, junto al formulario, golpea cuando el sello queda impreso. En el celular, el palacio va en la franja de arriba.
+La pantalla es una sala de noche: a la izquierda, la marca, tres carteles que pasan y el palacio de justicia grabado; en el medio, un mazo alzado; a la derecha, el formulario. En el celular, el palacio y el mazo van en la franja de arriba. Los botones de arriba a la derecha apagan los sonidos y cambian el tema.
 
 1. Escribí tu correo y tu contraseña. El ojo muestra la contraseña.
-2. Tocá **Ingresar**. El mazo golpea —con sonido, si está encendido— y entrás. Si venías de una pantalla, volvés a ella.
+2. Tocá **Ingresar**. El mazo golpea, la tarjeta queda sellada con «Ha lugar» y entrás. Si venías de una pantalla, volvés a ella. Si el correo o la contraseña no coinciden, el mazo llama al orden y el aviso queda debajo de los campos.
 3. Si la cuenta todavía no verificó el correo, Iusia lo avisa y ofrece reenviar el enlace.
 4. Después de varios intentos fallidos, la cuenta se bloquea unos minutos (protección contra accesos indebidos).
 
@@ -655,7 +655,7 @@ Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la
 - **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones), ver cuándo vence la sesión y **dar de baja la cuenta**, que pide la contraseña y una confirmación y no se puede deshacer. Si sos titular, antes podés descargar una copia de todo.
 - **Estudio:** la **suscripción** (estado, fecha y, en el período de prueba, los días que quedan); el nombre del estudio y sus integrantes; **invitar** por correo (la invitación dura 7 días), cancelar invitaciones y quitar integrantes (sus casos pasan al titular).
   - **Descargar todo lo del estudio**, solo para el titular. Pide tu contraseña y baja un ZIP. Adentro hay una planilla con los casos y los clientes, y un archivo por caso con lo que cargaste, los resultados, las constancias, las tareas y las entregas. Trae también los casos reservados y los de la papelera. Tiene datos personales de tus clientes: guardalo en un lugar seguro.
-- **Preferencias:** el **tema** (claro, oscuro o como el equipo, con una muestra de cada uno), el **sonido del mazo**, con un botón **Probar** para escucharlo, y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
+- **Preferencias:** el **tema** (claro, oscuro o como el equipo, con una muestra de cada uno), los **sonidos de la sala** (el mazo con cada resultado, el sello cuando algo se guarda, el llamado al orden cuando hay algo para corregir), con un botón **Probar** para escucharlos, y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
 
 ---
 

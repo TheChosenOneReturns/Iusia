@@ -7,14 +7,14 @@ import { TODAS } from '../../contenido/herramientas'
 import Sitio from '../../layouts/Sitio.astro'
 const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Herramientas', ruta: '/funciones/' }]
 const GRUPOS = [
-  { titulo: 'Antes de pedir', slugs: ['derecho-a-jubilarse', 'que-regimen-conviene', 'moratoria'] },
-  { titulo: 'Cuánto le toca', slugs: ['haber-inicial', 'comparar-con-anses', 'retiro-por-invalidez', 'pension-por-fallecimiento'] },
-  { titulo: 'Cuánto le deben', slugs: ['movilidad', 'comparar-escenarios', 'liquidacion-de-sentencias'] },
-  { titulo: 'Para una cuenta suelta', slugs: ['calculadoras', 'indices-oficiales'] },
+  { titulo: 'Antes de la solicitud', slugs: ['derecho-a-jubilarse', 'que-regimen-conviene', 'moratoria'] },
+  { titulo: 'La prestación', slugs: ['haber-inicial', 'comparar-con-anses', 'retiro-por-invalidez', 'pension-por-fallecimiento'] },
+  { titulo: 'El reajuste', slugs: ['movilidad', 'comparar-escenarios', 'liquidacion-de-sentencias'] },
+  { titulo: 'Consultas puntuales', slugs: ['calculadoras', 'indices-oficiales'] },
 ].map(({ titulo, slugs }) => ({ titulo, herramientas: slugs.map((slug) => TODAS.find((h) => h.slug === slug)!) }))
 ---
 <Sitio titulo="Las doce herramientas de Iusia" descripcion="Derecho a jubilarse, régimen, moratoria, haber inicial, comparación con ANSES, retiro, pensión, movilidad, escenarios, liquidación, calculadoras e índices." migas={migas}>
-  <Portada migas={migas} titulo="Doce preguntas, doce herramientas" bajada="El caso se carga una vez. Cada herramienta toma de ahí lo que necesita y le pasa lo que encontró a la siguiente." grabado="legajos" />
+  <Portada migas={migas} titulo="Doce consultas, doce herramientas" bajada="El caso se carga una sola vez. Cada herramienta utiliza esos datos y traslada su resultado a la siguiente." grabado="legajos" />
   {GRUPOS.map(({ titulo, herramientas }, g) => (
     <section class="grupo" aria-labelledby={`grupo-${g}`}>
       <div class="ancho">
@@ -23,7 +23,7 @@ const GRUPOS = [
       </div>
     </section>
   ))}
-  <Llamado titulo="Probalas con un caso" bajada="La guía te muestra cada una funcionando, con un caso de ejemplo." />
+  <Llamado titulo="Evaluación con un caso de ejemplo" bajada="La guía interactiva muestra cada herramienta en funcionamiento." />
 </Sitio>
 
 <style>

@@ -262,7 +262,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
               </fieldset>
 
               <div className="cuenta-menu-grupo">
-                <Interruptor icono={Volume2} titulo="Sonido del mazo" detalle="Un golpe de madera cuando llega un resultado. Nunca suena solo."
+                <Interruptor icono={Volume2} titulo="Sonidos de la sala" detalle="El mazo, el sello y los avisos. Nunca suenan solos."
                   activo={sonido} onChange={(activo) => {
                     setSonido(activo)
                     // Encenderlo lo hace sonar una vez, con este mismo gesto: así se sabe cómo suena.

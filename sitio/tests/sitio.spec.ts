@@ -35,7 +35,7 @@ for (const ruta of PAGINAS) {
 test('una dirección que no existe ofrece por dónde seguir', async ({ page }) => {
   const respuesta = await page.goto('/no-existe/')
   expect(respuesta?.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta carpeta está vacía')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Página no encontrada')
   await expect(page.getByRole('main').getByRole('link', { name: 'Ver las herramientas' })).toHaveAttribute('href', '/funciones/')
 })
 
@@ -63,13 +63,45 @@ for (const [width, height] of [[1366, 633], [1440, 900], [1920, 950]] as const) 
   })
 }
 
+test('con la rueda y con el teclado se pasa de a una sección, y nunca quedan dos a medias', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.mouse.move(700, 450)
+  const alto = 900
+  for (let i = 1; i <= 7; i++) {
+    await page.mouse.wheel(0, 100)
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(alto * i)
+    await page.waitForTimeout(200)
+  }
+  await page.mouse.wheel(0, -100)
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(alto * 6)
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(alto * 7)
+})
+
+test('el enlace de la portada lleva justo al comienzo de las herramientas', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Ver las doce herramientas' }).click()
+  await expect.poll(() => page.locator('#preguntas').evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0)
+})
+
+for (const [width, height] of [[390, 844], [820, 1100], [1000, 620]] as const) {
+  test(`a ${width}×${height}, al llegar a una sección la siguiente no asoma`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    const bajas = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.es-pantalla, .cierre, .heroe .texto')].filter((e) => e.getBoundingClientRect().height < innerHeight - 1).map((e) => e.className))
+    expect(bajas).toEqual([])
+  })
+}
+
 test('el cielo del estudio cambia con las horas', async ({ page }) => {
   await page.goto('/')
   const linea = await page.locator('.estudio .cielo').evaluate((cielo) => cielo.getAnimations().map((a) => a.timeline?.constructor.name))
   expect(linea).toEqual(['ViewTimeline'])
   const reloj = page.locator('[data-reloj]')
   await expect(reloj).toContainText('8:40')
-  await page.getByRole('heading', { name: 'Llega un caso delicado' }).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.getByRole('heading', { name: 'Casos reservados' }).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await expect(reloj).toContainText('15:00')
 })
 
@@ -107,7 +139,7 @@ test.describe('la portada', () => {
   test('cada pregunta muestra el resultado de su herramienta', async ({ page }) => {
     const lista = page.locator('[data-herramientas]')
     await expect(lista.locator('.lista > li')).toHaveCount(12)
-    await lista.getByRole('button', { name: '¿Cuánto le deben?' }).click()
+    await lista.getByRole('button', { name: '¿Cuánto se adeuda?' }).click()
     await expect(lista.getByText('$ 3.550.999,47')).toBeVisible()
     await expect(lista.getByText('$ 1.387.099,73')).toBeHidden()
     await expect(lista).toHaveAttribute('data-tono', 'liquidacion')
@@ -125,21 +157,21 @@ test.describe('la portada', () => {
     const control = page.getByRole('slider', { name: 'Último mes de trabajo' })
     await control.focus()
     await page.keyboard.press('Home')
-    await expect(page.locator('[data-cese] [data-titulo]')).toHaveText('Todavía no puede')
-    await expect(control).toHaveAttribute('aria-valuetext', /Todavía no puede/)
+    await expect(page.locator('[data-cese] [data-titulo]')).toHaveText('No reúne los requisitos')
+    await expect(control).toHaveAttribute('aria-valuetext', /No reúne los requisitos/)
     for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
     await expect(page.locator('[data-cese] [data-titulo]')).toHaveText('+$ 103.680,74 por mes')
-    await expect(page.locator('[data-cese] [data-detalle]')).toContainText('el mes que más le conviene')
+    await expect(page.locator('[data-cese] [data-detalle]')).toContainText('la fecha más favorable')
   })
 
   test('la pensión se reparte de nuevo con cada familiar', async ({ page }) => {
     const seccion = page.locator('[data-familia]')
     await expect(seccion.locator('[data-resumen]')).toContainText('$ 1.350.000,00')
     await seccion.getByRole('button', { name: /Hijo mayor/ }).click()
-    await expect(seccion.locator('[data-resumen]')).toContainText('baja en la misma proporción')
+    await expect(seccion.locator('[data-resumen]')).toContainText('se reduce en la misma proporción')
     await expect(seccion.locator('[data-resumen]')).toContainText('$ 1.500.000,00')
     for (const nombre of [/^Cónyuge/, /^Hija/, /^Hijo 14/, /Hijo mayor/]) await seccion.getByRole('button', { name: nombre }).click()
-    await expect(seccion.locator('[data-resumen]')).toHaveText('Así no hay nadie con derecho a la pensión.')
+    await expect(seccion.locator('[data-resumen]')).toHaveText('Ninguna persona incluida tiene derecho a la pensión.')
   })
 
   test('con los cuatro familiares, en un celular chico no se corta ningún importe', async ({ page }) => {
@@ -150,7 +182,7 @@ test.describe('la portada', () => {
 
   test('la guía muestra cada pantalla', async ({ page }) => {
     const guia = page.locator('[data-guia]')
-    for (const [boton, titulo] of [['La papelera', 'La papelera guarda 10 días'], ['Agenda', 'Qué hay que hacer y para cuándo'], ['Tu cuenta', 'Para compartir la pantalla']] as const) {
+    for (const [boton, titulo] of [['La papelera', 'La papelera conserva 10 días'], ['Agenda', 'Tareas y vencimientos'], ['La cuenta', 'Modo privado']] as const) {
       await guia.getByRole('tab', { name: boton }).click()
       await expect(guia.locator('.dice h3')).toHaveText(titulo)
       await expect(guia.locator('.ventana')).toHaveAttribute('data-actuo', '')
@@ -160,21 +192,21 @@ test.describe('la portada', () => {
   test('la guía no cambia lo que se eligió antes de que entre en pantalla', async ({ page }) => {
     const guia = page.locator('[data-guia]')
     await guia.getByRole('tab', { name: 'La papelera' }).evaluate((boton: HTMLElement) => boton.click())
-    await expect(guia.locator('.dice h3')).toHaveText('La papelera guarda 10 días')
+    await expect(guia.locator('.dice h3')).toHaveText('La papelera conserva 10 días')
     await guia.locator('.ventana').evaluate((ventana) => ventana.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await page.waitForTimeout(600)
-    await expect(guia.locator('.dice h3')).toHaveText('La papelera guarda 10 días')
+    await expect(guia.locator('.dice h3')).toHaveText('La papelera conserva 10 días')
   })
 
   test('la firma de la constancia vale, y deja de valer si se cambia un carácter', async ({ page }) => {
     const firma = page.locator('[data-firma]')
     const estado = firma.getByRole('status')
     await firma.getByRole('button', { name: 'Comprobar la firma' }).click()
-    await expect(estado).toContainText('La firma vale')
+    await expect(estado).toContainText('Firma válida')
     await firma.getByRole('button', { name: /^Parte 3/ }).click()
-    await expect(estado).toContainText('La firma no vale')
+    await expect(estado).toContainText('Firma no válida')
     await firma.getByRole('button', { name: /^Parte 3/ }).click()
-    await expect(estado).toContainText('La firma vale')
+    await expect(estado).toContainText('Firma válida')
   })
 })
 
@@ -182,7 +214,7 @@ test.describe('sin JavaScript', () => {
   test.use({ javaScriptEnabled: false })
   test('todo se puede leer', async ({ page }) => {
     await page.goto('/')
-    for (const texto of ['¿ANSES lo calculó bien?', 'Una pluma te muestra cómo se usa', 'Un martes en el estudio']) await expect(page.getByRole('heading', { name: texto, exact: true }).first()).toBeVisible()
+    for (const texto of ['Control del haber otorgado por ANSES', 'Una guía interactiva en cada pantalla', 'Una jornada en el estudio']) await expect(page.getByRole('heading', { name: texto, exact: true }).first()).toBeVisible()
     await expect(page.locator('[data-herramientas] .panel').first()).toBeVisible()
     await expect(page.locator('[data-herramientas] .panel').last()).toBeVisible()
     await expect(page.locator('[data-respaldo] [role="tabpanel"]').first()).toBeVisible()

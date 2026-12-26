@@ -2,6 +2,7 @@ import '../../styles/formularios.css'
 import { useId, useLayoutEffect, useRef, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle, ChevronRight, X } from 'lucide-react'
+import { sonar } from '../../lib/sonido'
 
 interface Item {
   id: string
@@ -24,13 +25,17 @@ export function ErrorSummary({
   ref,
   title,
   errors,
+  sonoro = true,
 }: {
   ref?: Ref<HTMLDivElement>
   title: string
   errors: Record<string, string>
+  /** Apagado donde la pantalla ya hace sonar el rechazo (el acceso, con su mazo). */
+  sonoro?: boolean
 }) {
   const anchorRef = useRef<HTMLSpanElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const habia = useRef(0)
   const titleId = useId()
   const [items, setItems] = useState<Item[]>([])
   const [dismissed, setDismissed] = useState(false)
@@ -44,7 +49,11 @@ export function ErrorSummary({
   useLayoutEffect(() => {
     const form = anchorRef.current?.closest('form')
     setItems(form ? collect(form) : [])
-  }, [errors])
+    // Al validar, dos golpes secos: falta algo. Mientras se corrige, cada vez faltan menos y no vuelve a sonar.
+    const cuantos = Object.keys(errors).length
+    if (sonoro && cuantos > habia.current) sonar('orden')
+    habia.current = cuantos
+  }, [errors, sonoro])
 
   const go = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
