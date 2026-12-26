@@ -127,7 +127,6 @@ export async function expectMagistrateRetirement(page: Page) {
 export async function expectTeacherPension(page: Page) {
   await expect(page.getByRole('region', { name: 'Total de pensiones' })).toContainText('$ 3.271.164,87')
   await expect(regimeKpi(page, 'Docente', 'Pensión del régimen especial')).toHaveText('$ 3.321.000,00')
-  await page.getByText('Ver las partes en una tabla, con su fórmula').click()
   await expect(page.getByRole('table', { name: 'Importe y derecho por beneficiario' }).getByRole('row', { name: /^Hija mayor/ }))
     .toContainText('$ 726.925,53')
   await expect(page.getByRole('link', { name: 'Proyectar con movilidad' })).toHaveCount(0)

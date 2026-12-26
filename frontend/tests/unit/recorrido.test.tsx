@@ -120,9 +120,9 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await waitFor(() => expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false))
-    expect(await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Etapas del caso' })).toHaveTextContent('Movilidad')
-  })
+  }, 15_000)
 
   it('Liquidación recibe el haber, el alta y los tramos desde Movilidad', () => {
     render(

@@ -1,10 +1,18 @@
 import '../../styles/resultados.css'
-import { ArrowRight, CheckCircle2, Component, Plus, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ArrowRight, BarChartHorizontal, CheckCircle2, Coins, Component, ListChecks, MapPin, Plus, Route, Ruler, Table2, Trash2, Wallet } from 'lucide-react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Agregado, Agregados } from '../../components/ui/Agregado'
+import { Fichero } from '../../components/ui/Fichero'
+import { Cadena, Cifra, Comparadas, ReglaDeTopes, RequisitosEnFicha } from '../../components/ui/Miniaturas'
 import { NextStep } from '../../components/ui/NextStep'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { RequisitosMedidos } from '../../components/ui/RequisitosMedidos'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill, type StatusTone } from '../../components/ui/StatusPill'
+import { StepTraceList } from '../../components/ui/StepTraceList'
+import { Tablero } from '../../components/ui/Tablero'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { Vistas } from '../../components/ui/Vistas'
 import { CaseInput, CaseSelect } from '../caso/CaseFields'
 
 /*
@@ -35,6 +43,14 @@ const colores: { papel: string; muestras: [string, string][] }[] = [
 
 const sellos: [StatusTone, string][] = [['official', 'Norma vigente'], ['judicial', 'Sentencia'], ['positive', 'Cumple'], ['warning', 'Atención'], ['danger', 'No cumple'], ['prescribed', 'Prescripto']]
 const resultado = {}
+const requisitos = [
+  { requisito: 'Edad', cumple: true, detalle: '66 años al cese; se exigen 65 (varón).' },
+  { requisito: 'Servicios con aportes', cumple: false, detalle: '27 años; se exigen 30.' },
+]
+const pasos = [
+  { paso: 'Años computados', valor: '36', unidad: 'anios', formula: '10 años hasta 06/1994 (PC, hasta 35) + 26 años desde esa fecha (PAP, sin tope)', norma: 'Ley 24.241 arts. 24 y 30' },
+  { paso: 'Haber inicial', valor: '1387099.73', unidad: 'pesos', formula: 'mín($ 2.988.765,82; máx($ 444.158,46; $ 1.387.099,73))', norma: 'Ley 24.463 art. 9' },
+] as const
 
 function Muestra({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -91,6 +107,45 @@ export default function PiezasPage() {
           <button type="button" className="boton-chico is-on-ink">Ver fundamento</button>
           <button type="button" className="boton-texto is-on-ink">Comparar escenarios</button>
         </div>
+      </Muestra>
+
+      {/* El detalle de un resultado: módulos que se eligen, no renglones que se abren (§21.1bu). */}
+      <Tablero titulo="El tablero" modulos={[
+        {
+          id: 'pieza-cobro', nombre: 'Cobro del mes', icono: Wallet, resumen: 'Un importe y su barra.', vista: <Cifra rotulo="En la mano" valor="1337182.22" />,
+          contenido: <Muestra titulo="Cobro del mes"><p className="m-0">Un módulo elegido ocupa el lugar de las fichas. Las demás quedan en la tira.</p></Muestra>,
+        },
+        {
+          id: 'pieza-requisitos', nombre: 'Requisitos', icono: ListChecks, tono: 'falla', resumen: 'Lo que falta, primero.', vista: <RequisitosEnFicha requisitos={requisitos} />,
+          contenido: <Muestra titulo="Requisitos"><RequisitosMedidos requisitos={requisitos} /></Muestra>,
+        },
+        {
+          id: 'pieza-topes', nombre: 'Topes', icono: Ruler, resumen: 'El lugar entre el mínimo y el máximo.', vista: <ReglaDeTopes minimo="444158.46" valor="1387099.73" maximo="2988765.82" />,
+          contenido: <Muestra titulo="Topes"><ReglaDeTopes escrito minimo="444158.46" valor="1387099.73" maximo="2988765.82" /></Muestra>,
+        },
+        {
+          id: 'pieza-traza', nombre: 'La cuenta', icono: Route, resumen: 'Los pasos, con su norma.', vista: <Cadena pasos={[...pasos]} />,
+          contenido: <Muestra titulo="La cuenta"><StepTraceList steps={[...pasos]} /></Muestra>,
+        },
+      ]} />
+
+      <Muestra titulo="Una lista y su lectura">
+        <Fichero rotulo="Criterios de muestra" hojas={[
+          { id: 'uno', nombre: 'Julio de 1994 entero va a la PAP', valor: <StatusPill tone="warning">Sin validar</StatusPill>, cuerpo: <p className="m-0 text-sm">Los aportes son mensuales: el mes del cambio cuenta entero para la prestación adicional.</p> },
+          { id: 'dos', nombre: 'El SAC informado no entra en el promedio', valor: <StatusPill tone="positive">Validado</StatusPill>, cuerpo: <p className="m-0 text-sm">El aguinaldo se resta antes de comparar con el tope del mes.</p> },
+        ]} />
+        <Vistas rotulo="Cómo verlo" vistas={[
+          { id: 'grafico', nombre: 'Gráfico', icono: BarChartHorizontal, contenido: <div style={{ '--c': 'var(--action-primary)' } as CSSProperties}><Comparadas filas={[{ rotulo: 'Oficial', valor: '1387099.73' }, { rotulo: 'Judicial', valor: '1514332.10', destaca: true }]} /></div> },
+          { id: 'tabla', nombre: 'Tabla', icono: Table2, contenido: <p className="m-0">Oficial, $ 1.387.099,73. Judicial, $ 1.514.332,10.</p> },
+        ]} />
+      </Muestra>
+
+      <Muestra titulo="Lo que no todos los casos tienen">
+        <Agregados>
+          <Agregado titulo="Otras jubilaciones o pensiones" valor="Solo cambia el bono previsional." icono={Coins}><p className="m-0">El campo toma todo el renglón.</p></Agregado>
+          <Agregado titulo="Zona austral" valor="No reside en la zona austral" icono={MapPin}><p className="m-0">El campo toma todo el renglón.</p></Agregado>
+        </Agregados>
+        <Solapa nombre="Todos los montos, con su norma"><p className="m-0">Algo más para leer, a pedido.</p></Solapa>
       </Muestra>
 
       <Muestra titulo="Letra">

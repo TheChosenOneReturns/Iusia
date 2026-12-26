@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BadgePercent, FileCheck2 } from 'lucide-react'
+import { BadgePercent, FileCheck2, HardHat } from 'lucide-react'
 import { NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { ActivityPicker } from './ActivityPicker'
 import { CaseSelect, FoldedField, secondaryButton } from './CaseFields'
@@ -165,7 +165,7 @@ export function DifferentialActivityFields({
         </div>
       )}
       {details.map((detail) => folded ? (
-        <FoldedField key={detail.codigo} title={detail.actividad} value={`${activityRequirements(detail, sex)} · ${detail.norma}`} open={false}>
+        <FoldedField key={detail.codigo} icono={HardHat} title={detail.actividad} value={`${activityRequirements(detail, sex)} · ${detail.norma}`} open={false}>
           <ActivityCard detail={detail} sex={sex} />
         </FoldedField>
       ) : <ActivityCard key={detail.codigo} detail={detail} sex={sex} />)}

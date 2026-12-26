@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react'
+import { AlertTriangle, BriefcaseBusiness, CalendarDays, CheckCircle2, Clock, ListChecks, Wallet } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { apiEnv } from '../../api/client'
 import { DataTableControls } from '../../components/ui/DataTableControls'
@@ -9,10 +9,10 @@ import { abrirFila, conBarra, partesDelMayor } from '../../components/ui/planill
 import { FilaDeAnio } from '../../components/ui/planilla/FilaDeAnio'
 import { useFilasVivas } from '../../components/ui/planilla/useFilasVivas'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
-import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
+import { BarraPartida, Cifra, Renglones, Tira } from '../../components/ui/Miniaturas'
+import { Tablero } from '../../components/ui/Tablero'
+import { mostrar } from '../../lib/tablero'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
-import { StepTraceList } from '../../components/ui/StepTraceList'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { crearMesLeido, MesLeidoContext } from '../../lib/mesLeido'
@@ -21,7 +21,7 @@ import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { liquidationReport } from '../exportacion/reportData'
 import { MesesDelRegimen } from '../movilidad/MesesDelRegimen'
-import { ResumenExcepciones } from '../movilidad/ResumenExcepciones'
+import { moduloDeAvisos, moduloDeExcepciones, moduloDeTraza } from '../prestaciones/modulosComunes'
 import type { ResumenDeExcepciones } from '../movilidad/excepcionesCalculo'
 import { detalleDelRegimen } from '../movilidad/regimenMovil'
 import { percentText } from '../haber-inicial/haberLabels'
@@ -695,6 +695,16 @@ function MonthlyDifferences({
   )
 }
 
+/** Los conceptos que entraron, con su importe, para la ficha. */
+function conceptosEnFicha(result: LiquidationResult) {
+  const { pasoAguinaldo, pasoSuplemento, pasoSubsidios, pasoPagosReconocidos, totalAporteInssjp } = analizarConceptosLiquidacion(result)
+  const entraron = ([
+    ['Aguinaldo', pasoAguinaldo?.valor], ['Suplemento', pasoSuplemento?.valor], ['Subsidios', pasoSubsidios?.valor],
+    ['Pagos reconocidos', pasoPagosReconocidos?.valor], ['PAMI', totalAporteInssjp],
+  ] as const).flatMap(([texto, valor]) => valor ? [{ texto, nota: formatPesos(valor) }] : [])
+  return entraron.length > 0 ? entraron : [{ texto: 'Capital', nota: formatPesos(result.totales.capital) }, { texto: 'Intereses', nota: formatPesos(result.totales.intereses) }]
+}
+
 type Imputacion = NonNullable<LiquidationResult['imputacion_pagos']>
 
 /** Cómo imputó la API cada pago a cuenta (T-73): intereses primero, después capital. La pantalla no suma nada. */
@@ -857,6 +867,7 @@ export function LiquidationResults({
   const [pedido, setPedido] = useState<{ periodo: string }>()
   useEffect(() => {
     if (!abrirMes) return
+    mostrar('liquidacion-detalle')
     setPedido({ periodo: abrirMes })
     onMesAbierto?.()
   }, [abrirMes, onMesAbierto])
@@ -884,20 +895,10 @@ export function LiquidationResults({
       }]
     : []), [result.meses])
 
-  const anchorItems = [
-    { id: 'liquidacion-veredicto', label: 'Veredicto' },
-    ...(result.advertencias.length > 0
-      ? [{ id: 'liquidacion-advertencias', label: 'Advertencias', count: result.advertencias.length }]
-      : []),
-    ...(result.imputacion_pagos
-      ? [{ id: 'liquidacion-pagos', label: 'Pagos a cuenta', count: result.imputacion_pagos.pagos.length }]
-      : []),
-    { id: 'liquidacion-conceptos', label: 'Conceptos y descuentos' },
-    ...(result.meses.length > 1 ? [{ id: 'liquidacion-grafico', label: 'Gráfico' }] : []),
-    { id: 'liquidacion-detalle', label: 'Detalle mensual', count: result.meses.length },
-    ...(regimeMonths.length > 0 ? [{ id: 'liquidacion-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
-    { id: 'liquidacion-trazabilidad', label: 'Trazabilidad', count: result.trazabilidad.length },
-  ]
+  const abrir = (periodo: string) => {
+    mostrar('liquidacion-detalle')
+    setPedido({ periodo })
+  }
 
   return (
     <section aria-labelledby="liquidacion-resultado" className="report-print grid min-w-0 gap-5">
@@ -948,7 +949,7 @@ export function LiquidationResults({
           <VerFundamento titulo={finalLabel} importe={finalAmount} paso={pasoDelImporte(result.trazabilidad, finalAmount)}
             periodo={`${formatPeriodo(result.meses[0].periodo)} a ${formatPeriodo(result.meses.at(-1)!.periodo)}`}
             versionDatos={result.version_datos} criterios={result.criterios} pasos={result.trazabilidad.length}
-            onVerPasos={() => document.getElementById('liquidacion-trazabilidad')?.scrollIntoView?.({ block: 'start' })} />
+            onVerPasos={() => mostrar('liquidacion-trazabilidad')} />
           <NetChain totales={result.totales} />
           <p className="m-0 text-sm text-white/85">
             Liquidación sobre {result.meses.length} {result.meses.length === 1 ? 'período mensual' : 'períodos mensuales'} · Vigente desde{' '}
@@ -975,7 +976,7 @@ export function LiquidationResults({
               {result.tope.aplicado ? 'Aplica el tope' : 'Tope sin aplicar'} · Quita máxima{' '}
               <span className="tabular-amount whitespace-nowrap">{result.tope.quita_maxima.replace('.', ',')} %</span>
             </dd>
-            <QuitasDelTope tope={result.tope} onAbrir={(periodo) => setPedido({ periodo })} />
+            <QuitasDelTope tope={result.tope} onAbrir={abrir} />
             {regimeMonths.length > 0 && (
               <dd className="m-0 text-sm text-slate-600">No recorta el haber del régimen especial.</dd>
             )}
@@ -987,8 +988,6 @@ export function LiquidationResults({
           </div>
         </dl>
       </div>
-
-      <SectionAnchorNav items={anchorItems} />
 
       {serieCobros && serieCobros.estado !== 'documentada' && serieCobros.estado !== 'vacia' && (
         serieCobros.estado === 'informada' ? (
@@ -1006,64 +1005,63 @@ export function LiquidationResults({
         )
       )}
 
-      {result.advertencias.length > 0 && (
-        <section id="liquidacion-advertencias" className="callout-banner is-warning scroll-mt-16">
-          <div className="flex items-center gap-2">
-            <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
-            <h3 className="m-0 subtitulo">Advertencias de la liquidación</h3>
-          </div>
-          <ul className="m-0 grid gap-1 ps-5">
-            {result.advertencias.map((warning, index) => <li key={index}>{warning}</li>)}
-          </ul>
-        </section>
-      )}
-
-      {result.imputacion_pagos && (
-        <PaymentsOnAccount imputacion={result.imputacion_pagos} totalPagado={result.totales.pagos_a_cuenta} />
-      )}
-
-
-      {excepciones && excepciones.activos.length > 0 && (
-        <ResumenExcepciones titulo="Excepciones y ajustes aplicados" resumen={excepciones} soloLectura />
-      )}
-
-      <ConceptosYDescuentos
-        result={result}
-        onFilterZeroDiff={() => {
-          setTableFilter('zero_diff')
-          document.getElementById('liquidacion-detalle')?.scrollIntoView?.({ block: 'start' })
-        }}
-      />
-
-      {/* Capa 2 · El gráfico y su planilla, unidos por el mes */}
+      {/* Capa 2 · El gráfico; y la planilla, los descuentos y la cuenta, cada uno en su ficha */}
       <MesLeidoContext value={enlace}>
-      <div className="pliego">
-      {result.meses.length > 1 && <LiquidationChart result={result} />}
-      <MonthlyDifferences
-        months={result.meses}
-        previousMonths={previous?.meses}
-        cutoffPeriod={result.prescripcion.periodo_desde}
-        totals={result.totales}
-        serieCobros={serieCobros}
-        filter={tableFilter}
-        onFilterChange={setTableFilter}
-        pedido={pedido}
-      />
-      </div>
+        {result.meses.length > 1 && <LiquidationChart result={result} />}
+        <Tablero inicial={abrirMes ? 'liquidacion-detalle-sec' : undefined} modulos={[
+          {
+            id: 'liquidacion-detalle-sec', nombre: 'Detalle mensual de liquidación', corto: 'Mes por mes', icono: CalendarDays, peso: 2,
+            sello: <StatusPill tone="prescribed">{contar(result.meses.length, 'mes', 'meses')}</StatusPill>,
+            resumen: 'Lo percibido, lo reajustado, la diferencia y los intereses.',
+            vista: <Tira meses={result.meses.map(({ total, prescripto }) => ({ valor: total, falta: prescripto }))} />,
+            contenido: (
+              <MonthlyDifferences
+                months={result.meses}
+                previousMonths={previous?.meses}
+                cutoffPeriod={result.prescripcion.periodo_desde}
+                totals={result.totales}
+                serieCobros={serieCobros}
+                filter={tableFilter}
+                onFilterChange={setTableFilter}
+                pedido={pedido}
+              />
+            ),
+          },
+          {
+            id: 'liquidacion-conceptos-sec', nombre: 'Control de conceptos y descuentos', corto: 'Conceptos', icono: ListChecks,
+            resumen: 'Cada concepto, una sola vez.', vista: <Renglones renglones={conceptosEnFicha(result)} />,
+            contenido: (
+              <ConceptosYDescuentos result={result} onFilterZeroDiff={() => {
+                setTableFilter('zero_diff')
+                mostrar('liquidacion-detalle')
+              }} />
+            ),
+          },
+          result.imputacion_pagos && {
+            id: 'liquidacion-pagos-sec', nombre: 'Pagos a cuenta', icono: Wallet,
+            resumen: `${contar(result.imputacion_pagos.pagos.length, 'pago', 'pagos')}, primero a intereses y después a capital.`,
+            vista: (
+              <Cifra rotulo="Saldo a cobrar" valor={result.imputacion_pagos.saldo}>
+                <BarraPartida partes={[{ valor: result.imputacion_pagos.saldo }, { valor: result.totales.pagos_a_cuenta ?? '0', tramada: true }]} />
+              </Cifra>
+            ),
+            contenido: <PaymentsOnAccount imputacion={result.imputacion_pagos} totalPagado={result.totales.pagos_a_cuenta} />,
+          },
+          regimeMonths.length > 0 && {
+            id: 'liquidacion-regimen-sec', nombre: 'Cómo sale el haber de cada mes', corto: 'Régimen', icono: BriefcaseBusiness, tono: 'judicial',
+            resumen: `El suplemento sobre el haber general, en ${contar(regimeMonths.length, 'mes', 'meses')}.`,
+            vista: <Tira meses={regimeMonths.map(({ haber }) => ({ valor: haber }))} />,
+            contenido: (
+              <MesesDelRegimen id="liquidacion-regimen" meses={regimeMonths}>
+                En el mes del alta rige el haber inicial, sin este detalle.
+              </MesesDelRegimen>
+            ),
+          },
+          excepciones && moduloDeExcepciones('liquidacion-excepciones', 'Excepciones y ajustes aplicados', excepciones),
+          moduloDeAvisos('liquidacion-advertencias', result.advertencias, 'Advertencias de la liquidación'),
+          moduloDeTraza({ id: 'liquidacion-trazabilidad', nombre: 'Trazabilidad de la liquidación', pasos: result.trazabilidad, criterios: result.criterios }),
+        ]} />
       </MesLeidoContext>
-
-      <MesesDelRegimen id="liquidacion-regimen" meses={regimeMonths}>
-        En el mes del alta rige el haber inicial, sin este detalle.
-      </MesesDelRegimen>
-
-      {/* Capa 3 · Trazabilidad progresiva */}
-      <section aria-labelledby="liquidacion-trazabilidad" className="grid min-w-0 gap-3">
-        <h3 id="liquidacion-trazabilidad" className="surface-heading m-0 scroll-mt-16">
-          Trazabilidad de la liquidación
-        </h3>
-        <StepTraceList steps={result.trazabilidad} />
-        <CriteriosAplicados criterios={result.criterios} />
-      </section>
     </section>
   )
 }

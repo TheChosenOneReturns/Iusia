@@ -3,9 +3,6 @@ import { useCaseStore } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
 import { selloVigente, separar, type ConstanciaCitada, type Etapa } from '../../lib/casos/resultados'
 
-/** Dentro del expediente cada hoja ya lleva su constancia arriba: el resultado embebido no la repite. */
-export const EnElExpediente = createContext(false)
-
 /** Se está mirando lo que se entregó y no el caso abierto (E4-03): no se ofrece nada que actúe sobre el caso. */
 export const EsUnaCopia = createContext(false)
 

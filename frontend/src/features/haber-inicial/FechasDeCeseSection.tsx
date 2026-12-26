@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, Trophy, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarClock, ChartColumn, CheckCircle2, Table2, Trophy, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -6,7 +6,7 @@ import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { FechasDeCeseGrafico } from './FechasDeCeseGrafico'
-import { TablaPlegada } from '../../components/ui/TablaPlegada'
+import { Vistas } from '../../components/ui/Vistas'
 import { admiteFechasDeCese, compararFechasDeCese, type FechaDeCese, type FechasDeCese } from './fechasDeCese'
 
 type Request = components['schemas']['HaberInicialSolicitud']
@@ -67,6 +67,15 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [resultado])
   const mejor = resultado.fechas.find((f) => f.mejor)
+  const [leida, setLeida] = useState(() => Math.max(0, resultado.fechas.findIndex((f) => (mejor ? f.mejor : f.cargada))))
+  const fecha = resultado.fechas[leida] ?? resultado.fechas[0]
+  // Al recorrer el gráfico, la cuenta de abajo cambia cuando se deja quieto en una fecha.
+  const espera = useRef(0)
+  const leerLuego = (indice: number) => {
+    window.clearTimeout(espera.current)
+    espera.current = window.setTimeout(() => setLeida(indice), 280)
+  }
+  useEffect(() => () => window.clearTimeout(espera.current), [])
   const comparacion = formatPeriodo(resultado.periodo_comparacion)
   const escala = Math.max(0, ...resultado.fechas.map((f) => Math.abs(Number(f.diferencia))))
 
@@ -85,31 +94,39 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
         )}
       </div>
 
-      <div className="grid gap-3">
-        {resultado.fechas.length > 1 && <FechasDeCeseGrafico key={resultado.version_datos + resultado.periodo_comparacion + resultado.fechas.length} resultado={resultado} />}
-        <TablaPlegada rotulo="Ver las fechas en una tabla">
-        <p id="fechas-cese-tabla-titulo" className="m-0 text-sm font-semibold text-slate-900">
-          Haber con cada fecha de cese, llevado a {comparacion} con la movilidad legal
-        </p>
-        <div className="fechas-cese-tabla-wrap">
-          <table className="data-table fechas-cese-tabla" aria-labelledby="fechas-cese-tabla-titulo">
-            <thead>
-              <tr>
-                <th scope="col">Fecha de cese</th>
-                <th scope="col">Índice que toma</th>
-                <th scope="col">Haber inicial</th>
-                <th scope="col">Haber en {comparacion}</th>
-                <th scope="col">Contra la cargada</th>
-                <th scope="col">Requisitos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultado.fechas.map((fecha) => <Fila key={fecha.fecha_cese} fecha={fecha} escala={escala} comparacion={comparacion} />)}
-            </tbody>
-          </table>
-        </div>
-        </TablaPlegada>
-      </div>
+      <Vistas rotulo="Cómo ver las fechas" vistas={[
+        ...(resultado.fechas.length > 1 ? [{
+          id: 'grafico', nombre: 'Gráfico', icono: ChartColumn, soloPantalla: true,
+          contenido: <FechasDeCeseGrafico key={resultado.version_datos + resultado.periodo_comparacion + resultado.fechas.length} resultado={resultado} onElegir={leerLuego} />,
+        }] : []),
+        {
+          id: 'tabla', nombre: 'Tabla', icono: Table2,
+          contenido: (
+            <>
+            <p id="fechas-cese-tabla-titulo" className="m-0 text-sm font-semibold text-slate-900">
+              Haber con cada fecha de cese, llevado a {comparacion} con la movilidad legal
+            </p>
+            <div className="fechas-cese-tabla-wrap">
+              <table className="data-table fechas-cese-tabla" aria-labelledby="fechas-cese-tabla-titulo">
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha de cese</th>
+                    <th scope="col">Índice que toma</th>
+                    <th scope="col">Haber inicial</th>
+                    <th scope="col">Haber en {comparacion}</th>
+                    <th scope="col">Contra la cargada</th>
+                    <th scope="col">Requisitos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resultado.fechas.map((fecha) => <Fila key={fecha.fecha_cese} fecha={fecha} escala={escala} comparacion={comparacion} />)}
+                </tbody>
+              </table>
+            </div>
+            </>
+          ),
+        },
+      ]} />
 
       {resultado.advertencias.length > 0 && (
         <div className="callout-banner is-warning grid gap-1.5" role="note">
@@ -121,23 +138,19 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
         </div>
       )}
 
-      <details className="fechas-cese-trazas">
-        <summary className="fechas-cese-trazas-resumen">
-          <span className="font-semibold text-slate-900">Trazabilidad de cada fecha</span>
-          <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-        </summary>
-        <div className="grid gap-4 pt-3">
-          {resultado.fechas.map((fecha) => (
-            <section key={fecha.fecha_cese} aria-label={`Cese el ${formatIsoDate(fecha.fecha_cese)}`} className="grid gap-2">
-              <h4 className="m-0 subtitulo text-slate-900">
-                Cese el {formatIsoDate(fecha.fecha_cese)} · alta en {formatPeriodo(fecha.periodo_alta)}
-              </h4>
-              <StepTraceList steps={fecha.trazabilidad} />
-            </section>
-          ))}
-          <CriteriosAplicados criterios={resultado.criterios} />
+      <section aria-labelledby="fechas-cese-cuenta" className="grid min-w-0 gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="fechas-cese-cuenta" className="m-0 subtitulo text-slate-900">
+            La cuenta del cese el {formatIsoDate(fecha.fecha_cese)}, con alta en {formatPeriodo(fecha.periodo_alta)}
+          </h3>
+          <span className="no-print flex gap-1.5">
+            <button type="button" className="boton-chico is-icono" aria-label="La fecha anterior" disabled={leida === 0} onClick={() => setLeida(leida - 1)}><ArrowLeft aria-hidden="true" size={15} /></button>
+            <button type="button" className="boton-chico is-icono" aria-label="La fecha siguiente" disabled={leida === resultado.fechas.length - 1} onClick={() => setLeida(leida + 1)}><ArrowRight aria-hidden="true" size={15} /></button>
+          </span>
         </div>
-      </details>
+        <StepTraceList key={fecha.fecha_cese} steps={fecha.trazabilidad} label={`Pasos con el cese el ${formatIsoDate(fecha.fecha_cese)}`} />
+        <CriteriosAplicados criterios={resultado.criterios} />
+      </section>
     </div>
   )
 }

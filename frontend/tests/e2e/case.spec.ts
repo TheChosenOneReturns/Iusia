@@ -89,19 +89,15 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await expect(basis).toContainText('mín($ 2.988.765,82; máx($ 444.158,46; $ 1.387.099,73))')
   await expect(basis).toContainText('Sin validar')
   await basis.getByRole('button', { name: 'Cerrar' }).click()
-  // El desglose y las remuneraciones llegan plegados (#411).
-  await page.getByText('Ver desglose numérico de componentes y topes').click()
   const breakdown = page.getByRole('table', { name: 'Componentes y topes' })
   await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 131.546,39')
-  await page.getByRole('button', { name: /Las 120 remuneraciones del promedio/ }).click()
   await expect(page.getByRole('heading', { name: 'Las 120 remuneraciones del promedio' })).toBeVisible()
-  await page.getByRole('button', { name: /Trazabilidad del cálculo/ }).click()
   const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   await expect(trace.getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')).toHaveCount(7)
   // T-114: al pie, los criterios que usa el ejemplo del detalle del promedio, sin validar.
   await expect(trace.getByRole('group', { name: '2 criterios de interpretación' })).toContainText('El SAC informado no entra en el promedio')
-  // v5: los pasos llegan plegados; la fórmula y la norma, a un clic.
-  await trace.getByRole('button', { name: 'Expandir fórmulas' }).click()
+  // Se lee un paso por vez; todas las cuentas juntas, a un clic.
+  await trace.getByRole('button', { name: 'Ver todas las cuentas' }).click()
   await expect(trace.getByRole('link', { name: 'Boletín Oficial' }).first()).toHaveAttribute(
     'href', 'https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto',
   )

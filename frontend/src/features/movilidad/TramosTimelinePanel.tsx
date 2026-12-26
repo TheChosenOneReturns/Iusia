@@ -1,5 +1,6 @@
 import { AlertTriangle, CalendarRange, Repeat2 } from 'lucide-react'
 import { useMemo } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill } from '../../components/ui/StatusPill'
 import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { formatPeriodo } from '../../lib/format'
@@ -174,12 +175,9 @@ export function TramosTimeline({
   // Sin tramos cargados, dejamos la línea legal automática plegada para no recargar pantallas estrechas.
   if (!resumen.tieneTramosSentencia && resumen.tramosIncompletos === 0 && resumen.ventana) {
     return (
-      <details className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-        <summary className="cursor-pointer font-semibold text-slate-800">
-          Ver línea temporal legal automática ({rangoTexto(resumen.ventana.desde, resumen.ventana.hasta)})
-        </summary>
-        <div className="mt-3">{contenido}</div>
-      </details>
+      <Solapa className="text-sm" nombre={<>Ver línea temporal legal automática ({rangoTexto(resumen.ventana.desde, resumen.ventana.hasta)})</>}>
+        {contenido}
+      </Solapa>
     )
   }
 

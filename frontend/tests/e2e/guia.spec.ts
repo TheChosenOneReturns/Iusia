@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import { esperarLuz, pantallas, queFuncionan, recorrerElPrimerCaso, recorrerLaPantalla, verFuncionando } from './guia'
 
+// Con las fichas, como lo ve quien entra por primera vez.
+test.use({ todoJunto: false })
+
 test('la guía recorre un caso de ejemplo, de la carga a la entrega', async ({ page }) => {
   test.slow()
   await recorrerElPrimerCaso(page)

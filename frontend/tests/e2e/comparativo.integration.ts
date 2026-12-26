@@ -1,6 +1,7 @@
 import simulacion from '../../../contracts/ejemplos/haber-inicial.solicitud.json' with { type: 'json' }
 import solicitud from '../../../contracts/ejemplos/comparativo.solicitud.json' with { type: 'json' }
 import { expect, test } from './fixtures'
+import { verEscenario, verLaTabla } from './vistas'
 
 // T-72 contra FastAPI: el caso del ejemplo del contrato (cese 08/2015, 120 remuneraciones) abierto como solicitud
 // guardada, comparado con fechas y liquidado con el escenario que más paga. Los importes son los del ejemplo dorado.
@@ -26,14 +27,13 @@ test('compara los escenarios con el backend real y Liquidación reproduce el tot
   expect(respuesta.request().postDataJSON()).toMatchObject({ fecha_reclamo: '2026-03-31', fecha_liquidacion: '2026-11-30' })
 
   await expect(page.getByRole('region', { name: 'El escenario que más paga' })).toContainText('ISBIC y Ley 27.426 en 2020')
-  await page.getByText('Ver los escenarios en una tabla').click()
+  await verLaTabla(page, 'Cómo ver los escenarios')
   const tabla = page.getByRole('table', { name: 'Escenarios' })
   await expect(tabla.getByRole('row', { name: /^Cálculo legal/ })).toContainText('$ 0,00')
   await expect(tabla.getByRole('row', { name: /ISBIC y Ley 27\.426 en 2020/ })).toContainText('$ 4.713.524,48')
   await expect(tabla.getByRole('row', { name: /ISBIC y Ley 27\.426 hasta 06\/2024/ })).toContainText('$ 2.842.680,33')
 
-  const detalle = page.locator('details.comparativo-detalle').filter({ has: page.getByText('ISBIC y Ley 27.426 en 2020', { exact: true }) })
-  await detalle.locator(':scope > summary').click()
+  const detalle = await verEscenario(page, 'ISBIC y Ley 27.426 en 2020')
   await detalle.getByRole('link', { name: /Liquidar este escenario/ }).click()
   await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue('7854.64')
   await page.getByRole('button', { name: 'Continuar' }).click()
@@ -62,8 +62,7 @@ test('retoma la simulación guardada en Casos y pasa el escenario a Liquidación
   const datos = await respuesta.json()
   expect(datos.periodo_alta).toBe(simulacion.value.periodo_alta)
   await expect(page.getByText(/Tu caso tiene alta en/)).toHaveCount(0)
-  const detalle = page.locator('details.comparativo-detalle').first()
-  await detalle.locator(':scope > summary').click()
+  const detalle = await verEscenario(page, datos.escenarios[0].nombre)
   await detalle.getByRole('link', { name: /Liquidar este escenario/ }).click()
   await expect(page.getByLabel(/^Período de alta/)).toHaveValue(datos.periodo_alta)
   await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue(datos.escenarios[0].haber_inicial)

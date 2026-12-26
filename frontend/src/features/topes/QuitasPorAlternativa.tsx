@@ -2,7 +2,7 @@ import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { percentText } from '../haber-inicial/haberLabels'
-import { conEfecto, mesesConQuita, sinPerdida, topeLabels, type QuitaDelTope } from './topeLabels'
+import { conEfecto, hayQuitas, mesesConQuita, sinPerdida, topeLabels, type QuitaDelTope } from './topeLabels'
 
 type Escenario = components['schemas']['EscenarioComparado']
 
@@ -42,52 +42,46 @@ export function QuitasPorAlternativa({ escenarios }: { escenarios: readonly Esce
   // Un resultado guardado antes de T-195 no trae el detalle: queda la quita máxima de siempre en cada escenario.
   const medidos = escenarios.filter((e) => e.disponible && e.tope?.meses_con_quita !== undefined)
   if (medidos.length === 0) return null
-  const hayQuita = medidos.some((e) => e.tope!.maxima || conEfecto(e.topes_del_haber ?? []).length > 0)
+  if (!hayQuitas(escenarios)) return <p className="planilla-nota">Ningún tope recorta el haber en estos escenarios. El detalle de cada uno dice por qué.</p>
   return (
     <section aria-labelledby="comparativo-quitas" className="surface grid min-w-0 gap-3 p-4 sm:p-6">
       <h2 id="comparativo-quitas" className="surface-heading m-0">Topes y quitas</h2>
-      {!hayQuita ? (
-        <p className="m-0 text-sm text-slate-700">Ningún tope recorta el haber en estos escenarios. El detalle de cada uno dice por qué.</p>
-      ) : (
-        <>
-          <p className="m-0 text-sm text-slate-700 prose-measure">
-            La quita de cada mes parte del haber inicial de la alternativa. Si ese haber ya sale recortado, la pérdida está en la primera columna.
-          </p>
-          <div className="comparativo-tabla-wrap">
-            <table className="data-table comparativo-tabla" aria-labelledby="comparativo-quitas">
-              <thead>
-                <tr>
-                  <th scope="col">Escenario</th>
-                  <th scope="col">En el haber inicial</th>
-                  <th scope="col">Mayor quita mensual</th>
-                  <th scope="col">Último mes</th>
-                  <th scope="col">Meses con quita</th>
+      <p className="m-0 text-sm text-slate-700 prose-measure">
+        La quita de cada mes parte del haber inicial de la alternativa. Si ese haber ya sale recortado, la pérdida está en la primera columna.
+      </p>
+      <div className="comparativo-tabla-wrap">
+        <table className="data-table comparativo-tabla" aria-labelledby="comparativo-quitas">
+          <thead>
+            <tr>
+              <th scope="col">Escenario</th>
+              <th scope="col">En el haber inicial</th>
+              <th scope="col">Mayor quita mensual</th>
+              <th scope="col">Último mes</th>
+              <th scope="col">Meses con quita</th>
+            </tr>
+          </thead>
+          <tbody>
+            {medidos.map((escenario) => {
+              const { maxima, ultima, supera_umbral, aplicado, meses_con_quita, meses_sobre_umbral } = escenario.tope!
+              return (
+                <tr key={escenario.nombre}>
+                  <th scope="row"><span className="comparativo-nombre">{escenario.nombre}</span></th>
+                  <td data-label="En el haber inicial"><EnElAlta escenario={escenario} /></td>
+                  <td data-label="Mayor quita mensual">
+                    {maxima ? <Quita quita={maxima} /> : <span className="text-slate-700">Sin quita</span>}
+                    {maxima && !aplicado && <span className="comparativo-porcentaje">No se descuenta</span>}
+                    {supera_umbral && <span className="topes-umbral"><StatusPill tone="warning">Llega al 15 %</StatusPill></span>}
+                  </td>
+                  <td data-label="Último mes">
+                    {ultima && !sinPerdida(ultima) ? <Quita quita={ultima} /> : <span className="text-slate-700">Sin quita</span>}
+                  </td>
+                  <td data-label="Meses con quita" className="text-slate-700">{mesesConQuita(meses_con_quita, meses_sobre_umbral)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {medidos.map((escenario) => {
-                  const { maxima, ultima, supera_umbral, aplicado, meses_con_quita, meses_sobre_umbral } = escenario.tope!
-                  return (
-                    <tr key={escenario.nombre}>
-                      <th scope="row"><span className="comparativo-nombre">{escenario.nombre}</span></th>
-                      <td data-label="En el haber inicial"><EnElAlta escenario={escenario} /></td>
-                      <td data-label="Mayor quita mensual">
-                        {maxima ? <Quita quita={maxima} /> : <span className="text-slate-700">Sin quita</span>}
-                        {maxima && !aplicado && <span className="comparativo-porcentaje">No se descuenta</span>}
-                        {supera_umbral && <span className="topes-umbral"><StatusPill tone="warning">Llega al 15 %</StatusPill></span>}
-                      </td>
-                      <td data-label="Último mes">
-                        {ultima && !sinPerdida(ultima) ? <Quita quita={ultima} /> : <span className="text-slate-700">Sin quita</span>}
-                      </td>
-                      <td data-label="Meses con quita" className="text-slate-700">{mesesConQuita(meses_con_quita, meses_sobre_umbral)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

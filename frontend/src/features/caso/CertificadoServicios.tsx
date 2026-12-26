@@ -1,6 +1,7 @@
 import { FileCheck2, FileSearch, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Solapa } from '../../components/ui/Solapa'
 import { useVisor } from '../../components/documentos/useVisor'
 import { ARCHIVOS_ACEPTADOS, useLectura, type Lectura } from '../../lib/documentos/useLectura'
 import { formatIsoDate } from '../../lib/format'
@@ -23,9 +24,8 @@ export function FuenteServicio({ servicio }: { servicio: ServiceInput }) {
   return <div className="grid min-w-0 gap-1 text-sm text-slate-700">
     <span>{cambio && 'Edición manual · '}{textoFuente(origen)}</span>
     {cambio && valido(inicial) && <span>Período de origen · {fechas(inicial)}</span>}
-    {!!cotejos.length && <details>
-      <summary className="cursor-pointer font-semibold text-link">Ver cotejos con certificados ({cotejos.length})</summary>
-      <ol className="m-0 grid gap-2 ps-4 pt-2">
+    {!!cotejos.length && <Solapa nombre={<>Ver cotejos con certificados ({cotejos.length})</>}>
+      <ol className="m-0 grid gap-2 ps-4">
         {cotejos.map((c, i) => <li key={i}>
           <strong>{acciones[c.accion]} · {formatIsoDate(c.fecha.slice(0, 10))}</strong>
           {c.anterior && <span className="block">Anterior · {fechas(c.anterior)} · {textoFuente(c.anterior.origen)}{c.anterior.editado && ' · Edición manual'}</span>}
@@ -33,7 +33,7 @@ export function FuenteServicio({ servicio }: { servicio: ServiceInput }) {
           {c.leido && <span className="block">Lectura antes de corregir · {fechas(c.leido)}</span>}
         </li>)}
       </ol>
-    </details>}
+    </Solapa>}
   </div>
 }
 

@@ -1,0 +1,21 @@
+/* El cobro del mes (DESIGN.md §21.1bu): la cuenta, renglón por renglón, y al lado lo que queda en la mano o cómo sale lo elegido. */
+.cobro { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.25rem; min-inline-size: 0; }
+.cobro-como { display: block; inline-size: fit-content; min-block-size: 1.75rem; margin-block-start: 0.15rem; color: var(--text-link); font-size: var(--letra-chica); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 0.2em; cursor: pointer; }
+.cobro-como:hover, .cobro-como[aria-expanded="true"] { text-decoration-color: currentColor; }
+.monthly-payment tr { transition: background-color var(--dur-base) var(--ease-out); }
+.monthly-payment tr[data-elegido] > :is(th, td) { background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 10%, transparent); }
+.cobro-lectura { display: grid; min-inline-size: 0; border-radius: var(--radio-3); color-scheme: dark; background: radial-gradient(26rem 16rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, var(--spectrum-violet)) 20%, transparent), transparent 70%), var(--tinta-lectura); color: var(--text-on-ink); --c: var(--hue-tinta, var(--tinta-lila)); }
+.cobro-lectura > div { position: relative; display: grid; align-content: center; gap: 0.6rem; min-inline-size: 0; min-block-size: 12rem; padding: 1.35rem 1.5rem; }
+.cobro-lectura small { color: var(--text-on-ink-soft); font-size: var(--letra-base); font-weight: 600; }
+.cobro-lectura b { font-family: var(--font-display); font-size: var(--letra-pantalla); font-weight: 420; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.cobro-lectura [data-texto]::before { content: attr(data-texto); }
+.cobro-lectura .mini-barra { block-size: 0.8rem; margin-block: 0.35rem 0.1rem; }
+.cobro-lectura span[data-texto], .cobro-detalle { color: var(--text-on-ink-soft); font-size: var(--letra-base); line-height: 1.5; }
+.cobro-detalle { display: grid; gap: 0.15rem; }
+.cobro-lectura .cobro-cuenta { align-content: start; }
+.cobro-lectura .cobro-cuenta > small { padding-inline-end: 2.75rem; }
+.cobro-cuenta > .is-icono { position: absolute; inset: 0.9rem 0.9rem auto auto; }
+@media (width >= 62rem) { .cobro { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: stretch; } }
+@media (prefers-reduced-motion: no-preference) { .cobro-lectura > div { animation: hoja-se-lee 320ms var(--ease-out); } }
+@media print { .cobro { display: block; } }
+@media (forced-colors: active) { .cobro-lectura { border: 1px solid CanvasText; color-scheme: light dark; } }

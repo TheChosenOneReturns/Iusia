@@ -1,5 +1,6 @@
 /* Resultados de un cálculo: el veredicto, el índice, la cuenta paso a paso, los criterios, el cobro del mes, los reclamos y «Entregar». */
 
+@media print { .verdict-kpis { break-inside: avoid; } }
 .verdict-kpis {
   display: grid;
   gap: 0.875rem;
@@ -74,58 +75,6 @@
 /* ── Índice de secciones, fijo arriba del resultado ── */
 
 /* Debajo de lo que flota arriba, no detrás: el buscador y la cuenta las tapaban. */
-html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
-.section-anchors {
-  position: sticky;
-  inset-block-start: 4.5rem;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  overflow-x: auto;
-  max-inline-size: 100%;
-  padding: 0.375rem;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radio-1);
-  background: var(--surface-topbar-translucent);
-  backdrop-filter: blur(8px);
-  box-shadow: var(--sombra-1);
-  scrollbar-width: thin;
-}
-
-.section-anchor-link {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 2rem;
-  padding: 0.25rem 0.6875rem;
-  border-radius: var(--radio-1);
-  color: var(--color-slate-700);
-  font-size: var(--letra-chica);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-
-.section-anchor-link:hover {
-  background: var(--surface-recessed);
-  color: var(--color-slate-950);
-}
-
-.section-anchor-count {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 1.35rem;
-  padding-inline: 0.3125rem;
-  border-radius: var(--radio-total);
-  background: var(--color-slate-200);
-  color: var(--color-slate-800);
-  font-size: var(--letra-rotulo);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
 /* Cobro del mes de alta: fórmula y norma debajo de cada concepto (F11). */
 .monthly-payment tbody th[scope="row"] {
@@ -144,6 +93,8 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
   color: var(--color-slate-600);
 }
 
+@media screen { .monthly-payment-detail.solo-impresion { display: none; } }
+
 .monthly-payment-formula {
   font-family: var(--font-mono);
   font-size: var(--letra-chica);
@@ -153,6 +104,8 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 
 /* Del total al neto (T-82): tres filas al pie que no se pisan al quedar fijas, y la deducción en tono secundario. */
 .monthly-payment tfoot :is(th, td) { position: static; }
+.data-table.monthly-payment tfoot tr:not(:first-child) > * { border-start-start-radius: 0; border-start-end-radius: 0; }
+.data-table.monthly-payment tfoot tr:not(:last-child) > * { border-end-start-radius: 0; border-end-end-radius: 0; }
 .monthly-payment tfoot tr + tr > :is(th, td) { border-block-start: 1px solid var(--border-subtle); }
 
 .monthly-payment-deduccion > :is(th, td) {
@@ -204,60 +157,20 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
  * Una sola tarjeta toma el diseño de la moratoria: el texto a la izquierda y las cifras a la derecha. Las cifras del
  * reclamo van una debajo de otra, y el haber de la vía, en la columna de las cifras.
  */
-@media (width >= 48rem) {
-  .app-content .moratoria-opciones > .reclamo-card:only-of-type > dl { grid-template-columns: minmax(0, 1fr); }
+@media (width >= 48rem) { .app-content .moratoria-opciones > .reclamo-card:only-of-type > dl { grid-template-columns: minmax(0, 1fr); } }
 
-  .moratoria-opciones > .via-card:only-of-type > .via-haber {
-    grid-column: 2;
-    grid-row: 2 / span 6;
-    align-self: start;
-    padding: 1rem 1.125rem;
-    border-radius: var(--radio-2);
-    background: color-mix(in oklab, var(--hue) 8%, var(--surface-paper));
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 18%, transparent);
-  }
-}
+/* Una vía entera: el importe con su acción, y los requisitos medidos (§21.1bu). */
+.via-hoja { display: grid; align-content: start; gap: 1.1rem; min-inline-size: 0; padding: clamp(1rem, 2.4vw, 1.6rem); }
+.via-hoja-haber { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 1.1rem 1.25rem; border-radius: var(--radio-2); background: color-mix(in oklab, var(--hue) 7%, var(--surface-paper)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 16%, transparent); }
+.via-hoja-haber .via-haber { flex: 1 1 16rem; font-size: var(--letra-frase); }
+/* Los números de una hoja, en fila. */
+.hoja-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.875rem 1.25rem; margin: 0; padding: 1rem 1.25rem; border-radius: var(--radio-2); background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 7%, var(--surface-paper)); }
+.hoja-numeros > div { display: grid; align-content: space-between; gap: 0.2rem; }
+.hoja-numeros dt { color: var(--text-secondary); font-size: var(--letra-base); }
+.hoja-numeros dd { margin: 0; color: var(--text-primary); font-family: var(--font-display); font-size: var(--letra-bloque); font-weight: 460; letter-spacing: -0.015em; line-height: 1.15; }
+.hoja-numeros small { color: var(--text-secondary); font-family: var(--font-sans); font-size: var(--letra-base); font-weight: 400; letter-spacing: 0; }
 
 /* ── La cuenta, paso a paso y plegable ── */
-
-.trace-details {
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radio-1);
-  background: var(--surface-paper);
-  overflow: hidden;
-}
-
-.trace-summary {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.625rem;
-  padding: 0.75rem 1rem;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.trace-summary::-webkit-details-marker {
-  display: none;
-}
-
-.trace-summary:hover {
-  background: var(--color-slate-50);
-}
-
-.trace-details[open] .trace-chevron {
-  rotate: 0deg;
-}
-
-.trace-body {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-block-start: 1px solid var(--color-slate-200);
-  background: var(--surface-recessed);
-}
 
 /* ── Los valores oficiales que usó un paso (B-12, T-230) ──────────
    Debajo de la norma: cada dato con su origen y sus valores, en una grilla o, si cada valor tiene su norma, en renglones. */
@@ -327,8 +240,6 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
   .valor-oficial-lista[data-con-norma] dd:nth-of-type(2) { grid-column: 1 / -1; }
 }
 
-.trace-body:has(.valores-oficiales) { container-type: inline-size; }
-
 @media print {
   .valores-oficiales { gap: 0.25rem; padding-block-start: 0.25rem; font-size: 7.5pt; line-height: 1.4; }
   .valor-oficial { gap: 0; }
@@ -343,14 +254,6 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 :where(*) + .criterios-aplicados {
   padding-block-start: 0.75rem;
   border-block-start: 1px dashed var(--color-slate-300);
-}
-
-.criterio-aplicado[data-estado='pendiente'] {
-  box-shadow: inset 3px 0 0 var(--tone-warning-accent);
-}
-
-.criterio-aplicado[data-estado='validado'] {
-  box-shadow: inset 3px 0 0 var(--tone-positive-accent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -494,16 +397,7 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 .verdict-via > p:first-child { display: flex; align-items: flex-start; gap: 0.5rem; }
 .verdict-via > p:first-child svg { margin-block-start: 0.125rem; color: var(--text-on-ink-accent); }
 
-@media (prefers-reduced-motion: reduce) {
-  .monthly-payment-more-chevron {
-    transition: none !important;
-  }
-}
-
 @media print {
-  .section-anchors {
-    display: none !important;
-  }
 
   .result-primary {
     background: #fff;
@@ -524,33 +418,15 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
     white-space: normal;
   }
 
-  :is(.trace-details, .monthly-payment-more, .moratoria-no-disponible)::details-content {
-    content-visibility: visible;
-  }
-
-  .moratoria-no-disponible .campo-opcional-chevron { display: none; }
-  .moratoria-no-disponible .moratoria-no-disponible-motivo { white-space: normal; }
-
-  .trace-details {
-    overflow: visible;
-  }
-
   /* Una grilla que se parte entre hojas no agranda su fila, y los criterios tapaban el último paso: en papel van en bloque. */
-  :has(> .criterios-aplicados),
-  :has(> ol > li > .trace-details),
-  ol:has(> li > .trace-details) {
+  :has(> .criterios-aplicados){
     display: block;
   }
 
-  :has(> .criterios-aplicados) > * + *,
-  :has(> ol > li > .trace-details) > * + *,
-  ol:has(> li > .trace-details) > li + li {
+  :has(> .criterios-aplicados) > * + *{
     margin-block-start: 0.625rem;
   }
 
-  .trace-details {
-    break-inside: avoid;
-  }
 }
 
 /* Cobro del mes: el cálculo de cada fila, a un clic. */
@@ -561,27 +437,6 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
   font-size: var(--letra-base);
   font-weight: 400;
 }
-
-.monthly-payment-more {
-  margin-block-start: 0.375rem;
-}
-
-.monthly-payment-more-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-block-size: 2rem;
-  color: var(--tone-accent-accent);
-  font-size: var(--letra-chica);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.monthly-payment-more-summary::-webkit-details-marker { display: none; }
-
-.monthly-payment-more-chevron { transition: rotate var(--dur-fast) var(--ease-out); }
-.monthly-payment-more[open] .monthly-payment-more-chevron { rotate: 180deg; }
 
 /* «Entregar»: una sola acción junto al título, con su menú. */
 .entregar {
@@ -648,59 +503,22 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 }
 
 /* Pestañas de sección: la que se está leyendo, marcada con el tono del módulo. */
-.section-anchor-link[aria-current="location"] {
-  background: var(--surface-paper);
-  color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--hue, var(--tone-accent-accent)), 0 1px 2px var(--shadow-color-soft);
-}
 
 /* Requisitos: los cumplidos en una línea; los incumplidos, en su tarjeta. */
-.requisitos {
-  display: grid;
-  gap: 0.375rem;
-}
-
-.requisito {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.75rem;
-  padding: 0.5rem 0.25rem;
-  border-block-end: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-}
-
-.requisito:last-child { border-block-end: 0; }
-.requisito-nombre { color: var(--text-primary); font-weight: 600; }
-.requisito-detalle { color: var(--text-secondary); }
-
-.requisito:not([data-cumple]) {
-  display: grid;
-  justify-items: start;
-  gap: 0.375rem;
-  margin-block: 0.25rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--tone-danger-border);
-  border-radius: var(--radio-1);
-  background: var(--tone-danger-bg);
-}
+.requisitos-medidos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
+.requisitos-medidos > li { display: grid; align-content: start; gap: 0.65rem; padding: 1rem 1.1rem; border: 1px solid var(--tone-danger-border); border-radius: var(--radio-2); background: var(--tone-danger-bg); --c: var(--tone-danger-accent); }
+.requisitos-medidos > li[data-cumple] { border-color: var(--border-subtle); background: color-mix(in oklab, var(--tone-positive-accent) 5%, var(--surface-paper)); --c: var(--tone-positive-accent); }
+.requisito-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: var(--letra-media); }
+/* La barra es lo que tiene; la marca, lo que se exige. */
+.requisito-medida { position: relative; block-size: 0.7rem; margin-block: 0.3rem; border-radius: var(--radio-total); background: color-mix(in oklab, var(--c) 16%, transparent); }
+.requisito-medida > i { display: block; block-size: 100%; border-radius: inherit; background: var(--c); }
+.requisito-medida > b { position: absolute; inset-block: -0.3rem; inline-size: 3px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-paper); translate: -50% 0; }
+.requisito-detalle { color: var(--text-secondary); font-size: var(--letra-base); line-height: 1.45; }
 
 .requisito-salida {
   color: var(--tone-accent-text);
   font-weight: 600;
   text-decoration: underline;
-}
-@media screen and (prefers-reduced-motion: no-preference) {
-  :is(.monthly-payment-more, .trace-details, .moratoria-no-disponible)::details-content {
-    block-size: 0;
-    overflow-y: clip;
-    transition: block-size var(--dur-base) var(--ease-out), content-visibility var(--dur-base) allow-discrete;
-  }
-
-  :is(.monthly-payment-more, .trace-details, .moratoria-no-disponible)[open]::details-content {
-    block-size: auto;
-  }
 }
 
 .pagina-volver {
@@ -715,36 +533,7 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 }
 
 /* Moratoria: los regímenes no disponibles, en una línea con su motivo. */
-.moratoria-no-disponible {
-  align-self: start;
-  grid-column: 1 / -1;
-  background: var(--surface-recessed);
-  box-shadow: none;
-}
 
-.moratoria-no-disponible-resumen {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  min-block-size: 3.25rem;
-  padding: 0.625rem 1rem;
-  list-style: none;
-  cursor: pointer;
-}
-
-.moratoria-no-disponible-resumen::-webkit-details-marker { display: none; }
-.moratoria-no-disponible[open] .campo-opcional-chevron { rotate: 180deg; }
-
-.moratoria-no-disponible-motivo {
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: var(--letra-base);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.moratoria-no-disponible[open] .moratoria-no-disponible-motivo { white-space: normal; }
 .result-primary .mazo {
   filter: brightness(1.14) drop-shadow(0 0 14px rgb(201 181 255 / 0.22));
 }
@@ -757,15 +546,6 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
   syntax: "<percentage>";
   inherits: false;
   initial-value: 100%;
-}
-
-@supports (animation-timeline: scroll()) {
-  .section-anchors {
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 var(--anclas-fundido), transparent);
-    animation: anclas-fundido linear both;
-    animation-timeline: scroll(self inline);
-  }
 }
 
 @keyframes anclas-fundido {
@@ -860,57 +640,17 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 
 .topes-umbral { display: block; margin-block-start: 0.25rem; }
 
-.topes-otros > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  inline-size: fit-content;
-  min-block-size: 2.5rem;
-  color: var(--text-link);
-  cursor: pointer;
-  font-size: var(--letra-base);
-  font-weight: 600;
-  list-style: none;
-}
-
-.topes-otros > summary::-webkit-details-marker { display: none; }
-.topes-otros[open] > summary .campo-opcional-chevron { rotate: 180deg; }
+.topes-otros { display: grid; gap: 0.5rem; }
 :root[data-movimiento="liviano"] .result-primary::before,
 :root[data-movimiento="liviano"] .result-primary::after {
   animation: none !important;
 }
-.section-anchors {
-  justify-content: space-between;
-}
-
-.section-anchors-links {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-inline-size: 0;
-  overflow-x: auto;
-}
-
-.section-anchors-trailing {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
 
 /* Sin lugar para todas las pestañas, el botón queda en su dibujo: el nombre lo sigue leyendo quien no ve la pantalla. */
-@media (width < 88rem) {
-  .section-anchors-toggle > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
-.haber-modulos {
-  display: grid;
-  gap: 0.75rem;
-}
 
 .verdict-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
 
 /* El desglose numérico, plegado al pie de la tarjeta. */
-.haber-pie { padding: 0.75rem clamp(1rem, 3.2vw, 2.25rem); }
 
 .fundamento-rotulo {
   margin: 0;
@@ -930,7 +670,6 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
   overflow-wrap: anywhere;
 }
 .pagina-volver { min-block-size: 2.75rem; }
-.section-anchors-links { scroll-padding-inline: 1rem 9rem; }
 
 /*
  * La placa de tinta (DESIGN.md §21.1bq): el resultado en una sola tarjeta de tinta. El importe, de qué está hecho, lo que queda en
@@ -967,7 +706,7 @@ html:has(.section-anchors) { scroll-padding-block-start: 8.5rem; }
 [data-modulo="moratoria"] .result-primary::after { mask-image: url("../assets/grabados/reloj-arena.svg"); }
 .result-primary {
   background:
-    radial-gradient(46rem 26rem at 96% -6%, color-mix(in oklab, var(--hue-tinta, #8b6cf5) 24%, transparent), transparent 66%),
+    radial-gradient(46rem 26rem at 96% -6%, color-mix(in oklab, var(--hue-tinta, var(--spectrum-violet)) 24%, transparent), transparent 66%),
     radial-gradient(34rem 20rem at 0% 120%, rgb(107 47 214 / 0.3), transparent 64%),
     linear-gradient(135deg, var(--verdict-from), var(--verdict-to));
 }
@@ -1065,10 +804,7 @@ button.reparto-parte:focus-visible { outline: 2px solid var(--focus-ring-on-ink)
     border-color: var(--hoja-linea);
     color: #000 !important;
   }
-  :is(.topes-otros, .avisos-plegados)::details-content { content-visibility: visible; block-size: auto; }
-  .haber-modulos,
-  .haber-modulos > * { display: block; }
-  .haber-modulos > * + * { margin-block-start: 0.875rem; }
+
 }
 
 /* ── Cada beneficiario, en su medallón */
@@ -1082,22 +818,15 @@ button.reparto-parte:hover .reparto-medalla, [data-elegida] .reparto-medalla { s
 .reparto-partes > [data-apagada] .reparto-medalla { opacity: 0.6; }
 
 /* ── La tabla, plegada: los números uno al lado del otro para quien los quiere así. */
-.tabla-plegada > summary { display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 2.75rem; color: var(--text-link, var(--tone-accent-text)); font-size: var(--letra-base); font-weight: 600; list-style: none; cursor: pointer; }
-.tabla-plegada > summary::-webkit-details-marker { display: none; }
-.tabla-plegada > summary svg { flex: none; }
-.tabla-plegada[open] > summary .campo-opcional-chevron { rotate: 180deg; }
-.tabla-plegada-cuerpo { display: grid; gap: 0.75rem; min-inline-size: 0; padding-block-start: 0.5rem; }
-@media print {
-  .tabla-plegada > summary { display: none; }
-  .tabla-plegada::details-content { content-visibility: visible; block-size: auto; opacity: 1; }
-}
 
-/* ── La carrera de los escenarios: cada uno es un renglón que se abre. */
+/* ── La carrera de los escenarios: tocar uno abre su detalle en la ficha. */
 .carrera { display: grid; }
 .carrera-fila { border-block-start: 1px solid var(--border-subtle); }
 .carrera-fila.is-no-disponible { display: grid; gap: 0.25rem; padding-block: 0.9rem; }
 .carrera-resumen { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.35rem 1.25rem; padding: 0.95rem 0.25rem; border-radius: var(--radio-1); list-style: none; cursor: pointer; }
-.carrera-resumen::-webkit-details-marker { display: none; }
+button.carrera-resumen { inline-size: 100%; text-align: start; }
+.carrera-ir { color: var(--text-muted); transition: translate 420ms var(--resorte), color var(--dur-fast); }
+.carrera-resumen:hover .carrera-ir { translate: 2px -2px; color: var(--hue, var(--tone-accent-text)); }
 .carrera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; color: var(--text-primary); font-size: var(--letra-grande); font-weight: 600; }
 .carrera-importe.tabular-amount { font-family: var(--font-display); font-size: var(--letra-frase); font-weight: 430; letter-spacing: -0.025em; line-height: 1.1; white-space: nowrap; }
 .carrera-barra { grid-column: 1 / -1; display: flex; min-inline-size: 0.75rem; block-size: 1.05rem; overflow: hidden; border-radius: var(--radio-total); background: none; }
@@ -1107,8 +836,7 @@ button.reparto-parte:hover .reparto-medalla, [data-elegida] .reparto-medalla { s
 .carrera-fila[data-mayor] .carrera-importe { color: var(--hue, var(--tone-accent-text)); }
 .carrera-nota { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 0.75rem; color: var(--text-secondary); font-size: var(--letra-base); }
 .carrera-nota svg { flex: none; }
-.carrera-fila[open] .carrera-resumen .campo-opcional-chevron { rotate: 180deg; }
-.carrera-detalle { display: grid; gap: 1rem; padding: 0.25rem 0.25rem 1.5rem; }
+.carrera-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-inline-size: 0; }
 .carrera-clave { display: flex; align-items: center; gap: 0.45rem; margin: 0; padding-block-start: 0.75rem; border-block-start: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--letra-base); }
 .carrera-clave i { inline-size: 1.1rem; block-size: 0.7rem; border-radius: var(--radio-total); background: var(--hue, var(--tone-accent-accent)); }
 .carrera-clave i + i { margin-inline-start: 0.6rem; }
@@ -1119,7 +847,7 @@ button.reparto-parte:hover .reparto-medalla, [data-elegida] .reparto-medalla { s
 @media print { .carrera-barra i { background: var(--hoja-tinta) !important; print-color-adjust: exact; } .carrera-barra i + i { background: repeating-linear-gradient(-55deg, var(--hoja-tinta) 0 1.5px, #fff 1.5px 5px) !important; } }
 
 /* Lo que acompaña a un resultado sin importe propio, en la misma tinta. */
-.surface.placa { padding: clamp(1.25rem, 3.2vw, 2.25rem); border-color: transparent; border-radius: var(--radio-3); background: radial-gradient(46rem 26rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, #8b6cf5) 20%, transparent), transparent 66%), linear-gradient(135deg, var(--verdict-from), var(--verdict-to)); color: #fff; }
+.surface.placa { padding: clamp(1.25rem, 3.2vw, 2.25rem); border-color: transparent; border-radius: var(--radio-3); background: radial-gradient(46rem 26rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, var(--spectrum-violet)) 20%, transparent), transparent 66%), linear-gradient(135deg, var(--verdict-from), var(--verdict-to)); color: #fff; }
 @media print {
   .surface.placa { padding: 1rem; border: 1px solid var(--hoja-linea); background: none; }
   .surface.placa * { color: #000 !important; }

@@ -261,6 +261,8 @@ describe('Derecho a jubilarse (/derecho)', () => {
       },
       'carga.servicios': [],
     })
+    // Con las fichas: la vía por confirmar se abre sola.
+    window.localStorage.clear()
     renderDerecho(store)
 
     await evaluar(user)

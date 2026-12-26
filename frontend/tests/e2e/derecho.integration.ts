@@ -19,7 +19,7 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await page.locator('#derecho-sexo').selectOption('varon')
   await nacimiento.fill('1960-01-15')
   const primera = await evaluar()
-  // Con la respuesta a la vista, los datos están plegados.
+  // Con la respuesta a la vista, los datos quedan en una línea.
   const corregir = async () => {
     await page.getByRole('button', { name: 'Cambiar datos' }).click()
     await page.getByRole('button', { name: 'Atrás', exact: true }).click()
@@ -37,13 +37,11 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   const titulo = page.locator('#derecho-veredicto-titulo')
   await expect(titulo).toHaveText(/PUAM.*a confirmar/)
   await expect(page.getByRole('button', { name: /primer haber/i })).toHaveCount(0)
-  await page.getByRole('button', { name: /Otras vías con estos mismos datos/ }).click()
   await page.getByRole('button', { name: 'Revisar condiciones de la PUAM' }).press('Enter')
   const via = page.locator('#derecho-via-puam')
   await expect(via).toBeFocused()
   await expect(via).toContainText('Otras prestaciones. Falta saber si cobra')
   await expect(via).not.toContainText('No declara otras jubilaciones')
-  await page.getByRole('button', { name: /Trazabilidad normativa/ }).click()
   await expect(page.locator('main')).not.toContainText(/califica para|accede a|solo cambia el bono/i)
 
   await corregir()

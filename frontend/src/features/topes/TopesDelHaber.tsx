@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo, formatPesos } from '../../lib/format'
@@ -42,7 +41,7 @@ function Fila({ tope }: { tope: TopeDelHaber }) {
 }
 
 /**
- * Los topes del haber inicial de una alternativa (T-197, DESIGN.md §21.1ax): arriba los que tienen efecto y, plegados,
+ * Los topes del haber inicial de una alternativa (T-197, DESIGN.md §21.1ax): arriba los que tienen efecto y, debajo,
  * los demás con su motivo. Los importes y los motivos llegan de la API.
  */
 export function TopesDelHaber({ topes, alternativa }: { topes: readonly TopeDelHaber[]; alternativa: string }) {
@@ -74,13 +73,12 @@ export function TopesDelHaber({ topes, alternativa }: { topes: readonly TopeDelH
         <p className="m-0 text-sm text-slate-700">Ningún tope baja el haber inicial de esta alternativa.</p>
       )}
       {otros.length > 0 && (
-        <details className="topes-otros">
-          <summary>
+        <div className="topes-otros">
+          <h4 className="m-0 subtitulo text-slate-900">
             {visibles.length > 0
               ? otros.length === 1 ? 'El otro tope no baja el haber inicial' : `Los otros ${otros.length} topes no bajan el haber inicial`
               : 'Por qué no rige cada uno'}
-            <ChevronDown aria-hidden="true" size={14} className="campo-opcional-chevron" />
-          </summary>
+          </h4>
           <dl className="m-0 grid gap-1.5 text-sm">
             {otros.map((tope) => (
               <div key={tope.tope}>
@@ -89,7 +87,7 @@ export function TopesDelHaber({ topes, alternativa }: { topes: readonly TopeDelH
               </div>
             ))}
           </dl>
-        </details>
+        </div>
       )}
     </section>
   )

@@ -2,20 +2,21 @@ import { Mesa } from '../../components/ui/Mesa'
 import { useMesa } from '../../lib/useMesa'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
-import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, XCircle, ChevronDown } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { CalendarClock, CheckCircle2, ExternalLink, Landmark, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
-import { StepTraceList } from '../../components/ui/StepTraceList'
+import { Extracto, Renglones } from '../../components/ui/Miniaturas'
+import { Tablero, type Modulo } from '../../components/ui/Tablero'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { conOrigen } from '../caso/certificados'
 import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { normalizeServiceMoratoria, withDifferentialData, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
+import { moduloDeAvisos, moduloDeTraza } from '../prestaciones/modulosComunes'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
@@ -28,10 +29,10 @@ type Resultado = components['schemas']['MoratoriaResultado']
 type Opcion = components['schemas']['OpcionMoratoria']
 type Row<T> = T & { id: number }
 
-const nombres: Record<Opcion['regimen'], { titulo: string; subtitulo: string }> = {
-  ley_24476: { titulo: 'Ley 24.476', subtitulo: 'Meses hasta septiembre de 1993 · vigente' },
-  ley_27705_unidad_pago: { titulo: 'Unidad de Pago de Deuda Previsional', subtitulo: 'Ley 27.705, cap. II · meses hasta 2008' },
-  ley_27705_ucap: { titulo: 'UCAP', subtitulo: 'Ley 27.705, cap. III · en actividad, meses hasta marzo de 2012' },
+const nombres: Record<Opcion['regimen'], { titulo: string; corto: string; subtitulo: string }> = {
+  ley_24476: { titulo: 'Ley 24.476', corto: 'Ley 24.476', subtitulo: 'Meses hasta septiembre de 1993 · vigente' },
+  ley_27705_unidad_pago: { titulo: 'Unidad de Pago de Deuda Previsional', corto: 'Unidad de Pago', subtitulo: 'Ley 27.705, cap. II · meses hasta 2008' },
+  ley_27705_ucap: { titulo: 'UCAP', corto: 'UCAP', subtitulo: 'Ley 27.705, cap. III · en actividad, meses hasta marzo de 2012' },
 }
 const sexos = { mujer: 'Mujer', varon: 'Varón' }
 
@@ -51,76 +52,47 @@ function Tramos({ tramos }: { tramos: Opcion['tramos'] }) {
   )
 }
 
+/** Un régimen, entero: qué se puede regularizar, cuánto cuesta y qué exige. */
 function OpcionCard({ opcion }: { opcion: Opcion }) {
   const { titulo, subtitulo } = nombres[opcion.regimen]
-  // Un régimen no disponible no ocupa una tarjeta entera: su nombre y el motivo, en una línea (DESIGN.md §11.8).
-  if (!opcion.disponible) {
-    return (
-      <details className="surface moratoria-no-disponible" aria-labelledby={`moratoria-${opcion.regimen}`}>
-        <summary className="moratoria-no-disponible-resumen">
-          <StatusPill tone="prescribed" icon={XCircle}>No disponible</StatusPill>
-          <span className="grid min-w-0 gap-0.5">
-            <span id={`moratoria-${opcion.regimen}`} className="font-semibold text-slate-900">{titulo}</span>
-            <span className="moratoria-no-disponible-motivo">{opcion.motivo}</span>
-          </span>
-          <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-        </summary>
-        <div className="grid gap-2 px-4 pb-4 text-sm text-slate-700">
-          <span className="text-xs text-slate-600">{subtitulo}</span>
-          <p className="m-0">{opcion.motivo}</p>
-          {opcion.requisitos_no_evaluados.length > 0 && (
-            <ul className="m-0 grid gap-1 ps-5">
-              {opcion.requisitos_no_evaluados.map((requisito) => <li key={requisito}>{requisito}</li>)}
-            </ul>
-          )}
-          <p className="m-0 text-sm text-slate-600">
-            {opcion.norma}
-            {opcion.fuente_url && (
-              <> · <a href={opcion.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a></>
-            )}
-          </p>
-        </div>
-      </details>
-    )
-  }
+  const numeros: { rotulo: string; valor: ReactNode }[] = !opcion.disponible ? [] : [
+    { rotulo: 'Meses que se pueden regularizar', valor: opcion.meses_disponibles },
+    { rotulo: 'En el plan', valor: opcion.meses_a_regularizar },
+    ...(opcion.valor_unidad ? [{ rotulo: 'Valor de cada mes', valor: formatPesos(opcion.valor_unidad) }] : []),
+    ...(opcion.deuda ? [{ rotulo: 'Deuda', valor: formatPesos(opcion.deuda) }] : []),
+    ...(opcion.cuota && opcion.cuotas ? [{
+      rotulo: 'Cuotas',
+      valor: <>{opcion.cuotas} de {formatPesos(opcion.cuota)}{opcion.cuota_sobre_haber && <small> · {opcion.cuota_sobre_haber.replace('.', ',')} % del haber</small>}</>,
+    }] : []),
+  ]
   return (
-    <article className="surface grid content-start gap-3 p-4" aria-labelledby={`moratoria-${opcion.regimen}`} data-disponible={opcion.disponible || undefined}>
+    <article className="surface grid min-w-0 content-start gap-4 p-4 sm:p-6" aria-labelledby={`moratoria-${opcion.regimen}`} data-disponible={opcion.disponible || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-0.5">
-          <h3 id={`moratoria-${opcion.regimen}`} className="m-0 subtitulo text-slate-900">{titulo}</h3>
-          <span className="text-xs text-slate-600">{subtitulo}</span>
+          <h3 id={`moratoria-${opcion.regimen}`} className="surface-heading m-0">{titulo}</h3>
+          <span className="text-sm text-slate-600">{subtitulo}</span>
         </div>
         <StatusPill tone={opcion.disponible ? 'positive' : 'prescribed'} icon={opcion.disponible ? CheckCircle2 : XCircle}>
           {opcion.disponible ? 'Disponible' : 'No disponible'}
         </StatusPill>
       </div>
-      <p className="m-0 text-sm text-slate-700">{opcion.motivo}</p>
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        <div><dt className="text-sm text-slate-600">Meses que se pueden regularizar</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_disponibles}</dd></div>
-        <div><dt className="text-sm text-slate-600">En el plan</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_a_regularizar}</dd></div>
-        {opcion.valor_unidad && <div><dt className="text-sm text-slate-600">Valor de cada mes</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.valor_unidad)}</dd></div>}
-        {opcion.deuda && <div><dt className="text-sm text-slate-600">Deuda</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.deuda)}</dd></div>}
-        {opcion.cuota && opcion.cuotas && (
-          <div className="col-span-2">
-            <dt className="text-sm text-slate-600">Cuotas</dt>
-            <dd className="m-0 font-semibold tabular-amount">
-              {opcion.cuotas} de {formatPesos(opcion.cuota)}
-              {opcion.cuota_sobre_haber && <span className="font-normal text-slate-700"> · {opcion.cuota_sobre_haber.replace('.', ',')} % del haber</span>}
-            </dd>
-          </div>
-        )}
-      </dl>
+      <p className="m-0 text-sm text-slate-700 prose-measure">{opcion.motivo}</p>
+      {numeros.length > 0 && (
+        <dl className="hoja-numeros">
+          {numeros.map(({ rotulo, valor }) => <div key={rotulo}><dt>{rotulo}</dt><dd className="tabular-amount">{valor}</dd></div>)}
+        </dl>
+      )}
       {opcion.regimen === 'ley_24476' && opcion.meses_a_regularizar > 0 && (
-        <p className="m-0 text-sm text-slate-700">La deuda la determina ARCA con la categoría mínima de autónomos a junio de 1994; Iusia todavía no tiene esos valores cargados.</p>
+        <p className="m-0 text-sm text-slate-700 prose-measure">La deuda la determina ARCA con la categoría mínima de autónomos a junio de 1994; Iusia todavía no tiene esos valores cargados.</p>
       )}
       <Tramos tramos={opcion.tramos} />
       {opcion.requisitos_no_evaluados.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-slate-800">Lo que exige y Iusia no puede comprobar ({opcion.requisitos_no_evaluados.length})</summary>
-          <ul className="mt-1.5 grid gap-1 ps-5 text-slate-700">
+        <div className="grid gap-1.5 text-sm">
+          <h4 className="m-0 subtitulo text-slate-900">Lo que exige y Iusia no puede comprobar</h4>
+          <ul className="m-0 grid list-disc gap-1 ps-5 text-slate-700">
             {opcion.requisitos_no_evaluados.map((requisito) => <li key={requisito}>{requisito}</li>)}
           </ul>
-        </details>
+        </div>
       )}
       <p className="m-0 text-sm text-slate-600">
         {opcion.norma}
@@ -131,6 +103,20 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
     </article>
   )
 }
+
+const moduloDeOpcion = (opcion: Opcion): Modulo => ({
+  id: `moratoria-${opcion.regimen}-sec`, nombre: nombres[opcion.regimen].titulo, corto: nombres[opcion.regimen].corto, icono: Landmark,
+  tono: opcion.disponible ? 'positivo' : undefined, resumen: nombres[opcion.regimen].subtitulo,
+  sello: <StatusPill tone={opcion.disponible ? 'positive' : 'prescribed'} icon={opcion.disponible ? CheckCircle2 : XCircle}>{opcion.disponible ? 'Disponible' : 'No disponible'}</StatusPill>,
+  vista: opcion.disponible ? (
+    <Renglones renglones={[
+      { texto: 'En el plan', nota: meses(opcion.meses_a_regularizar) },
+      ...(opcion.deuda ? [{ texto: 'Deuda', nota: formatPesos(opcion.deuda) }] : []),
+      ...(opcion.cuota && opcion.cuotas ? [{ texto: `${opcion.cuotas} cuotas de`, nota: formatPesos(opcion.cuota) }] : []),
+    ]} />
+  ) : <Extracto>{opcion.motivo}</Extracto>,
+  contenido: <OpcionCard opcion={opcion} />,
+})
 
 export function MoratoriaResult({ resultado, enfocar = true, onSumar }: {
   resultado: Resultado
@@ -175,27 +161,11 @@ export function MoratoriaResult({ resultado, enfocar = true, onSumar }: {
         )}
       </div></section>
 
-      <section aria-labelledby="moratoria-opciones" className="grid gap-3">
-        <h2 id="moratoria-opciones" className="surface-heading m-0">Regímenes</h2>
-        <div className="moratoria-opciones">
-          {[...resultado.opciones].sort((a, b) => Number(b.disponible) - Number(a.disponible)).map((opcion) => <OpcionCard key={opcion.regimen} opcion={opcion} />)}
-        </div>
-      </section>
-
-      {resultado.advertencias.length > 0 && (
-        <div className="callout-banner is-warning grid gap-1.5" role="note">
-          <span className="flex items-center gap-2 font-semibold"><AlertTriangle aria-hidden="true" size={16} /> A tener en cuenta</span>
-          <ul className="m-0 grid gap-1 ps-5 text-sm">
-            {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
-          </ul>
-        </div>
-      )}
-
-      <section aria-labelledby="moratoria-trazabilidad" className="surface grid gap-3 p-4 sm:p-6">
-        <h2 id="moratoria-trazabilidad" className="surface-heading m-0">Trazabilidad</h2>
-        <StepTraceList steps={resultado.trazabilidad} />
-        <CriteriosAplicados criterios={resultado.criterios} />
-      </section>
+      <Tablero titulo="Los regímenes" modulos={[
+        ...[...resultado.opciones].sort((a, b) => Number(b.disponible) - Number(a.disponible)).map(moduloDeOpcion),
+        moduloDeAvisos('moratoria-avisos', resultado.advertencias, 'A tener en cuenta'),
+        moduloDeTraza({ id: 'moratoria-trazabilidad', nombre: 'Trazabilidad', pasos: resultado.trazabilidad, criterios: resultado.criterios }),
+      ]} />
     </div>
   )
 }
@@ -349,7 +319,7 @@ export function MoratoriaPage() {
       </form>}>
         {resultado && <>
           <MoratoriaResult resultado={resultado} enfocar={!mesa.automatico} onSumar={sumar} />
-          <Link to="/caso" className={secondaryButton + ' justify-self-start'}>Ir a la carga del caso</Link>
+          <Link to="/caso" className={secondaryButton + ' no-print justify-self-start'}>Ir a la carga del caso</Link>
         </>}
       </Mesa>
     </div>

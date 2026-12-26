@@ -1,4 +1,5 @@
-import { ChevronDown, History, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill } from '../../components/ui/StatusPill'
 import type { ResumenDeExcepciones } from './excepcionesCalculo'
 import type { VersionSupuestos } from './versionesSupuestos'
@@ -84,13 +85,12 @@ export function ResumenExcepciones({
         </p>
       )}
 
+      <div className="solapas">
       {resumen.restantes.length > 0 && !soloLectura && (
-        <details className="no-print group min-w-0 text-sm text-slate-700">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
-            <ChevronDown aria-hidden="true" size={14} className="shrink-0 group-open:rotate-180" />
+        <Solapa soloPantalla className="text-sm" nombre={<>
             {resumen.activos.length === 0 ? 'Sin ajustes especiales' : 'Otros ajustes'}: ver {resumen.restantes.length === 1 ? 'el que se puede activar' : `los ${resumen.restantes.length} que se pueden activar`}
-          </summary>
-          <ul className="m-0 mt-2 grid min-w-0 list-none gap-1.5 p-0">
+          </>}>
+          <ul className="m-0 grid min-w-0 list-none gap-1.5 p-0">
             {resumen.restantes.map((item) => (
               <li key={item.clave} className="grid gap-0.5 rounded border border-slate-200/80 bg-paper/70 px-2.5 py-2">
                 <span className="font-semibold text-slate-800">{item.titulo}: <span className="font-normal text-slate-600">{item.valor}</span></span>
@@ -98,17 +98,12 @@ export function ResumenExcepciones({
               </li>
             ))}
           </ul>
-        </details>
+        </Solapa>
       )}
 
       {mostrarVersiones && (
-        <details className="no-print group min-w-0 text-sm text-slate-700">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
-            <History aria-hidden="true" size={14} className="shrink-0" />
-            Versiones previas de supuestos ({versiones.length})
-            <ChevronDown aria-hidden="true" size={14} className="shrink-0 group-open:rotate-180" />
-          </summary>
-          <ol className="m-0 mt-2 grid min-w-0 list-none gap-2 p-0" aria-label="Versiones previas de supuestos">
+        <Solapa soloPantalla className="text-sm" nombre={<>Versiones previas de supuestos ({versiones.length})</>}>
+          <ol className="m-0 grid min-w-0 list-none gap-2 p-0" aria-label="Versiones previas de supuestos">
             {versiones.map((version) => (
               <li key={version.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-paper px-2.5 py-2">
                 <div className="grid min-w-0 gap-0.5">
@@ -127,8 +122,9 @@ export function ResumenExcepciones({
               </li>
             ))}
           </ol>
-        </details>
+        </Solapa>
       )}
+      </div>
     </section>
   )
 }

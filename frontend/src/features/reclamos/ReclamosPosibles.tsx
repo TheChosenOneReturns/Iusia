@@ -1,5 +1,6 @@
 import { ExternalLink, Gavel, Scale } from 'lucide-react'
 import type { components } from '../../api/schema'
+import { BarraPartida } from '../../components/ui/Miniaturas'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { MoneyDisplay, NormBadge } from '../../components/ui/TraceabilityPrimitives'
@@ -22,9 +23,17 @@ interface ReclamosPosiblesProps {
   sobre?: Sobre
   /** Los años del cálculo, para comparar los equivalentes (solo en el haber inicial). */
   anios?: number
+  /** El importe del resultado: con él, cada reclamo se dibuja al lado de lo que hoy da el cálculo. */
+  actual?: string
 }
 
-function ReclamoCard({ criterio, grupo, sobre }: { criterio: Criterio; grupo: string; sobre: Sobre }) {
+const Frente = ({ actual, criterio }: { actual?: string; criterio: Criterio }) => actual && (
+  <div className="reclamo-frente" aria-hidden="true">
+    <BarraPartida partes={[{ valor: actual }, { valor: criterio.diferencia, tramada: true }]} />
+  </div>
+)
+
+function ReclamoCard({ criterio, grupo, sobre, actual }: { criterio: Criterio; grupo: string; sobre: Sobre; actual?: string }) {
   const id = `${grupo}-${criterio.criterio}`
   const texto = textos[sobre]
   return (
@@ -37,6 +46,7 @@ function ReclamoCard({ criterio, grupo, sobre }: { criterio: Criterio; grupo: st
           </StatusPill>
         )}
       </div>
+      <Frente actual={actual} criterio={criterio} />
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-sm text-slate-600">{texto.sinTope}</dt>
@@ -71,7 +81,7 @@ function ReclamoCard({ criterio, grupo, sobre }: { criterio: Criterio; grupo: st
  * Una lectura de la equivalencia (T-127): los años, el haber, quién la sostiene, los fallos en contra y la cuenta entera.
  * Lo que no es de la Corte se dice siempre, porque cambia cuánto vale el reclamo.
  */
-function EquivalenciaCard({ criterio, grupo, anios }: { criterio: Criterio; grupo: string; anios?: number }) {
+function EquivalenciaCard({ criterio, grupo, anios, actual }: { criterio: Criterio; grupo: string; anios?: number; actual?: string }) {
   const id = `${grupo}-${criterio.criterio}`
   const equivalentes = equivalentYears(criterio)
   return (
@@ -84,6 +94,7 @@ function EquivalenciaCard({ criterio, grupo, anios }: { criterio: Criterio; grup
           </StatusPill>
         )}
       </div>
+      <Frente actual={actual} criterio={criterio} />
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div>
           <dt className="text-sm text-slate-600">Haber con esta lectura</dt>
@@ -142,12 +153,12 @@ function EquivalenciaCard({ criterio, grupo, anios }: { criterio: Criterio; grup
  * Los reclamos posibles con el haber de cada uno: los topes que la Corte (T-82) o una cámara (T-151) declararon inconstitucionales en algún caso y,
  * aparte, los años diferenciales equivalentes en la PC y la PAP, que son de cámara y tienen fallos en contra (T-127).
  */
-export function ReclamosPosibles({ criterios, id = 'reclamos', sobre = 'haber', anios }: ReclamosPosiblesProps) {
+export function ReclamosPosibles({ criterios, id = 'reclamos', sobre = 'haber', anios, actual }: ReclamosPosiblesProps) {
   if (!criterios?.length) return null
   const topes = criterios.filter((criterio) => !isEquivalence(criterio))
   const equivalencias = criterios.filter(isEquivalence)
   return (
-    <section id={`${id}-section`} aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-3 scroll-mt-16">
+    <section id={`${id}-section`} aria-labelledby={`${id}-heading`} className="surface grid min-w-0 gap-4 p-4 scroll-mt-16 sm:p-6">
       <div className="grid gap-1">
         <div className="flex items-center gap-2.5">
           <span className="surface-icon"><Gavel aria-hidden="true" size={18} strokeWidth={1.75} /></span>
@@ -162,7 +173,7 @@ export function ReclamosPosibles({ criterios, id = 'reclamos', sobre = 'haber', 
       </div>
       {topes.length > 0 && (
         <div className="moratoria-opciones">
-          {topes.map((criterio) => <ReclamoCard key={criterio.criterio} criterio={criterio} grupo={id} sobre={sobre} />)}
+          {topes.map((criterio) => <ReclamoCard key={criterio.criterio} criterio={criterio} grupo={id} sobre={sobre} actual={actual} />)}
         </div>
       )}
       {equivalencias.length > 0 && (
@@ -179,7 +190,7 @@ export function ReclamosPosibles({ criterios, id = 'reclamos', sobre = 'haber', 
           </div>
           <div className="moratoria-opciones equivalencia-opciones">
             {equivalencias.map((criterio) => (
-              <EquivalenciaCard key={criterio.criterio} criterio={criterio} grupo={id} anios={anios} />
+              <EquivalenciaCard key={criterio.criterio} criterio={criterio} grupo={id} anios={anios} actual={actual} />
             ))}
           </div>
         </section>

@@ -1,8 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Briefcase, Check, ChevronDown, Coins, Download, Plus, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Baby, Briefcase, Check, ChevronDown, Coins, Download, MountainSnow, Plus, Scale, Search } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
+import { Agregados } from '../../components/ui/Agregado'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiEnv } from '../../api/client'
 import { useLlegaPorCorregir } from '../../lib/corregir'
 import { formatEnMoneda } from '../../lib/monedas'
@@ -315,8 +317,8 @@ function CaseReview({ request }: { request: CaseRequest }) {
           })}
         </ul>
       )}
-      <details>
-        <summary className="min-h-9 cursor-pointer font-medium">Revisar {contar(request.servicios.length, 'período', 'períodos')} de servicios</summary>
+      <div className="solapas">
+      <Solapa nombre={<>Revisar {contar(request.servicios.length, 'período', 'períodos')} de servicios</>}>
         <ul className="m-0 grid gap-2 ps-5 text-sm">
           {request.servicios.map((service, index) => (
             <li key={index}>
@@ -331,10 +333,9 @@ function CaseReview({ request }: { request: CaseRequest }) {
             </li>
           ))}
         </ul>
-      </details>
+      </Solapa>
       {request.remuneraciones && (
-        <details>
-          <summary className="min-h-9 cursor-pointer font-medium">Revisar {contar(request.remuneraciones.length, 'remuneración', 'remuneraciones')}</summary>
+        <Solapa nombre={<>Revisar {contar(request.remuneraciones.length, 'remuneración', 'remuneraciones')}</>}>
           <ul className="m-0 grid gap-2 ps-5 text-sm">
             {request.remuneraciones.map((pay, index) => (
               <li key={index}>
@@ -342,8 +343,9 @@ function CaseReview({ request }: { request: CaseRequest }) {
               </li>
             ))}
           </ul>
-        </details>
+        </Solapa>
       )}
+      </div>
     </div>
   )
 }
@@ -962,13 +964,14 @@ export function CaseWizard({
             </div>
           </fieldset>
           </div>
+          <Agregados>
           {showRegime && (
-            <FoldedField title="Régimen de jubilación" value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
+            <FoldedField title="Régimen de jubilación" icono={Scale} value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
               <SpecialRegimeFields part="selector" draft={regime} errors={errors} onChange={changeRegime} />
             </FoldedField>
           )}
           {showCare && (
-            <FoldedField title="Tareas de cuidado (hijos)" value={careSummary(caseDetails.afiliado.hijos)}
+            <FoldedField title="Tareas de cuidado (hijos)" icono={Baby} value={careSummary(caseDetails.afiliado.hijos)}
               open={careSummary(caseDetails.afiliado.hijos) !== 'Sin hijos declarados' || Object.keys(errors).some((key) => key.startsWith('afiliado.hijos'))}>
             <fieldset className="min-w-0">
               <legend className="visually-hidden">Tareas de cuidado</legend>
@@ -993,7 +996,7 @@ export function CaseWizard({
           <OtherBenefitsField consultaPuam value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
             onChange={(value) => changeDetails('otras_prestaciones', value)} />
           {/* Zona austral (T-67): suma la bonificación de la Ley 19.485 al cobro del mes. Vacío no viaja. */}
-          <FoldedField title="Zona austral"
+          <FoldedField title="Zona austral" icono={MountainSnow}
             value={caseDetails.zona_austral ? `Reside en ${zonasAustrales[caseDetails.zona_austral as ZonaAustral]}` : 'No reside en la zona austral'}
             open={Boolean(caseDetails.zona_austral) || Boolean(errors.zona_austral)}>
             <div className={fieldGrid}>
@@ -1003,6 +1006,7 @@ export function CaseWizard({
                 value={caseDetails.zona_austral ?? ''} onChange={(value) => changeDetails('zona_austral', value || undefined)} />
             </div>
           </FoldedField>
+          </Agregados>
         </>
       )}
 

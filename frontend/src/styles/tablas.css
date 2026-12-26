@@ -236,11 +236,7 @@
   }
 
   .table-card .data-table:not(.is-stackable) :is(th, td) {
-    padding-inline: 0.5rem;
-  }
-
-  .table-card .data-table:not(.is-stackable) :is(th, td):first-child {
-    padding-inline-start: 0.75rem;
+    padding-inline: 0.4375rem;
   }
 
   .table-card .data-table:not(.is-stackable) {
@@ -566,7 +562,7 @@
   }
 
   .data-table.is-stackable tbody :is(th, td) {
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem 0.5rem;
     border: 0;
     background: transparent !important;
     box-shadow: none !important;

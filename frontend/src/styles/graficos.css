@@ -147,8 +147,8 @@
   border-radius: var(--radio-3);
   color: var(--text-on-ink);
   background:
-    radial-gradient(44rem 24rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, #8b6cf5) 20%, transparent), transparent 68%),
-    linear-gradient(160deg, var(--verdict-from), #1d1246 78%);
+    radial-gradient(44rem 24rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, var(--spectrum-violet)) 20%, transparent), transparent 68%),
+    var(--tinta-lectura);
   box-shadow: var(--sombra-3);
 }
 .lamina-titulo { color: var(--text-on-ink); font-family: var(--font-display); font-size: var(--letra-bloque); font-weight: 420; letter-spacing: -0.02em; line-height: 1.15; }

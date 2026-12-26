@@ -1,6 +1,7 @@
-import { ChevronDown, History, ListChecks } from 'lucide-react'
+import { ArrowUpRight, History, ListChecks } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'
+import { Dialogo } from '../../components/ui/Dialogo'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { contractMoney, contractMonth } from '../../lib/contractFields'
@@ -60,19 +61,24 @@ export function ResumenDeDatos({ destino, registros, haber, periodo, origen, liq
   const tituloBase = comparacion?.fuente ?? (origen?.modificado ? 'Base editada a mano' : origen?.etiqueta ?? 'Base sin origen registrado')
   const version = comparacion?.version ?? origen?.versionDatos
   return (
-    <details className="surface no-print group min-w-0 text-sm text-slate-700" onToggle={(event) => abrir(event.currentTarget.open)}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 p-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+    <>
+      <button type="button" className="surface datos-del-calculo no-print" aria-haspopup="dialog" onClick={() => abrir(true)}>
         <ListChecks aria-hidden="true" size={19} className="shrink-0 text-slate-700" />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           <strong className="text-slate-950">Datos del cálculo</strong>
-          <span className="text-xs">{sinBase ? 'Base pendiente' : tituloBase}
+          <span>{sinBase ? 'Base pendiente' : tituloBase}
             {!movilidad && (estimar ? ' · Estimación legal' : cobros.detalle.length === 1 ? ' · 1 cobro' : ' · ' + cobros.detalle.length + ' cobros')}
           </span>
           {Boolean(revisar) && <StatusPill tone="warning">Por revisar</StatusPill>}
         </span>
-        <ChevronDown aria-hidden="true" size={17} className="shrink-0 group-open:rotate-180" />
-      </summary>
-      {abierto && <div className="grid min-w-0 gap-4 px-4 pb-4 sm:px-6 sm:pb-5 [overflow-wrap:anywhere]">
+        <ArrowUpRight aria-hidden="true" size={17} className="datos-del-calculo-ir" />
+      </button>
+      {abierto && <Dialogo id="datos-del-calculo" ancho onClose={() => abrir(false)}>{(cerrar) => <div className="grid min-w-0 gap-4 text-sm text-slate-700 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 id="datos-del-calculo-titulo" className="surface-heading m-0">Datos del cálculo</h2>
+          <button type="button" className="boton-chico" onClick={cerrar}>Cerrar</button>
+        </div>
+        <p id="datos-del-calculo-detalle" className="m-0">De dónde salen la base y los cobros que usa esta pantalla.</p>
         <div className="grid gap-1">
           <strong className="text-slate-950">Base actual</strong>
           <p className="m-0">{sinBase ? 'Revisá la base y el período de alta.' : tituloBase + ' · ' + formatPeriodo(periodo ?? '')}
@@ -118,7 +124,7 @@ export function ResumenDeDatos({ destino, registros, haber, periodo, origen, liq
           </p>
         </div>
         <Historial registros={registros} />
-      </div>}
-    </details>
+      </div>}</Dialogo>}
+    </>
   )
 }

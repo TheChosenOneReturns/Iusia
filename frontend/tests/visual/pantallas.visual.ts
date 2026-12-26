@@ -18,7 +18,7 @@ async function hastaElResultado(page: Page) {
   }
 }
 
-test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } })
+test.use({ todoJunto: false, viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } })
 
 async function capturar(page: Page, nombre: string) {
   // Lo que flota queda pegado en cualquier lado de una captura larga, y las marcas de la guía no son de la pantalla.

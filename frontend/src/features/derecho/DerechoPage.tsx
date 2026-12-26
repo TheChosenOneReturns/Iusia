@@ -4,21 +4,7 @@ import '../../styles/carga.css'
 import '../../styles/derecho.css'
 import { useMutation } from '@tanstack/react-query'
 import {
-  ArrowRight,
-  Briefcase,
-  CalendarClock,
-  CheckCircle2,
-  ChevronDown,
-  Clock3,
-  ExternalLink,
-  Gavel,
-  ListChecks,
-  Plus,
-  Route,
-  ShieldAlert,
-  ShieldCheck,
-  UserRound,
-  XCircle,
+  ArrowRight, Baby, Briefcase, CalendarClock, CheckCircle2, ChevronDown, Clock3, ExternalLink, Gavel, ListChecks, Plus, Route, ShieldAlert, ShieldCheck, UserRound, XCircle,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -34,6 +20,11 @@ import { FormSteps } from '../../components/ui/FormSteps'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Marcado } from '../../components/ui/Marcado'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { Cadena, Renglones, RequisitosEnFicha } from '../../components/ui/Miniaturas'
+import { RequisitosMedidos } from '../../components/ui/RequisitosMedidos'
+import { Tablero, type Modulo } from '../../components/ui/Tablero'
+import { mostrar } from '../../lib/tablero'
+import { Agregados } from '../../components/ui/Agregado'
 import { StepTraceList } from '../../components/ui/StepTraceList'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { firstStepWithErrors } from '../../lib/formSteps'
@@ -71,7 +62,6 @@ import { ServiceClassField } from '../caso/ServiceClassField'
 import { ServiceFundField } from '../caso/ServiceFundField'
 import { useDifferentialDraft } from '../caso/useDifferentialDraft'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
-import { HaberModulo } from '../haber-inicial/HaberModulo'
 import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
 type DerechoSolicitud = components['schemas']['DerechoSolicitud']
@@ -361,19 +351,7 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
                 {evaluada ? 'Cumple lo evaluado' : pendiente ? 'A confirmar' : 'Faltan requisitos'}
               </StatusPill>
             </div>
-            <ul className="m-0 grid gap-1.5 ps-0 text-sm">
-              {requisitosDeVia(alt).map((req) => (
-                <li key={req.requisito} className="flex list-none items-start gap-2">
-                  {req.cumple
-                    ? <CheckCircle2 aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-positive" />
-                    : <XCircle aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-danger" />}
-                  <span>
-                    <span className="sr-only">{req.cumple ? 'Cumple: ' : 'No cumple: '}</span>
-                    <strong>{req.requisito}.</strong> {req.detalle}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RequisitosMedidos requisitos={requisitosDeVia(alt)} />
             {alt.notas.length > 0 && (
               <ul className="m-0 grid list-disc gap-1 ps-4 text-sm text-slate-600">
                 {alt.notas.map((nota) => <li key={nota}>{nota}</li>)}
@@ -396,6 +374,56 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
       })}
     </div>
   )
+}
+
+/** Lo que se evaluó, las otras vías y la cuenta, cada uno en su ficha. */
+function modulosDelDerecho(resultado: DerechoResultado): (Modulo | false)[] {
+  const { requisitos, alternativas, trazabilidad, advertencias, criterios, fecha_evaluacion: fecha } = resultado
+  const lectura = lecturaDerecho(resultado)
+  const pendiente = alternativas.some((via) => estadoVia(via) === 'pendiente')
+  return [
+    {
+      id: 'derecho-requisitos', nombre: 'Requisitos evaluados', corto: 'Requisitos', icono: ListChecks, tono: lectura.estado === 'cumple' ? 'positivo' : 'aviso',
+      vista: <RequisitosEnFicha requisitos={requisitos} />, resumen: 'Lo que tiene y lo que se exige.',
+      contenido: (
+        <section className="surface grid gap-4 p-4 sm:p-6" aria-labelledby="derecho-requisitos-titulo">
+          <h3 id="derecho-requisitos-titulo" className="surface-heading m-0">Requisitos evaluados</h3>
+          <RequisitosMedidos requisitos={requisitos} />
+        </section>
+      ),
+    },
+    {
+      id: 'derecho-alternativas', nombre: 'Otras vías con estos mismos datos', corto: 'Otras vías', icono: Route, tono: pendiente ? 'aviso' : undefined,
+      resumen: pendiente ? 'Hay condiciones que debés confirmar ante ANSES.' : alternativas.length ? 'Qué se cumple y qué falta en cada una.' : 'La evaluación no informa otras.',
+      vista: alternativas.length > 0 && <Renglones renglones={alternativas.map((via) => ({ texto: altNames[via.prestacion], estado: ({ evaluada: 'si', pendiente: 'falta', no_cumple: 'no' } as const)[estadoVia(via)] }))} />,
+      contenido: (
+        <section className="surface" aria-labelledby="derecho-vias-titulo">
+          <h3 id="derecho-vias-titulo" className="surface-heading m-0 px-4 pt-4 sm:px-6 sm:pt-6">Otras vías con estos mismos datos</h3>
+          <DerechoAlternativas alternativas={alternativas} periodo={fecha.slice(0, 7)} />
+        </section>
+      ),
+    },
+    {
+      id: 'derecho-trazabilidad', nombre: 'Trazabilidad normativa', corto: 'Trazabilidad', icono: Gavel,
+      vista: <Cadena pasos={trazabilidad} />, resumen: `${plural(trazabilidad.length, 'paso', 'pasos')}, con su norma.`,
+      contenido: (
+        <section className="surface grid gap-4 p-4 sm:p-6" aria-labelledby="derecho-trazabilidad-titulo">
+          <h3 id="derecho-trazabilidad-titulo" className="surface-heading m-0">Trazabilidad normativa</h3>
+          {advertencias.length > 0 && (
+            <ul className="callout-banner is-warning m-0 grid gap-1 ps-6 text-sm">
+              {advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
+            </ul>
+          )}
+          <StepTraceList steps={trazabilidad.map((paso) =>
+            paso.paso === 'Evaluación final del derecho' && paso.unidad === 'texto'
+              ? { ...paso, paso: 'Lectura orientativa de Iusia', formula: lectura.detalle, valor: lectura.titulo }
+              : paso
+          )} />
+          <CriteriosAplicados criterios={criterios} />
+        </section>
+      ),
+    },
+  ]
 }
 
 /**
@@ -430,11 +458,6 @@ export function DerechoPage() {
   const [paso, setPaso] = useCaseField('derecho.paso', 0)
   const tituloDelPaso = useRef<HTMLHeadingElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [openModules, setOpenModules] = useState<Record<string, boolean>>({
-    requisitos: true,
-    alternativas: true,
-    trazabilidad: false,
-  })
   const errorSummary = useRef<HTMLDivElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
   const [lastImport, setLastImport] = useState('')
@@ -453,11 +476,6 @@ export function DerechoPage() {
       setSolicitud(body)
       setResultado(data)
       markStage('derecho', '/derecho')
-      setOpenModules({
-        requisitos: lecturaDerecho(data).estado !== 'cumple',
-        alternativas: data.alternativas.length > 0,
-        trazabilidad: false,
-      })
     },
   })
 
@@ -659,12 +677,8 @@ export function DerechoPage() {
   }
 
   function revisarPuam() {
-    setOpenModules((current) => ({ ...current, alternativas: true }))
-    requestAnimationFrame(() => {
-      const via = document.getElementById('derecho-via-puam')
-      via?.focus({ preventScroll: true })
-      via?.scrollIntoView?.({ block: 'start' })
-    })
+    mostrar('derecho-via-puam')
+    document.getElementById('derecho-via-puam')?.focus({ preventScroll: true })
   }
 
   function goToMoratoria() {
@@ -677,8 +691,6 @@ export function DerechoPage() {
 
   const errorApi = mutation.data?.error
   const sinRespuesta = mutation.isError || (mutation.isSuccess && !guardado && !errorApi) || mutation.data?.response?.status === 404
-  const toggleModule = (id: string) => setOpenModules((cur) => ({ ...cur, [id]: !cur[id] }))
-
   const servicesSummary = useMemo(() => {
     const conAportes = services.filter((s) => s.con_aportes).length
     return { conAportes, sinAportes: services.length - conAportes }
@@ -814,8 +826,10 @@ export function DerechoPage() {
           )}
         </div>
 
+        <Agregados>
         {caseDetails.afiliado.sexo === 'mujer' && !hasDifferential && (
           <FoldedField
+            icono={Baby}
             title="Tareas de cuidado (hijos · Decreto 475/2021)"
             value={careSummary(caseDetails.afiliado.hijos)}
             open={Object.keys(errors).some((key) => key.startsWith('afiliado.hijos.')) || careSummary(caseDetails.afiliado.hijos) !== 'Sin hijos declarados'}
@@ -851,6 +865,7 @@ export function DerechoPage() {
           error={errors.otras_prestaciones}
           onChange={(value) => changeDetails('otras_prestaciones', value)}
         />
+        </Agregados>
         </div>}
 
         {paso === 1 && <div className="paso-panel grid min-w-0 gap-3">
@@ -1106,70 +1121,8 @@ export function DerechoPage() {
           </h3>
           <DerechoKpis result={resultado} />
 
-          <div className="haber-modulos">
-            <HaberModulo
-              id="derecho-requisitos"
-              anchorTarget="derecho-requisitos"
-              title="Requisitos evaluados"
-              summary={resultado.requisitos.map((r) => `${r.requisito}: ${r.cumple ? 'cumple' : 'no cumple'}`).join(' · ')}
-              icon={ListChecks}
-              tone={lecturaDerecho(resultado).estado === 'cumple' ? 'positive' : 'warning'}
-              open={openModules.requisitos}
-              onToggle={() => toggleModule('requisitos')}
-            >
-              <ul data-pluma="tilda" className="m-0 grid gap-2 p-4 sm:p-6">
-                {resultado.requisitos.map((req) => (
-                  <li key={req.requisito} className="flex list-none items-start gap-2.5 text-sm">
-                    {req.cumple
-                      ? <CheckCircle2 aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-positive" />
-                      : <XCircle aria-hidden="true" size={17} className="mt-0.5 shrink-0 text-danger" />}
-                    <span>
-                      <strong>{req.requisito}:</strong> {req.detalle}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </HaberModulo>
-
-            <HaberModulo
-              id="derecho-alternativas"
-              anchorTarget="derecho-alternativas"
-              title="Otras vías con estos mismos datos"
-              summary={resultado.alternativas.some((a) => estadoVia(a) === 'pendiente')
-                ? 'Hay condiciones que debés confirmar ante ANSES'
-                : plural(resultado.alternativas.length, 'vía evaluada', 'vías evaluadas')}
-              icon={Route}
-              tone={resultado.alternativas.some((a) => estadoVia(a) === 'pendiente') ? 'warning' : 'default'}
-              open={openModules.alternativas}
-              onToggle={() => toggleModule('alternativas')}
-            >
-              <DerechoAlternativas alternativas={resultado.alternativas} periodo={resultado.fecha_evaluacion.slice(0, 7)} />
-            </HaberModulo>
-
-            <HaberModulo
-              id="derecho-trazabilidad"
-              anchorTarget="derecho-trazabilidad"
-              title="Trazabilidad normativa"
-              summary={`${resultado.trazabilidad.length} pasos normativos verificables`}
-              icon={Gavel}
-              open={openModules.trazabilidad}
-              onToggle={() => toggleModule('trazabilidad')}
-            >
-              <div className="grid gap-4 p-4 sm:p-6">
-                {resultado.advertencias.length > 0 && (
-                  <ul className="callout-banner is-warning m-0 grid gap-1 ps-6 text-sm">
-                    {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
-                  </ul>
-                )}
-                <StepTraceList steps={resultado.trazabilidad.map((paso) =>
-                  paso.paso === 'Evaluación final del derecho' && paso.unidad === 'texto'
-                    ? { ...paso, paso: 'Lectura orientativa de Iusia', formula: lecturaDerecho(resultado).detalle, valor: lecturaDerecho(resultado).titulo }
-                    : paso
-                )} />
-                <CriteriosAplicados criterios={resultado.criterios} />
-              </div>
-            </HaberModulo>
-          </div>
+          <Tablero inicial={lecturaDerecho(resultado).estado !== 'cumple' && resultado.alternativas.some((a) => estadoVia(a) === 'pendiente') ? 'derecho-alternativas' : undefined}
+            modulos={modulosDelDerecho(resultado)} />
 
           <div className="flex items-center gap-2 text-sm text-slate-600">
             <Clock3 aria-hidden="true" size={14} />

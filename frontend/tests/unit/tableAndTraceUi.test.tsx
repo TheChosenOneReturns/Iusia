@@ -9,23 +9,22 @@ import { LiquidationResults } from '../../src/features/liquidacion/LiquidationRe
 import type { LiquidationResult } from '../../src/features/liquidacion/liquidationDraft'
 
 describe('Trazabilidad progresiva y controles de tablas densas', () => {
-  it('empieza con los pasos cerrados y permite expandir y volver a contraer todas las fórmulas (v5)', async () => {
+  it('empieza con el primer paso a la vista y permite ver todas las cuentas juntas (§21.1bu)', async () => {
     const user = userEvent.setup()
     const steps = haberFixture.value.trazabilidad as components['schemas']['Paso'][]
 
     const { container } = render(<StepTraceList steps={steps} />)
-    expect(container.querySelectorAll('details[open]')).toHaveLength(0)
+    const aLaVista = () => container.querySelectorAll('.fichero-hoja:not([inert])')
+    expect(aLaVista()).toHaveLength(1)
 
-    const toggle = screen.getByRole('button', { name: /expandir fórmulas/i })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const todas = screen.getByRole('button', { name: 'Ver todas las cuentas' })
+    expect(todas).toHaveAttribute('aria-expanded', 'false')
+    await user.click(todas)
+    expect(screen.getByRole('button', { name: 'Ver de a una' })).toHaveAttribute('aria-expanded', 'true')
+    expect(aLaVista()).toHaveLength(steps.length)
 
-    await user.click(toggle)
-    const collapseToggle = screen.getByRole('button', { name: /contraer fórmulas/i })
-    expect(collapseToggle).toHaveAttribute('aria-expanded', 'true')
-    expect(container.querySelectorAll('details[open]')).toHaveLength(steps.length)
-
-    await user.click(collapseToggle)
-    expect(screen.getByRole('button', { name: /expandir fórmulas/i })).toHaveAttribute('aria-expanded', 'false')
+    await user.click(screen.getByRole('button', { name: 'Ver de a una' }))
+    expect(aLaVista()).toHaveLength(1)
   })
 
   it('filtra filas vigentes/prescriptas y alterna densidad sin recalcular totales del motor', async () => {

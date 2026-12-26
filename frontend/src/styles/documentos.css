@@ -710,19 +710,6 @@
   margin-inline-start: auto;
 }
 
-.recibo-detalle {
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radio-1);
-  background: var(--surface-paper);
-}
-
-.recibo-detalle > summary {
-  font-size: var(--letra-base);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .recibo-estado {
   display: grid;
   gap: 0.375rem;

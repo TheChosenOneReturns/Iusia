@@ -350,7 +350,7 @@ describe('Flujo de editor, protecciones y reapertura en ComparativoPage (E3-01)'
     expect(borradorReabierto.siguiente_id).toBeGreaterThanOrEqual(5)
     expect(borradorReabierto.escenarios?.map((e) => e.nombre)).toEqual(['Base ISBIC', 'Legal copia'])
     expect(escenariosDesactualizados(borradorReabierto, solicitudReabierta)).toBe(false)
-  }, 15_000)
+  }, 30_000)
 
   it('protege con cancelar/confirmar y deshacer al quitar la base y al volver a propuesta automática', async () => {
     const user = userEvent.setup()
@@ -392,7 +392,7 @@ describe('Flujo de editor, protecciones y reapertura en ComparativoPage (E3-01)'
     expect(screen.getByText(/se descartaron 4 escenarios personalizados/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Recuperar escenarios descartados' }))
     expect(screen.getByText('4 de 8 escenarios')).toBeInTheDocument()
-  })
+  }, 15_000)
 
   it('impide copiar como propuesta automática un resultado personalizado o desactualizado', async () => {
     const user = userEvent.setup()

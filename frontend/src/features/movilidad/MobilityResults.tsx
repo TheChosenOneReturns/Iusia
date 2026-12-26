@@ -1,12 +1,15 @@
 import { BriefcaseBusiness, Gavel, Landmark, Scale } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { apiEnv } from '../../api/client'
-import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
+import { Tira } from '../../components/ui/Miniaturas'
+import { Tablero } from '../../components/ui/Tablero'
+import { mostrar } from '../../lib/tablero'
+import { moduloDeCriterios, moduloDeExcepciones } from '../prestaciones/modulosComunes'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { formatPeriodo, formatPesos } from '../../lib/format'
+import { contar, formatPeriodo, formatPesos } from '../../lib/format'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { movementReport } from '../exportacion/reportData'
@@ -15,8 +18,6 @@ import { PlanillaDeMovilidad, type MobilityRow } from './PlanillaDeMovilidad'
 import { MesesDelRegimen } from './MesesDelRegimen'
 import { MobilityChart } from './MobilityChart'
 import { esDelRegimen, nombresDeEscenarios, type MovementResult } from './movementDraft'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
-import { ResumenExcepciones } from './ResumenExcepciones'
 import type { ResumenDeExcepciones } from './excepcionesCalculo'
 
 /**
@@ -79,9 +80,8 @@ function MovementTotal({
         nota={data.meses.length > 1 ? `La norma es la de ${formatPeriodo(data.periodo_final)}. La de cada mes está en el detalle mensual.` : undefined}
         periodo={`Haber de ${formatPeriodo(data.periodo_final)}`} versionDatos={data.version_datos} criterios={data.criterios}
         onVerPasos={() => {
-          const detalle = document.getElementById('movilidad-detalle')
-          detalle?.scrollIntoView?.({ block: 'start' })
-          detalle?.focus({ preventScroll: true })
+          mostrar('movilidad-detalle')
+          document.getElementById('movilidad-detalle')?.focus({ preventScroll: true })
         }} />
       <p className="m-0 text-sm text-white/85">
         Haber al <time dateTime={data.periodo_final}>{formatPeriodo(data.periodo_final)}</time>
@@ -148,15 +148,6 @@ export function MobilityResults({
     }
   }, [focusResult, legal, judicial])
 
-  const anchorItems = rows.length > 0
-    ? [
-        { id: 'movilidad-veredicto', label: legal && judicial ? 'Comparativa' : 'Resultado' },
-        ...(showChart ? [{ id: 'movilidad-grafico', label: 'Gráfico' }] : []),
-        { id: 'movilidad-detalle', label: 'Detalle mensual', count: rows.length },
-        ...(regimeMonths.length > 0 ? [{ id: 'movilidad-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
-      ]
-    : []
-
   return (
     <section aria-labelledby="movilidad-resultados" className="report-print grid min-w-0 gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -191,26 +182,26 @@ export function MobilityResults({
 
       {rows.length > 0 ? (
         <>
-          <SectionAnchorNav items={anchorItems} />
           <MesLeidoContext value={enlace}>
             <div className="pliego" data-a-la-par={(showChart && !judicial && !conMasColumnas) || undefined}>
               {showChart && legal && <MobilityChart legal={legal} judicial={judicial} />}
               <PlanillaDeMovilidad rows={rows} previousRows={previousRows} conSentencia={Boolean(judicial)} anchorPeriod={anchorPeriod} />
             </div>
           </MesLeidoContext>
-          <MesesDelRegimen id="movilidad-regimen" meses={regimeMonths} />
         </>
       ) : (
         <p className="m-0 text-sm text-slate-700">El período base coincide con el período final.</p>
       )}
-      {[legal, judicial].some(result => result && result.criterios?.length !== 0) && (
-        <div className="surface grid min-w-0 gap-3 p-4 sm:p-6">
-          <CriteriosAplicados escenarios={[[names.legal, legal], [names.judicial, judicial]]} />
-        </div>
-      )}
-      {excepciones && excepciones.activos.length > 0 && (
-        <ResumenExcepciones titulo="Excepciones aplicadas en la movilidad" resumen={excepciones} soloLectura />
-      )}
+      <Tablero titulo="Para revisar" modulos={[
+        regimeMonths.length > 0 && {
+          id: 'movilidad-regimen-sec', nombre: 'Cómo sale el haber de cada mes', corto: 'Régimen', icono: BriefcaseBusiness, tono: 'judicial',
+          resumen: `El suplemento sobre el haber general, en ${contar(regimeMonths.length, 'mes', 'meses')}.`,
+          vista: <Tira meses={regimeMonths.map(({ haber }) => ({ valor: haber }))} />,
+          contenido: <MesesDelRegimen id="movilidad-regimen" meses={regimeMonths} />,
+        },
+        moduloDeCriterios('movilidad-criterios', { escenarios: [[names.legal, legal], [names.judicial, judicial]] }),
+        excepciones && moduloDeExcepciones('movilidad-excepciones', 'Excepciones aplicadas en la movilidad', excepciones),
+      ]} />
     </section>
   )
 }

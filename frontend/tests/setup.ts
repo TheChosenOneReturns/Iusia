@@ -17,4 +17,6 @@ HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElemen
 beforeEach(() => {
   window.sessionStorage.clear()
   window.sessionStorage.setItem(CLAVE_SESION_DEMO, ID_CUENTA_DEMO)
+  // Las pruebas miran qué dice cada módulo de un resultado, así que los leen todos juntos. Cómo se eligen está en tablero.test.tsx.
+  window.localStorage.setItem('iusia-tablero', 'todo')
 })

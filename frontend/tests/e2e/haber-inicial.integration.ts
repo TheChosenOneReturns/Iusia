@@ -46,13 +46,11 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   await expect(page).toHaveURL('/haber-inicial')
   const total = page.getByRole('region', { name: 'Haber inicial bruto informado' })
   await expect(total).toContainText('$ 1.253.182,22')
-  // La trazabilidad y las remuneraciones llegan plegadas (#411).
-  await page.getByRole('button', { name: /Trazabilidad del cálculo/ }).click()
   const traceRegion = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   const trace = traceRegion.getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')
   await expect(trace).toHaveCount(resultFixture.value.trazabilidad.length)
-  // v5: los pasos llegan plegados; la fórmula, la norma y su enlace, a un clic.
-  await traceRegion.getByRole('button', { name: 'Expandir fórmulas' }).click()
+  // Se lee un paso por vez; todas las cuentas juntas, a un clic.
+  await traceRegion.getByRole('button', { name: 'Ver todas las cuentas' }).click()
   for (const [index, step] of resultFixture.value.trazabilidad.entries()) {
     await expect(trace.nth(index)).toContainText(step.formula)
     await expect(trace.nth(index)).toContainText(step.norma)
@@ -131,9 +129,7 @@ test('compara el cese de 2015 con los mismos datos y permite exportarlo', async 
   const officialResult = await officialResponse?.json()
   expect(officialResult.anios_computados).toEqual({ pc: 14, pap: 21, total: 35 })
   expect(officialResult.advertencias.join(' ')).not.toContain('más de 35 años')
-  // La comparación es una sección con vistas: los importes y la trazabilidad del otro criterio (#411).
-  const toggle = page.getByRole('button', { name: /Comparación de criterios · Oficial ANSES vs Judicial ISBIC/ })
-  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
+  // La comparación tiene sus vistas: los importes y la trazabilidad del otro criterio (#411).
   await page.getByRole('tab', { name: /Importes/ }).click()
   const comparison = page.getByRole('table', { name: 'Importes para la misma historia laboral' })
   const total = comparison.getByRole('row', { name: /^Haber inicial bruto/ })

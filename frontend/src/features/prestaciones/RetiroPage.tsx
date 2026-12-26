@@ -1,14 +1,18 @@
 import { regimeLabels } from '../caso/specialRegime'
 import { Mesa } from '../../components/ui/Mesa'
 import { useMesa } from '../../lib/useMesa'
-import { HeartPulse } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
-import { CheckCircle2, ListChecks, XCircle } from 'lucide-react'
+import { HeartPulse, ListChecks, Scale } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
-import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
+import { Agregados } from '../../components/ui/Agregado'
+import { Anillo, RequisitosEnFicha } from '../../components/ui/Miniaturas'
+import { RequisitosMedidos } from '../../components/ui/RequisitosMedidos'
+import { Tablero } from '../../components/ui/Tablero'
+import { mostrar } from '../../lib/tablero'
+import { moduloDeAvisos, moduloDeCajas, moduloDeCobro, moduloDeReclamos, moduloDeTraza } from './modulosComunes'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { contar, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
@@ -17,8 +21,7 @@ import { ayudas } from '../caso/ayudas'
 import { RegimeSection } from '../caso/RegimeSection'
 import { regimeText } from '../caso/specialRegime'
 import { regimenDelResultado } from '../movilidad/regimenMovil'
-import { BenefitEvidence, BenefitMessages, submitBenefit } from './BenefitMessages'
-import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
+import { DemostracionDePrestacion, BenefitMessages, submitBenefit } from './BenefitMessages'
 import { ContingencyRegimeFields, ContingencyRegimeSelect } from './ContingencyRegimeFields'
 import {
   changeContingency, contingencyFields, initialContingencyDraft, parseContingency, regimeErrors, regimeIssues,
@@ -38,14 +41,12 @@ import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { NextStep } from '../../components/ui/NextStep'
-import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
-import { MonthlyPayment } from '../garantias/MonthlyPayment'
+import { monthlyConcepts } from '../garantias/guarantees'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { ZonaAustralField } from '../garantias/ZonaAustralField'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { OtrasCajasFields } from '../reciprocidad/OtrasCajasFields'
 import { otrasCajasSchema, sinOtrasCajas, type OtrasCajasDraft } from '../reciprocidad/otrasCajasDraft'
-import { CajasSection } from '../reciprocidad/CajasSection'
 import { notaDelImporte, otorgaOtraCaja } from '../reciprocidad/reciprocidad'
 import { erroresPorCampo } from '../../lib/erroresPorCampo'
 
@@ -66,21 +67,6 @@ export function RetiroResult({ result, focusResult, siguiente }: {
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
-
-  const anchorItems = [
-    { id: 'retiro-veredicto', label: 'Veredicto' },
-    ...(hasMonthlyPayment(result) ? [{ id: 'retiro-cobro-section', label: 'Cobro del mes' }] : []),
-    ...(result.regimen_especial ? [{ id: 'retiro-regimen-sec', label: 'Régimen especial' }] : []),
-    ...(result.reciprocidad ? [{ id: 'retiro-cajas', label: 'Otras cajas', count: result.reciprocidad.cajas.length }] : []),
-    { id: 'retiro-requirements', label: 'Requisitos', count: result.requisitos.length },
-    ...(result.advertencias.length > 0
-      ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
-      : []),
-    ...(result.criterios_judiciales?.length
-      ? [{ id: 'retiro-reclamos-section', label: 'Reclamos', count: result.criterios_judiciales.length }]
-      : []),
-    { id: 'benefit-trace', label: 'Trazabilidad', count: result.trazabilidad.length },
-  ]
 
   return (
     <section className="grid min-w-0 gap-5" aria-labelledby="retiro-result">
@@ -111,7 +97,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
           <VerFundamento titulo="Haber del retiro" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
             nota={result.requisitos.some(({ cumple }) => !cumple) ? 'Importe de referencia: faltan requisitos de la prestación. No confirma el cobro.' : undefined}
             periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
-            pasos={result.trazabilidad.length} onVerPasos={() => document.getElementById('benefit-trace')?.scrollIntoView?.({ block: 'start' })} />
+            pasos={result.trazabilidad.length} onVerPasos={() => mostrar('benefit-trace')} />
           <p className="m-0 text-sm text-white/85">
             Invalidez <time dateTime={result.fecha_invalidez} className="tabular-amount">{formatIsoDate(result.fecha_invalidez)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
@@ -158,47 +144,37 @@ export function RetiroResult({ result, focusResult, siguiente }: {
         </dl>
       </div>
 
-
-      <SectionAnchorNav items={anchorItems} />
-
-      <MonthlyPayment id="retiro-cobro" periodo={result.periodo_alta} guarantees={result}
-        base={{ label: 'Haber del retiro', amount: result.haber_inicial }}
-        caption="Haber del retiro, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta" />
-
-      {result.regimen_especial && (
-        <RegimeSection id="retiro-regimen" as="h3" regimen={result.regimen_especial.regimen}
-          pill={regimeText(result.regimen_especial.porcentaje, 'percent') + ' móvil'}
-          titulo={result.regimen_especial.titulo_ejecucion} details={retirementRegimeDetails(result.regimen_especial)}
-          nota={result.regimen_especial.suplemento === '0.00' ? 'El haber general ya alcanza el importe del régimen especial.' : undefined} />
-      )}
-
-      {result.reciprocidad && (
-        <div id="retiro-cajas" className="surface min-w-0 scroll-mt-16"><CajasSection reciprocidad={result.reciprocidad} /></div>
-      )}
-
-      <section className="surface grid gap-3.5 p-4 sm:p-6 scroll-mt-16" aria-labelledby="retiro-requirements">
-        <div className="flex items-center gap-2.5">
-          <span className="surface-icon"><ListChecks aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-          <h3 id="retiro-requirements" className="surface-heading m-0">Requisitos</h3>
-        </div>
-        <ul className="m-0 grid gap-2.5 list-none p-0 text-sm">
-          {result.requisitos.map(({ requisito, cumple, detalle }, index) => (
-            <li key={index} className="grid gap-1 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="font-semibold text-slate-900">{requisito}</strong>
-                <StatusPill tone={cumple ? 'positive' : 'danger'} icon={cumple ? CheckCircle2 : XCircle}>
-                  {cumple ? 'Cumple' : 'No cumple'}
-                </StatusPill>
-              </div>
-              <p className="m-0 text-slate-700">{detalle}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <ReclamosPosibles criterios={result.criterios_judiciales} id="retiro-reclamos" />
-
-      <BenefitEvidence result={result} />
+      <DemostracionDePrestacion />
+      <Tablero inicial={result.requisitos.some(({ cumple }) => !cumple) ? 'retiro-requirements' : undefined} modulos={[
+        {
+          id: 'retiro-requirements', nombre: 'Requisitos', icono: ListChecks, tono: result.requisitos.every(({ cumple }) => cumple) ? 'positivo' : 'falla',
+          vista: <RequisitosEnFicha requisitos={result.requisitos} />, resumen: 'Lo que tiene y lo que se exige.',
+          contenido: (
+            <section className="surface grid gap-4 p-4 sm:p-6" aria-labelledby="retiro-requisitos-titulo">
+              <h3 id="retiro-requisitos-titulo" className="surface-heading m-0">Requisitos</h3>
+              <RequisitosMedidos requisitos={result.requisitos} />
+            </section>
+          ),
+        },
+        moduloDeCobro({
+          id: 'retiro-cobro', periodo: result.periodo_alta, guarantees: result, base: { label: 'Haber del retiro', amount: result.haber_inicial },
+          caption: 'Haber del retiro, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta',
+        }),
+        moduloDeReclamos({ id: 'retiro-reclamos', criterios: result.criterios_judiciales, actual: result.haber_inicial }),
+        result.regimen_especial && {
+          id: 'retiro-regimen-sec', nombre: `Régimen especial: ${regimeLabels[result.regimen_especial.regimen].toLowerCase()}`, corto: 'Régimen especial', icono: Scale,
+          vista: <Anillo porcentaje={result.regimen_especial.porcentaje}>móvil</Anillo>, resumen: `Suplemento ${formatPesos(result.regimen_especial.suplemento)}.`,
+          contenido: (
+            <RegimeSection id="retiro-regimen" as="h3" regimen={result.regimen_especial.regimen}
+              pill={regimeText(result.regimen_especial.porcentaje, 'percent') + ' móvil'}
+              titulo={result.regimen_especial.titulo_ejecucion} details={retirementRegimeDetails(result.regimen_especial)}
+              nota={result.regimen_especial.suplemento === '0.00' ? 'El haber general ya alcanza el importe del régimen especial.' : undefined} />
+          ),
+        },
+        moduloDeCajas('retiro-cajas', result.reciprocidad),
+        moduloDeAvisos('benefit-warnings', result.advertencias),
+        moduloDeTraza({ id: 'benefit-trace', pasos: result.trazabilidad, criterios: result.criterios }),
+      ]} />
     </section>
   )
 }
@@ -358,6 +334,7 @@ export function RetiroPage() {
             onBusy={setBusy} errors={errors}
             regularidad={regime.regimen !== 'general' && regime.en_funciones === 'si' ? regularityNorm[regime.regimen] : undefined} />
         </fieldset>
+        <Agregados>
         {/* Un borrador guardado antes de T-53 no tiene el campo. */}
         <OtherBenefitsField disabled={ocupado} value={details.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
@@ -371,6 +348,7 @@ export function RetiroPage() {
         <ZonaAustralField id="retiro-zona-austral" disabled={ocupado} value={details.zona_austral ?? ''}
           error={errors.zona_austral} onChange={(value) => updateDetails('zona_austral', value)}
           hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. La ley nombra jubilaciones y pensiones: aplicarla al retiro es un criterio que el resultado advierte. Iusia no verifica la residencia." />
+        </Agregados>
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           nombres={{ periodo_alta: 'Período de alta', fecha_invalidez: 'Fecha de invalidez' }}
           puedeCorregir={['periodo_alta', 'fecha_invalidez', 'afiliado', 'porcentaje_incapacidad', 'condicion_aportante', 'ingreso_base', 'remuneraciones', 'otras_prestaciones', 'zona_austral', 'meses_anses', 'otras_cajas']}

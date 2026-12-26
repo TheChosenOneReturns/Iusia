@@ -212,10 +212,6 @@ label:is(.flex, .inline-flex, .opcion):has(> input:disabled) { cursor: default; 
   }
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-
-}
-
 /* Los íconos se vuelven a dibujar: el de la pantalla al entrar, el del menú al señalarlo. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-movimiento="liviano"]) .pagina-modulo svg > * { animation: icono-dibuja 900ms cubic-bezier(0.5, 0, 0.2, 1) 260ms backwards; }

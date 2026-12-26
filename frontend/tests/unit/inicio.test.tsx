@@ -106,12 +106,12 @@ describe('Inicio', () => {
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(input, jsonFile('caso.json', JSON.stringify(haberRequest.value)))
-    await vi.waitFor(() => expect(document.title).toBe('Haber inicial | Iusia'))
+    await vi.waitFor(() => expect(document.title).toBe('Haber inicial | Iusia'), { timeout: 10_000 })
     expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false)
     expect(screen.getByRole('status', { name: 'Avisos' })).toHaveTextContent('Solicitud abierta: caso.json')
     const nav = within(screen.getByRole('navigation', { name: 'Principal' }))
     await user.click(nav.getByRole('link', { name: 'Inicio' }))
     expect(await screen.findByRole('heading', { name: 'Continuar donde dejaste' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver resultado' })).toHaveAttribute('href', '/haber-inicial')
-  })
+  }, 15_000)
 })

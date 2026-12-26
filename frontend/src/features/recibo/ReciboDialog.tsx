@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Check, FileSearch, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiClient } from '../../api/client'
 import { useVisor } from '../../components/documentos/useVisor'
 import { VerEnElOriginal } from '../../components/documentos/VerEnElOriginal'
@@ -232,14 +233,13 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
             </section>
 
             {resultado && (
-              <details className="recibo-detalle">
-                <summary>Cómo se arma y qué queda afuera</summary>
-                <div className="grid min-w-0 gap-3 pt-3">
+              <Solapa nombre="Cómo se arma y qué queda afuera">
+                <div className="grid min-w-0 gap-3">
                   {resultado.advertencias.map((aviso) => <p key={aviso} className="m-0 text-sm text-slate-700">{aviso}</p>)}
                   <StepTraceList steps={resultado.trazabilidad} label="Cómo se arma el haber cobrado" />
                   <CriteriosAplicados criterios={resultado.criterios} />
                 </div>
-              </details>
+              </Solapa>
             )}
           </div>
         </div>

@@ -27,6 +27,24 @@ Reglas:
 
 ## Claude
 
+### 2026-12-26 · humano/t254-planillas-y-graficos · módulos en lugar de menús que se despliegan (T-255, pedido por el humano)
+
+- **Contexto:** sigue en la misma rama. El humano mostró el resultado del haber: «no me gusta que se desplieguen esos menús así sin más». Las reglas están en DESIGN.md §21.1bu, y `/dev/piezas` muestra cada pieza.
+- **Decisión:** el detalle de un resultado es un `Tablero`: cada módulo es una ficha que ya muestra algo (lo que queda en la mano, los requisitos medidos, el lugar entre los topes). Al tocarla ocupa el lugar y las demás pasan a una tira. «Ver todo junto» las pone una debajo de la otra y se recuerda en el equipo (`iusia-tablero`, una preferencia de pantalla).
+- **Decisión:** las otras cuatro piezas son `Fichero` (los pasos y los criterios, con su lectura al lado), `Vistas` (gráfico o tabla en el mismo lugar), `Agregado` (lo opcional de un formulario) y `Solapa` (algo más para leer). Reemplazan a `HaberModulo`, `SectionAnchorNav` y `TablaPlegada`, que ya no existen.
+- **Decisión:** los módulos que se repiten salen de `features/prestaciones/modulosComunes.tsx`. Una pantalla nueva usa esos.
+- **Decisión:** se abre solo lo que hay que mirar primero: los requisitos que no se cumplen o la vía por confirmar. Al imprimir y en el expediente van todos enteros.
+- **Para enlazar a un módulo:** `mostrar(id)` de `lib/tablero.ts`, o un enlace `#id`. En la guía, `vista: ficha('id')`.
+- **Para las pruebas:** las unitarias y los recorridos leen con «Ver todo junto» (`tests/setup.ts` y la opción `todoJunto` de `tests/e2e/fixtures.ts`). Las que prueban las fichas la apagan.
+- **Contratos:** sin cambios. Los dibujos ubican importes de la API y no calculan nada.
+- **En papel:** se miró el PDF de ocho resultados y del expediente. Una grilla que se corta entre dos hojas encima lo que sigue, así que lo que tiene listas o tablas va en bloque; el gráfico de las fechas de cese no se imprime, porque su tabla trae lo mismo.
+- **Verificación:**
+  - Tipos, lint y build, con el paquete principal en 498,9 kB. 1.220 pruebas unitarias; con la PC cargada, una de casos venció por tiempo y pasa sola.
+  - En Chrome: 181 recorridos con Prism, 118 con FastAPI (los cuatro primeros vencieron con el servidor recién arrancado y pasan solos), 20 del piloto y 11 del estudio. Las 22 capturas se repiten iguales.
+  - Capturas de las diez pantallas de resultado a 1440 y 390 px, y de algunas en oscuro, a 320 px y con colores forzados. Sin desborde ni errores en la consola.
+  - Abrir un resultado tarda lo mismo que antes, con el procesador frenado cuatro veces.
+- **Pendiente para la otra parte:** revisar el PR cuando se abra. Un renglón que se despliega y empuja lo de abajo ya no va en ninguna pantalla.
+
 ### 2026-12-25 · humano/t254-planillas-y-graficos · las piezas, una sola vez (T-254, pedido por el humano)
 
 - **Contexto:** sigue en la misma rama. El humano preguntó qué cambiar para que todo sea más coherente y aprobó unificar antes de subir. Las reglas están en DESIGN.md §21.1bt.

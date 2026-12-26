@@ -1,7 +1,7 @@
 import { Mesa } from '../../components/ui/Mesa'
 import { useMesa } from '../../lib/useMesa'
 import { useMutation } from '@tanstack/react-query'
-import { GitCompareArrows, Plus } from 'lucide-react'
+import { GitCompareArrows, Plus, CalendarDays } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { apiClient, apiEnv } from '../../api/client'
@@ -158,7 +158,7 @@ export function ConciliacionPage() {
               {campo('anios_pap', { hint: 'Desde julio de 1994.' })}
             </div>
           </fieldset>
-          <FoldedField title="Mes de alta y fecha de cese del documento" open={Boolean(borrador.datos.periodo_alta || borrador.datos.fecha_cese)}
+          <FoldedField title="Mes de alta y fecha de cese del documento" icono={CalendarDays} open={Boolean(borrador.datos.periodo_alta || borrador.datos.fecha_cese)}
             value="Opcional: si no son los del caso, explican la diferencia">
             <div className="grid gap-3 sm:grid-cols-2">
               {campo('periodo_alta', { type: 'month' })}

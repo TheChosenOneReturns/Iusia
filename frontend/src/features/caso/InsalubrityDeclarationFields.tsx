@@ -1,3 +1,4 @@
+import { ShieldAlert } from 'lucide-react'
 import type { ServiceInput } from './caseDraft'
 import { CaseInput, FoldedField } from './CaseFields'
 import { serviceTitle, type ServiceRow } from './differentialDraft'
@@ -61,7 +62,7 @@ export function InsalubrityDeclarationFields({ rows, errors, folded, onChange }:
   }
   const loaded = rows.filter(isLoaded).length
   return (
-    <FoldedField title="Declaración de insalubridad" open={loaded > 0 || rows.some(({ index }) => errorOf(index, 'fecha') || errorOf(index, 'norma'))}
+    <FoldedField title="Declaración de insalubridad" icono={ShieldAlert} open={loaded > 0 || rows.some(({ index }) => errorOf(index, 'fecha') || errorOf(index, 'norma'))}
       value={loaded === 0 ? 'Sin datos' : loaded === 1 ? 'Cargada en 1 servicio' : `Cargada en ${loaded} servicios`}>
       {fields}
     </FoldedField>

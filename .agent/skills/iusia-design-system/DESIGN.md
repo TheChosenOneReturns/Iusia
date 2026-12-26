@@ -126,7 +126,7 @@ Estos términos se usan tal cual, sin traducir ni simplificar. El profesional lo
 2. **El expediente es el hilo.** Se carga una vez y acompaña cada cálculo. Siempre se ve de qué caso es la pantalla, qué está hecho y qué sigue.
 3. **Oficial y judicial se distinguen sin leer.** Jade es oficial y legal; azul de sello es judicial. El violeta es de Iusia: la marca, la acción y la navegación. Vale en los dos temas, en pantalla y en el PDF, donde además se distinguen por patrón.
 4. **Sobriedad que da confianza.** Iusia se parece a un documento de valor, no a una app de consumo: un solo momento de lujo por pantalla, colores planos en la marca y en los datos, nada que distraiga de la cifra.
-5. **Plegar sin esconder.** Lo primero que se ve es lo que se decide; el respaldo está a un clic, nunca a una pantalla. Lo plegado dice qué hay adentro y se imprime abierto (§10.2).
+5. **Por partes, sin esconder.** Lo primero que se ve es lo que se decide; el respaldo está a un clic, nunca a una pantalla. Lo que no está abierto ya muestra algo de lo que tiene, y se imprime entero (§10.2 y §21.1bu).
 6. **Volver nunca borra.** El borrador sobrevive a la navegación, a un error del motor, a una sesión vencida y a un cambio de modalidad. Un cálculo que encuentra la sesión vencida pide la contraseña y termina solo (T-227).
 7. **Rápido cuando hace falta.** La carga en modo simulación, con el promedio ya actualizado, da un haber frente al cliente en un minuto.
 8. **El color orienta o significa, nunca las dos cosas.** Los tonos de módulo ubican; los semánticos informan (§5.9).
@@ -547,7 +547,7 @@ Reglas:
 | Campo, botón | 8 px | Borde `--border-strong` en los campos | Igual |
 | Grupo repetible (cargo, período) | 10 px | Borde `--border-subtle`, `legend` con el número | Igual |
 | Ícono de módulo | 14 px (48 px) · 12 px (44 px) | Tinte del módulo | Igual |
-| Campo opcional plegado | 12 px | Borde punteado; sólido al abrir | Igual |
+| Dato opcional (`Agregado`) | 12 px | Borde punteado; sólido al abrir | Igual |
 | Pill | 9999 px | Borde del tono al 30 % | Igual |
 | Hoja inferior | 20 px arriba | Sombra `0 -8px 32px rgb(20 24 60 / .12)` | Borde superior |
 
@@ -738,24 +738,25 @@ Toda pantalla de resultados se ordena en tres capas de lectura:
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-### 10.2 Plegar sin esconder
+### 10.2 Por partes, sin esconder
 
-| Qué | Cerrado muestra | Abierto muestra |
+Desde T-255 no hay renglones que empujen la página al abrirse. Cada cosa tiene su pieza (§21.1bu):
+
+| Qué | Sin tocar nada se ve | Al elegirlo |
 | --- | --- | --- |
-| Paso de trazabilidad | Número, nombre y valor | Fórmula en mono, norma y enlace oficial |
+| Módulo de un resultado (`Tablero`) | Su dibujo y su dato: lo que queda en la mano, los requisitos medidos, el lugar entre los topes | El módulo entero, en el lugar de las fichas |
+| Paso de la cuenta y criterio (`Fichero`) | Número, nombre y valor | Al lado: la fórmula en mono, la norma y el enlace oficial |
 | Fila del cobro del mes | Concepto, estado e importe | «Cómo se calcula»: vía de acceso, meses, fórmula y norma |
-| Montos publicados | Haber mínimo, haber máximo y movilidad | «Todos los montos, con su norma»: la tabla completa con resoluciones |
-| Campo opcional | Qué es y para qué sirve («Cobra otras jubilaciones o pensiones · solo cambia el bono») | El campo |
+| Gráfico (`Vistas`) | El gráfico | Los mismos números en una tabla |
+| Montos publicados | Haber mínimo, haber máximo y movilidad | «Todos los montos, con su norma» |
+| Dato opcional (`Agregado`) | Qué es y qué vale hoy («General», «2 hijos», «Solo cambia el bono previsional») | El campo, en su propio renglón |
 | Subformulario condicional (título de ejecución) | La casilla con su condición («Hay una sentencia firme que fija el haber») | Los datos de la sentencia, con su explicación |
-| Régimen e hijos en la carga | El valor actual («General», «2 hijos») | El campo |
-| Régimen de moratoria no disponible | El régimen, «No disponible» y su motivo en una línea | El motivo completo, lo que no se puede comprobar y el texto oficial |
-| Requisitos cumplidos | Una línea con los cumplidos | — (los incumplidos nunca se pliegan) |
 
-- Lo plegado **se abre solo** si tiene un valor o un error.
-- **Nunca se pliega** un requisito incumplido, un error, una advertencia jurídica ni la cifra principal.
-- Al imprimir todo sale abierto (`::details-content { content-visibility: visible }`), y los rótulos de plegado no se imprimen.
-- «Expandir fórmulas» abre todos los pasos a la vez.
-- Abrir y cerrar se anima con la altura (`interpolate-size: allow-keywords` y transición de `::details-content`, `--dur-base`), solo en pantalla y con movimiento permitido.
+- Se abre **solo** lo que hay que mirar primero: un requisito que no se cumple, una vía por confirmar, un dato con valor o con error.
+- **Nunca se esconde** un requisito incumplido, un error, una advertencia jurídica ni la cifra principal. Si su módulo no está abierto, la ficha lo dice.
+- Al imprimir sale todo entero, y los controles para elegir no se imprimen.
+- «Ver todo junto» muestra todos los módulos y «Ver todas las cuentas», todos los pasos.
+- Un `<details>` queda solo adentro de `Agregado` y `Solapa`. Su altura se anima (`interpolate-size: allow-keywords` y transición de `::details-content`, `--dur-base`), solo en pantalla y con movimiento permitido.
 
 ### 10.3 Patrones de pantalla
 
@@ -765,7 +766,7 @@ Toda pantalla de resultados se ordena en tres capas de lectura:
 | **Error del motor** | Todas las que calculan | El mensaje del contrato, los campos con problema y, si el backend lo informó, el **código de la consulta** (`X-Request-ID`, `CodigoSolicitud`): chico, en monoespaciada y seleccionable de un clic, para citarlo en un reclamo |
 | **Datos vencidos** | Todas | Si `/v1/salud` responde `degradado`, una franja de advertencia arriba del contenido: «Algunos datos oficiales no están al día. Iusia calcula con los últimos publicados (mes): revisá los montos antes de entregarlos.» No bloquea nada |
 | **Formulario por pasos** | Carga del caso (cuatro pasos, cinco con régimen especial), retiro (dos) y liquidación (tres) | `FormSteps` arriba, un paso a la vez, «Anterior» y «Siguiente» al pie, y los errores llevan al primer paso que los tiene. En la carga, la ficha del borrador va al costado (`minmax(0, 1.85fr) minmax(19rem, 1fr)`) y la barra de acción queda fija en móvil |
-| **Formulario de una página** | Pensión, movilidad, moratoria | Grupos con `fieldset` y `legend`, lo opcional plegado y un solo botón primario al pie |
+| **Formulario de una página** | Pensión, movilidad, moratoria | Grupos con `fieldset` y `legend`, lo opcional en «Solo si corresponde» y un solo botón primario al pie |
 | **Resultado** | Haber, retiro, pensión, movilidad, liquidación | §10.1. El resultado reemplaza al formulario en la vista y «Editar» vuelve con todo cargado |
 | **Lista** | Casos | Búsqueda y filtro arriba, y tabla de registros (tarjetas en móvil) |
 | **Portada** | Inicio, portada del caso | Héroe o encabezado, una acción principal, y el resto en mosaicos o etapas |
@@ -901,9 +902,8 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - Las secciones informativas (plan de pagos, desempleo, blanqueo…) van en un renglón por sección; el plan de pagos suma un aviso que lleva a Moratoria.
   - Si el motor dice que falta algo en la **fecha de cese** (por ejemplo, ninguna remuneración en los 120 meses anteriores), la revisión ofrece **Corregir la fecha de cese**, que vuelve a este paso con el aviso en el campo.
   - **Prestación y fechas:** prestación, criterio, alta y cese.
-  - **Afiliado:** sexo y nacimiento; los hijos, plegados con su valor actual.
-  - **Régimen de jubilación**, plegado con su valor actual.
-  - **Cobra otras jubilaciones o pensiones**, plegado.
+  - **Afiliado:** sexo y nacimiento.
+  - **Solo si corresponde** (`Agregados`): el régimen de jubilación, los hijos, las otras jubilaciones o pensiones y la zona austral, cada uno con su valor de hoy.
 - **Paso «Régimen»** (solo con un régimen especial, entre «Datos del caso» y «Servicios»):
   - la **base del haber**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de 120 remuneraciones (magistratura y servicio exterior), con el cargo al cese como límite opcional;
   - los **cargos** con sus períodos, como grupos repetibles («Cargo 1», «Cargo 2»), con la regla del régimen como ayuda;
@@ -911,7 +911,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - los **requisitos propios**: años en el régimen y frente a alumnos, años continuos, último cese, los cinco años previos en el país. Los opcionales sin dato no viajan;
   - el **título de ejecución**, con el tono judicial (borde, `legend` e ícono `Scale`), detrás de la casilla «Hay una sentencia firme que fija el haber»: tribunal, autos, fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone la sentencia.
 - **Paso 2 · Servicios:**
-  - desde, hasta, tipo, aportes, régimen diferencial y moratoria. Al pie, plegado, «Desde una planilla» (§11.5b);
+  - desde, hasta, tipo, aportes, régimen diferencial y moratoria. Al pie, «Desde una planilla» (§11.5b);
   - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad, cada regla con su norma y su fuente, «Cómo se prueba» y la contribución adicional;
   - las 29 actividades de tareas penosas van por rubro, con un buscador (§21.1ab). Si los servicios son de actividades distintas, se elige una por servicio (§21.1ah). Con cámaras frías, lugares insalubres u «Otra actividad» se puede cargar la declaración de insalubridad de cada servicio;
   - «Otra actividad» abre los requisitos declarados. Construcción y rural muestran las reglas de su única actividad;
@@ -962,7 +962,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Retiro**, en dos pasos:
   1. el afiliado, la fecha de invalidez, la incapacidad dictaminada (un dato de salud, §17) y la condición del aportante, declarada;
-  2. el ingreso base (60 meses o simulado) y la concurrencia, plegada.
+  2. el ingreso base (60 meses o simulado) y la concurrencia, en «Solo si corresponde».
   - El resultado trae el ingreso base, los meses, el porcentaje, el haber con sus topes, el cobro del mes y la trazabilidad.
 - **Régimen especial** del cargo o del causante, en las dos: §21.1ag.
 - **Pensión:**
@@ -982,7 +982,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - los meses, el valor del mes, la deuda y las cuotas;
   - **lo que Iusia no puede comprobar**;
   - el enlace al texto oficial.
-- Los regímenes **no disponibles** van al final, plegados, con «No disponible» y su motivo en una línea. Al imprimir salen abiertos.
+- Cada ley es un módulo del tablero, disponible o no: su ficha dice los meses que cubre o por qué no se puede.
 - **Sumar los meses del plan al caso** vuelve a la carga sin perder nada.
 
 ### 11.9 Movilidad
@@ -1041,7 +1041,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **El código** se acepta como se copie: mayúsculas o minúsculas, con espacios o guiones de más. Con menos de 20 caracteres, avisa sin consultar.
 - **Veredicto:** «La constancia es auténtica», con el escudo en el tono positivo, o «La constancia no pasó la comprobación», en el de peligro, y qué falló (el registro o la firma).
 - **Datos:** el código, el cálculo, cuándo se emitió, los datos oficiales, el motor (y el commit) y la firma. La firma se comprueba también en el navegador con WebCrypto (Ed25519) y la clave pública: «Comprobada por el servidor y también en este navegador». Sin Ed25519 en el navegador, queda la del servidor.
-- **Detalles técnicos** (plegados): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
+- **Detalles técnicos** (en una `Solapa`): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
 - **Nunca** muestra datos de la persona ni importes. Un código que no existe y el límite de consultas (429, con la espera) tienen su aviso.
 
 ### 11.14 Índices oficiales
@@ -1064,7 +1064,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - la tabla: una fila por escenario con el nombre, qué cambia, el haber inicial, el del último mes, la diferencia y el retroactivo, con una barra que solo ubica el total de la API en proporción al mayor. El de mayor retroactivo lleva su pill y el borde del módulo. Un escenario sin datos ocupa su fila con el motivo;
   - «No se comparan»: los escenarios que no aplican al caso, con el motivo;
   - el bono en las dos partes (§21.1bi);
-  - el detalle de cada escenario, plegado: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
+  - el detalle de cada escenario, que se elige en «Cada escenario, por dentro» o tocándolo en el gráfico: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
 - El frontend no resta ni compara importes: el mayor, las diferencias y los porcentajes vienen de la API.
 
 ### 11.16 Calculadoras
@@ -1135,7 +1135,7 @@ Enseña sobre la aplicación de verdad, no sobre dibujos de la aplicación. Est�
   - Al terminar, «Usarla con lo mío» saca los datos de ejemplo y deja la pantalla vacía. Debajo ofrece dos herramientas que todavía no se vieron.
 - **Las pantallas del estudio también tienen la suya** (`recorridosDelEstudio.ts`): casos y papelera, portada del caso, clientes, agenda, entrega y cuenta. Ahí los datos son los de la persona: la guía abre menús y pestañas, pero **no crea, mueve ni borra nada**.
   - **La escena chica** (`Escenita.tsx`) muestra, dentro de la tarjeta, lo que no conviene hacer con un caso real: la pluma lleva un caso a la papelera y lo restaura, marca una tarea, reserva un caso o comprueba un papel. Es un dibujo, oculto para el lector de pantalla: lo que explica está en el texto.
-  - **Pestañas y secciones plegadas** (`Paso.vista`): la pluma toca la que hace falta. Al cerrar, la pantalla vuelve a como estaba.
+  - **Pestañas y módulos** (`Paso.vista`): la pluma toca la que hace falta. Al cerrar, la pantalla vuelve a como estaba.
 - **La guía sabe qué se está mirando.** Con la papelera abierta, lo primero que ofrece es «Cómo funciona la papelera» (`tema`). Si la pantalla tiene varias partes, el menú suma atajos para ir directo a una (`atajo`). El menú de la cuenta tiene «Cómo funciona tu cuenta». En pausa, se puede ver la de la pantalla donde se está.
 - **Lo que estaba a medio cargar vuelve.** Una liquidación o una calculadora empezada no es un caso que se guarde solo: si se abre el recorrido completo, se aparta en memoria y vuelve al cerrarlo. Al salir de la cuenta se olvida, junto con el recorrido (`olvidarGuia`): era de esa persona.
 - **Cada momento tiene su grabado**, tenue, en la esquina de la tarjeta: el mismo de su pantalla. En el recorrido completo la tarjeta nombra el momento (Cargar, Calcular, Entender, Seguir, Entregar). Tocar un tramo ya hecho de la barra vuelve a ese paso.
@@ -1165,13 +1165,13 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Casilla y opción** (`styles/marcas.css`) | Todo `input` de la plataforma, sin una clase. La casilla se tilda de un trazo que se pasa apenas del cuadro; la opción elegida queda encerrada a mano; la fila se tiñe desde la marca. Al señalarla, la tilde se insinúa. Verde solo para lo hecho (`--marca-tinta`), nunca del color del módulo: en Liquidación se leería como un error |
 | **Interruptor** (`.interruptor`) | La perilla se estira al apretarla, llega con envión y muestra la tilde |
 | **Marcado** (`Marcado`) | Subraya o encierra algo a mano. Con `clave`, la primera vez de la visita viene la pluma (§15.7). Uno por pantalla, además del título |
-| **Campo opcional plegado** (`.campo-opcional`) | `<details>` con rótulo y propósito. Se abre solo con valor o error |
+| **Dato opcional** (`Agregado`, `Agregados`) | Una ficha con su ícono, su valor de hoy y un «+». Las que comparten formulario van juntas en «Solo si corresponde» y se acomodan. Se abre sola con valor o error |
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
 | **Grupo repetible** | Un `fieldset` por fila («Cargo 1», «Período simultáneo 2»), con «Quitar» y un botón «Agregar…» al pie |
 | **Tarjeta de reglas** | La actividad diferencial elegida: edad, años, método, modalidad y cada regla con su `NormBadge`. Si el catálogo los trae, «Cómo se prueba» y la contribución adicional |
 | **Selector con buscador** (`ActivityPicker`) | Combobox con lista agrupada: se escribe en el campo, se recorre con las flechas y se elige con Enter. Abre hacia arriba si abajo no entra |
 | **Desplegable** (`.campo-desplegable`) | Un `select` nativo con la flecha de la casa, la misma del selector con buscador |
-| **Desde una planilla** (`PlanillaInput`, `.planilla`) | Plegado al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
+| **Desde una planilla** (`PlanillaInput`, `.planilla`) | Un `Agregado` al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
 | **Atajo a datos del caso** (`.atajo-carga`) | Una fila con el ícono del módulo, qué hay y un botón: «Usar las de la carga», «Completar los haberes» |
 | **Importar la Historia Laboral** | Zona para soltar el archivo, lectura en el navegador con progreso cancelable y filas lista / para revisar / omitida |
 | **Control segmentado** (`.segmented-group`, `.casos-pestanas`) | Filtros de vista y densidad. La elegida se desliza hasta la nueva; donde el navegador no sabe anclar, cambia en el lugar |
@@ -1182,22 +1182,26 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
 | **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
 | **Reparto** (`Reparto`) | De qué está hecho un importe: barra repartida y partes que se tocan (§21.1bq) |
-| **Tabla plegada** (`TablaPlegada`) | Los números uno al lado del otro, para quien los quiere así. En papel sale abierta |
+| **Tablero** (`Tablero`) | El detalle de un resultado, en módulos que se eligen (§21.1bu) |
+| **Fichero** (`Fichero`) | Una lista y su lectura al lado: los pasos, los criterios (§21.1bu) |
+| **Vistas** (`Vistas`) | Lo mismo en gráfico o en tabla, en el mismo lugar (§21.1bu) |
+| **Solapa** (`Solapa`) | Algo más para leer, a pedido (§21.1bu) |
+| **Requisitos medidos** (`RequisitosMedidos`) | Lo que tiene y lo que se exige, en una barra con su marca (§21.1bu) |
+| **Miniaturas** (`Miniaturas.tsx`) | Los dibujos de las fichas (§21.1bu) |
 | **Lectura** (`Lectura`) | Lo que dice un gráfico en el punto elegido, en grande (§21.1br) |
 | **Mesa** (`Mesa` y `useMesa`) | Los datos y su resultado: se pliegan al calcular, y al cambiar uno la cuenta se rehace (§21.1bs) |
 | **Año de la planilla** (`FilaDeAnio` y `usePorAnio`) | Los meses de un año, plegados en una fila con sus barras (§21.1bs) |
 | **Regleta** (`Regleta`) | Acerca un tramo de un gráfico largo (§21.1bs) |
 | **Tira de meses** (`TiraDeMeses`) | Los meses cargados y los que faltan, para ir a uno (§21.1bs) |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
-| **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
+| **Pasos de la cuenta** (`StepTraceList`) | Un `Fichero` numerado: el primero a la vista |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
-| **Montos publicados** | Completo o `compact` (tres cifras y la tabla plegada). Las cifras se acomodan al contenedor y nunca se cortan |
+| **Montos publicados** | Completo o `compact` (tres cifras y la tabla en una `Solapa`). Las cifras se acomodan al contenedor y nunca se cortan |
 | **Mosaico de denominación** (`.denominacion`) | Ícono del módulo, nombre y una línea. El ícono se llena del tono al pasar el mouse |
 | **Encabezado de pantalla** (`PageHeader`) | Ícono del módulo, `h1`, propósito y, opcional, acciones a la derecha y un enlace de vuelta. Es el foco de destino al navegar |
 | **Pasos de formulario** (`FormSteps`) | Número y nombre de cada paso; el actual con `aria-current="step"`. En contenedores angostos, una fila de números y el nombre del actual |
 | **Menú Entregar** (`ExportToolbar`) | Un botón con menú: imprimir, Excel y expediente. El menú aparece desde su botón |
 | **Menú de fila** (`RowMenu`) | «⋯» con las acciones secundarias de un registro (archivar, restaurar) |
-| **Anclas** (`SectionAnchorNav`) | Pestañas de los apartados de un resultado; marcan el que está a la vista |
 | **Casos recientes** | Tres filas al pie de Inicio, con sesión |
 | **Hilo del caso** | Abajo a la izquierda: etapas con estado y enlaces, y «Guardar caso» |
 | **Botón** | Cuatro clases: `.boton-principal`, `.boton`, `.boton-chico` y `.boton-texto` (§21.1bt) |
@@ -1226,7 +1230,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 - **Agrupar** con `fieldset` y `legend`, en el lenguaje del dominio: «Causante y fechas», «Haberes percibidos», «Cargos del régimen», «Título de ejecución».
 - **Un paso a la vez** cuando un formulario tiene más de 12 campos visibles. Hoy falta en retiro, liquidación y en el paso 1 de la carga con un régimen especial (§21).
 - **Mostrar solo lo que corresponde:** los campos de una modalidad aparecen al elegirla. El borrador conserva los de todas las modalidades para que volver no borre, y la solicitud lleva solo los de la elegida.
-- **Opcional plegado, obligatorio marcado** con `*` y explicado una vez. Un opcional sin dato no viaja.
+- **Opcional aparte, obligatorio marcado** con `*` y explicado una vez. Un opcional sin dato no viaja.
 - **Marcar antes de enviar lo que el contrato rechazaría:** importes en cero o negativos, un período que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, años parciales por encima de los totales, una sentencia firme antes de dictarse, una modalidad que no coincide con la actividad. Es validación de forma: nunca se calcula un monto.
 - **Validar al salir del campo y al enviar.** El resumen de errores recibe el foco.
 - **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba y un botón que lleva al campo.
@@ -1377,7 +1381,7 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - la validación aparece con un fundido, **sin sacudidas**.
 - **Gráfico de movilidad:** la línea legal se dibuja en 900 ms, y la judicial, después.
 - **Cambio de paso** (carga, retiro, liquidación): el panel nuevo entra con un fundido y 12 px desde el costado (`paso-entra`, `--dur-slow`).
-- **Plegados:** todo `<details>` del contenido abre y cierra con su altura (360 ms), y el chevron gira. Lo que aparece al marcar una casilla también se despliega.
+- **Agregados y solapas:** abren y cierran con su altura (360 ms), y el «+» gira. Lo que aparece al marcar una casilla también se despliega.
 - **Al bajar** (`lib/asomar.ts`): cada `.surface` que asoma por abajo sube 28 px, su ícono se dibuja y sus barras crecen una vez. Nada se esconde de antemano: si no corre, la pantalla se ve igual.
 - **Íconos:** el de la pantalla se dibuja al entrar, y el del menú, al señalarlo.
 - **Mosaicos de Inicio:** al pasar el mouse, el ícono se llena del tono y la tarjeta sube 2 px con una sombra en su denominación.
@@ -1853,7 +1857,7 @@ Sobre el contrato T-97: la API recalcula el haber con el cese el último día de
   - La mejor lleva «La que más paga» y el filo verde; la cargada, «La cargada» y el fondo hundido.
   - **La barra divergente** solo ubica la diferencia que dio la API: el centro es la fecha cargada, a la derecha paga más (verde positivo; la mejor, con el holograma) y a la izquierda paga menos (gris). El importe va siempre escrito al lado, con su signo. No se imprime.
   - En un contenedor de menos de 46rem cada fecha es una ficha con sus rótulos y la diferencia a lo ancho, como el comparativo.
-- **Después:** «Qué se compara» (las advertencias de la API, en ámbar) y «Trazabilidad de cada fecha», plegada, con los pasos de cada haber y el de «Haber llevado a AAAA-MM».
+- **Después:** «Qué se compara» (las advertencias de la API, en ámbar) y la cuenta de la fecha elegida, con los pasos de su haber y el de «Haber llevado a AAAA-MM». Se pasa de una fecha a otra desde ahí o desde el gráfico; en papel va la elegida.
 - Si cambia la solicitud (otro cálculo), la sección vuelve al botón.
 
 ### 21.1w Haber mínimo garantizado (T-108)
@@ -1878,7 +1882,7 @@ Sobre el contrato T-109 (issue #290): algunas sentencias ordenan «la tasa pasiv
 Sobre el contrato T-112 (B-12): cada resultado lista en `criterios` las decisiones de interpretación que usó el cálculo y si un previsionalista las validó. La pantalla no decide nada: el nombre, la descripción, la norma y el estado vienen de la API.
 
 - **Dónde:** `CriteriosAplicados`, al pie de la trazabilidad de cada resultado: haber inicial (y el escenario comparado), retiro, pensión, liquidación, calculadoras, moratoria y fechas de cese (dentro de «Trazabilidad de cada fecha»). En la movilidad y el comparativo, que no tienen un bloque de pasos debajo, va en su propia tarjeta; la movilidad junta los de los dos escenarios sin repetir (`unirCriterios`). Sin criterios, no aparece.
-- **Forma:** un grupo con nombre («Criterio de interpretación» o «N criterios de interpretación»), una línea que explica qué es un criterio y, si hay pendientes, qué quiere decir «Sin validar». Cada criterio va plegado como un paso (`trace-details`): a la vista, el nombre y su estado; al abrirlo, qué hace y su norma con el enlace al texto oficial, y la fecha de validación si la tiene.
+- **Forma:** un grupo con nombre («Criterio de interpretación» o «N criterios de interpretación»), una línea que explica qué es un criterio y, si hay pendientes, qué quiere decir «Sin validar». Cada criterio es un renglón del `Fichero`: a la vista, el nombre y su estado; al elegirlo, qué hace y su norma con el enlace al texto oficial, y la fecha de validación si la tiene.
 - **Estado:** la etiqueta siempre escrita («Sin validar» en ámbar, «Validado» en verde) y el filo del mismo tono a la izquierda. Con más de un criterio, el resumen dice «Todos sin validar», «N sin validar» o «Todos validados».
 - **Aviso:** la API ya suma a las advertencias la línea que nombra los pendientes. La pantalla la muestra tal cual, con las demás.
 - **Impresión y Excel:** al imprimir, los criterios se abren como los pasos. Las planillas suman la hoja «Criterios», con el nombre, el estado, la norma, qué hace y la fuente.
@@ -2113,7 +2117,7 @@ Sobre el contrato T-195. Las piezas están en `features/topes/` y las usan el co
 
 - **«Topes y quitas»**, en el comparativo, junta por alternativa la quita del haber inicial, la del peor mes, la del último y en cuántos meses llega al 15 %. La primera columna es la que importa: una alternativa puede mostrar «Sin quita» todos los meses porque su haber ya nació recortado.
 - **Si ningún tope recorta,** la tabla se reemplaza por una línea. Los motivos quedan en el detalle de cada alternativa.
-- **En el detalle van los topes que bajan el haber** y el que la alternativa invalida, con la pastilla «Invalidado» en azul de sello. Los demás se pliegan con su motivo. En papel salen abiertos.
+- **En el detalle van los topes que bajan el haber** y el que la alternativa invalida, con la pastilla «Invalidado» en azul de sello. Los demás van debajo, con su motivo.
 - **Cada tope se mide sacándolo y dejando los demás:** la sección lo dice, para que nadie sume las pérdidas.
 - **Un tope invalidado muestra lo que evita,** con «No se aplica» o «No se descuenta». En Liquidación, la pastilla dice «Tope invalidado · 21,01 %» y nunca «Tope aplicado».
 - **El mes se abre desde donde se lo nombra:** en el resumen de Liquidación, el mes es un botón que abre su detalle; en el comparativo, «Liquidar y abrir 06/2024» lo abre después del primer cálculo, una sola vez.
@@ -2203,7 +2207,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 - **Nunca un importe sin derecho.** Si el cálculo no confirma los requisitos, se dice cuál y no se muestra el número.
 - **Lo que falta se pide ahí** y queda en el caso. Sin base, el campo explica qué es; con un importe, invita a probar con otro.
 - **`altaDespuesDe`** es la única regla para proponer el período de alta desde un cese: el mes del día siguiente.
-- **El tono `ink` de `StatusPill` es para fondos oscuros.** En una tarjeta clara no se lee. Y los avisos plegados llevan `avisos-plegados`, que los abre en papel.
+- **El tono `ink` de `StatusPill` es para fondos oscuros.** En una tarjeta clara no se lee.
 
 ### 21.1bg La consulta de derecho en el caso (T-217, B30)
 
@@ -2299,9 +2303,9 @@ Lo pidió el humano: que la información se lea como en la presentación (`sitio
 
 - **La billetera** (`.result-primary`, y `.surface.placa` para lo que no tiene un importe propio): el importe, de qué está hecho, lo que queda en la mano y qué hacer después van en una sola tarjeta de tinta, con el grabado del módulo atrás. Adentro rige `color-scheme: dark`: los tokens toman su valor de noche solos, así que una pieza común sirve sin variantes.
 - **`Reparto`** muestra de qué está hecho un importe: una barra repartida y cada parte con su valor. Las partes que salen de un paso de la trazabilidad se tocan y abren su cuenta, su norma y su fuente. Lo que se distingue además del color va rayado (los intereses). La usan Haber inicial, Liquidación, Calculadoras, Retiro y Pensión; en la pensión, cada persona lleva su medallón y quien no tiene derecho queda en gris, con el motivo.
-- **Los escenarios** (`.carrera`) son renglones: el nombre, el importe y una barra con el capital y los intereses. Cada uno se abre y ahí está su detalle, que antes se repetía más abajo.
+- **Los escenarios** (`.carrera`) son renglones: el nombre, el importe y una barra con el capital y los intereses. Tocar uno lo abre en «Cada escenario, por dentro» (T-255).
 - **Comparar con ANSES** dibuja la diferencia como una escalera (`Cascada`), del haber que otorgó al que calcula Iusia. La escala no empieza en cero y se dice.
-- **Las tablas siguen**, plegadas («Ver … en una tabla», `TablaPlegada`). En papel salen abiertas: lo que se imprime tiene los mismos datos.
+- **Las tablas siguen**, en `Vistas`, en el mismo lugar que el gráfico. En papel salen los dos: lo que se imprime tiene los mismos datos.
 - **Una acción clara** después del resultado, en blanco; las demás, al lado y sin borde.
 - **Arreglo:** en el teléfono, «Mes por mes» mostraba también los meses que el filtro esconde. La página medía el doble.
 
@@ -2341,7 +2345,7 @@ Lo pidió el humano: que las planillas y los gráficos se parezcan a la presenta
 - **No es recalcular en silencio** (§22): lo dispara quien está editando y se ve. Un caso que se abre desactualizado sigue esperando un clic.
 - **Comparar escenarios y Comparar con ANSES no se rehacen solas:** cada comparación queda en el registro del caso o lleva una decisión del profesional. El pie ofrece «Volver a comparar».
 - **`conErrores` y `vencido` no son lo mismo:** con errores, el pie dice «Hay un dato para corregir»; vencido es un resultado que dejó de valer por algo que cambió en otra pantalla, y se avisa ahí.
-- **Las vías que no se cumplen** (En qué régimen encuadra) van plegadas y al final, para no cortar la fila de las demás.
+- **Las vías que no se cumplen** (En qué régimen encuadra) van al final, para no cortar la fila de las demás.
 - Con la guía abierta no pliega ni calcula: la guía muestra cada paso.
 - Una pantalla de cálculo nueva usa `useMesa` con los datos que determinan el resultado y una lectura corta para el pie.
 
@@ -2369,6 +2373,39 @@ Lo pidió el humano al mirar el rediseño: que todo sea más coherente. Había 4
 - `npm run test:visual` compara cada pantalla con su captura anterior. Las capturas quedan en cada PC: antes de tocar un estilo, `npm run test:visual -- --update-snapshots`.
 
 **Quedan aparte a propósito:** la barra de arriba, el hilo del caso, el almanaque y la guía, que flotan sobre la pantalla y tienen su propia forma.
+
+### 21.1bu El tablero: módulos en lugar de renglones que se abren (T-255)
+
+Lo pidió el humano al ver el resultado del haber: «no me gusta que se desplieguen esos menús así sin más». Un resultado era una pila de renglones que empujaban la página al abrirse. Ahora son módulos que se ven, se eligen y ocupan su lugar.
+
+**Las piezas** (`components/ui/`), una para cada caso:
+
+| Pieza | Cuándo | Cómo se comporta |
+| --- | --- | --- |
+| `Tablero` | El detalle de un resultado | Cada módulo es una ficha con su dibujo y su dato. Al tocarla crece y ocupa el lugar; las demás pasan a una tira que queda a mano. «Ver todo junto» las pone una debajo de la otra |
+| `Fichero` | Una lista con su lectura: los pasos de la cuenta, los criterios | Los renglones a un lado y el elegido al otro, sobre la tinta. En el teléfono, la lectura va debajo de su renglón |
+| `Vistas` | Lo mismo mirado de otra manera | Un selector: gráfico o tabla; la cuenta, los topes o el bono |
+| `Agregado` / `Agregados` | Lo opcional de un formulario | Fichas con su valor de hoy y un «+», una al lado de la otra. La que se abre toma el renglón |
+| `Solapa` | Algo más para leer, a pedido | Un botón con «+» y su hoja |
+
+**El dibujo de una ficha** (`Miniaturas.tsx`) sale de la respuesta y dice algo sin abrirla: el importe con su barra, los requisitos con lo que tienen y lo que se exige, los meses, los pasos, el lugar del haber entre el mínimo y el máximo. Es una lectura, no una cuenta: la barra ubica importes de la API. Si un módulo no tiene nada que dibujar, muestra el comienzo de su texto (`Extracto`).
+
+**Reglas:**
+
+- Un módulo que diría una sola frase no va: la frase queda como nota junto al gráfico (los topes y el bono del comparativo cuando no cambian nada).
+- Con un solo módulo no hay tablero: va entero.
+- Los que se repiten entre pantallas (cobro del mes, reclamos, otras cajas, advertencias, trazabilidad, criterios y excepciones) salen de `features/prestaciones/modulosComunes.tsx`: mismo nombre, ícono y dibujo.
+- Para llevar a la persona a un lugar que puede estar en un módulo cerrado, `mostrar(id)` (`lib/tablero.ts`). Un enlace `#id` también lo abre, y la búsqueda del navegador encuentra lo cerrado (`hidden="until-found"`).
+- En la guía, un paso que mira un módulo pide su ficha con `vista: ficha('id')`.
+- Lo primero que hay que mirar abre solo: los requisitos que no se cumplen, o la vía que hay que confirmar.
+- Al imprimir y en el expediente van todos enteros, con cada paso y cada criterio abiertos.
+- En papel, una vista que repite los datos de la otra lleva `soloPantalla` (el gráfico de las fechas de cese, que tiene su tabla). Una grilla que se corta entre dos hojas encima lo que sigue: lo que contiene listas o tablas va en bloque. Después de tocar un resultado se mira su PDF.
+- Teclado: las flechas pasan de una ficha a otra y Escape vuelve a las fichas. El foco sigue al módulo.
+- Con movimiento reducido o el modo liviano cambia sin volar.
+
+**Los requisitos** se miden (`RequisitosMedidos`): la barra es lo que tiene y la marca, lo que se exige. Se dibuja solo si el texto de la API trae los dos números (`lib/requisitos.ts`); el texto va siempre.
+
+**«Datos del cálculo»**, en Movilidad, Liquidación y Comparar escenarios, abre una hoja aparte y no empuja el formulario.
 
 ### 21.2 Pendiente
 
@@ -2402,7 +2439,8 @@ Lo pidió el humano al mirar el rediseño: que todo sea más coherente. Había 4
 - Placeholders como única etiqueta, y quitar el foco visible.
 - Datos del caso, la sesión o un token en `localStorage`.
 - Datos personales reales en ejemplos, capturas, pruebas o Figma.
-- Plegar un requisito incumplido, un error o una advertencia jurídica.
+- Esconder un requisito incumplido, un error o una advertencia jurídica.
+- Un renglón que se despliega y empuja lo de abajo, en un resultado o en un formulario: va una de las piezas de §21.1bu.
 - Mandar al motor campos de una modalidad que no está elegida.
 - Recalcular en silencio un caso desactualizado. Rehacer la cuenta mientras se edita, a la vista, sí (§21.1bs).
 - Dos escalas en un mismo gráfico.
@@ -2422,7 +2460,7 @@ Lo pidió el humano al mirar el rediseño: que todo sea más coherente. Había 4
 - [ ] Textos con voseo, con el vocabulario de acciones (§4.6) y con las citas normativas en su formato (§4.3).
 - [ ] Ninguna cifra calculada en el cliente ni inventada durante una animación.
 - [ ] Colores: oficial en jade, judicial en violeta, denominaciones solo en la navegación, y la marca morada y plana.
-- [ ] Lo plegado dice qué contiene, se abre solo con valor o error y se imprime abierto.
+- [ ] Lo que no está abierto muestra algo de lo que tiene, se abre solo con valor o error y se imprime entero.
 - [ ] Formularios: solo los campos de la modalidad elegida, los 422 del contrato marcados antes de enviar y el borrador intacto al cambiar de modalidad.
 - [ ] Tablas: `thead` y primera columna fijas, `tfoot` del motor y estrategia de móvil.
 - [ ] Impresión A4 completa y legible en blanco y negro.

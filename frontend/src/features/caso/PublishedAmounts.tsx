@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ExternalLink, Landmark, RefreshCw } from 'lucide-react'
+import { ExternalLink, Landmark, RefreshCw } from 'lucide-react'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiEnv, getLatestPublishedAmounts } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -177,13 +178,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
           </div>
         )
         return compact ? (
-          <details className="montos-detalle">
-            <summary className="montos-detalle-resumen">
-              Todos los montos, con su norma
-              <ChevronDown aria-hidden="true" size={15} className="montos-detalle-chevron" />
-            </summary>
-            {body}
-          </details>
+          <Solapa className="montos-detalle" nombre="Todos los montos, con su norma">{body}</Solapa>
         ) : body
       })()}
     </section>

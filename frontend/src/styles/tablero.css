@@ -1,0 +1,184 @@
+/*
+ * El tablero de un resultado (DESIGN.md §21.1bu): cada módulo es una ficha con su dibujo; la elegida crece y ocupa el lugar, y las
+ * demás pasan a una tira. `data-fase` dice qué se ve: «fichas», «escena» (un módulo) o «todo» (uno debajo del otro).
+ */
+.tablero { container: tablero / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; scroll-margin-block-start: 4.5rem; --c: var(--hue, var(--tone-accent-accent)); }
+html:has(.tablero) { scroll-padding-block-start: 8.5rem; }
+
+.tablero-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.875rem 1rem; min-inline-size: 0; }
+.tablero-titulo { margin: 0; }
+.tablero-fichas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+.tablero-barra > .tablero-todo { grid-area: 1 / 2; }
+
+/* ── Una ficha */
+.ficha { display: grid; grid-column: span var(--angosta); min-inline-size: 0; }
+[data-tono="positivo"] { --c: var(--tone-positive-accent); }
+[data-tono="aviso"] { --c: var(--tone-warning-accent); }
+[data-tono="falla"] { --c: var(--tone-danger-accent); }
+[data-tono="judicial"] { --c: var(--tone-judicial-accent); }
+[data-fase="fichas"] .ficha > button {
+  position: relative; isolation: isolate; overflow: hidden; container: ficha / inline-size;
+  display: grid; grid-template-rows: auto 1fr auto; align-content: start; gap: 0.9rem; min-inline-size: 0; padding: 0.9rem;
+  border: 1px solid color-mix(in oklab, var(--c) 16%, var(--panel-border)); border-radius: var(--radio-3); background: var(--surface-paper);
+  box-shadow: var(--sombra-1); color: var(--text-primary); text-align: start; cursor: pointer;
+  transition: translate 420ms var(--resorte), box-shadow var(--dur-slow) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+/* El color del módulo asoma en la esquina y se extiende al acercarse. */
+[data-fase="fichas"] .ficha > button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(15rem 11rem at 100% 0%, color-mix(in oklab, var(--c) 17%, transparent), transparent 74%); transition: opacity var(--dur-slow) var(--ease-out); opacity: 0.75; }
+.ficha-icono.ficha-icono { background: color-mix(in oklab, var(--c) 13%, transparent); color: var(--c); }
+.ficha-arriba { display: flex; align-items: center; gap: 0.5rem; min-inline-size: 0; }
+.ficha-arriba .status-pill { min-inline-size: 0; }
+.ficha-flecha { flex: none; margin-inline-start: auto; color: var(--text-muted); transition: translate 420ms var(--resorte), color var(--dur-fast); }
+.ficha-vista { display: grid; align-content: center; min-inline-size: 0; min-block-size: 4.25rem; }
+.ficha-pie { display: grid; gap: 0.2rem; min-inline-size: 0; }
+.ficha-nombre { font-family: var(--font-display); font-size: var(--letra-grande); font-weight: 480; letter-spacing: -0.014em; line-height: 1.2; text-wrap: balance; }
+.ficha-resumen { color: var(--text-secondary); font-size: var(--letra-base); line-height: 1.4; text-wrap: pretty; }
+@media (hover: hover) {
+  [data-fase="fichas"] .ficha > button:hover { translate: 0 -3px; border-color: color-mix(in oklab, var(--c) 46%, var(--panel-border)); box-shadow: var(--sombra-2); }
+  [data-fase="fichas"] .ficha > button:hover::before { opacity: 1; }
+  .ficha > button:hover .ficha-flecha { translate: 3px -3px; color: var(--c); }
+}
+[data-fase="fichas"] .ficha > button:active { translate: 0 0; box-shadow: var(--sombra-1); }
+
+/* A 320 px, de a una: en media ficha no entra un importe. */
+@container tablero (width < 19.5rem) {
+  .tablero-fichas { grid-template-columns: minmax(0, 1fr); }
+  .ficha { grid-column: auto; }
+}
+@container tablero (width >= 40rem) {
+  .tablero-fichas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.875rem; }
+  .ficha { grid-column: span var(--media); }
+  [data-fase="fichas"] .ficha > button { padding: 1.1rem 1.2rem 1.15rem; min-block-size: 13rem; }
+}
+@container tablero (width >= 60rem) {
+  .tablero-fichas { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .ficha { grid-column: span var(--ancha); }
+}
+/* Una ficha ancha pone el dibujo al costado. */
+@container ficha (width >= 33rem) {
+  .ficha-vista { justify-self: stretch; }
+}
+
+/* ── La tira: las mismas fichas, chicas y siempre a mano */
+.tablero:not([data-fase="fichas"]) > .tablero-barra { position: sticky; z-index: 8; inset-block-start: 4.5rem; display: flex; gap: 0.375rem; padding: 0.375rem; border: 1px solid var(--panel-border); border-radius: var(--radio-2); background: var(--surface-topbar-translucent); backdrop-filter: blur(8px); box-shadow: var(--sombra-1); }
+.tablero:not([data-fase="fichas"]) .tablero-titulo { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.tablero:not([data-fase="fichas"]) .tablero-fichas { position: relative; display: flex; flex: 1; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 1rem; }
+.tablero:not([data-fase="fichas"]) .ficha { flex: none; }
+.tablero:not([data-fase="fichas"]) .ficha > button { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: 2.5rem; padding: 0.35rem 0.75rem; border-radius: var(--radio-dentro); color: var(--text-secondary); font-size: var(--letra-base); font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.tablero:not([data-fase="fichas"]) .ficha > button:hover { background: var(--surface-recessed); color: var(--text-primary); }
+.ficha > button:is([aria-expanded="true"], [aria-current]) { background: color-mix(in oklab, var(--c) 13%, var(--surface-paper)); color: var(--text-primary) !important; }
+.ficha > button:is([aria-expanded="true"], [aria-current]) svg { color: var(--c); }
+.ficha > button:is([aria-expanded="true"], [aria-current])::after { content: ''; position: absolute; inset: auto 0.75rem 0.2rem; block-size: 2px; border-radius: var(--radio-total); background: var(--c); }
+.tablero-barra .boton-chico { flex: none; min-block-size: 2.5rem; }
+.tablero-volver { color: var(--text-link); }
+@container tablero (width < 68rem) {
+  .tablero:not([data-fase="fichas"]) .tablero-todo > span,
+  [data-fase]:not([data-fase="fichas"]) > .tablero-barra .tablero-todo > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@container tablero (width < 40rem) {
+  .tablero-volver > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ── La escena: un módulo entero */
+.tablero-escena, .tablero-panel { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.tablero:not([data-fase="fichas"]) > .tablero-barra + .tablero-escena { margin-block-start: 0.875rem; }
+[data-fase="todo"] > .tablero-escena { gap: 1rem; }
+.tablero-panel { align-content: start; gap: 0.75rem; scroll-margin-block-start: 8.5rem; }
+.tablero-panel[data-escena] > .surface:first-child { border-color: color-mix(in oklab, var(--c) 26%, var(--panel-border)); border-radius: var(--radio-3); box-shadow: var(--sombra-2); }
+.tablero-panel .surface-icon { background: color-mix(in oklab, var(--c) 13%, transparent); color: var(--c); }
+@media screen {
+  .tablero-panel[data-cerrado]:not([hidden]) { display: none; }
+  .tablero-panel[hidden] { gap: 0; }
+}
+.tablero-sigue { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+.tablero-sigue > :last-child:not(:first-child), .tablero-sigue > :only-child:has(.lucide-arrow-right) { margin-inline-start: auto; }
+
+/* ── Los dibujos de las fichas */
+.mini-cifra { display: grid; gap: 0.1rem; min-inline-size: 0; }
+.mini-cifra small, .mini-comparadas small, .mini-renglones small, .mini-cadena small, .mini-regla small, .mini-anillo small { color: var(--text-secondary); font-size: var(--letra-chica); line-height: 1.35; }
+.mini-cifra b { font-family: var(--font-display); font-size: var(--letra-titulo); font-weight: 460; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.mini-cifra b .tabular-amount { font-weight: inherit; }
+.mini-cifra .mini-barra { margin-block-start: 0.55rem; }
+.mini-barra { display: flex; gap: 2px; min-inline-size: 0; block-size: 0.55rem; }
+.mini-barra > i { flex-basis: 0; min-inline-size: 2px; border-radius: var(--radio-total); background: var(--c); }
+.mini-barra > i:nth-child(n + 2) { background: color-mix(in oklab, var(--c) 38%, var(--surface-recessed)); }
+.mini-barra > i[data-tramada] { background: repeating-linear-gradient(-55deg, var(--c) 0 2px, transparent 2px 5px); }
+.mini-comparadas { display: grid; gap: 0.55rem; }
+.mini-comparadas > span { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.2rem 0.5rem; font-size: var(--letra-base); }
+.mini-comparadas .mini-barra { grid-column: 1 / -1; }
+.mini-comparadas .mini-barra > i { flex: none; }
+.mini-comparadas > span:not([data-destaca]) .mini-barra > i { background: color-mix(in oklab, var(--c) 34%, var(--surface-recessed)); }
+.mini-renglones { display: grid; gap: 0.5rem; font-size: var(--letra-base); font-weight: 550; line-height: 1.3; }
+.mini-renglones > span { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.45rem; min-inline-size: 0; }
+.mini-renglones > span > span:first-child { grid-column: 1 / 3; }
+.mini-renglones > span > small:only-child { grid-column: 1 / -1; }
+.mini-renglones svg { margin-block-start: 0.05rem; color: var(--text-muted); }
+.mini-renglones [data-estado="si"] svg { color: var(--tone-positive-accent); }
+.mini-renglones [data-estado="no"] svg { color: var(--tone-danger-accent); }
+.mini-renglones small { font-weight: 450; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-cadena { display: grid; gap: 0.7rem; }
+.mini-cadena > span { display: flex; align-items: center; min-inline-size: 0; }
+.mini-cadena i { position: relative; flex: 0 1 2.1rem; block-size: 0.7rem; }
+.mini-cadena i::before { content: ''; position: absolute; inset: 50% 0 auto; block-size: 1.5px; background: color-mix(in oklab, var(--c) 45%, transparent); }
+.mini-cadena i::after { content: ''; position: absolute; inset: 0 auto auto 0; inline-size: 0.7rem; aspect-ratio: 1; border: 1.5px solid var(--c); border-radius: 50%; background: var(--surface-paper); }
+.mini-cadena i:last-child { flex: none; inline-size: 0.95rem; block-size: 0.95rem; }
+.mini-cadena i:last-child::before { display: none; }
+.mini-cadena i:last-child::after { inline-size: 0.95rem; background: var(--c); }
+.mini-tira { display: block; inline-size: 100%; block-size: 4.25rem; overflow: visible; }
+.mini-tira path { fill: color-mix(in oklab, var(--c) 36%, transparent); }
+.mini-tira [data-grupo="marcados"] { fill: var(--c); }
+.mini-tira [data-grupo="faltan"] { fill: color-mix(in oklab, var(--text-muted) 16%, transparent); }
+.mini-anillo { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: center; gap: 0.1rem 0.85rem; }
+.mini-anillo svg { grid-row: span 2; rotate: -90deg; fill: none; stroke: color-mix(in oklab, var(--c) 18%, transparent); stroke-width: 5; }
+.mini-anillo circle + circle { stroke: var(--c); stroke-linecap: round; }
+.mini-anillo b { align-self: end; font-family: var(--font-display); font-size: var(--letra-titulo); font-weight: 460; line-height: 1.1; white-space: nowrap; }
+.mini-anillo small { align-self: start; }
+.mini-regla { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem 0.75rem; }
+.mini-regla > span { grid-column: 1 / -1; position: relative; block-size: 1.5rem; background: linear-gradient(90deg, color-mix(in oklab, var(--c) 14%, transparent), color-mix(in oklab, var(--c) 40%, transparent)) center / 100% 0.55rem no-repeat; border-radius: var(--radio-total); }
+.mini-regla > span > i { position: absolute; inset-block: 0.15rem; inline-size: 2px; background: color-mix(in oklab, var(--c) 60%, transparent); }
+.mini-regla > span > b { position: absolute; inset-block-start: 50%; inline-size: 1.15rem; aspect-ratio: 1; border: 3px solid var(--surface-paper); border-radius: 50%; background: var(--c); box-shadow: var(--sombra-1); translate: -50% -50%; }
+.mini-regla small:last-child { text-align: end; }
+/* Adentro del módulo, el importe va escrito sobre su lugar. */
+.mini-regla > span > em { position: absolute; inset-block-end: calc(100% + 0.35rem); translate: -50% 0; font-family: var(--font-display); font-size: var(--letra-titulo); font-style: normal; font-weight: 460; letter-spacing: -0.02em; white-space: nowrap; }
+.mini-regla:has(em) { margin-block-start: 2.25rem; }
+/* En el teléfono, la tabla de un módulo entra sin deslizar. */
+@media (max-width: 30rem) { .tablero-panel .data-table:not(.is-stackable) :is(th, td) { padding-inline: 0.4375rem; } }
+/* En una ficha angosta (dos por renglón en el teléfono), cada nota baja debajo de su nombre. */
+@container ficha (width < 14rem) {
+  /* El sello, en su propio renglón: al lado del ícono se partía en tres. */
+  .ficha-arriba { flex-wrap: wrap; }
+  .ficha-arriba > .status-pill { order: 3; }
+  .ficha-arriba:has(> .status-pill)::after { content: ''; order: 2; flex-basis: 100%; block-size: 0; }
+  .mini-renglones > span { grid-template-columns: auto minmax(0, 1fr); }
+  .mini-renglones > span > svg ~ small { grid-column: 2; }
+  .mini-renglones > span > small:last-child { grid-column: 1 / -1; white-space: normal; }
+  .mini-renglones > span > svg ~ small:last-child { grid-column: 2; }
+  .mini-regla { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+  .mini-regla small:last-child { text-align: start; }
+  .mini-regla small br { display: none; }
+  .mini-comparadas > span { grid-template-columns: minmax(0, 1fr); }
+  .mini-anillo { grid-template-columns: minmax(0, 1fr); }
+  .mini-anillo svg { grid-row: auto; }
+}
+.mini-extracto { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; color: var(--text-secondary); font-size: var(--letra-base); line-height: 1.45; }
+
+@media print {
+  /* Las barras de una medida son fondo, y el navegador no imprime fondos. */
+  .carrera-clave i, :is(.mini-regla, .mini-barra, .requisito-medida), :is(.mini-regla, .mini-barra, .requisito-medida) * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Una grilla que se corta entre dos hojas encima lo que sigue: en papel, un bloque debajo del otro. */
+  :is(section, article).grid:not([class*="grid-cols"]):has(.vistas, .fichero, table), .carrera-detalle { display: block; }
+  :is(section, article).grid:not([class*="grid-cols"]):has(.vistas, .fichero, table) > * + *, .carrera-detalle > * + * { margin-block-start: 0.6rem; }
+  .mini-regla.mini-regla.mini-regla.mini-regla:has(em) { margin-block-start: 2.25rem; }
+  .tablero, .tablero-escena, .tablero-panel { display: block; container-type: normal; }
+  .tablero-panel[hidden] { content-visibility: visible; }
+  .tablero-panel + .tablero-panel { margin-block-start: 0.875rem; }
+  /* Un módulo que solo tiene controles no deja su marco vacío. */
+  .tablero-panel:not(:has(> :not(.no-print))) { display: none; }
+}
+@media (forced-colors: active) {
+  .ficha > button { border: 1px solid ButtonText; }
+  .ficha > button:is([aria-expanded="true"], [aria-current])::after { background: Highlight; }
+  .mini-barra > i, .mini-cadena i::after, .mini-regla > span > b { background: CanvasText; forced-color-adjust: none; }
+  .mini-tira path { fill: CanvasText; }
+  .mini-anillo circle + circle { stroke: CanvasText; }
+}

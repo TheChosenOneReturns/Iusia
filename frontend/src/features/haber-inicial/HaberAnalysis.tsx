@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Signpost, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock3, ExternalLink, Signpost, XCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { components } from '../../api/schema'
 import { CondicionesVia } from '../derecho/CondicionesVia'
@@ -93,52 +93,28 @@ function Fuente({ norma, url }: { norma: string; url: string }) {
 function ViaCard({ via, onUsarGeneral }: { via: Alternativa; onUsarGeneral?: ReactNode }) {
   const { titulo, subtitulo } = viaLabel(via)
   const id = `via-${via.prestacion}`
-  // Una vía no disponible no ocupa una tarjeta entera: su nombre y por qué, en una línea que se despliega (DESIGN.md §11.8).
   const estado = estadoVia(via)
   const pendiente = estado === 'pendiente'
+  const falta = estado === 'no_cumple'
   const requisitos = requisitosDeVia(via)
   const importe = importeDeVia(via)
-  if (estado === 'no_cumple') {
-    const motivo = requisitos.find((r) => !r.cumple)
-    return (
-      <details className="surface moratoria-no-disponible" aria-labelledby={id}>
-        <summary className="moratoria-no-disponible-resumen">
-          <StatusPill tone="prescribed" icon={XCircle}>No disponible</StatusPill>
-          <span className="grid min-w-0 gap-0.5">
-            <span id={id} className="font-semibold text-slate-900">{titulo}</span>
-            {motivo && <span className="moratoria-no-disponible-motivo">{motivo.requisito}: {motivo.detalle}</span>}
-          </span>
-          <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-        </summary>
-        <div className="grid gap-2.5 px-4 pb-4 text-sm text-slate-700">
-          <span className="text-xs text-slate-600">{subtitulo}</span>
-          {importe && (
-            <p className="m-0">Haber de referencia, si llegara a cumplirlos: <MoneyDisplay amount={importe} weight="semibold" className="whitespace-nowrap" /></p>
-          )}
-          <Requisitos requisitos={requisitos} />
-          <CondicionesVia via={via} />
-          <Fuente norma={via.norma} url={via.fuente_url} />
-        </div>
-      </details>
-    )
-  }
   return (
-    <article className="surface via-card grid content-start gap-3 p-4" aria-labelledby={id} data-disponible={!pendiente || undefined}>
+    <article className="surface via-card grid content-start gap-3 p-4" aria-labelledby={id} data-disponible={(!pendiente && !falta) || undefined} data-falta={falta || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-0.5">
           <h3 id={id} className="m-0 subtitulo text-slate-900">{titulo}</h3>
           <span className="text-xs text-slate-600">{subtitulo}</span>
         </div>
-        <StatusPill tone={pendiente ? 'warning' : 'positive'} icon={pendiente ? Clock3 : CheckCircle2}>
-          {pendiente ? 'A confirmar' : 'Cumple lo evaluado'}
+        <StatusPill tone={falta ? 'prescribed' : pendiente ? 'warning' : 'positive'} icon={falta ? XCircle : pendiente ? Clock3 : CheckCircle2}>
+          {falta ? 'No disponible' : pendiente ? 'A confirmar' : 'Cumple lo evaluado'}
         </StatusPill>
       </div>
-      {via.prestacion === 'puam' && !importe && (
+      {via.prestacion === 'puam' && !importe && !falta && (
         <p className="m-0 text-sm text-slate-700">Falta el importe de referencia para este período. Revisá los montos publicados.</p>
       )}
       {importe && (
         <p className="via-haber m-0">
-          {pendiente && <span className="text-sm font-normal text-slate-600">Importe de referencia · </span>}
+          {(pendiente || falta) && <span className="block text-sm font-normal text-slate-600">{falta ? 'Si llegara a cumplirlos' : 'Importe de referencia'}</span>}
           <MoneyDisplay amount={importe} weight="semibold" />
           <span className="text-sm font-normal text-slate-600"> por mes, sin el bono</span>
         </p>
@@ -169,7 +145,7 @@ export function AccessRoutes({ result, usarGeneral }: {
   if (!vias?.length) return null
   const cumple = result.requisitos.length > 0 && result.requisitos.every((r) => r.cumple)
   return (
-    <section id="vias-section" aria-labelledby="vias-heading" className="grid min-w-0 gap-3 scroll-mt-16">
+    <section id="vias-section" aria-labelledby="vias-heading" className="surface grid min-w-0 gap-4 p-4 scroll-mt-16 sm:p-6">
       <div className="grid gap-1">
         <div className="flex items-center gap-2.5">
           <span className="surface-icon"><Signpost aria-hidden="true" size={18} strokeWidth={1.75} /></span>

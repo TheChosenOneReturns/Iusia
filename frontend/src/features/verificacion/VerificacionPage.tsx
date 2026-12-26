@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, FileCheck2, FileX2, SearchX, ShieldCheck, ShieldX, Upload } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
+import { Solapa } from '../../components/ui/Solapa'
 import { Marcado } from '../../components/ui/Marcado'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -78,8 +79,7 @@ function Constancia({ resultado }: { resultado: Extract<Resultado, { estado: 'ok
         <div><dt>Motor de cálculo</dt><dd>Versión {v.version_motor}{v.commit ? <> · código <span className="font-mono">{v.commit}</span></> : null}</dd></div>
         <div><dt>Firma</dt><dd>{firmaTexto}</dd></div>
       </dl>
-      <details className="verificacion-tecnico">
-        <summary>Detalles técnicos</summary>
+      <Solapa className="verificacion-tecnico" nombre="Detalles técnicos">
         <p className="m-0 text-sm text-slate-700">
           Las huellas son SHA-256 del JSON canónico. La del registro encadena esta constancia con la anterior del estudio, y la firma Ed25519 es sobre sus 32 bytes.
         </p>
@@ -92,7 +92,7 @@ function Constancia({ resultado }: { resultado: Extract<Resultado, { estado: 'ok
           <Huella etiqueta="Firma" valor={v.firma} />
           {clave && <Huella etiqueta="Huella de la clave pública" valor={clave.huella} />}
         </dl>
-      </details>
+      </Solapa>
     </section>
   )
 }

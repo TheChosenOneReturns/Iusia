@@ -1,15 +1,16 @@
 import '../../styles/conciliacion.css'
-import { CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react'
+import { CalendarDays, CheckCircle2, CircleDashed, ListChecks, Rows3, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Marcado } from '../../components/ui/Marcado'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
+import { Renglones, Tira } from '../../components/ui/Miniaturas'
+import { Tablero } from '../../components/ui/Tablero'
 import { DataTableControls } from '../../components/ui/DataTableControls'
 import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { Cascada, type Escalon } from './Cascada'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { StepTraceList } from '../../components/ui/StepTraceList'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { mostrar } from '../../lib/tablero'
 import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { formatOriginales, formatPesosExacto } from '../../lib/monedas'
 import { usePersistentDensity } from '../../lib/usePersistentDensity'
@@ -17,6 +18,7 @@ import {
   etiquetaDeCausa, grupoDe, gruposDeCausas, textoDeProcedencia, tiposDelMes,
   type CampoDelDetalle, type Causa, type ConciliacionResultado, type DetalleBorrador, type MesConciliado,
 } from './conciliacionDraft'
+import { moduloDeAvisos, moduloDeTraza } from '../prestaciones/modulosComunes'
 import { conSigno, esCero } from './lectura'
 
 type Concepto = ConciliacionResultado['conceptos'][number]
@@ -35,6 +37,10 @@ const estados = {
   difiere: <StatusPill tone="warning" icon={TriangleAlert}>Difiere</StatusPill>,
   sin_dato: <StatusPill tone="prescribed" icon={CircleDashed}>Sin dato</StatusPill>,
 }
+
+/** Lo que no coincide va primero. */
+const peso = { difiere: 0, sin_dato: 1, coincide: 2 }
+const marca = { coincide: 'si', difiere: 'no', sin_dato: 'falta' } as const
 
 /** De dónde sale cada promedio: son tres datos distintos y no se reemplazan entre sí. */
 function origenDelCalculado({ concepto, calculado }: Concepto, resultado: ConciliacionResultado) {
@@ -293,7 +299,7 @@ export function ConciliacionResults({ resultado, procedencias, vigente, entregar
   /** De dónde salió cada dato del documento, si el formulario sigue siendo el que se comparó. */
   procedencias?: DetalleBorrador['procedencias']
   vigente: boolean
-  /** La decisión del profesional: va después de los datos y antes de la auditoría. */
+  /** La decisión del profesional: va después del detalle. */
   children?: ReactNode
   /** «Entregar», en el renglón del título: encima de la placa, como en las demás pantallas. */
   entregar?: ReactNode
@@ -312,7 +318,7 @@ export function ConciliacionResults({ resultado, procedencias, vigente, entregar
 
   function verMeses(causa: Causa) {
     setFiltro(grupoDe(causa) ?? 'distintos')
-    document.getElementById('conciliacion-meses')?.scrollIntoView?.({ block: 'start' })
+    mostrar('conciliacion-meses')
     document.getElementById('conciliacion-meses-titulo')?.focus({ preventScroll: true })
   }
 
@@ -363,25 +369,36 @@ export function ConciliacionResults({ resultado, procedencias, vigente, entregar
         )}
       </section>
 
-      {resultado.advertencias.length > 0 && (
-        <div className="callout-banner is-warning m-0">
-          <ul aria-label="Avisos" className="m-0 grid list-disc gap-1 ps-5 text-sm">
-            {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
-          </ul>
-        </div>
-      )}
       {explicacion && <Causas explicacion={explicacion} desde={haberes?.informado} hasta={haberes?.calculado} onVerMeses={verMeses} />}
-      <Conceptos resultado={resultado} procedencias={procedencias} />
-      {resultado.meses && resultado.resumen_meses && (
-        <Meses meses={resultado.meses} resumen={resultado.resumen_meses} filtro={filtro} onFiltro={setFiltro} />
-      )}
-      <Controles controles={resultado.controles_del_documento} />
+
+      <Tablero modulos={[
+        {
+          id: 'conciliacion-conceptos-sec', nombre: 'Dato por dato', icono: Rows3,
+          resumen: 'El documento y Iusia, uno al lado del otro.',
+          vista: <Renglones hasta={4} renglones={[...resultado.conceptos].sort((a, b) => peso[a.estado] - peso[b.estado]).map(({ nombre, estado, diferencia, unidad }) => ({
+            texto: nombre, estado: marca[estado], nota: estado === 'difiere' && diferencia !== undefined && unidad === 'pesos' ? conSigno(diferencia) : undefined,
+          }))} />,
+          contenido: <Conceptos resultado={resultado} procedencias={procedencias} />,
+        },
+        resultado.meses !== undefined && resultado.resumen_meses !== undefined && {
+          id: 'conciliacion-meses-sec', nombre: 'Mes por mes', icono: CalendarDays,
+          resumen: 'Los que se destacan no coinciden.',
+          vista: <Tira meses={resultado.meses.map((mes) => ({ valor: mes.calculado?.actualizada ?? mes.informado?.actualizada ?? '0', marcado: mes.estado !== 'coincide' }))} />,
+          contenido: <Meses meses={resultado.meses} resumen={resultado.resumen_meses} filtro={filtro} onFiltro={setFiltro} />,
+        },
+        {
+          id: 'conciliacion-controles-sec', nombre: 'Los datos del documento, entre sí', corto: 'Controles', icono: ListChecks,
+          tono: resultado.controles_del_documento.every(({ coincide }) => coincide) ? 'positivo' : 'aviso',
+          resumen: 'Si algo no cierra, primero revisá la carga.',
+          vista: <Renglones renglones={resultado.controles_del_documento.map(({ nombre, coincide }) => ({ texto: nombre, estado: coincide ? 'si' : 'falta' }))} />,
+          contenido: <Controles controles={resultado.controles_del_documento} />,
+        },
+        moduloDeAvisos('conciliacion-avisos', resultado.advertencias, 'Avisos'),
+        moduloDeTraza({
+          id: 'conciliacion-pasos', nombre: 'Paso a paso', pasos: resultado.trazabilidad, criterios: resultado.criterios, rotulo: 'Del haber del documento al de Iusia',
+        }),
+      ]} />
       {children}
-      <section aria-labelledby="conciliacion-pasos" className="surface grid gap-4 p-4 sm:p-6">
-        <h2 id="conciliacion-pasos" className="surface-heading m-0">Paso a paso</h2>
-        {resultado.trazabilidad.length > 0 && <StepTraceList steps={resultado.trazabilidad} label="Del haber del documento al de Iusia" />}
-        <CriteriosAplicados criterios={resultado.criterios} />
-      </section>
     </div>
   )
 }

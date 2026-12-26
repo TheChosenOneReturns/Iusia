@@ -168,21 +168,6 @@
   color: var(--text-primary);
 }
 
-.verificacion-tecnico {
-  display: grid;
-  gap: 0.75rem;
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--panel-border);
-}
-
-.verificacion-tecnico summary {
-  cursor: pointer;
-  color: var(--text-link);
-  font-weight: 600;
-}
-
-.verificacion-tecnico[open] { gap: 0.875rem; }
-
 .verificacion-huella dd {
   margin: 0.125rem 0 0;
   font-size: var(--letra-base);

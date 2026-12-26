@@ -1,0 +1,101 @@
+/* Una lista y su lectura al lado (DESIGN.md §21.1bu). El renglón elegido y su hoja son del mismo `li`: en papel van uno debajo del otro. */
+.fichero { container: fichero / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-inline-size: 0; --c: var(--hue, var(--tone-accent-accent)); }
+.fichero-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; color: var(--text-secondary); font-size: var(--letra-base); }
+.fichero-lista { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+.fichero-lista > li { display: contents; }
+
+.fichero-cabeza { position: relative; display: flex; align-items: center; gap: 0.75rem; inline-size: 100%; min-block-size: 3.25rem; padding: 0.55rem 0.875rem; border-radius: var(--radio-1); color: var(--text-primary); font-size: var(--letra-dato); text-align: start; }
+button.fichero-cabeza { cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out); }
+button.fichero-cabeza:hover { background: color-mix(in oklab, var(--c) 6%, transparent); }
+[data-elegida] > button.fichero-cabeza { background: color-mix(in oklab, var(--c) 12%, transparent); }
+.fichero-nombre { flex: 1; min-inline-size: 0; font-weight: 600; line-height: 1.3; }
+.fichero-valor { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fichero-ir { flex: none; color: var(--text-muted); transition: translate 420ms var(--resorte), color var(--dur-fast); }
+button.fichero-cabeza:hover .fichero-ir, [data-elegida] .fichero-ir { translate: 3px 0; color: var(--c); }
+/* El hilo que une los pasos. */
+.fichero-numero { position: relative; display: grid; flex: none; place-items: center; inline-size: 1.75rem; aspect-ratio: 1; border: 1.5px solid color-mix(in oklab, var(--c) 45%, transparent); border-radius: 50%; background: var(--surface-paper); color: var(--text-secondary); font-size: var(--letra-chica); font-weight: 650; transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
+.fichero-lista > li:not(:last-child) .fichero-numero::after { content: ''; position: absolute; inset-block-start: calc(100% + 1.5px); inline-size: 1.5px; block-size: 1.6rem; background: color-mix(in oklab, var(--c) 30%, transparent); }
+[data-elegida] .fichero-numero { border-color: var(--c); background: var(--c); color: var(--surface-paper); }
+
+/* ── La hoja que se lee */
+.fichero-hoja { display: none; align-content: start; gap: 0.875rem; min-inline-size: 0; }
+[data-elegida] > .fichero-hoja { display: grid; margin-block: 0.25rem 0.75rem; padding: 1.1rem 1.2rem; border-radius: var(--radio-3); color-scheme: dark; background: radial-gradient(30rem 18rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, var(--spectrum-violet)) 18%, transparent), transparent 70%), var(--tinta-lectura); color: var(--text-on-ink); }
+[data-papel] [data-elegida] > .fichero-hoja { border: 1px solid color-mix(in oklab, var(--c) 22%, var(--panel-border)); color-scheme: inherit; background: color-mix(in oklab, var(--c) 5%, var(--surface-paper)); color: var(--text-primary); }
+.fichero-cartel { display: grid; gap: 0.15rem; }
+.fichero-cartel > *::before { content: attr(data-texto); }
+.fichero-cartel > span { color: var(--text-secondary); font-size: var(--letra-chica); }
+.fichero-cartel > b { font-size: var(--letra-media); font-weight: 600; line-height: 1.3; }
+.fichero-cartel > i { font-family: var(--font-display); font-size: var(--letra-frase); font-style: normal; font-weight: 420; letter-spacing: -0.025em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+/* La norma en su renglón y la fuente debajo. */
+.fichero-hoja .norma-insignia { display: grid; justify-items: start; gap: 0.15rem; padding: 0; border: 0; background: none; font-size: var(--letra-base); line-height: 1.45; }
+.fichero-hoja .norma-insignia > [aria-hidden] { display: none; }
+.fichero-sigue { justify-self: end; margin-block-start: 0.25rem; }
+/* Debajo de su renglón no hace falta repetir el nombre ni el importe. */
+@container fichero (width < 44rem) { .fichero:not([data-sola]) .fichero-cartel { display: none; } }
+
+/* Muy angosto, el valor baja debajo del nombre. */
+@container fichero (width < 17rem) {
+  .fichero-cabeza { flex-wrap: wrap; row-gap: 0.15rem; }
+  .fichero-numero + .fichero-nombre { flex-basis: calc(100% - 2.5rem); }
+  .fichero-numero ~ .fichero-valor { margin-inline-start: 2.5rem; }
+}
+@container fichero (width >= 44rem) {
+  :not([data-abajo], [data-todas], [data-sola]) > .fichero-lista:has(> [data-elegida]) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: repeat(var(--renglones), auto) 1fr; column-gap: 1.25rem; }
+  :not([data-abajo], [data-todas], [data-sola]) > .fichero-lista:has(> [data-elegida]) > li > .fichero-cabeza { grid-column: 1; }
+  :not([data-abajo], [data-todas], [data-sola]) > .fichero-lista > [data-elegida] > .fichero-hoja { grid-column: 2; grid-row: 1 / span calc(var(--renglones) + 1); margin-block: 0; padding: 1.5rem 1.6rem 1.25rem; }
+}
+/* La lectura, debajo de toda la lista. */
+[data-abajo] > .fichero-lista { grid-template-rows: repeat(var(--renglones), auto) auto; }
+[data-abajo] > .fichero-lista > [data-elegida] > .fichero-hoja { grid-row: calc(var(--renglones) + 1); }
+/* Un solo renglón: directamente su hoja. */
+[data-sola] > .fichero-lista > [data-elegida] > .fichero-hoja { margin-block-end: 0; }
+
+/* Una fórmula como la escribe la norma. */
+.cuenta-formula { margin: 0; padding: 0.7rem 0.85rem; border-radius: var(--radio-1); background: color-mix(in oklab, currentColor 8%, transparent); font-family: var(--font-mono); font-size: var(--letra-base); line-height: 1.6; overflow-wrap: anywhere; }
+
+/* ── Todas a la vez */
+[data-todas] > .fichero-lista { gap: 0.625rem; }
+[data-todas] > .fichero-lista > li { display: block; overflow: hidden; border: 1px solid var(--panel-border); border-radius: var(--radio-1); }
+[data-todas] > .fichero-lista .fichero-hoja { display: grid; padding: 0.75rem 1rem 1rem; border-block-start: 1px solid var(--border-subtle); background: var(--surface-recessed); }
+[data-todas] > .fichero-lista :is(.fichero-cartel, .fichero-sigue) { display: none; }
+[data-todas] .fichero-numero::after { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-elegida] > .fichero-hoja { animation: hoja-llega 320ms var(--ease-out); }
+  [data-elegida] > .fichero-hoja > * { animation: hoja-se-lee 360ms 60ms var(--ease-out) backwards; }
+  .vistas-hoja:not([data-cerrada]) { animation: hoja-se-lee 260ms var(--ease-out); }
+}
+@keyframes hoja-llega { from { opacity: 0; translate: 0.75rem 0; } }
+@keyframes hoja-se-lee { from { opacity: 0; translate: 0 0.4rem; } }
+
+/* ── El gráfico o su tabla, en el mismo lugar */
+.vistas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-inline-size: 0; }
+.vistas-botones { display: inline-flex; justify-self: start; gap: 0.1875rem; padding: 0.1875rem; border: 1px solid var(--border-subtle); border-radius: var(--radio-1); background: var(--surface-recessed); }
+.vistas-botones > button { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: 2.375rem; padding-inline: 0.875rem; border-radius: var(--radio-dentro); color: var(--text-secondary); font-size: var(--letra-base); font-weight: 600; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.vistas-botones > button:hover { color: var(--text-primary); }
+.vistas-botones > [aria-pressed="true"] { background: var(--surface-paper); color: var(--text-primary); box-shadow: var(--sombra-1); }
+.vistas-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-inline-size: 0; }
+/* Con nombres largos, los botones son fichas sueltas que bajan de renglón. */
+.vistas-anchas > .vistas-botones { flex-wrap: wrap; gap: 0.5rem; padding: 0; border: 0; background: none; }
+.vistas-anchas > .vistas-botones > button { border: 1px solid var(--panel-border); background: var(--surface-paper); text-align: start; }
+.vistas-anchas > .vistas-botones > button:hover { border-color: var(--hue, var(--tone-accent-accent)); }
+.vistas-anchas > .vistas-botones > [aria-pressed="true"] { border-color: transparent; background: var(--tinta-lectura); color: #fff; }
+@media screen { .vistas-hoja[data-cerrada] { display: none; } }
+
+@media print {
+  .vistas, .vistas-hoja { display: block; }
+  .vistas > * + *, .vistas-hoja > * + * { margin-block-start: 0.6rem; }
+  .fichero-ir { display: none; }
+  .cuenta-formula { padding: 0; background: none; }
+  .fichero, .fichero-lista, .fichero-lista > li { display: block !important; container-type: normal; }
+  .fichero-lista > li { break-inside: avoid; border: 1px solid var(--hoja-linea); border-radius: var(--radio-1); }
+  .fichero-lista > li + li { margin-block-start: 0.5rem; }
+  .fichero-cabeza { min-block-size: 0; padding: 0.45rem 0.75rem; background: none !important; }
+  .fichero-numero::after, .fichero-cartel { display: none !important; }
+  .fichero-hoja, [data-elegida] > .fichero-hoja { display: grid !important; gap: 0.4rem; margin: 0; padding: 0.4rem 0.75rem 0.6rem !important; border: 0; border-block-start: 1px solid var(--hoja-linea); border-radius: 0; color-scheme: light; background: none !important; color: #000; animation: none; }
+}
+@media (forced-colors: active) {
+  [data-elegida] > .fichero-hoja { border: 1px solid CanvasText; color-scheme: light dark; }
+  [data-elegida] > button.fichero-cabeza { outline: 2px solid Highlight; outline-offset: -2px; }
+  .vistas-botones > [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

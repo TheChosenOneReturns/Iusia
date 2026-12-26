@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Info, Layers, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Info, Layers, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { criteria } from '../caso/caseLabels'
@@ -505,23 +506,15 @@ export function EscenariosEditor({
               {escenario.movilidad_regimen_especial ? (
                 errorTramos ? <p role="alert" className="m-0 text-sm font-medium text-rose-900">{errorTramos}</p> : null
               ) : (
-                <details
+                <Solapa
                   className="comparativo-tramos-details"
-                  open={desplegado}
-                  onToggle={(event) => {
-                    const abierto = event.currentTarget.open
+                  abierta={desplegado}
+                  onAbrir={(abierto) => {
                     setTramosAbiertos((prev) => (prev[escenario.id] === abierto ? prev : { ...prev, [escenario.id]: abierto }))
                   }}
+                  nombre={cantidadTramos > 0 ? `Tramos de sentencia (${cantidadTramos})` : 'Tramos de sentencia (sin tramos: movilidad legal)'}
                 >
-                  <summary className="comparativo-tramos-resumen">
-                    <span>
-                      {cantidadTramos > 0
-                        ? `Tramos de sentencia (${cantidadTramos})`
-                        : 'Tramos de sentencia (sin tramos: movilidad legal)'}
-                    </span>
-                    <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-                  </summary>
-                  <div className="grid gap-2 pt-2">
+                  <div className="grid gap-2">
                     {errorTramos && <p role="alert" className="m-0 text-sm font-medium text-rose-900">{errorTramos}</p>}
                     <CourtIntervals
                       intervals={escenario.tramos_sentencia}
@@ -532,7 +525,7 @@ export function EscenariosEditor({
                       onChange={(tramos_sentencia) => actualizar(escenario.id, { tramos_sentencia })}
                     />
                   </div>
-                </details>
+                </Solapa>
               )}
             </li>
           )

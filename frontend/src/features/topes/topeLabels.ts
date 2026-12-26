@@ -27,3 +27,7 @@ export function mesesConQuita(meses: number | undefined, sobreUmbral: number | u
   if (meses === 1) return sobreUmbral ? '1 mes, llega al 15 %' : '1 mes, no llega al 15 %'
   return `${meses} meses, ${llegan} al 15 %`
 }
+
+/** Si algún escenario pierde algo por un tope, en el alta o en un mes: si no, alcanza con decirlo. */
+export const hayQuitas = (escenarios: readonly components['schemas']['EscenarioComparado'][]) => escenarios.some((e) => e.disponible
+  && e.tope?.meses_con_quita !== undefined && (e.tope.maxima || conEfecto(e.topes_del_haber ?? []).length > 0))

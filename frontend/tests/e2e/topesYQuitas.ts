@@ -1,6 +1,7 @@
 import solicitud from '../../../contracts/ejemplos/comparativo-tope.solicitud.json' with { type: 'json' }
 import liquidacion from '../../../contracts/ejemplos/liquidacion-tope.solicitud.json' with { type: 'json' }
 import { expect, type Page } from './fixtures'
+import { verEscenario } from './vistas'
 
 /** Abre el caso con dos trabajos a la vez (contrato T-195) y compara sus alternativas con las fechas del ejemplo. */
 export async function compararConTope(page: Page) {
@@ -33,10 +34,10 @@ export async function revisarQuitas(page: Page) {
 
 /** De una alternativa del comparativo al mes de mayor quita, ya en Liquidación. */
 export async function abrirElMesDeMayorQuita(page: Page) {
-  const detalle = page.locator('details.comparativo-detalle').filter({ has: page.getByText('Ley 27.426 en 2020', { exact: true }) })
-  await detalle.locator(':scope > summary').click()
+  const detalle = await verEscenario(page, 'Ley 27.426 en 2020')
+  await detalle.getByRole('button', { name: 'Los topes', exact: true }).click()
   await expect(detalle.getByRole('table', { name: /Topes que cambian/ })).toContainText('$ 110.816,49')
-  await detalle.getByText('Los otros 4 topes no bajan el haber inicial').click()
+  await expect(detalle.getByText('Los otros 4 topes no bajan el haber inicial')).toBeVisible()
   await expect(detalle.getByText(/lo fija el haber máximo/)).toBeVisible()
   await detalle.getByRole('link', { name: 'Liquidar y abrir 06/2024' }).click()
   await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue('103064.23')

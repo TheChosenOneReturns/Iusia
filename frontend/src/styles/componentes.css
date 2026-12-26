@@ -209,18 +209,6 @@
 .reclamo-card dd { white-space: nowrap; }
 .reclamo-card { box-shadow: inset 3px 0 0 var(--tone-judicial-accent), var(--sombra-1); }
 
-.trace-chevron {
-  flex: none;
-  color: var(--color-slate-500);
-  rotate: -90deg;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .trace-chevron {
-    transition: rotate var(--dur-base) var(--ease-out);
-  }
-}
-
 .wizard-control {
   min-block-size: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -307,8 +295,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trace-chevron,
-  .campo-opcional-chevron {
+  .campo-opcional-chevron, .campo-opcional-mas, .solapa-mas {
     transition: none !important;
   }
 }
@@ -443,10 +430,6 @@
   font-size: var(--letra-pantalla);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-
-}
-
 @media (forced-colors: active) {
   .pagina-modulo {
     border: 1px solid CanvasText;
@@ -454,40 +437,53 @@
   }
 }
 
-/* Campos opcionales plegados: se abren solos si ya tienen un valor o un error (v5). */
-.campo-opcional {
-  border: 1px dashed var(--border-default);
-  border-radius: var(--radio-1);
-  padding: 0.25rem 0.875rem;
-  background: var(--surface-paper);
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
-}
-
-.campo-opcional:hover {
-  border-color: var(--tone-accent-border);
-}
-
-.campo-opcional[open] {
-  border-style: solid;
-  border-color: var(--border-subtle);
-  padding-block-end: 0.875rem;
-}
-
-.campo-opcional-resumen {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-block-size: 3rem;
-  font-size: var(--letra-base);
-  list-style: none;
-  cursor: pointer;
-}
-
+/* ── Lo opcional de un formulario (DESIGN.md §21.1bu): una ficha con su valor y un «+». La que se abre toma todo el renglón. */
+.agregados-grupo { display: grid; gap: 0.625rem; min-inline-size: 0; }
+.agregados-rotulo { color: var(--text-secondary); font-size: var(--letra-base); font-weight: 600; }
+.agregados { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.75rem; min-inline-size: 0; }
+.agregados > * { flex: 1 1 16rem; }
+.agregados > :is([open], :has(> [open])) { flex-basis: 100%; }
+.agregados > fieldset:not(:has(> [open])) { display: grid; }
+.campo-opcional { align-content: start; min-inline-size: 0; border: 1px solid var(--panel-border); border-radius: var(--radio-2); background: var(--surface-paper); transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.campo-opcional:hover { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 45%, var(--panel-border)); }
+.campo-opcional[open] { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 34%, var(--panel-border)); background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 3%, var(--surface-paper)); }
+.campo-opcional-resumen { display: flex; align-items: center; gap: 0.75rem; min-block-size: 4rem; padding: 0.7rem 0.875rem; border-radius: inherit; font-size: var(--letra-base); line-height: 1.35; list-style: none; cursor: pointer; }
 .campo-opcional-resumen::-webkit-details-marker { display: none; }
+.campo-opcional-valor { color: var(--text-secondary); font-size: var(--letra-chica); line-height: 1.4; }
+.campo-opcional-icono { display: grid; flex: none; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--radio-1); background: color-mix(in oklab, var(--hue, var(--hue-carga)) 13%, var(--surface-paper)); color: var(--hue, var(--hue-carga)); }
+.campo-opcional-mas { display: grid; flex: none; place-items: center; inline-size: 1.75rem; aspect-ratio: 1; border: 1.5px solid var(--border-default); border-radius: 50%; color: var(--text-secondary); transition: rotate 460ms var(--resorte), background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.campo-opcional-resumen:hover > .campo-opcional-mas { border-color: var(--hue, var(--tone-accent-accent)); color: var(--hue, var(--tone-accent-text)); }
+.campo-opcional[open] > .campo-opcional-resumen > .campo-opcional-mas { rotate: 135deg; border-color: transparent; background: var(--hue, var(--tone-accent-accent)); color: var(--surface-paper); }
+.campo-opcional-cuerpo { min-inline-size: 0; padding: 0.25rem 0.875rem 1rem; }
 .campo-opcional-chevron { flex: none; color: var(--text-muted); transition: rotate var(--dur-fast) var(--ease-out); }
-/* Solo la flecha del propio plegado: puede llevar otro adentro (la planilla de la serie del cargo). */
-.campo-opcional[open] > .campo-opcional-resumen .campo-opcional-chevron { rotate: 180deg; }
+
+/* «Datos del cálculo»: un renglón que abre su hoja. */
+.datos-del-calculo { display: flex; align-items: center; gap: 0.75rem; inline-size: 100%; min-inline-size: 0; min-block-size: 3.25rem; padding: 0.7rem 1rem; color: var(--text-secondary); font-size: var(--letra-base); text-align: start; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out); }
+.datos-del-calculo:hover { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 45%, var(--panel-border)); }
+.datos-del-calculo-ir { flex: none; color: var(--text-muted); transition: translate 420ms var(--resorte), color var(--dur-fast); }
+.datos-del-calculo:hover .datos-del-calculo-ir { translate: 2px -2px; color: var(--hue, var(--tone-accent-text)); }
+
+/* ── Algo más para leer, a pedido: un botón con «+» y su hoja. */
+@media print {
+  /* Lo que se abre a pedido sale abierto: el papel no se toca. */
+  .solapa::details-content { content-visibility: visible; block-size: auto; opacity: 1; }
+  .solapa > summary { min-block-size: 0; padding: 0; border: 0; background: none; }
+  .solapa-mas { display: none; }
+  .solapa-hoja { margin-block-start: 0.25rem; padding: 0; border: 0; background: none; }
+}
+.solapas { display: flex; flex-wrap: wrap; gap: 0.5rem; min-inline-size: 0; }
+.solapas:empty { display: none; }
+.solapas > .solapa[open] { flex-basis: 100%; }
+.solapa { min-inline-size: 0; }
+.solapa > summary { display: inline-flex; align-items: center; gap: 0.6rem; max-inline-size: 100%; min-block-size: 2.75rem; padding: 0.35rem 1rem 0.35rem 0.5rem; border: 1px solid var(--panel-border); border-radius: var(--radio-3); background: var(--surface-paper); color: var(--text-primary); font-size: var(--letra-base); font-weight: 600; line-height: 1.35; list-style: none; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.solapa > summary::-webkit-details-marker { display: none; }
+.solapa > summary:hover { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 45%, var(--panel-border)); }
+.solapa[open] > summary { border-color: transparent; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 13%, var(--surface-paper)); }
+.solapa-mas { position: relative; flex: none; inline-size: 1.75rem; aspect-ratio: 1; border-radius: 50%; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 14%, var(--surface-paper)); color: var(--hue, var(--tone-accent-text)); transition: rotate 460ms var(--resorte); }
+.solapa-mas::before, .solapa-mas::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 0.75rem; block-size: 2px; border-radius: 1px; background: currentColor; }
+.solapa-mas::after { rotate: 90deg; }
+.solapa[open] > summary > .solapa-mas { rotate: 135deg; }
+.solapa-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-inline-size: 0; margin-block-start: 0.6rem; padding: 0.95rem 1.1rem; border: 1px solid var(--border-subtle); border-radius: var(--radio-2); background: var(--surface-recessed); }
 
 /* Los desplegables de toda la plataforma comparten estética, flecha animada y apertura en GPU. */
 .campo-desplegable {
@@ -715,13 +711,13 @@
 
 /* Solo en pantalla: al imprimir, lo plegado sale abierto y con su altura (§16). */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .campo-opcional::details-content {
+  :is(.campo-opcional, .solapa)::details-content {
     block-size: 0;
     overflow-y: clip;
     transition: block-size var(--dur-base) var(--ease-out), content-visibility var(--dur-base) allow-discrete;
   }
 
-  .campo-opcional[open]::details-content {
+  :is(.campo-opcional, .solapa)[open]::details-content {
     block-size: auto;
   }
 
@@ -943,7 +939,6 @@
 @media print {
   :is(.mazo, .verdict-rubrica, .verdict-seal, .con-vineta > .vineta) { display: none !important; }
   :is(.segmented-group, .rechazos) { display: none !important; }
-  :is(.haber-subdetalle-resumen, .comparativo-detalle .campo-opcional-chevron, .trace-chevron) { display: none !important; }
 
   /* En bloque, las secciones se parten entre hojas en lugar de saltar enteras y dejar media en blanco. */
   .pagina-encabezado,

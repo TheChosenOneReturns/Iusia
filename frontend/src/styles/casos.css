@@ -681,7 +681,7 @@
   font-weight: 600;
 }
 
-.agenda-resumen .boton-chico, .tareas-hechas > summary { min-block-size: 2.75rem; }
+.agenda-resumen .boton-chico{ min-block-size: 2.75rem; }
 
 /* Con todo hecho, la agenda queda sellada. */
 .agenda-sello {
@@ -787,11 +787,9 @@
   .tarea-menu { grid-column: 3; grid-row: 1; }
 }
 
-.tareas-hechas > summary { display: flex; align-items: center; inline-size: fit-content; color: var(--text-link); font-size: var(--letra-base); font-weight: 600; cursor: pointer; }
-
 @media print {
   .agenda-controles, .agenda-resumen .boton-chico { display: none; }
-  .tareas-hechas::details-content { content-visibility: visible; block-size: auto; }
+
   .tarea { break-inside: avoid; }
 }
 

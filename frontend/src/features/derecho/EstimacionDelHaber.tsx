@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Calculator, RefreshCw } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
@@ -177,10 +178,9 @@ function Estimado({ resultado, solicitud }: { resultado: Resultado; solicitud: C
         </div>
       </dl>
       {avisos.length > 0 && (
-        <details className="avisos-plegados text-sm text-slate-700">
-          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-slate-900">Qué tener en cuenta</summary>
+        <Solapa className="text-sm" nombre="Qué tener en cuenta">
           <ul className="m-0 grid list-disc gap-1 ps-5">{avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}</ul>
-        </details>
+        </Solapa>
       )}
       <p className="m-0 max-w-prose text-sm text-slate-700">
         Es una estimación con los datos declarados. Cada paso, con su norma y su fuente, está en el cálculo del primer haber.

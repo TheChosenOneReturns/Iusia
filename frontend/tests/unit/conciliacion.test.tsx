@@ -219,7 +219,7 @@ describe('La pantalla', () => {
     expect(within(tabla).getAllByRole('row')).toHaveLength(25)
     await user.click(screen.getByRole('button', { name: 'Mostrar los 12 meses restantes' }))
     expect(within(tabla).getAllByRole('row')).toHaveLength(37)
-    await user.click(screen.getByRole('button', { name: /^SAC/ }))
+    await user.click(screen.getAllByRole('button', { name: /^SAC/ }).find((boton) => boton.hasAttribute('aria-pressed'))!)
     expect(within(tabla).getAllByRole('row')[1]).toHaveTextContent('06/2025')
   }, 15_000)
 

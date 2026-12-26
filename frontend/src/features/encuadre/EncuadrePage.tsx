@@ -1,16 +1,17 @@
 import { Mesa } from '../../components/ui/Mesa'
 import { useMesa } from '../../lib/useMesa'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, Signpost } from 'lucide-react'
+import { ArrowRight, Gavel, Signpost } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { apiClient, apiEnv } from '../../api/client'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { BarraPartida, Cifra } from '../../components/ui/Miniaturas'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { Tablero } from '../../components/ui/Tablero'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
@@ -25,8 +26,9 @@ import {
   armarEncuadre, dosRegimenesConLaUniversidad, estadoDeVia, nombreDeLaBase, regimenDeLaCarga, regimenDeLaVia, regimenesDelCaso, sinDatos,
   type Caso, type DatosCargados, type EncuadreBorrador, type EncuadreResultado, type EncuadreSolicitud, type Via,
 } from './encuadreDraft'
+import { moduloDeCriterios } from '../prestaciones/modulosComunes'
 import { ReclamoPorDosRegimenes } from './ReclamoPorDosRegimenes'
-import { ViaDelEncuadre } from './ViaDelEncuadre'
+import { moduloDeVia } from './moduloDeVia'
 
 const nombreDeClase = ({ clase, regimen }: EncuadreResultado['clases'][number]) =>
   clase === 'comun' ? 'Comunes' : ({ ...differentialLabels, ...regimeLabels } as Record<string, string>)[regimen ?? ''] ?? regimen
@@ -105,7 +107,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
       },
     })
   }
-  // Las que no se cumplen van plegadas y ocupan todo el ancho: al final, para no cortar la fila de las demás.
+  // Las que no se cumplen, al final.
   const vias = [...(resultado?.vias ?? [])].sort((a, b) => Number(estadoDeVia(a) === 'no_cumple') - Number(estadoDeVia(b) === 'no_cumple'))
   const tope = Math.max(0, ...(resultado?.vias ?? []).filter((via) => estadoDeVia(via) !== 'no_cumple').map(({ haber }) => Number(haber ?? 0)))
   const errorDeEleccion = eleccion.isError
@@ -206,19 +208,24 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
             </ul>
           </div></div>
           {errorDeEleccion && <p role="alert" className="callout-banner is-danger m-0">{mensajeLegible(errorDeEleccion)}</p>}
-          <div className="moratoria-opciones">
-            {vias.map((via) => (
-              <ViaDelEncuadre key={via.codigo} via={via} mayor={via.codigo === resultado.mayor_haber} tope={tope} accion={via.solicitud && (
+          <Tablero titulo="Las vías, una por una" modulos={[
+            ...vias.map((via) => moduloDeVia({
+              via, tope, mayor: via.codigo === resultado.mayor_haber, accion: via.solicitud && (
                 <button type="button" className="boton no-print"
                   aria-disabled={eleccion.isPending} onClick={() => elegir(via)}>
                   {eleccion.isPending && eleccion.variables?.regimen === via.solicitud.regimen && eleccion.variables.prestacion === via.prestacion
                     ? 'Calculando…' : 'Ver el cálculo completo'} <ArrowRight aria-hidden="true" size={15} />
                 </button>
-              )} />
-            ))}
-          </div>
-          {resultado.integracion && <ReclamoPorDosRegimenes reclamo={resultado.integracion} vias={resultado.vias} />}
-          <CriteriosAplicados criterios={resultado.criterios} />
+              ),
+            })),
+            resultado.integracion && {
+              id: 'encuadre-reclamo-sec', nombre: 'Reclamo por los dos regímenes', corto: 'Reclamo', icono: Gavel, tono: 'judicial',
+              resumen: 'Si prosperara la suma de los dos haberes.',
+              vista: <Cifra rotulo="Diferencia por mes" signo="+" valor={resultado.integracion.diferencia}><BarraPartida partes={[{ valor: tope }, { valor: resultado.integracion.diferencia, tramada: true }]} /></Cifra>,
+              contenido: <ReclamoPorDosRegimenes reclamo={resultado.integracion} vias={resultado.vias} />,
+            },
+            moduloDeCriterios('encuadre-criterios', { criterios: resultado.criterios }),
+          ]} />
         </section>
       )}
         </Mesa>

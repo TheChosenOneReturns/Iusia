@@ -29,6 +29,12 @@
   }
 }
 
+/* A 320 px el sello pisaba el importe: la versión de los datos ya está escrita debajo. */
+@media (width < 22rem) {
+  .verdict-amount:has(.verdict-seal) { grid-template-columns: minmax(0, 1fr); }
+  .verdict-amount .verdict-seal { display: none; }
+}
+
 .verdict-rubrica {
   inline-size: min(100%, 15rem);
   block-size: 0.75rem;

@@ -1,3 +1,4 @@
+import { Building2 } from 'lucide-react'
 import { CaseInput, CaseSelect, FoldedField } from '../caso/CaseFields'
 import { resumenDeOtrasCajas, type OtraCajaDraft, type OtrasCajasDraft } from './otrasCajasDraft'
 
@@ -17,7 +18,7 @@ export function OtrasCajasFields({ value, onChange, errors, prefijo = '' }: {
     onChange({ ...value, cajas: value.cajas.map((fila) => fila.id === id ? { ...fila, ...cambio } : fila) })
   const conError = Object.keys(errors).some((campo) => campo.startsWith(prefijo + 'meses_anses') || campo.startsWith(prefijo + 'otras_cajas'))
   return (
-    <FoldedField title="Aportes en otra caja (opcional)" value={resumenDeOtrasCajas(value)} open={value.cajas.length > 0 || conError}>
+    <FoldedField title="Aportes en otra caja (opcional)" icono={Building2} value={resumenDeOtrasCajas(value)} open={value.cajas.length > 0 || conError}>
       <p className="m-0 text-sm text-slate-700">
         Si también aportó a una caja provincial, municipal o de una profesión. Cada mes va en una sola caja. Si la provincia le
         transfirió su caja a la Nación, esos meses son de ANSES.

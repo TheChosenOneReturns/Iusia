@@ -61,7 +61,6 @@ describe('Las piezas comunes', () => {
         "marcas.css": 1,
         "marco.css": 2,
         "menu-cuenta.css": 1,
-        "resultados.css": 1,
         "tablas.css": 1,
       }
     `)

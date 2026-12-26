@@ -592,21 +592,6 @@
 }
 
 /* «Desde una planilla» (T-66): plegado, con pegar filas y elegir un archivo. */
-.planilla .campo-opcional-resumen {
-  gap: 0.75rem;
-}
-
-.planilla-icono {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border-radius: var(--radio-1);
-  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 13%, var(--surface-paper));
-  color: var(--hue, var(--hue-carga));
-}
-
 .planilla-pegar {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--letra-base);

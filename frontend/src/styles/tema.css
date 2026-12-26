@@ -160,6 +160,7 @@
   --tinta-lila-clara: #c9b5ff;
   --tinta-rosa: #ff9dbb;
   --tinta-celeste: #86c5ff;
+  --tinta-lectura: linear-gradient(160deg, var(--verdict-from), #1d1246 78%); /* el fondo de lo que se lee en grande: gráficos, cuentas y lecturas */
   --tinta-pie: #1c1144; /* los totales de una planilla */
   --violeta: #6b2fd6;
   --violeta-noche: #170f36;

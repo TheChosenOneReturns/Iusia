@@ -1,8 +1,6 @@
-import { AlertCircle, AlertTriangle, Route } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
-import { StepTraceList } from '../../components/ui/StepTraceList'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
@@ -45,41 +43,14 @@ export function BenefitMessages({ error, failed, nombres, puedeCorregir, onCorre
   )
 }
 
-export function BenefitEvidence({ result }: {
-  result: {
-    advertencias: string[]
-    trazabilidad: components['schemas']['Paso'][]
-    criterios?: components['schemas']['CriteriosAplicados']
-  }
-}) {
+/** Con el servidor de demostración, el importe es el del ejemplo y se dice. */
+export function DemostracionDePrestacion() {
+  if (apiEnv.mode !== 'mock') return null
   return (
-    <>
-      {apiEnv.mode === 'mock' && (
-        <div className="callout-banner is-warning m-0">
-          <p className="m-0 font-medium">
-            Resultado de demostración. Los importes corresponden a un ejemplo fijo del contrato.
-          </p>
-        </div>
-      )}
-      {result.advertencias.length > 0 && (
-        <section id="benefit-warnings-section" className="callout-banner is-warning scroll-mt-16" aria-labelledby="benefit-warnings">
-          <div className="flex items-center gap-2">
-            <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
-            <h3 id="benefit-warnings" className="m-0 subtitulo">Advertencias del cálculo</h3>
-          </div>
-          <ul className="m-0 grid gap-1 ps-5">
-            {result.advertencias.map((warning, index) => <li key={index}>{warning}</li>)}
-          </ul>
-        </section>
-      )}
-      <section className="grid min-w-0 gap-3 scroll-mt-16" aria-labelledby="benefit-trace">
-        <div className="flex items-center gap-2.5">
-          <span className="surface-icon"><Route aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-          <h3 id="benefit-trace" className="surface-heading m-0 scroll-mt-16">Trazabilidad del cálculo</h3>
-        </div>
-        <StepTraceList steps={result.trazabilidad} />
-        <CriteriosAplicados criterios={result.criterios} />
-      </section>
-    </>
+    <div className="callout-banner is-warning m-0">
+      <p className="m-0 font-medium">
+        Resultado de demostración. Los importes corresponden a un ejemplo fijo del contrato.
+      </p>
+    </div>
   )
 }

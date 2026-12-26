@@ -29,6 +29,7 @@ test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async
   await expect(historial.getByRole('listitem').first()).toContainText('la movilidad calculada → Liquidación')
   await expect(historial.getByRole('listitem').first()).toContainText('Datos 2026-')
   await expect(historial.getByRole('listitem').last()).toContainText('→ Movilidad')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
 
   // Volver a Movilidad encuentra el resultado como quedó (DESIGN.md §3.2).
   await thread.getByRole('button', { expanded: false }).click()
