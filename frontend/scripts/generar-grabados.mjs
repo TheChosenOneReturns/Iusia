@@ -5,8 +5,8 @@
 // Escribe en src/assets/grabados/:
 //   - tribunal.svg: la fachada de un tribunal genérico (frontón con un sello, ocho columnas estriadas, escalinata y
 //     un cielo de líneas). Es el pórtico de Inicio.
-//   - palacio.svg: el mismo templo con dos alas y una explanada, en panorámica. Se estira con la pantalla del acceso:
-//     el cielo y las alas llenan los costados a cualquier ancho.
+//   - palacio.svg: el mismo templo con dos alas, una explanada y un cielo alto, para toda la escena del acceso. El eje del
+//     templo va a la izquierda, debajo de la marca, y el ala derecha sigue detrás del mazo y de la tarjeta.
 //   - columna.svg: una columna sola sobre su pedestal, la «I» de ius. Al pie del menú lateral.
 //   - balanza.svg: la balanza de la justicia con un sol de rayos detrás. En el menú de la cuenta.
 //   - biblioteca.svg: tres estantes de códigos. En la portada de la cuenta y el estudio.
@@ -189,33 +189,36 @@ function templo(g, ox = 0, { sombra = false } = {}) {
   g.save('tribunal.svg')
 }
 
-// ── palacio.svg: el templo con dos alas de ventanas en arco y una explanada, en panorámica (acceso).
+// ── palacio.svg: el templo con dos alas de ventanas en arco, la explanada y el cielo (la escena del acceso).
+// Las medidas que usa `PalacioEnObra` y `acceso.css`: el eje a 640 de 2400, el cero a 260 de 900.
 {
   const W = 2400
   const H = 640
-  const ox = (W - 1000) / 2
-  const g = new Grabado(W, H)
+  const CIELO = 260
+  const EJE = 640
+  const ox = EJE - T.apex.x
+  const g = new Grabado(W, H + CIELO, { cielo: CIELO })
   const wing = { top: 238, cornice: 262, frieze: 276, base: 512, bottom: 540 }
-  const alas = [[18, ox + T.pedLeft - 22], [ox + T.pedRight + 22, W - 18]]
+  const alas = [[-20, ox + T.pedLeft - 22], [ox + T.pedRight + 22, W - 18]]
   const dentroDeUnAla = (x, y) => y >= wing.top - 4 && y <= wing.bottom && alas.some(([a, b]) => x >= a - 4 && x <= b + 4)
 
   // Líneas de trazado: el horizonte y el eje, que se trazan primero y quedan tenues (solo en la animación)
   g.fase('guias', 0, 1.1, { guia: true, soloObra: true })
   g.line('fino', 0, wing.bottom, W, wing.bottom)
-  g.line('fino', ox + T.apex.x, 20, ox + T.apex.x, H)
+  g.line('fino', ox + T.apex.x, -CIELO, ox + T.apex.x, H)
 
   // La gloria: un óvalo de rayos que salen del sello del frontón, por encima de su centro, como el resplandor de un
-  // billete. Ahí el cielo no entra.
-  const gloria = { cx: ox + T.apex.x, cy: 122, rx: 720, ry: 205 }
+  // billete. Llegan hasta lo alto de la escena, detrás de la marca. Ahí el cielo no entra.
+  const gloria = { cx: ox + T.apex.x, cy: 122, rx: 940, ry: 372 }
   const enGloria = (x, y) => y < gloria.cy && ((x - gloria.cx) / gloria.rx) ** 2 + ((y - gloria.cy) / gloria.ry) ** 2 <= 1
 
   // El cielo se graba al final, renglón por renglón
   g.fase('cielo', 3.4, 3.4)
-  cielo(g, (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.bottom - 1 || enGloria(x, y), { hasta: wing.bottom })
+  cielo(g, (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.bottom - 1 || enGloria(x, y), { desde: -CIELO + 6, hasta: wing.bottom, abre: 1, paso: 6.4 })
 
   // Los rayos de la gloria, cuando el sello termina de grabarse: del centro hacia los costados. Los largos llevan su
   // luz; los cortos, entre ellos, llegan al 72 % del óvalo y se graban apenas después.
-  const tapado = (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.top - 6 || y < 22
+  const tapado = (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.top - 6 || y < -CIELO + 4
   const rayo = (deg, alcance, grupo) => {
     const a = (deg * Math.PI) / 180
     let inicio = null
@@ -333,7 +336,8 @@ function templo(g, ox = 0, { sombra = false } = {}) {
 
   // Ornamentos de la explanada: dos urnas sobre pedestales al pie de la escalinata y dos faroles más afuera.
   const urnas = [ox - 6, ox + 1006]
-  const faroles = [ox - 170, ox + 1170]
+  // Hacia la derecha, los faroles siguen en fila: la explanada es larga y el mazo se apoya en ella.
+  const faroles = [1310, 1590, 1870, 2150]
   const perfilUrna = (y) => {
     // medio ancho de la urna entre y = 562 (boca) y 600 (pie)
     if (y < 562 || y > 600) return -1
@@ -354,7 +358,7 @@ function templo(g, ox = 0, { sombra = false } = {}) {
   // Juntas en perspectiva: el enlosado fuga hacia la puerta del templo
   g.fase('fuga', 0.7, 1.3)
   const fuga = { x: ox + T.apex.x, y: 470 }
-  for (let x0 = -900; x0 <= W + 900; x0 += 72) {
+  for (let x0 = -900; x0 <= W + 2400; x0 += 72) {
     const punto = (t) => [fuga.x + (x0 - fuga.x) * t, fuga.y + (H - fuga.y) * t]
     const t0 = (wing.bottom + 6 - fuga.y) / (H - fuga.y)
     g.segments('fino', (t) => {

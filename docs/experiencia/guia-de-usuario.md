@@ -78,7 +78,7 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
   - arriba, tu tarjeta con el estudio y **Ver mi cuenta**;
   - **Perfil y contraseña** y **Estudio y suscripción** llevan a esas secciones de `/cuenta`;
   - **Pantalla y sonido** abre, dentro del mismo menú, el tema, los **sonidos de la sala** y el **modo privado** (con «Volver» para regresar);
-  - **Buscar en Iusia** y **Salir**.
+  - **Buscar en Iusia** y **Salir**, que te lleva de vuelta afuera del palacio.
 
   Escape vuelve atrás o cierra el menú; un clic afuera también lo cierra.
 - **Estado del servidor:** un punto verde indica que Iusia está conectado al servidor de cálculo real. Si estás en el servidor de demostración, dice «Modo Mock» en ámbar: los resultados son ejemplos fijos, no cálculos. En el celular, el punto verde no aparece.
@@ -140,10 +140,10 @@ Cada pantalla de trabajo tiene, detrás del título, un grabado propio en el col
 
 **Para qué:** entrar a Iusia. La plataforma se usa siempre con una cuenta.
 
-La pantalla es una sala de noche: a la izquierda, la marca, tres carteles que pasan y el palacio de justicia grabado; en el medio, un mazo alzado; a la derecha, el formulario. En el celular, el palacio y el mazo van en la franja de arriba. Los botones de arriba a la derecha apagan los sonidos y cambian el tema.
+La pantalla es una sala de noche, con el palacio de justicia grabado de lado a lado. A la izquierda, sobre el templo, van la marca y tres carteles que pasan; en el medio, un mazo alzado; a la derecha, el formulario. En el celular, el nombre y el mazo van arriba del formulario. Los botones de arriba a la derecha apagan los sonidos y cambian el tema.
 
 1. Escribí tu correo y tu contraseña. El ojo muestra la contraseña.
-2. Tocá **Ingresar**. El mazo golpea, la tarjeta queda sellada con «Ha lugar» y entrás. Si venías de una pantalla, volvés a ella. Si el correo o la contraseña no coinciden, el mazo llama al orden y el aviso queda debajo de los campos.
+2. Tocá **Ingresar**. El mazo golpea, la tarjeta queda sellada con «Ha lugar», la puerta del palacio se ilumina y entrás por ella. Si venías de una pantalla, volvés a ella. Si el correo o la contraseña no coinciden, el mazo llama al orden y el aviso queda debajo de los campos.
 3. Si la cuenta todavía no verificó el correo, Iusia lo avisa y ofrece reenviar el enlace.
 4. Después de varios intentos fallidos, la cuenta se bloquea unos minutos (protección contra accesos indebidos).
 

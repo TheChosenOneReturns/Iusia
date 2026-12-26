@@ -13,10 +13,14 @@ const r = (value) => Math.round(value * 10) / 10
 
 /** Un grabado: tres grosores de trazo y utilidades para rayar figuras. */
 export class Grabado {
-  /** `grosor` multiplica los trazos: los retratos se ven chicos y los necesitan más gruesos. */
-  constructor(W, H, { grosor = 1 } = {}) {
+  /**
+   * `grosor` multiplica los trazos: los retratos se ven chicos y los necesitan más gruesos. `cielo`: cuánto lugar hay por
+   * encima del cero, dentro de `H`; el dibujo usa esas alturas con números negativos.
+   */
+  constructor(W, H, { grosor = 1, cielo = 0 } = {}) {
     this.W = W
     this.H = H
+    this.cielo = cielo
     this.grosor = grosor
     this.groups = { fino: [], medio: [], grueso: [] }
     this.fases = []
@@ -41,12 +45,12 @@ export class Grabado {
   }
 
   line(group, x1, y1, x2, y2) {
-    this.agregar(group, `M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}`)
+    this.agregar(group, `M${r(x1)} ${r(y1 + this.cielo)}L${r(x2)} ${r(y2 + this.cielo)}`)
   }
 
   poly(group, points, closed = false) {
     if (points.length < 2) return
-    this.agregar(group, 'M' + points.map(([x, y]) => `${r(x)} ${r(y)}`).join('L') + (closed ? 'Z' : ''))
+    this.agregar(group, 'M' + points.map(([x, y]) => `${r(x)} ${r(y + this.cielo)}`).join('L') + (closed ? 'Z' : ''))
   }
 
   /**
@@ -231,8 +235,8 @@ export function semilla(seed) {
 }
 
 /** El cielo: líneas horizontales que se abren hacia abajo y se cortan en la silueta. */
-export function cielo(g, solid, { desde = 44, hasta = 600, x0 = 0, x1 = g.W } = {}) {
-  for (let y = desde, gap = 4.2; y < hasta; y += gap, gap = Math.min(gap * 1.012, 9)) {
+export function cielo(g, solid, { desde = 44, hasta = 600, x0 = 0, x1 = g.W, paso = 4.2, abre = 1.012 } = {}) {
+  for (let y = desde, gap = paso; y < hasta; y += gap, gap = Math.min(gap * abre, 9)) {
     let start = null
     for (let x = x0; x <= x1; x += 4) {
       const inside = solid(x, y)

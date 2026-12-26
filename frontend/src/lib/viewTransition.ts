@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { allNavItems } from '../components/layout/navigation'
 import { preloadRoute } from '../routes'
-import { medirNavegacion, modoMovimiento } from './movimiento'
+import { medirNavegacion, modoMovimiento, movimientoPermitido } from './movimiento'
 
 /**
  * Con la raíz ya marcada, la barra de desplazamiento queda fija (styles/base.css). Leer el ancho fuerza el layout
@@ -71,17 +71,27 @@ export function navigateWithTransition(
 
   // El chunk de la pantalla se carga antes de la transición: si no, la captura
   // nueva mostraría el estado de carga en vez de la pantalla. En modo liviano, el acceso entra con un fundido.
-  if (tipo && modoMovimiento() === 'completo') root.dataset.transicion = tipo
+  const cruza = tipo === 'acceso' && sePuedeCruzar()
+  if (cruza) root.dataset.transicion = 'entrar'
   else delete root.dataset.transicion
-  void preloadRoute(to.split(/[?#]/)[0]).then(() => {
+  const pantalla = preloadRoute(to.split(/[?#]/)[0])
+  // Si el archivo del cruce no llega, se entra igual, con un fundido.
+  const puerta = cruza ? import('./puerta').catch(() => undefined) : undefined
+  void Promise.all([puerta, pantalla]).then(([cruce]) => {
     if (id !== transicionActiva) return
     fijarAncho(root)
+    const medida = cruce?.medirPuerta()
+    let soltar: (() => void) | undefined
     // Al entrar se monta el marco entero: se espera a que exista antes de capturar.
     const transition = document.startViewTransition(tipo === 'acceso'
       ? async () => { flushSync(update); await esperarPantalla('.app-content') }
       : () => flushSync(update))
-    void transition.ready?.then(medirNavegacion, () => undefined)
+    void transition.ready?.then(() => {
+      if (cruce && medida) soltar = cruce.cruzarPuerta('entrar', medida)
+      else medirNavegacion()
+    }, () => undefined)
     void transition.finished.catch(() => undefined).finally(() => {
+      soltar?.()
       if (id === transicionActiva) {
         delete root.dataset.navDirection
         delete root.dataset.transicion
@@ -90,35 +100,57 @@ export function navigateWithTransition(
   })
 }
 
+/** Entrar y salir cruzan la puerta del palacio (lib/puerta.ts) solo con todo el movimiento; si no, hay un fundido. */
+const sePuedeCruzar = () => modoMovimiento() === 'completo' && movimientoPermitido()
+
+let saliendo = false
+/** Mientras se sale de la cuenta, el acceso se monta ya terminado: la captura muestra la sala entera, no su llegada. */
+export const estaSaliendo = () => saliendo
+
 /**
- * Salir (DESIGN.md §9.3): la sesión se cierra dentro de la transición, así la captura nueva ya es el acceso y el
- * riel vuelve a abrirse en el panel de tinta. Sin View Transitions, sale sin animación.
+ * Salir (DESIGN.md §9.3): la sesión ya se cerró en el servidor. La pantalla cambia dentro de la transición, así la captura
+ * nueva es el acceso completo, con su palacio, y la cámara retrocede por la puerta. Sin View Transitions, sale directo.
  */
-export function salirConTransicion(salir: () => Promise<void>, irAlAcceso: () => void) {
+export function salirConTransicion(irAlAcceso: () => void, alTerminar: () => void = () => undefined) {
   const id = ++transicionActiva
   const root = document.documentElement
-  const update = async () => {
-    await salir()
-    flushSync(irAlAcceso)
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    await esperarPantalla('.acceso')
-  }
   if (typeof document.startViewTransition !== 'function') {
-    void update()
+    irAlAcceso()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    alTerminar()
     return
   }
-  if (modoMovimiento() === 'completo') root.dataset.transicion = 'acceso'
-  root.dataset.navDirection = 'up'
-  void preloadRoute('/ingresar').then(() => {
-    if (id !== transicionActiva) return
+  const cruza = sePuedeCruzar()
+  const update = async () => {
+    saliendo = true
+    flushSync(irAlAcceso)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    await esperarPantalla('.acceso .palacio-obra', 900)
+    saliendo = false
+  }
+  // El palacio viaja en su propio archivo: se pide antes, para que ya esté al capturar.
+  void Promise.all([cruza ? import('./puerta') : undefined, preloadRoute('/ingresar'), import('../components/brand/palacio/PalacioEnObra')])
+    .then(([cruce]) => cruce, () => undefined).then((cruce) => {
+    // Otra navegación se adelantó: la sesión ya está cerrada, así que se sale igual y sin transición.
+    if (id !== transicionActiva) {
+      irAlAcceso()
+      alTerminar()
+      return
+    }
+    let soltar: (() => void) | undefined
+    if (cruce) root.dataset.transicion = 'salir'
+    root.dataset.navDirection = 'up'
     fijarAncho(root)
     const transition = document.startViewTransition(update)
-    void transition.ready?.catch(() => undefined)
+    void transition.ready?.then(() => { soltar = cruce?.cruzarPuerta('salir', cruce.medirPuerta()) }, () => undefined)
     void transition.finished.catch(() => undefined).finally(() => {
+      soltar?.()
+      saliendo = false
       if (id === transicionActiva) {
         delete root.dataset.navDirection
         delete root.dataset.transicion
       }
+      alTerminar()
     })
   })
 }

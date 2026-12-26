@@ -131,6 +131,18 @@ describe('Acceso obligatorio (DESIGN.md §3.7)', () => {
     expect(window.sessionStorage.getItem(CLAVE_SESION_DEMO)).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
   })
+
+  it('si la sesión no se pudo cerrar, lo dice y no sale: la pantalla sigue como estaba', async () => {
+    const user = userEvent.setup()
+    const repositorio = fast()
+    repositorio.sesion.salir = async () => { throw new Error('sin conexión') }
+    renderApp('/cuenta', repositorio)
+    await user.click(await screen.findByRole('button', { name: 'Salir' }))
+    expect(await screen.findByText('No pudimos cerrar la sesión. Probá otra vez.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Ingresar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
+    expect(document.documentElement.dataset.transicion).toBeUndefined()
+  })
 })
 
 describe('Cuenta y casos guardados', () => {

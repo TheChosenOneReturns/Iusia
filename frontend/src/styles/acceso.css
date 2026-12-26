@@ -1,7 +1,7 @@
 /* Acceso: ingresar, crear la cuenta y recuperar la contraseña (`AccesoPages`). */
 
-/* La escena llega hasta el borde: también debajo del lugar de la barra de desplazamiento. */
-:root:has(.acceso) { background: var(--ink-night); }
+/* La escena llega hasta el borde: no guarda lugar para la barra de desplazamiento. */
+:root:has(.acceso) { scrollbar-gutter: auto; background: var(--ink-night); }
 
 /* ── La sala (DESIGN.md §11.1): una sola escena de noche en los dos temas. La marca, los carteles y el palacio a la
    izquierda; la tarjeta a la derecha, con el mazo grabado detrás. */
@@ -12,15 +12,23 @@
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   min-block-size: 100dvh;
   background: var(--ink-night);
+  /* Todo se mide con el palacio: `--eje` es el centro del templo y `--u`, una unidad del dibujo (2400 × 900, con la punta del
+     frontón a 582 del pie). El templo ocupa dos tercios del alto y el ala derecha llega siempre al borde. */
+  --eje: 26%;
+  --u: max(66dvh / 582, 74vw / 1740);
+  /* Cómo llegan la tarjeta y el mazo; al volver de la aplicación ya están. */
+  --llega: 1500ms;
+  --llega-tras: 260ms;
 }
 
+.acceso[data-vuelta] { --llega: 1ms; --llega-tras: 0ms; }
+
+/* En la computadora la escena queda quieta aunque el formulario sea más alto que la pantalla. */
 .acceso-tinta {
-  position: absolute;
+  position: fixed;
   isolation: isolate;
   z-index: -1;
   inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   overflow: hidden;
   color: var(--text-on-ink-accent);
   background:
@@ -41,21 +49,22 @@
   will-change: transform, opacity;
 }
 
-.acceso-tinta-contenido {
-  grid-column: 1;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: clamp(1.75rem, 5.5vh, 3.25rem);
-  padding: clamp(3.5rem, 13vh, 8.5rem) 2rem 2rem;
-  text-align: center;
+/* La marca corona el frontón, con los rayos detrás; los carteles cuelgan delante de las columnas. */
+.acceso-identidad,
+.carteles {
+  position: absolute;
+  inset-inline-start: var(--eje);
+  translate: -50% 0;
 }
 
 .acceso-identidad {
+  inset-block-end: calc(600 * var(--u));
   display: grid;
   justify-items: center;
-  gap: 1rem;
+  gap: clamp(0.5rem, 1.6vh, 1rem);
 }
+
+.acceso-identidad .marca { inline-size: clamp(4rem, 12.5vh, 7rem); block-size: auto; aspect-ratio: 1; }
 
 .acceso-sello {
   position: relative;
@@ -90,21 +99,22 @@
   background: linear-gradient(90deg, transparent, #e4d8ff 18%, #fff 50%, #e4d8ff 82%, transparent);
 }
 
-/* El palacio en panorámica ocupa el pie de su mitad y se pierde hacia la tarjeta. */
+/* El palacio llena la escena, de borde a borde, y se apaga apenas detrás de la tarjeta. */
 .acceso-palacio {
   position: absolute;
-  inset-inline: 0 48%;
   inset-block-end: 0;
-  block-size: 52%;
+  inset-inline-start: calc(var(--eje) - 640 * var(--u));
+  inline-size: calc(2400 * var(--u));
+  aspect-ratio: 2400 / 900;
   pointer-events: none;
-  mask: linear-gradient(90deg, #000 78%, transparent);
 }
 
 /* ── Los carteles: tres fojas apiladas que van pasando ── */
 .carteles {
+  inset-block-start: calc(100% - 392 * var(--u));
   display: grid;
   gap: 1.125rem;
-  inline-size: min(100%, 26.5rem);
+  inline-size: min(40vw, 26.5rem);
 }
 
 .carteles-pila {
@@ -364,10 +374,13 @@
   .acceso-aurora { animation: acceso-aurora-deriva 18s ease-in-out infinite alternate; }
   .acceso-tinta[data-paused] :is(.acceso-aurora, .sello-rueda, .aro-giro, .sala-martillo, .carteles-marcas i::after) { animation-play-state: paused; }
 
-  .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
-  .carteles { animation: veredicto-dato 620ms var(--ease-out) 1300ms both; }
+  .acceso:not([data-vuelta]) .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
+  /* Al volver esperan a que termine el cruce: están justo en el camino de la cámara. */
+  .carteles { animation: veredicto-dato 620ms var(--ease-out) var(--llegan-carteles, 1300ms) both; }
+  .acceso[data-vuelta] { --llegan-carteles: 120ms; }
+  :root[data-transicion] .acceso[data-vuelta] .carteles { animation-play-state: paused; }
   /* Lo que la tarjeta y el martillo hacen al resolver se suma a su llegada: si la reemplazara, al terminar volverían a entrar. */
-  .acceso-card { animation: acceso-card-entra 520ms var(--ease-out) backwards; }
+  .acceso-card { animation: acceso-card-entra min(520ms, var(--llega)) var(--ease-out) backwards; }
 
   .acceso-tinta[data-obra] .nombre-iusia-ius { animation: nombre-destello 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) 5.7s both; }
   .acceso-tinta[data-obra] .nombre-iusia-ius::after { animation: nombre-filete 900ms cubic-bezier(0.3, 0.6, 0.35, 1) 1.25s both; }
@@ -386,17 +399,24 @@
   .carteles:has(.carteles-pila:hover) .carteles-marcas i::after { animation-play-state: paused; }
 
   /* El mazo llega desde arriba y queda en guardia, con un vaivén apenas. */
-  .sala-base { animation: sala-base-llega 900ms var(--ease-out) 260ms backwards; }
-  .sala-martillo { animation: sala-llega 1500ms cubic-bezier(0.2, 0.8, 0.25, 1) 260ms backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate; }
+  .sala-base { animation: sala-base-llega min(900ms, var(--llega)) var(--ease-out) var(--llega-tras) backwards; }
+  .sala-martillo { animation: sala-llega var(--llega) cubic-bezier(0.2, 0.8, 0.25, 1) var(--llega-tras) backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate; }
 
-  .sala-mazo[data-hace="admite"] .sala-martillo { animation: sala-llega 1500ms cubic-bezier(0.2, 0.8, 0.25, 1) 260ms backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate, sala-golpe 1500ms cubic-bezier(0.3, 0, 0.5, 1) forwards; }
+  .sala-mazo[data-hace="admite"] .sala-martillo { animation: sala-llega var(--llega) cubic-bezier(0.2, 0.8, 0.25, 1) var(--llega-tras) backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate, sala-golpe 1500ms cubic-bezier(0.3, 0, 0.5, 1) forwards; }
   .sala-mazo[data-hace="admite"] .sala-base { animation: sala-acusa 700ms 415ms both; }
   .sala-mazo[data-hace="admite"] .sala-onda { animation: sala-onda 1100ms cubic-bezier(0.15, 0.7, 0.3, 1) 420ms both; }
   .sala-mazo[data-hace="admite"] .sala-onda.es-segunda { animation-delay: 560ms; }
-  .sala-mazo[data-hace="rechaza"] .sala-martillo { animation: sala-llega 1500ms cubic-bezier(0.2, 0.8, 0.25, 1) 260ms backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate, sala-orden 1300ms cubic-bezier(0.6, 0, 1, 0.7); }
+  .sala-mazo[data-hace="rechaza"] .sala-martillo { animation: sala-llega var(--llega) cubic-bezier(0.2, 0.8, 0.25, 1) var(--llega-tras) backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate, sala-orden 1300ms cubic-bezier(0.6, 0, 1, 0.7); }
 
-  .acceso[data-resuelve="admite"] .acceso-card { animation: acceso-card-entra 520ms var(--ease-out) backwards, acceso-recibe 520ms 415ms; }
-  .acceso[data-resuelve="rechaza"] .acceso-card { animation: acceso-card-entra 520ms var(--ease-out) backwards, acceso-niega 460ms 140ms; }
+  .acceso[data-resuelve="admite"] .acceso-card { animation: acceso-card-entra min(520ms, var(--llega)) var(--ease-out) backwards, acceso-recibe 520ms 415ms; }
+  .acceso[data-resuelve="rechaza"] .acceso-card { animation: acceso-card-entra min(520ms, var(--llega)) var(--ease-out) backwards, acceso-niega 460ms 140ms; }
+  /* Con el golpe se corren los carteles y se ve la puerta del palacio, que se ilumina (palacio.css): por ahí se entra. */
+  .acceso[data-resuelve="admite"] .carteles .cartel { animation: cartel-se-corre 460ms cubic-bezier(0.5, 0, 0.75, 0) 400ms forwards; }
+  .acceso[data-resuelve="admite"] .cartel[data-lugar="0"] { --corre: -70%, 1rem; --gira: -9deg; }
+  .acceso[data-resuelve="admite"] .cartel[data-lugar="1"] { --corre: 64%, 0.5rem; --gira: 9deg; }
+  .acceso[data-resuelve="admite"] .cartel[data-lugar="2"] { --corre: -12%, -5rem; --gira: 4deg; }
+  .acceso[data-resuelve="admite"] .carteles-marcas { opacity: 0; transition: opacity 200ms ease 400ms; }
+
   .acceso-resuelto { animation: acceso-estampa 300ms cubic-bezier(0.3, 1.4, 0.5, 1) 430ms both; }
   .acceso-resuelto[data-tipo="rechaza"] { animation-delay: 360ms; }
 }
@@ -446,6 +466,8 @@
 @keyframes cartel-aparece { from { opacity: 0; } }
 @keyframes cartel-sella { from { opacity: 0; transform: scale(2) rotate(-24deg); } }
 
+@keyframes cartel-se-corre { to { opacity: 0; transform: translate(var(--corre)) rotate(var(--gira)); } }
+
 @keyframes sala-base-llega { from { opacity: 0; transform: translateY(2.5rem); } }
 @keyframes sala-llega { from { opacity: 0; transform: rotate(44deg); } }
 @keyframes sala-guardia { from { transform: rotate(21deg); } to { transform: rotate(22.6deg); } }
@@ -481,13 +503,6 @@
   100% { opacity: 0; scale: 2.3; }
 }
 
-/* ── En una pantalla baja, la marca se achica antes que los carteles ── */
-@media (height < 44rem) and (width >= 48rem) {
-  .acceso-tinta-contenido { padding-block-start: clamp(1.75rem, 8vh, 3.5rem); gap: 1.25rem; }
-  .acceso-identidad { gap: 0.625rem; }
-  .acceso-identidad .marca { inline-size: 5rem; block-size: 5rem; }
-}
-
 /* ── En el teléfono: la marca arriba, el mazo asoma detrás y golpea el borde de la tarjeta ── */
 @media (width < 60rem) {
   .acceso {
@@ -495,10 +510,11 @@
     grid-template-rows: auto 1fr;
   }
 
-  .acceso-tinta { grid-template-columns: minmax(0, 1fr); }
-  .acceso-tinta-contenido { padding: clamp(1.25rem, 3vh, 2rem) 1.25rem 0; justify-items: start; }
-  .acceso-identidad { grid-auto-flow: column; align-items: center; gap: 0.875rem; }
-  .acceso-identidad .marca { inline-size: 3rem; block-size: 3rem; }
+  .acceso { --eje: 50%; --u: 112vw / 720; --alto: clamp(12.5rem, 30vh, 16rem); }
+  .acceso-tinta { position: absolute; }
+  .acceso-identidad { inset: clamp(1.25rem, 3vh, 2rem) auto auto 1.25rem; translate: none; grid-auto-flow: column; align-items: center; gap: 0.875rem; }
+  .acceso-identidad .marca { inline-size: 3rem; }
+  .acceso-nombre-grande { --letra-marca: 2.25rem; }
   .acceso-nombre-grande .nombre-iusia-ius::after { inset-block-end: -0.14em; }
   .carteles, .aros { display: none; }
 
@@ -506,12 +522,15 @@
     grid-column: 1;
     grid-row: 2;
     place-items: start center;
-    padding-block-start: clamp(12.5rem, 30vh, 16rem);
+    padding-block-start: var(--alto);
   }
 
-  .acceso-palacio { inset-inline: 0; inset-block: 0 auto; block-size: clamp(12.5rem, 30vh, 16rem); mask: linear-gradient(transparent 3.75rem, #000 6rem 62%, transparent); opacity: 0.7; }
+  /* La punta del frontón asoma debajo del nombre; el resto del templo sigue detrás de la tarjeta. */
+  .acceso-palacio { inset-block: calc(4.75rem - 318 * var(--u)) auto; }
+  /* Se pierde hacia abajo, a los costados de la tarjeta. Va en cada capa: en el palacio entero taparía el mazo. */
+  .acceso-palacio :is(.palacio, .palacio-lumbre) { mask: linear-gradient(#000 66%, transparent 97%); }
   /* La base queda detrás de la tarjeta: el martillo golpea en su borde. El tamaño sale del lugar que queda debajo del nombre. */
-  .sala-mazo { --alto: clamp(12.5rem, 30vh, 16rem); --ancho: calc((var(--alto) - 5rem) * 1.83); inset-block: calc(var(--alto) - var(--ancho) * 0.545) auto; inset-inline-start: max(24%, 50% - 9rem); inline-size: var(--ancho); }
+  .sala-mazo { --ancho: calc((var(--alto) - 5rem) * 1.83); inset-block: calc(var(--alto) - var(--ancho) * 0.545) auto; inset-inline-start: max(24%, 50% - 9rem); inline-size: var(--ancho); }
 }
 
 @media (forced-colors: active), print {

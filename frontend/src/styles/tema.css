@@ -146,7 +146,7 @@
   --letra-pantalla: clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem);
   --letra-portada: clamp(2.125rem, 1.4rem + 2.2vw, 3.375rem);
   --letra-importe: clamp(2.35rem, 1.5rem + 3.1vw, 4rem);
-  --letra-marca: clamp(2.25rem, 1.35rem + 3.9vw, 5rem); /* el nombre, en el acceso */
+  --letra-marca: min(clamp(2.25rem, 1.35rem + 3.9vw, 5rem), 9.5vh); /* el nombre, en el acceso */
 
   --radio-1: 0.625rem; /* controles y recuadros adentro de una tarjeta */
   --radio-dentro: calc(var(--radio-1) - 0.1875rem); /* una pieza pegada al borde de un control */

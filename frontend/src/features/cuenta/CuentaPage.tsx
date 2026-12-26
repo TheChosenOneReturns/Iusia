@@ -30,13 +30,12 @@ import { useSonido } from '../../lib/sonido'
 import { elegirAnimaciones, movimientoPermitido, useModoMovimiento, usePreferenciaAnimaciones, type PreferenciaAnimaciones } from '../../lib/movimiento'
 import { retratoPorDefecto, retratos, setRetrato, useMiRetrato } from '../../lib/retrato'
 import { setThemePreference, useThemePreference } from '../../lib/theme'
-import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
+import { useSalir } from '../../lib/casos/useSalir'
 import { puedeGuardar, tieneContrasena, type Confirmacion, type Integrante, type Invitacion, type Sesion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { guardarArchivo } from '../../lib/guardarArchivo'
-import { salirConTransicion } from '../../lib/viewTransition'
 import { NewPassword } from '../acceso/AccesoPages'
 import { passwordOk } from '../acceso/password'
 
@@ -648,7 +647,7 @@ const horaDeVencimiento = (iso: string) => {
 
 export function CuentaPage() {
   const session = useSession()
-  const navigate = useNavigate()
+  const salir = useSalir()
   const { hash } = useLocation()
   const { sesion, conSesion, refrescar } = session
   const retrato = useMiRetrato(sesion?.usuario.id ?? '')
@@ -691,13 +690,6 @@ export function CuentaPage() {
     boton?.scrollIntoView?.({ block: 'center' })
   }
 
-  const salir = async () => {
-    if (!(await antesDeDejarElCaso())) return
-    salirConTransicion(
-      () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
-      () => void navigate('/ingresar', { replace: true }),
-    )
-  }
 
   return (
     <div className="cuenta">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import {
   ArrowLeft,
   Building2,
@@ -16,16 +16,14 @@ import {
 } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import { useDataVersion } from '../../api/useDataVersion'
-import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { empezarGuia } from '../../lib/guia'
 import { useSession } from '../../lib/casos/session'
+import { useSalir } from '../../lib/casos/useSalir'
 import { useMiRetrato } from '../../lib/retrato'
 import { formatPeriodo } from '../../lib/format'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { golpeDeMazo, useSonido } from '../../lib/sonido'
 import { setThemePreference, useThemePreference } from '../../lib/theme'
-import { showToast } from '../../lib/toast'
-import { salirConTransicion } from '../../lib/viewTransition'
 import { Avatar } from '../ui/Avatar'
 import { centerOf, themeOptions } from '../../lib/themeOptions'
 import { ShellLink } from './ShellLink'
@@ -98,7 +96,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
   const session = useSession()
   const retrato = useMiRetrato(session.sesion?.usuario.id ?? '')
   const { pathname } = useLocation()
-  const navigate = useNavigate()
+  const salirDeLaCuenta = useSalir()
   const vigente = useDataVersion()
   const preference = useThemePreference()
   const [sonido, setSonido] = useSonido()
@@ -167,13 +165,9 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
   const rol = sesion.rol === 'titular' ? 'Titular' : 'Integrante'
   const tema = themeOptions.find(({ value }) => value === preference) ?? themeOptions[2]
 
-  const salir = async () => {
+  const salir = () => {
     setAbierto(false)
-    if (!(await antesDeDejarElCaso())) return
-    salirConTransicion(
-      () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
-      () => void navigate('/ingresar', { replace: true }),
-    )
+    void salirDeLaCuenta()
   }
 
   return (
@@ -222,7 +216,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
                 <Renglon icono={Compass} titulo="Cómo funciona tu cuenta" onClick={() => { cerrar(true); empezarGuia('/cuenta') }} />
               </ul>
               <ul role="list" className="cuenta-menu-lista is-final">
-                <Renglon icono={LogOut} titulo="Salir" onClick={() => void salir()} />
+                <Renglon icono={LogOut} titulo="Salir" onClick={salir} />
               </ul>
               <p className="cuenta-menu-pie">
                 {vigente ? <>Datos oficiales a {formatPeriodo(vigente)}</> : 'Datos oficiales'}

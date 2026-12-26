@@ -212,7 +212,7 @@ Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 
 | Grabado | Qué es | Dónde |
 | --- | --- | --- |
-| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada con enlosado en perspectiva, urnas y faroles, en panorámica (2400 × 640). En el acceso se construye por fases (§11.1) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
+| `palacio.svg` | El templo con dos alas de ventanas en arco, una fila de faroles, el cielo rayado y una explanada con enlosado en perspectiva (2400 × 900). El eje del templo está en 640, a la izquierda: a la derecha quedan el ala larga y el cielo, detrás del mazo y de la tarjeta. En el acceso se construye por fases (§11.1) | El acceso: **llena la pantalla**. Su escala es `--u` y su eje, `--eje` (§21.1bv) |
 | `columna.svg` | Una columna sola sobre su pedestal, la «I» de *ius* | El pie del riel |
 | `balanza.svg` | La balanza nivelada con un sol de rayos detrás y laureles | La tarjeta del menú de la cuenta |
 | `biblioteca.svg` | Tres estantes de códigos, con el fondo del mueble rayado | La portada de Cuenta, repetida a lo ancho y más intensa a la derecha |
@@ -791,7 +791,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - El trazo va en el holograma de la casa (jade, cian, violeta, lila y pervinca) al 30 %. Los aros se desvanecen hacia abajo (máscara del 44 % al 76 %), así rodean la marca sin pasar por detrás del nombre ni del lema.
     - Ocupan `clamp(20rem, 32vw, 27rem)`; en el teléfono, 11,5rem alrededor de la marca chica.
     - Con movimiento reducido aparecen trazados y quietos. Con la pestaña oculta, el giro se pausa. Al imprimir y con colores forzados no están.
-  - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
+  - En toda la pantalla (desde la T-256; antes, el 55 % de abajo), **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), más tenue detrás del nombre. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
     1. las líneas de trazado (horizonte y eje), que después quedan tenues;
     2. la explanada con su enlosado en perspectiva;
     3. la escalinata y los zócalos;
@@ -818,7 +818,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
       - **El sello en limpio** (desde el 2026-12-08). Dentro del palacio, el sello queda bajo el desvanecido del cielo y al 40 %: se veía como una mancha borrosa.
         - Ahora sus aros (las tres epitrocoides y el círculo) van también en un medallón propio, nítido y sin máscara. Aparece con la luz del sello: crece hasta 1,14 y se asienta.
         - Cada aro gira en su capa, a 26, 35, 44 y 53 s por vuelta y alternando el sentido. Brilla al pasar por la misma luz quieta que los aros de la marca, con un halo lila.
-        - El medallón se ubica sobre el dibujo con unidades de contenedor (`.sello-capa`, `container-type: size`), con la misma cuenta que `xMidYMax slice`: unidad = máx(ancho / 2400, alto / 640), centro horizontal y 518 unidades sobre el pie. Medido a 1440, 1920, 768, 844 y 390 px de ancho, cae justo sobre el sello (0 px de diferencia).
+        - El medallón se ubica sobre el dibujo en porcentajes de su lienzo de 2400 × 900 (`.sello-medallon`): como el palacio ya no se recorta, no hace falta calcular su escala aparte.
         - El contenedor no va en `.palacio-obra`: la contención armaría un contexto de apilado propio, el palacio pasaría por delante del texto y la luz rasante dejaría de mezclarse con el fondo.
         - Primero se probó girarlo dentro del SVG del palacio: costaba un 12 % del hilo principal con la página quieta, aun a pasos (`steps()`). En capas, 0,5 %.
       - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido o en modo liviano (§15.5) no hay luces ni recorrido: el palacio aparece terminado, y la lumbre y el sello, quietos. Si el modo liviano se activa a mitad de la obra, el palacio se completa de una vez.
@@ -826,7 +826,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - Sin cartel.
   - A la derecha, el formulario, en una tarjeta de papel sobre la escena. El mazo ya no va junto al título: es parte del fondo (§21.1bv).
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario. Los aros rodean la marca chica (11,5rem) y se desvanecen antes del formulario.
+- **Móvil:** la misma escena en vertical. La marca y el nombre van arriba, el templo queda centrado y el mazo cuelga entre el nombre y la tarjeta (§21.1bv). El palacio se pierde a los costados del formulario.
   - Revisado el 2026-12-08 en 360 × 640, 390 × 844 («Ingresar» y «Crear cuenta»), el teléfono acostado (844 × 390) y la tableta (768 × 1024): sin desborde horizontal.
   - Con la CPU cuatro veces más lenta, la obra va a unos 22 cuadros por segundo en el teléfono. Lo que pesa es pintar el palacio, no los aros: sacarlos cambia de 21 a 23. Pasadas más grandes ganan poco (26) y pierden detalle, así que se dejaron como están.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
@@ -1370,7 +1370,7 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - el fondo de seguridad entra enseguida, en 600 ms (antes, 1,4 s); el filete y la viñeta arrancan cuando la hoja ya entró, a los 420 y 450 ms;
   - sin View Transition, `.pantalla[data-entra]` con un fundido corto;
   - nunca `view-transition-name` en el título.
-- **Acceso ⇄ plataforma:** el mazo de la escena golpea, el panel de tinta se vuelve el riel (720 ms), el sello viaja al del riel y la tarjeta, ya sellada, se retira.
+- **Acceso ⇄ plataforma:** se entra y se sale **por la puerta del palacio** (960 ms, `lib/puerta.ts`). Al entrar, la fachada se acerca hasta que la puerta es la pantalla, y adentro está la aplicación; al salir, el mismo camino hacia atrás. El sello viaja al del riel. Las reglas, en §21.1bv.
 - **La marca se levanta** (acceso, 1,4 s): el sello aparece girando apenas, el plinto y la basa suben, el fuste crece desde abajo, se trazan las estrías, el equino y el ábaco bajan, el sello se imprime con una onda lila y un brillo lo cruza.
 - **Tablas:** las primeras 12 filas, escalonadas cada 20 ms; los filtros, con View Transition por fila hasta 60 filas; la marca de recálculo, en 1,2 s.
 - **Retroalimentación:**
@@ -2437,9 +2437,23 @@ Pedido del humano: solo el nombre a la izquierda, carteles más dinámicos, el m
   - **Rechaza:** dos golpes cortos, a 210 ms, y el sello «No ha lugar». El mensaje de siempre dice qué pasó; el sello no reemplaza nada. Se borra al corregir un campo.
   - Cada movimiento se suma a la lista de `animation` y no la reemplaza: si la llegada sale de la lista, vuelve a correr al terminar y la tarjeta parpadea. Los golpes no dicen de dónde salen ni adónde vuelven, así empalman con el vaivén.
   - En el teléfono cuelga entre el nombre y la tarjeta, y golpea en su borde. Su tamaño sale del lugar que queda.
+- **El palacio llena la escena.** Pedido del humano: «está muy chico, queda un poco raro». El templo corona su eje con la marca, los carteles cuelgan entre sus columnas y el ala derecha llega al borde, detrás del mazo y de la tarjeta.
+  - Todo se mide con dos valores de `.acceso`: `--eje`, el centro del templo (26 % del ancho; en el teléfono, la mitad), y `--u`, lo que mide una unidad del dibujo. Un elemento nuevo de la escena se ubica con ellos, así sigue al palacio en cualquier pantalla.
+  - En una ventana baja, la escena queda fija y se desplaza solo la tarjeta.
+- **Entrar y salir por la puerta** (`lib/puerta.ts`, bajo `:root[data-transicion]` en `movimiento.css`). Pedido del humano: una transición mejor, y que la salida no «amague a romperse».
+  - **Entrar:** al admitir, la puerta se ilumina. La fachada se acerca, la tarjeta y el mazo pasan por el costado y por el hueco se ve la aplicación, que termina de crecer antes de que el hueco llegue a los bordes.
+  - **Salir:** la sesión se cierra primero en el servidor. Después, la aplicación se achica hasta caber en la puerta, la tarjeta llega y la puerta se cierra. Los carteles vuelven al terminar. «Saliste de tu cuenta.» se lee con el acceso ya a la vista.
+  - Al volver, el palacio se monta terminado (`data-vuelta`): se fotografía la sala entera, no una a medio construir.
+  - Qué se anima en cada sentido no es lo mismo, y no es un detalle. Al entrar, el recorte de la fachada queda quieto y solo cambia su escala, porque el navegador está ocupado montando Inicio y un recorte animado se traba. Al salir se recorta la foto de la aplicación: recortar la pantalla nueva, que sigue viva, la pintaba en pedazos.
+  - **Espera a estar lista.** En un navegador recién abierto, la placa de video tarda medio segundo en preparar la primera transición. El cruce arranca en pausa, con la puerta encendida, y avanza tras 90 ms sin cuadros largos (1,2 s como máximo).
+  - Al terminar, el cruce suelta sus animaciones: si quedaran puestas, la navegación siguiente heredaría sus medidas.
+  - Salir gana siempre. Si otra navegación se adelanta mientras se prepara el cruce, la pantalla pasa igual al acceso, sin transición: la sesión ya está cerrada.
+  - Con movimiento reducido o en modo liviano no hay puerta: las pantallas se funden.
 - **Con movimiento reducido** la escena está quieta: queda el sello, y el sonido si está encendido.
 - **Los colores** de la escena son `--sala-*` y el tamaño del nombre, `--letra-marca` (tema.css).
-- **Medido** en producción: 165 cuadros por segundo en reposo, más de 120 al golpear y 72 mientras se construye el palacio, como antes. Con la CPU cuatro veces más lenta, la construcción baja a 27 (antes, 39) y el resto no cambia.
+- **Medido** en producción: 165 cuadros por segundo en reposo y más de 120 al golpear.
+  - El palacio más grande cuesta lo mismo que el anterior: 97 cuadros por segundo mientras se construye (antes, 91) y 25 con la CPU cuatro veces más lenta, igual que antes.
+  - Entrar y salir van a 160, con el peor cuadro en 12 ms. En un navegador recién abierto, la primera entrada espera 1,2 s con la puerta encendida y tiene un cuadro de 121 ms.
 
 ### 21.2 Pendiente
 

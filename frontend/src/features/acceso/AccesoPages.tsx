@@ -12,7 +12,7 @@ import { useSession } from '../../lib/casos/session'
 import { CasosError, type InvitacionRecibida, type Sesion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
 import { passwordOk, requirements } from './password'
-import { navigateWithTransition } from '../../lib/viewTransition'
+import { estaSaliendo, navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { ArosDelSello } from '../../components/brand/ArosDelSello'
 import { Marca } from '../../components/brand/Marca'
@@ -43,10 +43,12 @@ const SELLO = { admite: 'Ha lugar', rechaza: 'No ha lugar' } as const
 function AccessLayout({ title, intro, children, resolucion }: { title: string; intro: ReactNode; children: ReactNode; resolucion?: Resolucion }) {
   const [hidden, setHidden] = useState(false)
   // Se construye la primera vez de la carga; al pasar de «Ingresar» a «Crear cuenta» aparece ya construido.
-  const primeraVez = usePrimeraVez('acceso-palacio')
+  // Al salir de la cuenta la sala ya está armada: la cámara retrocede por la puerta y la encuentra entera.
+  const [vuelta] = useState(estaSaliendo)
+  const primeraVez = usePrimeraVez('acceso-palacio') && !vuelta
   // El palacio llega cuando el navegador queda libre: primero el formulario, que es lo que se usa. Sin un motor que
   // dibuje (matchMedia ausente, como en las pruebas), no se monta.
-  const [palacio, setPalacio] = useState(false)
+  const [palacio, setPalacio] = useState(vuelta)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     // Su chunk se pide ya, junto con el formulario: cuando el navegador queda libre, el palacio está listo para montarse
@@ -79,7 +81,7 @@ function AccessLayout({ title, intro, children, resolucion }: { title: string; i
   }, [])
 
   return (
-    <div className="acceso" data-resuelve={resolucion?.tipo}>
+    <div className="acceso" data-resuelve={resolucion?.tipo} data-vuelta={vuelta || undefined}>
       <aside className="acceso-tinta" data-paused={hidden || undefined} data-obra={primeraVez || undefined} aria-hidden="true">
         <span className="acceso-aurora" />
         {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. */}
@@ -89,17 +91,15 @@ function AccessLayout({ title, intro, children, resolucion }: { title: string; i
           </Suspense>
         )}
         <MazoDeFondo resolucion={resolucion} />
-        <div className="acceso-tinta-contenido">
-          <div className="acceso-identidad">
-            {/* Los aros de la roseta rodean la marca y llegan con el palacio, así destellan con su sello. */}
-            <span className="acceso-sello">
-              {palacio && <ArosDelSello animar={primeraVez} />}
-              <Marca tamano={104} animar className="acceso-marca" />
-            </span>
-            <p className="acceso-nombre-grande"><NombreIusia /></p>
-          </div>
-          <Carteles pasan={movimientoPermitido()} />
+        <div className="acceso-identidad">
+          {/* Los aros de la roseta rodean la marca y llegan con el palacio, así destellan con su sello. */}
+          <span className="acceso-sello">
+            {palacio && <ArosDelSello animar={primeraVez} />}
+            <Marca tamano={104} animar={!vuelta} className="acceso-marca" />
+          </span>
+          <p className="acceso-nombre-grande"><NombreIusia /></p>
         </div>
+        <Carteles pasan={movimientoPermitido()} />
       </aside>
       <main className="acceso-papel">
         <div className="acceso-papel-tema">

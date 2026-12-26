@@ -15,8 +15,15 @@ const require = createRequire(join(frontend, 'package.json'))
 const { chromium } = require('@playwright/test')
 const [, , capturas, salida] = process.argv
 
-/** Un grabado de la casa, adentro de la página: en el PDF queda en líneas, no en puntos. Las cuatro láminas son solo de acá. */
-const rutaDe = (nombre) => nombre.startsWith('laminas/') ? join(aca, `${nombre}.svg`) : join(frontend, `src/assets/grabados/${nombre}.svg`)
+/**
+ * Un grabado de la casa, adentro de la página: en el PDF queda en líneas, no en puntos. Las cuatro láminas son solo de acá.
+ * La tapa lleva el palacio del sitio, con el templo al medio; el de la aplicación lo tiene a la izquierda, para el acceso.
+ */
+const rutaDe = (nombre) => {
+  if (nombre.startsWith('laminas/')) return join(aca, `${nombre}.svg`)
+  if (nombre === 'palacio') return join(aca, '..', '..', 'sitio', 'src', 'grabados', 'palacio.svg')
+  return join(frontend, `src/assets/grabados/${nombre}.svg`)
+}
 const grabado = (nombre, clase = '', encaje = 'xMidYMid meet') => readFileSync(rutaDe(nombre), 'utf8')
   .replace('<svg ', `<svg class="grabado ${clase}" preserveAspectRatio="${encaje}" aria-hidden="true" `).replace('stroke="#000"', 'stroke="currentColor"')
 /** Una captura de la aplicación. `corte` saca de cada borde ese porcentaje: arriba, derecha, abajo, izquierda. */

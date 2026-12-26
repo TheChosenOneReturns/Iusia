@@ -8,8 +8,10 @@
 
 .palacio-lienzo {
   mask:
-    linear-gradient(to bottom, transparent 0%, #000 34%),
+    linear-gradient(to bottom, transparent 0%, #000 46%),
+    radial-gradient(17% 30% at 26.67% 17%, rgb(0 0 0 / 0.3) 40%, #000 100%),
     var(--tinta-irregular) 0 0 / 220px repeat;
+  /* Se aclara donde va el nombre y se pierde en lo alto del cielo. */
   mask-composite: intersect;
 }
 
@@ -21,14 +23,14 @@
   block-size: 100%;
 }
 
-.palacio-lienzo .palacio { opacity: 0.4; }
+.palacio-lienzo .palacio { opacity: 0.5; }
 
 /* La lumbre: luz lila detrás del templo, más viva al pie, que queda encendida y tenue. */
 .palacio-lumbre {
   background:
-    radial-gradient(26% 62% at 50% 86%, rgb(222 206 255 / 0.26), rgb(160 132 255 / 0.1) 58%, transparent 100%),
-    radial-gradient(58% 44% at 50% 100%, rgb(109 125 255 / 0.18), transparent 100%);
-  transform-origin: 50% 100%;
+    radial-gradient(17% 46% at 26.67% 88%, rgb(222 206 255 / 0.26), rgb(160 132 255 / 0.1) 58%, transparent 100%),
+    radial-gradient(58% 34% at 40% 100%, rgb(109 125 255 / 0.18), transparent 100%);
+  transform-origin: 26.67% 100%;
 }
 
 /* La luz rasante: un haz en diagonal que cruza el lienzo una vez, mientras se construye. Son dos capas con el mismo
@@ -142,24 +144,37 @@
   100% { opacity: 0.6; transform: none; }
 }
 
-/*
- * El sello del frontón en limpio (2026-12-08): un medallón sobre el dibujo, sin el desvanecido del cielo. Se ubica con
- * unidades del contenedor, con la misma cuenta que preserveAspectRatio="xMidYMax slice": la escala es la mayor entre
- * ancho / 2400 y alto / 640, el sello está en el centro horizontal y a 518 unidades del pie. Cada aro gira en su capa,
- * así el giro no repinta nada.
- */
-/* Una capa propia, del tamaño del lienzo y detrás del texto como las demás, que hace de contenedor para las medidas.
-   No va en .palacio-obra: con `container-type` armaría su propio contexto de apilado y la luz rasante dejaría de
-   mezclarse con el fondo. */
-.sello-capa { container-type: size; }
+/* La puerta del templo, entre las dos columnas del medio. Al admitir se ilumina y por ahí pasa la cámara. */
+.palacio-obra > .palacio-puerta {
+  inset: 64.2% auto auto 25.3%;
+  inline-size: 2.75%;
+  block-size: 23.4%;
+  background: linear-gradient(180deg, #fff, #efe6ff 55%, #d6c3ff);
+  --c: rgb(214 195 255 / 0.55);
+  box-shadow: 0 0 calc(26 * var(--u)) calc(7 * var(--u)) var(--c);
+  opacity: 0;
+}
 
+@media (prefers-reduced-motion: no-preference) {
+  .acceso[data-resuelve="admite"] .palacio-puerta { animation: puerta-se-abre 560ms ease-out 440ms forwards; }
+  /* Al volver, se cierra cuando termina el cruce. */
+  .acceso[data-vuelta] .palacio-puerta { animation: puerta-se-cierra 700ms ease-in backwards; }
+  :root[data-transicion] .acceso[data-vuelta] .palacio-puerta { animation-play-state: paused; }
+}
+
+@keyframes puerta-se-abre { from { opacity: 0; transform: scaleX(0.04); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes puerta-se-cierra { from { opacity: 1; } }
+
+/*
+ * El sello del frontón en limpio (2026-12-08): un medallón sobre el dibujo, sin el desvanecido del cielo, de 60 unidades de
+ * lado y centrado en 640, 382 (de 2400 × 900). Cada aro gira en su capa, así el giro no repinta nada.
+ */
 .sello-medallon {
-  --unidad: max(calc(100cqw / 2400), calc(100cqh / 640));
   position: absolute;
-  inset-inline-start: calc(50% - 30 * var(--unidad));
-  inset-block-start: calc(100cqh - (518 + 30) * var(--unidad));
-  inline-size: calc(60 * var(--unidad));
-  block-size: calc(60 * var(--unidad));
+  inset-inline-start: calc(100% * 610 / 2400);
+  inset-block-start: calc(100% * 352 / 900);
+  inline-size: calc(100% * 60 / 2400);
+  aspect-ratio: 1;
   opacity: 0.9;
 }
 
