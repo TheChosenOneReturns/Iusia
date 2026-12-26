@@ -415,7 +415,7 @@ Debajo, **Componentes y topes:** PBU, PC y PAP con sus años y su importe, el ha
 
 ### Las anclas
 
-Una fila para saltar a cada parte: Veredicto y componentes, Cobro del mes, Requisitos y avisos (con su cantidad) y Trazabilidad (con la cantidad de pasos).
+Una fila para saltar a cada parte: Veredicto, Cobro del mes, Requisitos y avisos (con su cantidad) y Trazabilidad (con la cantidad de pasos).
 
 ### Cobro del mes de alta
 

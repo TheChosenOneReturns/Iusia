@@ -7,6 +7,8 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
   CloudUpload,
   FileSpreadsheet,
   Gavel,
@@ -564,7 +566,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
   const anchorItems = useMemo(() => {
     if (!result) return []
     return [
-      { id: 'haber-veredicto', label: 'Veredicto y componentes' },
+      { id: 'haber-veredicto', label: 'Veredicto' },
       ...(criterion && comparison?.result ? [{ id: 'comparacion-section', label: 'Comparativa' }] : []),
       ...(result.requisitos.length > 0 || result.advertencias.length > 0
         ? [{ id: 'requisitos-section', label: 'Requisitos y avisos', count: result.requisitos.length || result.advertencias.length }]
@@ -761,8 +763,10 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
               items={anchorItems}
               onSelect={openAndScroll}
               trailing={moduleIds.length > 0 && (
-                <button type="button" className="boton-chico section-anchors-toggle" onClick={toggleAllModules}>
-                  {anyClosed ? 'Expandir todo' : 'Contraer todo'}
+                <button type="button" className="boton-chico section-anchors-toggle" onClick={toggleAllModules}
+                  title={anyClosed ? 'Expandir todo' : 'Contraer todo'}>
+                  {anyClosed ? <ChevronsUpDown aria-hidden="true" size={15} /> : <ChevronsDownUp aria-hidden="true" size={15} />}
+                  <span>{anyClosed ? 'Expandir todo' : 'Contraer todo'}</span>
                 </button>
               )}
             />
