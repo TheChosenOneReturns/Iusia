@@ -143,7 +143,7 @@ Cada pantalla de trabajo tiene, detrás del título, un grabado propio en el col
 La pantalla es una sala de noche, con el palacio de justicia grabado de lado a lado. A la izquierda, sobre el templo, van la marca y tres carteles que pasan; en el medio, un mazo alzado; a la derecha, el formulario. En el celular, el nombre y el mazo van arriba del formulario. Los botones de arriba a la derecha apagan los sonidos y cambian el tema.
 
 1. Escribí tu correo y tu contraseña. El ojo muestra la contraseña.
-2. Tocá **Ingresar**. El mazo golpea, la tarjeta queda sellada con «Ha lugar», la puerta del palacio se ilumina y entrás por ella. Si venías de una pantalla, volvés a ella. Si el correo o la contraseña no coinciden, el mazo llama al orden y el aviso queda debajo de los campos.
+2. Tocá **Ingresar**. El mazo golpea, la tarjeta queda sellada con «Ha lugar», la puerta del palacio se ilumina y entrás por su luz. Si venías de una pantalla, volvés a ella. Si el correo o la contraseña no coinciden, el mazo llama al orden y el aviso queda debajo de los campos.
 3. Si la cuenta todavía no verificó el correo, Iusia lo avisa y ofrece reenviar el enlace.
 4. Después de varios intentos fallidos, la cuenta se bloquea unos minutos (protección contra accesos indebidos).
 

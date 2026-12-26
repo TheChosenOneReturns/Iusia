@@ -147,6 +147,9 @@ export function PalacioEnObra({ animar, className }: { animar: boolean; classNam
       </div>
       {/* La puerta: por acá se entra y se sale (lib/viewTransition.ts mide dónde quedó). */}
       <span className="palacio-puerta" />
+      {/* De acá sale la luz que llena la pantalla al cruzarla, y el claro por el que se abre (movimiento.css). No se ven. */}
+      <span className="palacio-umbral" />
+      <span className="palacio-umbral es-claro" />
       <span className="palacio-rasante" />
       <span className="palacio-rasante palacio-rasante-velo" />
     </div>

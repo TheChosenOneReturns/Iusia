@@ -1370,7 +1370,7 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - el fondo de seguridad entra enseguida, en 600 ms (antes, 1,4 s); el filete y la viñeta arrancan cuando la hoja ya entró, a los 420 y 450 ms;
   - sin View Transition, `.pantalla[data-entra]` con un fundido corto;
   - nunca `view-transition-name` en el título.
-- **Acceso ⇄ plataforma:** se entra y se sale **por la puerta del palacio** (960 ms, `lib/puerta.ts`). Al entrar, la fachada se acerca hasta que la puerta es la pantalla, y adentro está la aplicación; al salir, el mismo camino hacia atrás. El sello viaja al del riel. Las reglas, en §21.1bv.
+- **Acceso ⇄ plataforma:** se entra y se sale **por la puerta del palacio** (1.250 ms al entrar y 1.050 al salir, `lib/puerta.ts`). Al entrar, la cámara avanza hacia la puerta, su luz crece hasta llenar la pantalla y de esa luz se abre la aplicación; al salir, el mismo camino hacia atrás. El sello viaja al del riel. Las reglas, en §21.1bv.
 - **La marca se levanta** (acceso, 1,4 s): el sello aparece girando apenas, el plinto y la basa suben, el fuste crece desde abajo, se trazan las estrías, el equino y el ábaco bajan, el sello se imprime con una onda lila y un brillo lo cruza.
 - **Tablas:** las primeras 12 filas, escalonadas cada 20 ms; los filtros, con View Transition por fila hasta 60 filas; la marca de recálculo, en 1,2 s.
 - **Retroalimentación:**
@@ -2441,11 +2441,17 @@ Pedido del humano: solo el nombre a la izquierda, carteles más dinámicos, el m
   - Todo se mide con dos valores de `.acceso`: `--eje`, el centro del templo (26 % del ancho; en el teléfono, la mitad), y `--u`, lo que mide una unidad del dibujo. Un elemento nuevo de la escena se ubica con ellos, así sigue al palacio en cualquier pantalla.
   - En una ventana baja, la escena queda fija y se desplaza solo la tarjeta.
 - **Entrar y salir por la puerta** (`lib/puerta.ts`, bajo `:root[data-transicion]` en `movimiento.css`). Pedido del humano: una transición mejor, y que la salida no «amague a romperse».
-  - **Entrar:** al admitir, la puerta se ilumina. La fachada se acerca, la tarjeta y el mazo pasan por el costado y por el hueco se ve la aplicación, que termina de crecer antes de que el hueco llegue a los bordes.
-  - **Salir:** la sesión se cierra primero en el servidor. Después, la aplicación se achica hasta caber en la puerta, la tarjeta llega y la puerta se cierra. Los carteles vuelven al terminar. «Saliste de tu cuenta.» se lee con el acceso ya a la vista.
+  - **Entrar:** al admitir, la puerta se ilumina. La fachada se acerca y la luz, un óvalo alto como la puerta, crece hasta taparla. Ahí cambian las pantallas. Después la luz se abre desde la puerta hacia los bordes, y adentro está Iusia.
+  - **Salir:** la sesión se cierra primero en el servidor. Después, el camino inverso. Los carteles vuelven al terminar. «Saliste de tu cuenta.» se lee con el acceso ya a la vista.
+  - **La fachada y la aplicación nunca se ven juntas:** cambian mientras la luz tapa todo. Una prueba lo controla en cuatro medidas de pantalla. La primera versión mostraba la aplicación por el hueco de la puerta: los textos quedaban cortados y las columnas, borrosas.
+  - **La fachada se acerca hasta 4,5 veces.** Más cerca, sus líneas se ven borrosas.
+  - **Lo que está más cerca pasa por el costado**, cada cosa en su capa: la tarjeta, el mazo y su base. En el teléfono la tarjeta tapa la puerta, así que baja y la deja a la vista, con la base del mazo; el martillo sube.
+  - **El menú llega a recibir al sello:** el riel entra desde la izquierda y la barra del teléfono, desde abajo. El nombre no viaja, porque es blanco y sobre la luz se perdería.
+  - **Los colores de la luz** son `--sala-umbral` y `--sala-umbral-centro`. En claro va hacia el papel de la aplicación; en oscuro, del lila al violeta, para que la puerta brille y no se apague.
+  - **Solo se mueven tamaños y transparencias**, que lleva la tarjeta gráfica aunque el navegador esté montando Inicio. La luz se dibuja a un cuarto de su tamaño y se agranda: dibujada entera, se perdía la primera mitad del cruce.
   - Al volver, el palacio se monta terminado (`data-vuelta`): se fotografía la sala entera, no una a medio construir.
-  - Qué se anima en cada sentido no es lo mismo, y no es un detalle. Al entrar, el recorte de la fachada queda quieto y solo cambia su escala, porque el navegador está ocupado montando Inicio y un recorte animado se traba. Al salir se recorta la foto de la aplicación: recortar la pantalla nueva, que sigue viva, la pintaba en pedazos.
-  - **Espera a estar lista.** En un navegador recién abierto, la placa de video tarda medio segundo en preparar la primera transición. El cruce arranca en pausa, con la puerta encendida, y avanza tras 90 ms sin cuadros largos (1,2 s como máximo).
+  - **Espera a estar lista.** El cruce arranca en pausa, con la puerta encendida, y avanza tras 90 ms sin cuadros largos (1,7 s como máximo).
+  - Con el teléfono acostado la puerta queda debajo de la pantalla: se cruza por el borde.
   - Al terminar, el cruce suelta sus animaciones: si quedaran puestas, la navegación siguiente heredaría sus medidas.
   - Salir gana siempre. Si otra navegación se adelanta mientras se prepara el cruce, la pantalla pasa igual al acceso, sin transición: la sesión ya está cerrada.
   - Con movimiento reducido o en modo liviano no hay puerta: las pantallas se funden.
@@ -2453,7 +2459,7 @@ Pedido del humano: solo el nombre a la izquierda, carteles más dinámicos, el m
 - **Los colores** de la escena son `--sala-*` y el tamaño del nombre, `--letra-marca` (tema.css).
 - **Medido** en producción: 165 cuadros por segundo en reposo y más de 120 al golpear.
   - El palacio más grande cuesta lo mismo que el anterior: 97 cuadros por segundo mientras se construye (antes, 91) y 25 con la CPU cuatro veces más lenta, igual que antes.
-  - Entrar y salir van a 160, con el peor cuadro en 12 ms. En un navegador recién abierto, la primera entrada espera 1,2 s con la puerta encendida y tiene un cuadro de 121 ms.
+  - Entrar y salir van a 165, con el peor cuadro en 12 ms, y a 42 con la CPU cuatro veces más lenta. La espera previa es de 0,1 a 0,2 s. La primera vez que un equipo abre Iusia, la placa de video prepara todo y la espera llega a 1,7 s.
 
 ### 21.2 Pendiente
 

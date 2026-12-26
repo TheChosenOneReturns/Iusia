@@ -145,10 +145,13 @@
 }
 
 /* La puerta del templo, entre las dos columnas del medio. Al admitir se ilumina y por ahí pasa la cámara. */
-.palacio-obra > .palacio-puerta {
+.palacio-obra > :is(.palacio-puerta, .palacio-umbral) {
   inset: 64.2% auto auto 25.3%;
   inline-size: 2.75%;
   block-size: 23.4%;
+}
+
+.palacio-obra > .palacio-puerta {
   background: linear-gradient(180deg, #fff, #efe6ff 55%, #d6c3ff);
   --c: rgb(214 195 255 / 0.55);
   box-shadow: 0 0 calc(26 * var(--u)) calc(7 * var(--u)) var(--c);

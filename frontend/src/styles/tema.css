@@ -169,6 +169,8 @@
   --sala-luz: #4a24a3;
   --sala-luz-baja: #33197d;
   --sala-cielo: #22124f;
+  --sala-umbral: light-dark(#f4f2fa, #7a56e4); /* la luz de la puerta cuando llena la pantalla */
+  --sala-umbral-centro: light-dark(#ffffff, #e2d8ff);
   --sala-foja: #2a1868;
   --sala-foja-segunda: #4a30a4;
   --sala-foja-ultima: #6a4bd0;
