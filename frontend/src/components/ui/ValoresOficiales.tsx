@@ -40,7 +40,7 @@ function Dato({ insumo }: { insumo: Insumo }) {
         ))}
       </dl>
       {conResto && (
-        <button type="button" className="valor-oficial-mas no-print" aria-expanded={todos} onClick={() => setTodos(!todos)}>
+        <button type="button" className="boton-chico no-print" aria-expanded={todos} onClick={() => setTodos(!todos)}>
           {todos ? 'Ver menos' : `Ver los ${contar(valores.length, 'valor', 'valores')}`}
         </button>
       )}

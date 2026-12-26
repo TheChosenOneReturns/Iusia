@@ -106,7 +106,7 @@ describe('El resultado', () => {
     expect(filas[5]).toHaveTextContent('5.000.000,00australes')
     expect(filas[5]).toHaveTextContent('$ 500,00')
     expect(filas[6]).toHaveTextContent('$ 500,13')
-    expect(screen.getByText('De pesos argentinos a australes')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^De pesos argentinos a australes/ })).toBeInTheDocument()
     expect(screen.getByText(/3 importes dan menos de un centavo/)).toBeInTheDocument()
   })
 

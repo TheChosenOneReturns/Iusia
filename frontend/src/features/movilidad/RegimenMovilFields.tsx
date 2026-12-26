@@ -77,7 +77,7 @@ export function SerieDelCargo({ id, filas, errors, errorPath, disabled, base, ha
           {sinUsar === 1 ? 'se usa' : 'se usan'} acá.
         </p>
       )}
-      <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+      <button type="button" className={secondaryButton + ' justify-self-start'}
         onClick={() => agregar([{ periodo: '', monto: '' }])}
       >
         <Plus aria-hidden="true" size={16} /> Agregar un mes
@@ -114,7 +114,7 @@ export function RegimenMovilFields({ id, value, filas, errors, disabled, mesBase
   const edit = (change: Partial<RegimenMovilDraft>) => onChange({ ...value, ...change })
   const conError = Object.keys(errors).some((campo) => campo.startsWith('regimen_especial'))
   return (
-    <FoldedField title="Movilidad de un régimen especial" open={Boolean(regimen) || conError}
+    <FoldedField title="Movilidad de un régimen especial" icono={BriefcaseBusiness} open={Boolean(regimen) || conError}
       value={regimen ? `${regimeLabels[regimen]}: el haber sigue la remuneración del cargo` : 'No: el haber sigue la movilidad general'}
     >
       <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">

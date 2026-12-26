@@ -41,7 +41,7 @@ describe('T-129 · años diferenciales equivalentes', () => {
     expect(dato(excedente, 'Diferencia por mes')).toHaveTextContent('+ $ 15.000,00')
     expect(dato(excedente, 'Años para la PC y la PAP')).toHaveTextContent('31 en lugar de 30')
     expect(seccion).toHaveTextContent('se comparan, no se suman')
-    expect(screen.getByRole('link', { name: /Reclamos/ })).toHaveAttribute('href', '#reclamos-section')
+    expect(screen.getByRole('button', { name: /^Reclamos/ }).closest('[data-ficha]')).toHaveAttribute('data-ficha', 'reclamos-section')
   })
 
   it('el haber que paga ANSES no cambia', () => {

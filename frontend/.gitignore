@@ -5,6 +5,7 @@ dist-ssr/
 coverage/
 playwright-report/
 test-results/
+tests/visual/capturas/
 *.local
 .env
 .env.*

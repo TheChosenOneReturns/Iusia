@@ -8,7 +8,7 @@ import { origenes } from './textos'
 type Citado = { id: string; nombre: string }
 type Campo = 'caso' | 'titulo' | 'fecha' | 'origen'
 
-const control = 'wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-base font-normal text-slate-950'
+const control = 'wizard-control w-full min-w-0'
 
 function Rotulo({ para, children, opcional, problema }: { para: string; children: [string, ReactNode]; opcional?: boolean; problema?: string }) {
   const [texto, campo] = children
@@ -215,8 +215,8 @@ export function TareaDialogo({ tarea, revision = tarea?.tipo === 'revision', cas
           )]}</Rotulo>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="submit" className="inicio-primario" aria-disabled={busy || (Boolean(casoId) && !listas)}>{busy ? 'Guardando…' : nueva ? revision ? 'Pedir revisión' : 'Crear tarea' : 'Guardar cambios'}</button>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+            <button type="submit" className="boton-principal" aria-disabled={busy || (Boolean(casoId) && !listas)}>{busy ? 'Guardando…' : nueva ? revision ? 'Pedir revisión' : 'Crear tarea' : 'Guardar cambios'}</button>
           </div>
         </form>
       )}

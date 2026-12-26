@@ -57,7 +57,7 @@ export function RowDetailSheet({ title, subtitle, items, footer, onClose }: RowD
         <span aria-hidden="true" className="row-sheet-handle" />
         <header className="row-sheet-header">
           <div className="grid gap-0.5">
-            <h2 id="row-sheet-title" className="m-0 text-lg font-semibold text-slate-950">{title}</h2>
+            <h2 id="row-sheet-title" className="m-0 surface-heading">{title}</h2>
             {subtitle && <div className="text-sm text-slate-600">{subtitle}</div>}
           </div>
           <button type="button" className="row-sheet-close" onClick={requestClose} aria-label="Cerrar detalle">

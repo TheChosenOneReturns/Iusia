@@ -1,5 +1,6 @@
 import { AlertTriangle, CalendarRange, Repeat2 } from 'lucide-react'
 import { useMemo } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill } from '../../components/ui/StatusPill'
 import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { formatPeriodo } from '../../lib/format'
@@ -80,7 +81,7 @@ export function TramosTimeline({
       </div>
 
       {resumen.solapamientos.length > 0 && (
-        <div role="alert" className="callout-banner is-danger m-0 grid gap-1 text-xs">
+        <div role="alert" className="callout-banner is-danger m-0 grid gap-1 text-sm">
           <strong>Hay tramos superpuestos</strong>
           <ul className="m-0 grid gap-0.5 ps-4">
             {resumen.solapamientos.map((item) => <li key={`${item.tramoA}-${item.tramoB}`}>{item.descripcion}</li>)}
@@ -89,7 +90,7 @@ export function TramosTimeline({
       )}
 
       {resumen.fueraDeVigenciaNoRecalculables.length > 0 && (
-        <div role="note" className="callout-banner is-warning m-0 grid gap-1 text-xs">
+        <div role="note" className="callout-banner is-warning m-0 grid gap-1 text-sm">
           <strong>Fórmulas fuera de su vigencia oficial</strong>
           <ul className="m-0 grid gap-0.5 ps-4">
             {resumen.fueraDeVigenciaNoRecalculables.map((texto) => <li key={texto}>{texto}</li>)}
@@ -98,13 +99,13 @@ export function TramosTimeline({
       )}
 
       {resumen.huecosSinTabla.length > 0 && (
-        <p role="note" className="callout-banner is-warning m-0 text-xs">
+        <p role="note" className="callout-banner is-warning m-0 text-sm">
           <strong>Períodos sin tabla oficial:</strong> {resumen.huecosSinTabla.join(' · ')}. Antes de 04/1995 hace falta un tramo «Regla del título» si el fallo cubre esos meses.
         </p>
       )}
 
       {resumen.tramosFueraDeVentana.length > 0 && (
-        <p role="note" className="m-0 text-xs text-slate-700 [overflow-wrap:anywhere]">
+        <p role="note" className="m-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
           {resumen.tramosFueraDeVentana.length === 1
             ? `El Tramo ${resumen.tramosFueraDeVentana[0]} queda fuera del período analizado y no tendrá efecto.`
             : `Los tramos ${resumen.tramosFueraDeVentana.join(', ')} quedan fuera del período analizado y no tendrán efecto.`}
@@ -112,7 +113,7 @@ export function TramosTimeline({
       )}
 
       {resumen.repeticiones.length > 0 && (
-        <p role="note" className="m-0 text-xs text-slate-700 [overflow-wrap:anywhere]">
+        <p role="note" className="m-0 text-sm text-slate-700 [overflow-wrap:anywhere]">
           Fórmulas que reaparecen en la cadena: {resumen.repeticiones.map((r) => `${r.etiqueta} (${r.apariciones} tramos)`).join(' · ')}.
         </p>
       )}
@@ -133,7 +134,7 @@ export function TramosTimeline({
             {resumen.segmentos.map((seg) => (
               <li
                 key={`${seg.desde}-${seg.hasta}-${seg.tipo}-${seg.indiceTramo ?? 0}`}
-                className="grid min-w-0 gap-1 rounded-md border border-slate-200 bg-paper p-2.5 text-xs [overflow-wrap:anywhere]"
+                className="grid min-w-0 gap-1 rounded-md border border-slate-200 bg-paper p-2.5 text-sm [overflow-wrap:anywhere]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="font-semibold text-slate-900 tabular-amount">
@@ -162,7 +163,7 @@ export function TramosTimeline({
       )}
 
       {resumen.tramosIncompletos > 0 && (
-        <p className="m-0 text-xs text-slate-600">
+        <p className="m-0 text-sm text-slate-600">
           {resumen.tramosIncompletos === 1
             ? 'Hay 1 tramo incompleto o invertido que todavía no aparece en la línea temporal.'
             : `Hay ${resumen.tramosIncompletos} tramos incompletos o invertidos que todavía no aparecen en la línea temporal.`}
@@ -174,12 +175,9 @@ export function TramosTimeline({
   // Sin tramos cargados, dejamos la línea legal automática plegada para no recargar pantallas estrechas.
   if (!resumen.tieneTramosSentencia && resumen.tramosIncompletos === 0 && resumen.ventana) {
     return (
-      <details className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-        <summary className="cursor-pointer font-semibold text-slate-800">
-          Ver línea temporal legal automática ({rangoTexto(resumen.ventana.desde, resumen.ventana.hasta)})
-        </summary>
-        <div className="mt-3">{contenido}</div>
-      </details>
+      <Solapa className="text-sm" nombre={<>Ver línea temporal legal automática ({rangoTexto(resumen.ventana.desde, resumen.ventana.hasta)})</>}>
+        {contenido}
+      </Solapa>
     )
   }
 

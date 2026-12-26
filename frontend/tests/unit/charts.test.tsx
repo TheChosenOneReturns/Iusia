@@ -96,7 +96,7 @@ describe('Gráficos integrados y comparativos', () => {
     expect(graficoComparado).toHaveTextContent(/IPC 2,15 %/)
     expect(graficoComparado).toHaveTextContent(/RIPTE 2,40 %/)
 
-    await user.click(screen.getByRole('button', { name: 'Nivel (doble eje)' }))
+    await user.click(screen.getByRole('button', { name: 'Nivel de cada una' }))
     expect(screen.getByRole('group', { name: /Gráfico comparativo de IPC y RIPTE/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Remuneraciones' }))
@@ -136,14 +136,17 @@ describe('Gráficos integrados y comparativos', () => {
     const resultado = comparativoResultado.value as unknown as ComparativoResultado
     render(<MemoryRouter><ComparativoResults resultado={resultado} /></MemoryRouter>)
 
-    const renglones = [...document.querySelectorAll<HTMLDetailsElement>('details.comparativo-detalle')]
-    expect(renglones).toHaveLength(resultado.escenarios.filter((e) => e.disponible).length)
-    const mayor = renglones.find((r) => r.dataset.mayor)!
-    expect(mayor.querySelector('summary')).toHaveTextContent(resultado.mayor_total!)
-    await user.click(mayor.querySelector('summary')!)
-    expect(mayor).toHaveAttribute('open')
+    const disponibles = resultado.escenarios.filter((e) => e.disponible)
+    const renglones = [...document.querySelectorAll<HTMLButtonElement>('button.carrera-resumen')]
+    expect(renglones).toHaveLength(disponibles.length)
+    expect(document.querySelector('.carrera-fila[data-mayor]')).toHaveTextContent(resultado.mayor_total!)
+    // Tocar uno lo elige en «Cada escenario, por dentro».
+    const otro = disponibles.find((e) => e.nombre !== resultado.mayor_total)!
+    await user.click(renglones[disponibles.indexOf(otro)])
+    const escenarios = within(screen.getByRole('group', { name: 'Escenario' }))
+    expect(escenarios.getByRole('button', { name: otro.nombre })).toHaveAttribute('aria-pressed', 'true')
     // Los mismos números, en tabla para quien los quiere uno al lado del otro.
-    await user.click(screen.getByText('Ver los escenarios en una tabla'))
+    await user.click(within(screen.getByRole('group', { name: 'Cómo ver los escenarios' })).getByRole('button', { name: 'Tabla' }))
     expect(screen.getByRole('table', { name: 'Escenarios' })).toBeInTheDocument()
   })
 

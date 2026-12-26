@@ -71,7 +71,7 @@ body {
     @bottom-right {
       content: "Hoja " counter(page) " de " counter(pages);
       font: 500 8pt "IBM Plex Sans", system-ui, sans-serif;
-      color: #414868;
+      color: var(--hoja-texto);
     }
   }
 
@@ -82,7 +82,7 @@ body {
     @bottom-right {
       content: "Hoja " counter(page) " de " counter(pages);
       font: 500 8pt "IBM Plex Sans", system-ui, sans-serif;
-      color: #414868;
+      color: var(--hoja-texto);
     }
   }
 

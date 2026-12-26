@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Calculator, RefreshCw } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
@@ -72,7 +73,7 @@ export function EstimacionDelHaber({ evaluada, via, alta, datos, onContinuar }: 
     <section aria-labelledby={titulo} className="surface derecho-estimacion">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="surface-icon" aria-hidden="true"><Calculator size={17} strokeWidth={1.8} /></span>
-        <h3 id={titulo} className="m-0 text-base font-semibold text-slate-900">Haber estimado</h3>
+        <h3 id={titulo} className="m-0 subtitulo text-slate-900">Haber estimado</h3>
         <StatusPill tone="prescribed">{benefits[via]}</StatusPill>
       </div>
 
@@ -90,7 +91,7 @@ export function EstimacionDelHaber({ evaluada, via, alta, datos, onContinuar }: 
       )}
       {falta === 'base' && (
         <p className="m-0 max-w-prose text-slate-700">
-          Para saber cuánto cobraría falta la base. Importá la Historia Laboral arriba, cargá las remuneraciones en el paso siguiente o escribí el promedio, si ya lo tenés.
+          Para saber cuánto cobraría falta la base. Importá la Historia Laboral, cargá las remuneraciones en el paso siguiente o escribí el promedio, si ya lo tenés.
         </p>
       )}
 
@@ -177,10 +178,9 @@ function Estimado({ resultado, solicitud }: { resultado: Resultado; solicitud: C
         </div>
       </dl>
       {avisos.length > 0 && (
-        <details className="avisos-plegados text-sm text-slate-700">
-          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-slate-900">Qué tener en cuenta</summary>
+        <Solapa className="text-sm" nombre="Qué tener en cuenta">
           <ul className="m-0 grid list-disc gap-1 ps-5">{avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}</ul>
-        </details>
+        </Solapa>
       )}
       <p className="m-0 max-w-prose text-sm text-slate-700">
         Es una estimación con los datos declarados. Cada paso, con su norma y su fuente, está en el cálculo del primer haber.

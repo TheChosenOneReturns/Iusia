@@ -1,10 +1,12 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { apiClient, apiEnv } from '../../api/client'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
-import { formatDecimal, formatPeriodo } from '../../lib/format'
+import { formatDecimal, formatPeriodo, formatPesos } from '../../lib/format'
 import { CaseSelect, PlanillaInput } from '../caso/CaseFields'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { currencyReport } from '../exportacion/reportData'
@@ -49,9 +51,22 @@ export function CurrencyConverter() {
     calculation.mutate(parsed.data)
   }
 
+  const mesa = useMesa({
+    resultado: result, claves: [draft], calculando: calculation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(calculation.data?.error) || calculation.isError,
+    recalcular: () => {
+      const parsed = reading ? undefined : parseCurrency(draft)
+      if (parsed?.success) calculation.mutate(parsed.data)
+      return Boolean(parsed?.success)
+    },
+  })
+  const ocupado = calculation.isPending && !mesa.automatico
+
   return (
-    <>
-      <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate onSubmit={submit} aria-labelledby="calc-monedas">
+    <Mesa mesa={mesa} id="calc-monedas"
+      datos={[{ rotulo: 'Importes', valor: String(draft.importes.length) }]}
+      lectura={result && { rotulo: 'Total en pesos', valor: formatPesos(result.totales.convertido) }}
+      formulario={<form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate onSubmit={submit} aria-labelledby="calc-monedas">
         <div className="grid gap-1">
           <h2 id="calc-monedas" className="surface-heading m-0">Monedas anteriores</h2>
           <p className="m-0 text-sm text-slate-700 prose-measure">
@@ -60,7 +75,7 @@ export function CurrencyConverter() {
           </p>
         </div>
         {Object.keys(errors).length > 0 && <ErrorSummary ref={validation} errors={errors} title="Revisá estos campos antes de convertir" />}
-        <RowsEditor kind="periodo" rows={draft.importes} errors={errors} disabled={calculation.isPending} blank={blankRow}
+        <RowsEditor kind="periodo" rows={draft.importes} errors={errors} disabled={ocupado} blank={blankRow}
           onChange={(importes) => setDraft((current) => ({ ...current, importes }))}
           extra={(row, index, edit) => (
             <CaseSelect id={`calc-moneda-${row.id}`} label={`Moneda ${index + 1}`} emptyLabel="La que regía en el mes"
@@ -78,10 +93,10 @@ export function CurrencyConverter() {
         <ApiMessage onCorregir={(campo, problema) => setErrors({ [campo]: problema })}
           error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           suggestion="Revisá el mes: la primera moneda de la tabla es el peso moneda nacional, de noviembre 1881." />
-        <SubmitButton busy={calculation.isPending || reading} pending={calculation.isPending}>Convertir a pesos</SubmitButton>
-      </form>
+        <SubmitButton busy={ocupado || reading} pending={ocupado}>Convertir a pesos</SubmitButton>
+      </form>}>
       {result && <CurrencyResults result={result} />}
-    </>
+    </Mesa>
   )
 }
 

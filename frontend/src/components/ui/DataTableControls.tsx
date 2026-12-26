@@ -63,7 +63,7 @@ export function DataTableControls({
 
       <div className="flex flex-wrap items-center gap-2.5">
         {showPeriodSearch && onPeriodQueryChange && (
-          <label className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-paper px-2.5 py-1 text-xs text-slate-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+          <label className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-paper px-2.5 py-1 text-sm text-slate-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
             <Search aria-hidden="true" size={13} className="shrink-0 text-slate-500" />
             <span className="sr-only">Filtrar por período</span>
             <input
@@ -71,7 +71,7 @@ export function DataTableControls({
               value={periodQuery}
               onChange={(event) => onPeriodQueryChange(event.target.value)}
               placeholder="Período (ej. 2026)"
-              className="w-28 min-w-0 border-0 bg-transparent p-0 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
+              className="w-32 min-w-0 border-0 bg-transparent p-0 text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
             />
           </label>
         )}

@@ -36,7 +36,7 @@ export function DatosRechazados({ error, nombres, puedeCorregir, onCorregir, enO
             {/* Un detalle que repite el mensaje no se lee dos veces. */}
             {!repetido && <span><strong>{nombre}</strong>: {problema}</span>}
             {propio && (
-              <button type="button" className="rechazo-ir" onClick={(event) => {
+              <button type="button" className="boton-chico" onClick={(event) => {
                 const form = event.currentTarget.closest('form')
                 onCorregir(campo, problema)
                 enfocarPrimerError(form)
@@ -45,7 +45,7 @@ export function DatosRechazados({ error, nombres, puedeCorregir, onCorregir, enO
               </button>
             )}
             {destino && (
-              <Link to={destino.to} state={{ corregir: { campo: destino.campo, problema } }} className="rechazo-ir">
+              <Link to={destino.to} state={{ corregir: { campo: destino.campo, problema } }} className="boton-chico">
                 Corregir «{nombre}» {destino.lugar} <ArrowRight aria-hidden="true" size={14} />
               </Link>
             )}

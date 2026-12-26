@@ -11,132 +11,122 @@
   }
 }
 
-/* ── Tablas de importes ── */
+/* ── La planilla (§21.1bs) ───────────────────────────────────
+   Un pliego de contaduría y no una grilla de oficina: sin caja ni cebra, renglones finos en la tinta del módulo, el importe
+   que importa con su barra detrás y los totales sobre tinta. */
 
-.table-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.625rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--color-slate-200);
-  border-radius: 0.625rem;
-  background: var(--surface-recessed);
-}
+.table-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.875rem; }
 
 .data-table-wrap {
   overflow: auto;
   max-inline-size: 100%;
-  max-block-size: min(38rem, 72vh);
-  border: 1px solid var(--color-slate-200);
-  border-radius: 0.625rem;
   background: var(--surface-paper);
+  scrollbar-width: thin;
 }
+/* Solo una planilla larga se desplaza por dentro, con su encabezado y sus totales a la vista. */
+.data-table-wrap:has(tbody > tr:nth-child(30)) { max-block-size: min(46rem, 84vh); }
 
 .data-table {
+  --renglon: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 17%, transparent);
   inline-size: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.875rem;
+  font-size: var(--letra-dato);
 }
 
-.data-table :is(th, td) {
-  padding: 0.625rem 0.75rem;
-  border-block-end: 1px solid var(--color-slate-200);
-}
+.data-table :is(th, td) { padding: 0.7rem 0.75rem; border-block-end: 1px solid var(--renglon); }
+.data-table :is(th, td):first-child { padding-inline-start: 0.5rem; }
+.data-table.is-compact :is(th, td) { padding-block: 0.375rem; font-size: var(--letra-chica); }
 
-.data-table.is-compact :is(th, td) {
-  padding: 0.375rem 0.625rem;
-  font-size: 0.8125rem;
-}
-
-.data-table thead {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-}
-
+.data-table thead { position: sticky; inset-block-start: 0; z-index: 2; }
 .data-table thead th {
-  background: var(--surface-recessed);
-  border-block-end: 1px solid var(--color-slate-300);
-  color: var(--color-slate-700);
-  font-size: 0.78125rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.data-table thead th:first-child {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 3;
-  background: var(--surface-recessed);
-  box-shadow: inset -1px 0 0 var(--color-slate-300);
-}
-
-.data-table tbody tr:last-child :is(th, td) {
-  border-block-end: 0;
-}
-
-.data-table tbody th[scope="row"] {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 1;
+  border-block-end: 1.5px solid color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 58%, transparent);
   background: var(--surface-paper);
-  box-shadow: inset -1px 0 0 var(--color-slate-200);
+  color: var(--text-muted);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+.data-table thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 3; }
+
+.data-table tbody tr:last-child :is(th, td) { border-block-end: 0; }
+.data-table tbody th[scope="row"] { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface-paper); }
+
+/* El importe de la fila: su barra dice cuánto es al lado del mayor de la planilla. */
+.data-table tbody .col-total { font-size: 1.0625em; }
+.data-table tbody td.con-barra { position: relative; isolation: isolate; min-inline-size: 15rem; }
+.data-table tbody td.con-barra::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: calc(50% - 0.3rem);
+  inset-inline-start: 0.75rem;
+  inline-size: calc((100% - 9.75rem) * var(--p));
+  block-size: 0.6rem;
+  border-radius: var(--radio-total);
+  background:
+    linear-gradient(to right, var(--barra) calc(var(--c, 1) * 100%), transparent 0),
+    repeating-linear-gradient(-52deg, var(--barra) 0 2px, color-mix(in oklab, var(--barra) 30%, transparent) 2px 6px);
+  transition: inline-size 700ms var(--ease-out);
+}
+.data-table { --barra: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 52%, var(--surface-paper)); }
+
+.data-table tbody tr[data-mes] { cursor: pointer; }
+.data-table tbody tr > :is(th, td) { transition: background-color var(--dur-fast) var(--ease-out); }
+.data-table tbody tr:is(:hover, [data-leido], [data-fijo]):not(.fila-anio) > :is(th, td) { background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 9%, var(--surface-paper)); }
+.data-table tbody tr:is([data-leido], [data-fijo]) > th[scope="row"] { box-shadow: inset 3px 0 0 var(--hue, var(--tone-accent-accent)); }
+.data-table tbody tr:is(:hover, [data-leido], [data-fijo]) { --barra: var(--hue, var(--tone-accent-accent)); }
+
+.data-table tbody tr.is-prescribed > :is(th, td) { color: var(--tone-prescribed-text); }
+.data-table tbody tr.is-prescribed { --barra: color-mix(in oklab, var(--text-muted) 40%, transparent); }
+.data-table tbody tr.is-judicial { --barra: color-mix(in oklab, var(--tone-judicial-accent) 66%, var(--surface-paper)); }
+.data-table tbody tr.is-official { --barra: color-mix(in oklab, var(--tone-official-accent) 58%, var(--surface-paper)); }
+.data-table tbody tr.is-official:has(+ .is-judicial) > :is(th, td) { border-block-end-color: transparent; }
+.data-table tbody tr.is-cutoff-start > :is(th, td) { border-block-start: 2px solid var(--tone-official-accent); }
+
+/* Un año: un renglón que se abre, con sus meses en chico. */
+.data-table .fila-anio th { position: static; padding: 0 !important; background: var(--surface-paper); text-align: start; }
+.fila-anio button { display: flex; align-items: center; gap: 0.75rem; inline-size: 100%; min-block-size: 3.25rem; padding: 0.35rem 0.75rem 0.35rem 0.5rem; text-align: start; cursor: pointer; }
+.fila-anio strong { font-family: var(--font-display); font-size: var(--letra-titulo); font-weight: 420; letter-spacing: -0.02em; }
+.fila-anio small { color: var(--text-muted); font-size: var(--letra-chica); font-weight: 500; }
+.anio-tira { display: flex; align-items: end; gap: 2px; block-size: 1.6rem; margin-inline-start: auto; }
+.anio-tira i { inline-size: 0.4rem; border-radius: 1.5px 1.5px 0 0; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 46%, transparent); }
+.fila-anio svg { color: var(--text-muted); transition: rotate var(--dur-base) var(--ease-out); }
+.fila-anio [aria-expanded="true"] svg { rotate: 180deg; }
+.fila-anio button:hover { background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 7%, transparent); }
+.fila-anio button:hover .anio-tira i { background: var(--hue, var(--tone-accent-accent)); }
+.fila-anio button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+/* La norma de cada mes en un renglón. La fórmula se nombra donde cambia; la fuente está en el detalle y en papel. */
+.celda-norma p { margin: 0; color: var(--text-secondary); }
+.celda-norma .celda-formula { color: var(--text-primary); font-weight: 600; }
+@media screen {
+  .celda-norma :is([data-repetida], .celda-fuente) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.data-table td[data-cero] { color: var(--text-muted); }
+.planilla-nota { margin: 0; color: var(--text-muted); font-size: var(--letra-base); }
+
+/* Los totales, sobre tinta como en la placa. */
+.data-table tfoot { color-scheme: dark; }
+.data-table tfoot :is(th, td) { position: sticky; inset-block-end: 0; z-index: 2; border: 0; background: var(--tinta-pie); color: #fff; }
+.data-table tfoot th[scope="row"] { inset-inline-start: 0; z-index: 3; }
+.data-table tfoot tr > :first-child { border-start-start-radius: var(--radio-1); border-end-start-radius: var(--radio-1); }
+.data-table tfoot tr > :last-child { border-start-end-radius: var(--radio-1); border-end-end-radius: var(--radio-1); }
+/* La última puede estar solo en papel: la punta va en la última que se ve. */
+@media screen {
+  .table-card:not([data-all-columns]) .data-table tfoot tr > :not(.col-papel):not(:has(~ :not(.col-papel))) { border-start-end-radius: var(--radio-1); border-end-end-radius: var(--radio-1); }
 }
 
-.data-table tbody tr:nth-child(even) > :is(th, td) {
-  background: var(--table-row-even);
-}
-
-.data-table tbody tr .col-total {
-  background: var(--table-key-column-bg);
-}
-
-.data-table tbody tr.is-prescribed > :is(th, td) {
-  background: var(--table-row-prescribed);
-  color: var(--tone-prescribed-text);
-}
-
-.data-table tbody tr.is-topped > th[scope="row"] {
-  background: var(--tone-warning-bg);
-}
-
-.data-table tbody tr.is-judicial > :is(th, td) {
-  background: var(--table-row-judicial);
-}
-
-.data-table tbody tr.is-judicial > th[scope="row"] {
-  background: var(--table-row-judicial-anchor);
-}
-
-.data-table tbody tr:hover > :is(th, td) {
-  background: var(--table-row-hover);
-}
-
-.data-table tbody tr.is-judicial:hover > :is(th, td) {
-  background: var(--table-row-judicial-hover);
-}
-
-.data-table tbody tr.is-cutoff-start > :is(th, td) {
-  border-block-start: 2px solid var(--tone-official-accent);
-}
-
-.data-table tfoot :is(th, td) {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 2;
-  background: var(--surface-recessed);
-  border-block-start: 2px solid var(--color-slate-300);
-  border-block-end: 0;
-}
-
-.data-table tfoot th[scope="row"] {
-  inset-inline-start: 0;
-  z-index: 3;
-  box-shadow: inset -1px 0 0 var(--color-slate-300);
+/* El gráfico y su planilla: una pieza. Con lugar, uno al lado del otro y el gráfico acompaña al bajar. */
+.pliego { display: grid; gap: 1.25rem; min-inline-size: 0; container: pliego / inline-size; }
+.pliego[data-a-la-par] { container: none; }
+@media (width >= 78rem) {
+  .pliego[data-a-la-par] { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); align-items: start; }
+  .pliego[data-a-la-par] > .lamina-grafico { position: sticky; inset-block-start: 8.25rem; order: 2; }
+  .pliego[data-a-la-par] .iusia-chart-svg { block-size: clamp(18rem, 100dvh - 27rem, 30rem); }
+  .pliego[data-a-la-par] .data-table .col-p2 { display: table-cell; }
+  .pliego[data-a-la-par] .columns-toggle { display: none; }
+  .pliego[data-a-la-par] .data-table tbody td.con-barra { min-inline-size: 13rem; }
 }
 
 /* ── Tablas v3: región, prioridad de columnas y detalle por fila ──
@@ -167,8 +157,8 @@
   inset-block: 1px;
   inset-inline-end: 1px;
   inline-size: 1.75rem;
-  border-start-end-radius: 0.625rem;
-  border-end-end-radius: 0.625rem;
+  border-start-end-radius: var(--radio-1);
+  border-end-end-radius: var(--radio-1);
   background: linear-gradient(to left, light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.45)), transparent);
   opacity: 0;
   pointer-events: none;
@@ -196,7 +186,7 @@
   gap: 0.375rem;
   margin: 0.5rem 0 0;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
 }
 
@@ -246,16 +236,17 @@
   }
 
   .table-card .data-table:not(.is-stackable) :is(th, td) {
-    padding-inline: 0.5rem;
-  }
-
-  .table-card .data-table:not(.is-stackable) :is(th, td):first-child {
-    padding-inline-start: 0.75rem;
+    padding-inline: 0.4375rem;
   }
 
   .table-card .data-table:not(.is-stackable) {
-    font-size: 0.8125rem;
+    font-size: var(--letra-base);
   }
+
+  /* En el teléfono la barra va debajo del importe. */
+  .data-table tbody td.con-barra { min-inline-size: 0; padding-block-end: 1.1rem; }
+  .data-table tbody td.con-barra::before { inset-block: auto 0.55rem; inline-size: calc((100% - 1rem) * var(--p)); block-size: 0.25rem; inset-inline-start: 0.5rem; }
+  .anio-tira i { inline-size: 0.3rem; }
 }
 
 @media (max-width: 39.99rem) {
@@ -284,8 +275,9 @@
 
 /* Celda ancla: texto en escritorio, botón que abre el detalle donde hay
    columnas escondidas. */
+.row-detail-static { display: none; }
 .row-detail-btn {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   min-block-size: 2.75rem;
@@ -293,12 +285,17 @@
   margin-inline: -0.375rem;
   padding-inline: 0.375rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .row-detail-btn svg { opacity: 0; }
+  tr:hover .row-detail-btn svg, .row-detail-btn:focus-visible svg { opacity: 1; }
 }
 
 .row-detail-btn svg {
@@ -314,16 +311,6 @@
   translate: 0.125rem;
 }
 
-@container table-card (max-width: 61.99rem) {
-  .row-detail-static {
-    display: none;
-  }
-
-  .row-detail-btn {
-    display: inline-flex;
-  }
-}
-
 /* Hoja de detalle: inferior en móvil, panel lateral desde 40rem. */
 .row-sheet {
   position: fixed;
@@ -335,11 +322,11 @@
   padding: 0;
   border: 1px solid var(--border-subtle);
   border-block-end: 0;
-  border-start-start-radius: 1.25rem;
-  border-start-end-radius: 1.25rem;
+  border-start-start-radius: var(--radio-3);
+  border-start-end-radius: var(--radio-3);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 -8px 32px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.5));
+  box-shadow: var(--sombra-3);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -358,7 +345,7 @@
   justify-self: center;
   inline-size: 2.5rem;
   block-size: 0.25rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--border-default);
 }
 
@@ -377,7 +364,7 @@
   block-size: 2.75rem;
   margin: -0.375rem -0.5rem 0 0;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -392,7 +379,7 @@
   display: grid;
   margin: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   overflow: hidden;
 }
 
@@ -412,13 +399,13 @@
 
 .row-sheet-item dt {
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
 }
 
 .row-sheet-item dd {
   margin: 0;
   color: var(--text-primary);
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
   text-align: end;
 }
 
@@ -427,7 +414,7 @@
 }
 
 .row-sheet-item.is-emphasis dd {
-  font-size: 1.125rem;
+  font-size: var(--letra-grande);
 }
 
 @media (min-width: 40rem) {
@@ -438,8 +425,8 @@
     block-size: 100dvh;
     border-block-end: 1px solid var(--border-subtle);
     border-inline-end: 0;
-    border-radius: 1.25rem 0 0 1.25rem;
-    box-shadow: -8px 0 32px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.5));
+    border-radius: var(--radio-3) 0 0 var(--radio-3);
+    box-shadow: var(--sombra-3);
   }
 
   .row-sheet-body {
@@ -575,7 +562,7 @@
   }
 
   .data-table.is-stackable tbody :is(th, td) {
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem 0.5rem;
     border: 0;
     background: transparent !important;
     box-shadow: none !important;
@@ -584,7 +571,7 @@
   .data-table.is-stackable tbody th[scope="row"] {
     position: static;
     padding-block-end: 0.5rem;
-    font-size: 1rem;
+    font-size: var(--letra-media);
   }
 
   .data-table.is-stackable tbody td[data-label] {
@@ -600,7 +587,7 @@
     flex: none;
     color: var(--text-muted);
     font-family: var(--font-sans);
-    font-size: 0.75rem;
+    font-size: var(--letra-rotulo);
     font-weight: 500;
     text-align: start;
   }
@@ -619,7 +606,7 @@
 .data-table td.table-empty {
   padding-block: 1.5rem;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   text-align: center;
 }
 
@@ -657,7 +644,22 @@
   }
 }
 
+@media screen { .table-card:not([data-all-columns]) .col-papel { display: none; } }
+
 @media print {
+  .con-barra::before, .fila-anio { display: none !important; }
+  .data-table tbody td.con-barra { min-inline-size: 0 !important; }
+
+  /* Los totales, en negro y una sola vez, al final: en tinta se perdían sin los gráficos de fondo. */
+  .data-table tfoot { display: table-row-group; color-scheme: light; }
+  .data-table tfoot :is(th, td), .data-table tfoot :is(th, td) * { background: none !important; color: #111 !important; }
+  .data-table tfoot tr > * { border-block-start: 1.5pt solid #111 !important; border-radius: 0 !important; }
+
+  /* La norma de cada mes, en un renglón. La fórmula va aparte solo si la norma no la nombra. */
+  .celda-norma p { display: inline; }
+  .celda-norma .celda-formula[data-nombrada] { display: none; }
+  .celda-norma :is(.celda-formula:not([data-nombrada]), p:has(+ .celda-fuente))::after { content: ' · '; }
+
   .table-toolbar {
     display: none !important;
   }
@@ -707,11 +709,11 @@
      que entran en A4 apaisado con letra y márgenes más chicos y encabezados en dos líneas. */
   .data-table[data-wide] :is(th, td) {
     padding: 0.2rem 0.25rem;
-    font-size: 0.625rem;
+    font-size: 7.5pt;
   }
 
   .data-table[data-wide] thead th {
-    font-size: 0.5625rem;
+    font-size: 6.75pt;
     white-space: normal;
     vertical-align: bottom;
   }
@@ -722,7 +724,7 @@
 
   .data-table[data-wide] .status-pill {
     padding-inline: 0.25rem;
-    font-size: 0.5625rem;
+    font-size: 6.75pt;
     line-height: 1.15;
     white-space: normal;
     overflow-wrap: normal;
@@ -756,6 +758,10 @@
 
 @media print {
   .table-region > * { min-inline-size: 0 !important; }
+
+  /* En papel la letra va en puntos: con la de pantalla, una serie larga suma hojas. */
+  .data-table:not([data-wide]) :is(th, td) { padding-block: 0.3rem; font-size: 9pt; line-height: 1.35; }
+  .planilla-nota { margin: 0; font-size: 9pt; }
 
   /* Una fecha no se parte al medio. */
   .data-table tbody th[scope="row"]:not(.whitespace-nowrap) { overflow-wrap: break-word; }

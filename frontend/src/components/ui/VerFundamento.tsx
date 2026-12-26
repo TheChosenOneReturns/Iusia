@@ -41,7 +41,7 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
 
   return (
     <>
-      <button type="button" className={`fundamento-boton no-print is-${tono}`} aria-haspopup="dialog" onClick={() => setAbierto(true)}>
+      <button type="button" data-fundamento className={`boton-chico no-print${tono === 'tinta' ? ' is-on-ink' : ''}`} aria-haspopup="dialog" onClick={() => setAbierto(true)}>
         <BookOpenCheck aria-hidden="true" size={16} strokeWidth={1.9} /> Ver fundamento
         <span className="sr-only"> de {titulo}</span>
       </button>
@@ -66,7 +66,7 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
                     <p className="m-0 text-sm font-semibold text-slate-900">{paso.paso}</p>
                     <p className="fundamento-formula">{paso.formula}</p>
                     <div className="fundamento-norma justify-self-start"><NormBadge norma={paso.norma} fuente={paso.fuente} fuenteUrl={paso.fuente_url} /></div>
-                    {!paso.fuente_url && <p className="m-0 text-xs text-slate-600">La respuesta no trae un enlace al texto oficial de este paso.</p>}
+                    {!paso.fuente_url && <p className="m-0 text-sm text-slate-600">La respuesta no trae un enlace al texto oficial de este paso.</p>}
                   </>
                 ) : (
                   <p className="m-0 text-sm text-slate-700">La respuesta no señala un paso para este importe. Revisá la trazabilidad completa antes de usarlo.</p>
@@ -95,11 +95,11 @@ export function VerFundamento({ titulo, importe, paso, nota, periodo, versionDat
               </section>
               <div className="flex flex-wrap justify-end gap-2">
                 {onVerPasos && (
-                  <button type="button" className="inicio-secundario" onClick={() => { despues.current = onVerPasos; cerrar() }}>
+                  <button type="button" className="boton" onClick={() => { despues.current = onVerPasos; cerrar() }}>
                     {pasos && pasos > 1 ? `Ver los ${pasos} pasos` : 'Ver la trazabilidad'}
                   </button>
                 )}
-                <button type="button" className="inicio-primario" onClick={cerrar}>Cerrar</button>
+                <button type="button" className="boton-principal" onClick={cerrar}>Cerrar</button>
               </div>
             </div>
           )}

@@ -69,6 +69,7 @@ for (const caso of CASOS) {
     await expect(page.locator('#derecho-veredicto-titulo')).toBeVisible()
     await expect(page.getByText(/La evaluación anterior no corresponde/)).toHaveCount(0)
     // Con un servicio menos, lo evaluado ya no vale y la barra lo dice.
+    await page.getByRole('button', { name: 'Cambiar datos' }).click()
     await page.getByRole('button', { name: 'Quitar servicio 1' }).click()
     await hilo.getByRole('button', { name: 'Etapa Derecho' }).click()
     await expect(hilo.getByRole('listitem').filter({ hasText: /^Derecho/ })).toContainText('Desactualizado')

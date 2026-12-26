@@ -62,7 +62,7 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
     expect(within(puam).queryByText('Disponible')).not.toBeInTheDocument()
     const edad = within(seccion).getByRole('article', { name: 'Prestación por edad avanzada' })
     expect(within(edad).getByText('$ 484.227,55')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Otras vías/ })).toHaveAttribute('href', '#vias-section')
+    expect(screen.getByRole('button', { name: /^Otras vías/ }).closest('[data-ficha]')).toHaveAttribute('data-ficha', 'vias-section')
   })
 
   it('sin requisitos evaluados no avala el cobro, ni siquiera en el resumen de Excel', () => {
@@ -80,13 +80,15 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
     puam.requisitos = [{ requisito: 'Vigencia', cumple: false, detalle: 'El alta es anterior.' }]
     renderPage(result)
     const seccion = screen.getByRole('region', { name: 'Otras vías de acceso' })
-    expect(within(seccion).getByText('Vigencia: El alta es anterior.')).toBeVisible()
+    const via = within(seccion).getByRole('article', { name: 'Pensión Universal para el Adulto Mayor' })
+    expect(within(via).getByText('Vigencia.').closest('li')).toHaveTextContent('No cumple: Vigencia. El alta es anterior.')
+    expect(within(via).queryByText(/Falta el importe de referencia/)).not.toBeInTheDocument()
     expect(within(seccion).queryByText('$ 355.326,77')).not.toBeInTheDocument()
     const hoja = initialReport({ result }, false).sheets.find(({ name }) => name === 'Otras vías')
     expect(hoja?.rows[1].slice(1, 3)).toEqual(['Faltan requisitos', ''])
   })
 
-  it('una vía no disponible queda en una línea con el requisito que falta', () => {
+  it('una vía no disponible dice qué requisito falta y que su importe no se cobra así', () => {
     const result = structuredClone(vias.value) as Haber
     result.alternativas![0] = {
       ...result.alternativas![0],
@@ -96,8 +98,10 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
     renderPage(result)
 
     const seccion = screen.getByRole('region', { name: 'Otras vías de acceso' })
-    expect(within(seccion).queryByRole('article', { name: 'Prestación por edad avanzada' })).not.toBeInTheDocument()
-    expect(within(seccion).getByText('Edad: 66 años al cese; se exigen 70 (edad avanzada).')).toBeInTheDocument()
+    const edad = within(seccion).getByRole('article', { name: 'Prestación por edad avanzada' })
+    expect(within(edad).getByText('No disponible')).toBeInTheDocument()
+    expect(within(edad).getByText('Si llegara a cumplirlos')).toBeInTheDocument()
+    expect(within(edad).getByText('Edad.').closest('li')).toHaveTextContent('No cumple: Edad. 66 años al cese; se exigen 70 (edad avanzada).')
   })
 
   it('los reclamos muestran el haber sin el tope, la diferencia, la quita y el precedente', () => {

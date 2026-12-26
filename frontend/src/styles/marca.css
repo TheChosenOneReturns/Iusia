@@ -118,7 +118,7 @@
 
 .marca-nombre {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: var(--letra-bloque);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -126,7 +126,7 @@
 
 .marca-etimologia {
   color: var(--text-on-ink-label);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
 }
 
 /* ── El mazo (§15.6): el martillo de Figma, en madera violeta y plata lila.
@@ -237,11 +237,11 @@
   place-items: center;
   inline-size: 1.875rem;
   block-size: 1.875rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: linear-gradient(145deg, #8a5cf6 0%, var(--brand) 55%, #4a1fa8 100%);
   color: #fff;
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -252,14 +252,14 @@
 .avatar-medio {
   inline-size: 3rem;
   block-size: 3rem;
-  font-size: 1.1875rem;
+  font-size: var(--letra-titulo);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 3px rgb(255 255 255 / 0.14);
 }
 
 .avatar-grande {
   inline-size: clamp(4.75rem, 9vw, 6.25rem);
   block-size: clamp(4.75rem, 9vw, 6.25rem);
-  font-size: clamp(1.75rem, 3.2vw, 2.375rem);
+  font-size: var(--letra-frase);
   box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.28), 0 0 0 4px rgb(255 255 255 / 0.12), 0 0 0 10px rgb(139 108 245 / 0.16);
 }
 

@@ -57,7 +57,7 @@ export function ReciboInput({ existentes, periodoAlta, destacado, disabled, onSu
     <section id="recibo" aria-labelledby="recibo-titulo" className="atajo-carga recibo-entrada" data-destacado={destacado || undefined}>
       <span className="atajo-carga-icono" aria-hidden="true"><ReceiptText size={18} strokeWidth={1.75} /></span>
       <div className="grid min-w-0 gap-0.5">
-        <h3 id="recibo-titulo" className="m-0 text-sm font-semibold text-slate-900">Recibos de ANSES</h3>
+        <h3 id="recibo-titulo" className="m-0 subtitulo text-slate-900">Recibos de ANSES</h3>
         <p id="recibo-ayuda" className="m-0 text-sm text-slate-700">
           Importá hasta 12 archivos por lote (25 MB en total). Para varias fotos de un mismo recibo, usá «Elegir el recibo».
           El original queda en tu navegador. El caso conserva los cobros, el origen y las categorías excluidas.
@@ -72,7 +72,7 @@ export function ReciboInput({ existentes, periodoAlta, destacado, disabled, onSu
             leer(files)
           }} />
         <label htmlFor="recibo-archivo" aria-disabled={leyendo || disabled}
-          className={secondaryButton + ' inline-flex cursor-pointer items-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'}>
+          className={secondaryButton + ' cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'}>
           Elegir el recibo
         </label>
         <span className="inline-flex">
@@ -84,7 +84,7 @@ export function ReciboInput({ existentes, periodoAlta, destacado, disabled, onSu
               leerLote(files)
             }} />
           <label htmlFor="recibos-lote" aria-disabled={leyendo || disabled}
-            className="inicio-primario inline-flex cursor-pointer items-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+            className="boton-principal inline-flex cursor-pointer items-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
             Importar lote
           </label>
         </span>

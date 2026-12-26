@@ -39,8 +39,7 @@ const conRuta = (hijo: React.ReactNode, state?: unknown) => (
 const comparar = (resultado: ComparativoResultado) => render(conRuta(<ComparativoResults resultado={resultado} />))
 const fila = (tabla: HTMLElement, nombre: string) =>
   within(tabla).getByRole('rowheader', { name: new RegExp(`^${nombre}$`) }).closest('tr')!
-const detalle = (nombre: string) =>
-  [...document.querySelectorAll<HTMLElement>('details.comparativo-detalle')].find((d) => d.querySelector('summary')!.textContent!.startsWith(nombre))!
+const detalle = (nombre: string) => screen.getByRole('article', { name: nombre })
 
 describe('Topes y quitas en el comparativo (T-197)', () => {
   it('junta la quita del alta, la del peor mes y la del último en cada alternativa', () => {
@@ -65,7 +64,7 @@ describe('Topes y quitas en el comparativo (T-197)', () => {
     expect(sinTope).toHaveTextContent('No se descuenta')
   })
 
-  it('en el detalle van los topes con efecto y, plegados, los demás con su motivo', () => {
+  it('en el detalle van los topes con efecto y, debajo, los demás con su motivo', () => {
     comparar(comparativo)
     const legal = detalle('Cálculo legal')
     const tabla = within(legal).getByRole('table', { name: 'Topes que cambian el haber inicial de Cálculo legal', hidden: true })

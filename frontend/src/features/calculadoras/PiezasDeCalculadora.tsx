@@ -24,7 +24,7 @@ export function SubmitButton({ busy, pending, children }: { busy: boolean; pendi
   return (
     <div className="flex justify-end">
       <button type="submit" aria-disabled={busy}
-        className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60">
+        className="boton-principal">
         {pending ? 'Calculando…' : children} <ArrowRight aria-hidden="true" size={16} />
       </button>
     </div>
@@ -87,7 +87,7 @@ export function RowsEditor<Row extends { id: number; monto: string; concepto?: s
           </div>
           {/* Con una sola fila no hay nada que quitar: el botón aparece con la segunda (E1-07). */}
           {rows.length > 1 && <button type="button" aria-label={`Quitar importe ${index + 1}`} title="Quitar importe"
-            className={'col-span-2 inline-flex min-h-11 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 ' + (extra
+            className={'boton-texto is-peligro col-span-2 ' + (extra
               ? '@4xl:col-span-1 @4xl:mt-6 @4xl:size-12 @4xl:justify-center @4xl:px-0'
               : 'sm:col-span-1 sm:mt-6 sm:size-12 sm:justify-center sm:px-0')}
             onClick={() => onChange(rows.filter(({ id }) => id !== row.id))}>
@@ -96,7 +96,7 @@ export function RowsEditor<Row extends { id: number; monto: string; concepto?: s
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} aria-disabled={full}
+        <button type="button" className={secondaryButton} aria-disabled={full}
           onClick={() => { if (!full) onChange([...rows, { ...blank(), id: Math.max(-1, ...rows.map(({ id }) => id)) + 1 } as Row]) }}>
           <Plus aria-hidden="true" size={16} /> Agregar importe
         </button>
@@ -127,7 +127,7 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
   return (
     <section aria-labelledby={id} className="grid min-w-0 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={id} className="surface-heading m-0 text-xl">Resultado</h2>
+        <h2 id={id} tabIndex={-1} className="surface-heading m-0 text-xl">Resultado</h2>
         {report}
       </div>
       {apiEnv.mode === 'mock' && (
@@ -135,7 +135,7 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
       )}
       <div className="surface overflow-hidden">
         <div className="result-primary grid gap-2.5">
-          <h3 className="m-0 text-sm font-semibold text-white/90">{title}</h3>
+          <h3 className="placa-rotulo m-0">{title}</h3>
           <VerdictAmount amount={amount} source={source} seal={seal} />
           {partes && <Reparto rotulo="De qué está hecho el total" partes={partes} />}
           <p className="m-0 text-sm text-white/85">{periodo} · datos oficiales de {formatPeriodo(versionDatos)}</p>
@@ -162,7 +162,7 @@ export function ResultLayout({ id, title, amount, periodo, versionDatos, source,
 export function Kpi({ label, children, tone }: { label: string; children: ReactNode; tone?: 'official' | 'judicial' }) {
   return (
     <div className={['verdict-kpi', tone && `is-${tone}`].filter(Boolean).join(' ')}>
-      <dt className="text-xs font-medium text-slate-600">{label}</dt>
+      <dt className="text-sm font-medium text-slate-600">{label}</dt>
       <dd className="m-0 text-lg">{children}</dd>
     </div>
   )

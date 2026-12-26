@@ -1,3 +1,4 @@
+import { MountainSnow } from 'lucide-react'
 import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { CaseSelect, FoldedField } from '../caso/CaseFields'
 import { zonaResumen } from './zonaAustral'
@@ -16,7 +17,7 @@ export function ZonaAustralField({ id, value, onChange, error, disabled, hint, t
   title?: string
 }) {
   return (
-    <FoldedField title={title} value={zonaResumen(value)} open={Boolean(value) || Boolean(error)}>
+    <FoldedField title={title} icono={MountainSnow} value={zonaResumen(value)} open={Boolean(value) || Boolean(error)}>
       <fieldset disabled={disabled} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <legend className="visually-hidden">{title}</legend>
         <CaseSelect<ZonaAustral | ''> id={id} label="Zona de residencia" options={zonasAustrales}

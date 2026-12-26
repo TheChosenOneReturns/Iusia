@@ -3,8 +3,10 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { flushSync } from 'react-dom'
 
 export type ChartTone = 'primary' | 'official' | 'judicial' | 'amber' | 'rose' | 'muted'
 export type StrokePattern = 'solid' | 'dashed' | 'dotted' | 'dashdot'
@@ -13,7 +15,7 @@ export type StrokePattern = 'solid' | 'dashed' | 'dotted' | 'dashdot'
  * Tokens visuales del sistema de diseño Iusia para gráficos SVG.
  * Nota de invariante (DESIGN.md §1.5): este módulo NUNCA realiza cálculos previsionales
  * ni inventa importes o porcentajes. `Number()` se usa únicamente para ubicar puntos
- * devueltos por la API en coordenadas de pantalla.
+ * devueltos por la API en coordenadas de pantalla y las marcas redondas de la escala.
  */
 export const TONE_COLORS: Record<ChartTone, string> = {
   primary: 'var(--tone-accent-accent)',
@@ -72,98 +74,13 @@ export function dataMinMax(values: readonly (string | undefined)[]): MinMaxSampl
   return result
 }
 
-export function buildSegmentsPath(coords: readonly (Point2D | null)[]): string {
-  let d = ''
-  let drawing = false
-  for (const pt of coords) {
-    if (!pt) {
-      drawing = false
-      continue
-    }
-    const x = pt.x.toFixed(1)
-    const y = pt.y.toFixed(1)
-    d += drawing ? ` L${x},${y}` : ` M${x},${y}`
-    drawing = true
-  }
-  return d.trim()
-}
-
-export function buildAreaPath(coords: readonly (Point2D | null)[], baseY: number): string {
-  const base = baseY.toFixed(1)
-  let d = ''
-  let segment: Point2D[] = []
-
-  const flush = () => {
-    if (segment.length < 2) {
-      segment = []
-      return
-    }
-    const first = segment[0]
-    const last = segment[segment.length - 1]
-    d += ` M${first.x.toFixed(1)},${base}`
-    for (const pt of segment) d += ` L${pt.x.toFixed(1)},${pt.y.toFixed(1)}`
-    d += ` L${last.x.toFixed(1)},${base} Z`
-    segment = []
-  }
-
-  for (const pt of coords) {
-    if (pt) segment.push(pt)
-    else flush()
-  }
-  flush()
-  return d.trim()
-}
-
-export function buildBandPath(upper: readonly (Point2D | null)[], lower: readonly (Point2D | null)[]): string {
-  let d = ''
-  let runUpper: Point2D[] = []
-  let runLower: Point2D[] = []
-
-  const flush = () => {
-    if (runUpper.length < 2) {
-      runUpper = []
-      runLower = []
-      return
-    }
-    d += ` M${runUpper[0].x.toFixed(1)},${runUpper[0].y.toFixed(1)}`
-    for (let i = 1; i < runUpper.length; i += 1) {
-      d += ` L${runUpper[i].x.toFixed(1)},${runUpper[i].y.toFixed(1)}`
-    }
-    for (let i = runLower.length - 1; i >= 0; i -= 1) {
-      d += ` L${runLower[i].x.toFixed(1)},${runLower[i].y.toFixed(1)}`
-    }
-    d += ' Z'
-    runUpper = []
-    runLower = []
-  }
-
-  const len = Math.min(upper.length, lower.length)
-  for (let i = 0; i < len; i += 1) {
-    const u = upper[i]
-    const l = lower[i]
-    if (u && l) {
-      runUpper.push(u)
-      runLower.push(l)
-    } else {
-      flush()
-    }
-  }
-  flush()
-  return d.trim()
-}
-
-export function sampleTickIndices(count: number, maxTicks: number): number[] {
-  if (count <= 0) return []
-  if (count <= maxTicks) return Array.from({ length: count }, (_, i) => i)
-  const ticks = new Set<number>([0, count - 1])
-  const steps = Math.max(2, maxTicks - 1)
-  for (let i = 1; i < steps; i += 1) {
-    ticks.add(Math.round((i / steps) * (count - 1)))
-  }
-  return Array.from(ticks).sort((a, b) => a - b)
-}
-
-export function useChartInteraction(count: number, paddingLeft: number, paddingRight: number) {
+export function useChartInteraction(
+  count: number,
+  paddingLeft: number,
+  paddingRight: number,
+  /** Qué parte de la serie se ve y si cada mes ocupa una columna (barras) o un punto (líneas). */
+  { a = 0, b = count - 1, columnas = false, onElegir }: { a?: number; b?: number; columnas?: boolean; onElegir?: (index: number) => void } = {},
+) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [hoverIndex, setHoverIndex] = useState<number | undefined>()
@@ -181,9 +98,19 @@ export function useChartInteraction(count: number, paddingLeft: number, paddingR
       })
     })
     observer.observe(element)
+    // En papel, el dibujo toma el ancho de la hoja: el de la pantalla puede ser una columna angosta al lado de la planilla.
+    const enPapel = () => {
+      cancelAnimationFrame(raf)
+      flushSync(() => setSize({ width: 700, height: 300 }))
+    }
+    const enPantalla = () => setSize({ width: Math.round(element.clientWidth), height: Math.round(element.clientHeight) })
+    window.addEventListener('beforeprint', enPapel)
+    window.addEventListener('afterprint', enPantalla)
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
+      window.removeEventListener('beforeprint', enPapel)
+      window.removeEventListener('afterprint', enPantalla)
     }
   }, [])
 
@@ -198,7 +125,8 @@ export function useChartInteraction(count: number, paddingLeft: number, paddingR
     const scale = viewWidth / Math.max(1, box.width)
     const x = (clientX - box.left) * scale - paddingLeft
     if (count === 1) return 0
-    return Math.max(0, Math.min(count - 1, Math.round((x / plotWidth) * (count - 1))))
+    const lugar = columnas ? a - 0.5 + (x / plotWidth) * (b - a + 1) : a + (x / plotWidth) * (b - a)
+    return Math.max(Math.ceil(a), Math.min(Math.floor(b), Math.round(lugar)))
   }
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -211,6 +139,11 @@ export function useChartInteraction(count: number, paddingLeft: number, paddingR
     if (next !== undefined) setHoverIndex(next)
   }
 
+  const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const next = hoverIndex ?? indexFromClientX(event.clientX)
+    if (next !== undefined) onElegir?.(next)
+  }
+
   const onPointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse') setHoverIndex(undefined)
   }
@@ -218,19 +151,24 @@ export function useChartInteraction(count: number, paddingLeft: number, paddingR
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (count <= 0) return
     const moves: Record<string, (index: number) => number> = {
-      ArrowRight: (index) => Math.min(count - 1, index + 1),
-      ArrowLeft: (index) => Math.max(0, index - 1),
-      Home: () => 0,
-      End: () => count - 1,
+      ArrowRight: (index) => Math.min(Math.floor(b), index + 1),
+      ArrowLeft: (index) => Math.max(Math.ceil(a), index - 1),
+      Home: () => Math.ceil(a),
+      End: () => Math.floor(b),
     }
     if (event.key === 'Escape') {
       setHoverIndex(undefined)
       return
     }
+    if (event.key === 'Enter' && onElegir && hoverIndex !== undefined) {
+      event.preventDefault()
+      onElegir(hoverIndex)
+      return
+    }
     const move = moves[event.key]
     if (!move) return
     event.preventDefault()
-    setHoverIndex((current) => move(current ?? count - 1))
+    setHoverIndex((current) => move(current ?? Math.floor(b)))
   }
 
   const onBlur = () => setHoverIndex(undefined)
@@ -245,6 +183,7 @@ export function useChartInteraction(count: number, paddingLeft: number, paddingR
     handlers: {
       onPointerMove,
       onPointerDown,
+      onClick,
       onPointerLeave,
       onKeyDown,
       onBlur,

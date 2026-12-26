@@ -8,7 +8,7 @@
   gap: 0.75rem 1rem;
   padding: 1rem;
   border: 2px dashed var(--color-slate-300);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--color-slate-50);
 }
 
@@ -52,20 +52,20 @@
   gap: 0.125rem;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
 .historia-contador strong {
   color: var(--color-slate-900);
-  font-size: 1.375rem;
+  font-size: var(--letra-titulo);
   font-weight: 600;
   line-height: 1.1;
 }
 
 .historia-contador span {
   color: var(--color-slate-700);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
 }
 
 .historia-contador[data-tono='warning'] {
@@ -88,13 +88,13 @@
 .historia-drop[data-destacado] > .surface-icon {
   inline-size: 3.25rem;
   block-size: 3.25rem;
-  border-radius: 1rem;
+  border-radius: var(--radio-2);
   background: color-mix(in oklab, var(--hue-carga) 14%, var(--surface-paper));
   color: var(--hue-carga);
 }
 
 .historia-drop[data-destacado] #historia-laboral-titulo {
-  font-size: 1.125rem;
+  font-size: var(--letra-grande);
 }
 
 .historia-drop[data-destacado] > :last-child {
@@ -116,7 +116,7 @@
   gap: 0.625rem 0.875rem;
   padding: 0.625rem 0.875rem;
   border: 1px solid var(--panel-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--color-slate-50);
 }
 
@@ -128,9 +128,9 @@
   place-items: center;
   inline-size: 2rem;
   block-size: 2rem;
-  border-radius: 0.5rem;
-  background: var(--tone-accent-bg);
-  color: var(--tone-accent-accent);
+  border-radius: var(--radio-1);
+  background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 12%, var(--surface-paper));
+  color: var(--hue, var(--tone-accent-accent));
 }
 
 @media (forced-colors: active) {
@@ -144,10 +144,10 @@
   margin: auto;
   padding: 0;
   border: 1px solid var(--panel-border);
-  border-radius: 1.125rem;
+  border-radius: var(--radio-3);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 28px 72px -18px light-dark(rgb(20 24 60 / 0.34), rgb(0 0 0 / 0.78));
+  box-shadow: var(--sombra-3);
   overflow: hidden;
 }
 
@@ -203,7 +203,7 @@
   inline-size: 2.25rem;
   block-size: 2.25rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-recessed);
   color: var(--text-primary);
   cursor: pointer;
@@ -227,7 +227,7 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   padding: 0.25rem;
-  border-radius: 0.6875rem;
+  border-radius: var(--radio-1);
   background: var(--surface-recessed);
 }
 
@@ -238,10 +238,10 @@
   min-block-size: 2.125rem;
   padding: 0.25rem 0.75rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -250,22 +250,22 @@
 .historia-tab[aria-selected="true"] {
   background: var(--surface-paper);
   color: var(--text-primary);
-  box-shadow: 0 1px 4px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.4));
+  box-shadow: var(--sombra-1);
 }
 
 .historia-tab-badge {
   padding: 0.0625rem 0.4rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-recessed);
   color: var(--text-muted);
-  font-size: 0.6875rem;
+  font-size: var(--letra-rotulo);
 }
 
 .historia-revisar-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
   cursor: pointer;
 }
@@ -273,10 +273,10 @@
 .historia-revisar-badge {
   padding: 0.0625rem 0.45rem;
   border: 1px solid var(--tone-warning-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-warning-bg);
   color: var(--tone-warning-text);
-  font-size: 0.6875rem;
+  font-size: var(--letra-rotulo);
   font-weight: 700;
 }
 
@@ -297,27 +297,6 @@
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
 }
 
-.historia-ver-original {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 2.125rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
-  background: var(--surface-paper);
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.historia-ver-original:hover,
-.historia-ver-original[aria-pressed="true"] {
-  border-color: var(--tone-accent-border);
-  background: var(--tone-accent-bg);
-}
-
 .historia-origen {
   display: inline-flex;
   align-items: center;
@@ -326,10 +305,10 @@
   margin-inline-start: -0.25rem;
   padding: 0 0.375rem 0 0.25rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   background: transparent;
   color: var(--tone-accent-text);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 0.15em;
@@ -371,7 +350,7 @@
   flex: 1 1 10rem;
   min-inline-size: 0;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -381,21 +360,6 @@
   align-items: center;
   gap: 0.25rem;
 }
-
-.visor-boton {
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.5rem;
-  background: var(--surface-paper);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.visor-boton:hover:not(:disabled) { border-color: var(--tone-accent-border); background: var(--tone-accent-bg); }
-.visor-boton:disabled { opacity: 0.45; cursor: default; }
 
 .visor-marco {
   position: relative;
@@ -433,7 +397,7 @@
 
 .visor-aviso {
   padding: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
   color: var(--text-secondary);
 }
 
@@ -441,7 +405,7 @@
   position: absolute;
   inset-block-start: 0.5rem;
   inset-inline-start: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -454,7 +418,7 @@
   padding: 0.625rem 0.75rem;
   border-block-start: 1px solid var(--border-subtle);
   background: var(--surface-paper);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
 }
 
 .visor-renglon {
@@ -477,10 +441,10 @@
     min-block-size: 2.25rem;
     padding: 0 0.625rem;
     border: 1px solid var(--border-strong);
-    border-radius: 0.5rem;
+    border-radius: var(--radio-1);
     background: var(--surface-paper);
     color: var(--text-primary);
-    font-size: 0.8125rem;
+    font-size: var(--letra-chica);
     font-weight: 600;
     cursor: pointer;
   }
@@ -505,7 +469,7 @@
   gap: 0.5rem;
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -519,7 +483,7 @@
   gap: 0.625rem;
   padding: 0.875rem 1rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: color-mix(in oklab, var(--tone-accent-bg) 52%, var(--surface-paper));
 }
 
@@ -564,7 +528,7 @@
 .historia-tabla-wrap {
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -578,7 +542,7 @@
 .historia-empleador {
   flex: 0 0 auto;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
   overflow: clip;
 }
@@ -601,7 +565,7 @@
 .historia-empleador-meta {
   margin-inline-start: auto;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
 }
 
 .historia-empleador[open] .campo-opcional-chevron {
@@ -683,7 +647,7 @@
   min-inline-size: 0;
   padding: 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -746,36 +710,6 @@
   margin-inline-start: auto;
 }
 
-.recibo-quitar {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-block-size: 1.5rem;
-  padding: 0 0.375rem;
-  border: 0;
-  border-radius: 0.375rem;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.recibo-quitar:hover { background: var(--tone-danger-bg); color: var(--tone-danger-text); }
-
-.recibo-detalle {
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
-  background: var(--surface-paper);
-}
-
-.recibo-detalle > summary {
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .recibo-estado {
   display: grid;
   gap: 0.375rem;
@@ -790,17 +724,17 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.125rem 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
 }
 
-.recibo-total > strong { font-size: 1.25rem; }
+.recibo-total > strong { font-size: var(--letra-titulo); }
 
 .recibo-control {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   color: var(--tone-positive-text);
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
   font-weight: 600;
 }
 
@@ -810,7 +744,7 @@
   margin: 0;
   padding-inline-start: 1.125rem;
   list-style: disc;
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
 }
 
 /* En el teléfono la revisión usa toda la pantalla: el encabezado y el pie en lo justo, y el resto para los datos. */
@@ -890,7 +824,7 @@
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--tone-accent-bg);
 }
 
@@ -902,7 +836,7 @@
 .sicam-fila {
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -944,7 +878,7 @@
 .sicam-catalogo-tabla-wrap {
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -963,7 +897,7 @@
 }
 
 .sicam-catalogo-tabla th {
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 700;
   color: var(--text-secondary);
 }

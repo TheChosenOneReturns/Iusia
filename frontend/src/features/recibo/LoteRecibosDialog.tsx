@@ -66,7 +66,7 @@ export function LoteRecibosDialog({ documentos, existentes, numero, periodoAlta,
         </div>
         {clasificacion.hayPendientes && (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="m-0 flex-[1_1_15rem] text-xs text-slate-700">
+            <p className="m-0 flex-[1_1_15rem] text-sm text-slate-700">
               Al clasificar se envían al motor los conceptos, el mes y el neto de los recibos completos.
               También podés revisarlos de a uno.
             </p>
@@ -109,7 +109,7 @@ export function LoteRecibosDialog({ documentos, existentes, numero, periodoAlta,
                 <fieldset disabled={Boolean(clasificacion.avance)} className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0">
                   {d ? <button type="button" className={secondaryButton} onClick={() => resolver(i, undefined)}
                     aria-label={`Deshacer decisión del recibo ${i + 1}`}>Deshacer</button> : <>
-                    <button type="button" className="payment-ledger-ghost min-h-11" onClick={() => resolver(i, 'omitido')}
+                    <button type="button" className="boton-chico min-h-11" onClick={() => resolver(i, 'omitido')}
                       aria-label={`Omitir recibo ${i + 1}`}>Omitir</button>
                     <button type="button" className={secondaryButton} onClick={() => setIndice(i)}
                       aria-label={`Revisar recibo ${i + 1}`}>Revisar</button>
@@ -121,7 +121,7 @@ export function LoteRecibosDialog({ documentos, existentes, numero, periodoAlta,
         </ol>
         <footer className="historia-acciones justify-end">
           <button type="button" className={secondaryButton} onClick={() => { clasificacion.cancelar(); cerrar() }}>Cancelar lote</button>
-          <button type="button" className="inicio-primario" disabled={pendientes > 0 || !elegidos.length || cambioExterno}
+          <button type="button" className="boton-principal" disabled={pendientes > 0 || !elegidos.length || cambioExterno}
             onClick={() => aplicar(elegidos)}>Aplicar lote</button>
         </footer>
       </div>

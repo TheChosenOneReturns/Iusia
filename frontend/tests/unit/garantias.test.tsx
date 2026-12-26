@@ -173,7 +173,7 @@ describe('T-53 · garantías del retiro', () => {
     expect(bonus).toHaveTextContent('$ 0,00')
     expect(within(section).getByRole('row', { name: /Total del mes/ })).toHaveTextContent('$ 444.158,46')
     expect(screen.getByRole('link', { name: '$ 444.158,46' })).toHaveAttribute('href', '#retiro-cobro-section')
-    expect(screen.getByRole('link', { name: 'Cobro del mes' })).toHaveAttribute('href', '#retiro-cobro-section')
+    expect(screen.getByRole('button', { name: /^Cobro/ }).closest('[data-ficha]')).toHaveAttribute('data-ficha', 'retiro-cobro-section')
   })
 
   it('sin garantías no hay sección, ni enlace, ni total', () => {

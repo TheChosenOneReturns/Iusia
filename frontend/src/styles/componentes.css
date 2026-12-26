@@ -27,7 +27,7 @@
   inset-inline-start: 0.5rem;
   z-index: 50;
   padding: 0.625rem 0.875rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   background: var(--surface-overlay);
   color: var(--tone-accent-text);
   font-weight: 650;
@@ -36,7 +36,7 @@
 .display-heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 1.35rem + 1.9vw, 3rem);
+  font-size: var(--letra-pantalla);
   font-weight: 450;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -45,23 +45,33 @@
 
 .surface {
   border: 1px solid var(--panel-border);
-  border-radius: 0.875rem;
+  border-radius: var(--radio-2);
   background: var(--surface-paper);
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--sombra-1);
 }
 
 .surface-recessed {
   border: 1px solid var(--color-slate-200);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-recessed);
 }
 
+/* Dos niveles de título y nada más: el de la tarjeta, con la letra de la casa, y el subtítulo de adentro. */
 .surface-heading {
   color: var(--color-slate-950);
-  font-size: 1.0625rem;
+  font-family: var(--font-display);
+  font-size: var(--letra-titulo);
+  font-weight: 480;
+  letter-spacing: -0.016em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.subtitulo {
+  font-size: var(--letra-dato);
   font-weight: 600;
-  letter-spacing: -0.012em;
-  line-height: 1.3;
+  letter-spacing: -0.006em;
+  line-height: 1.35;
 }
 
 .surface-icon {
@@ -70,9 +80,9 @@
   place-items: center;
   inline-size: 2.125rem;
   block-size: 2.125rem;
-  border-radius: 0.5625rem;
-  background: var(--tone-accent-bg);
-  color: var(--tone-accent-accent);
+  border-radius: var(--radio-1);
+  background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 12%, var(--surface-paper));
+  color: var(--hue, var(--tone-accent-accent));
 }
 
 /* ── Etiquetas de estado y avisos ── */
@@ -84,8 +94,8 @@
   min-block-size: 1.5rem;
   padding: 0.125rem 0.5625rem;
   border: 1px solid transparent;
-  border-radius: 9999px;
-  font-size: 0.75rem;
+  border-radius: var(--radio-total);
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
@@ -138,8 +148,8 @@
   gap: 0.375rem;
   padding: 0.8125rem 1rem;
   border: 1px solid transparent;
-  border-radius: 0.625rem;
-  font-size: 0.875rem;
+  border-radius: var(--radio-1);
+  font-size: var(--letra-base);
 }
 
 .callout-banner.is-warning {
@@ -166,7 +176,7 @@
   gap: 0.25rem;
   padding: 0.1875rem;
   border: 1px solid var(--color-slate-300);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -177,10 +187,10 @@
   min-block-size: 1.875rem;
   padding: 0.1875rem 0.625rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   background: transparent;
   color: var(--color-slate-700);
-  font-size: 0.78125rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -197,26 +207,21 @@
   font-weight: 600;
 }
 .reclamo-card dd { white-space: nowrap; }
-.reclamo-card { box-shadow: inset 3px 0 0 var(--tone-judicial-accent), var(--panel-shadow); }
-
-.trace-chevron {
-  flex: none;
-  color: var(--color-slate-500);
-  rotate: -90deg;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .trace-chevron {
-    transition: rotate var(--dur-base) var(--ease-out);
-  }
-}
+.reclamo-card { box-shadow: inset 3px 0 0 var(--tone-judicial-accent), var(--sombra-1); }
 
 .wizard-control {
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid;
+  border-radius: var(--radio-1);
+  font-size: var(--letra-media);
+  font-weight: 400;
   border-color: var(--border-strong);
   background: var(--surface-field);
-  box-shadow: 0 1px 2px var(--shadow-color-soft);
   transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
+
+.wizard-control.is-chico { min-block-size: 2.25rem; padding: 0.25rem 0.625rem; font-size: var(--letra-base); }
 
 .wizard-control:hover {
   border-color: var(--border-strong-hover);
@@ -253,60 +258,6 @@
   pointer-events: none;
 }
 
-.inicio-secundario {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
-  background: var(--surface-paper);
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.inicio-secundario:hover {
-  background: var(--surface-recessed);
-}
-
-.inicio-secundario[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.inicio-primario {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  background: var(--action-primary);
-  color: var(--action-on-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.inicio-primario:hover {
-  background: var(--action-primary-hover);
-}
-
-.inicio-primario svg {
-  transition: translate var(--dur-fast) var(--ease-out);
-}
-
-.inicio-primario:hover svg {
-  translate: 0.1875rem 0;
-}
-
 @media (forced-colors: active) {
   .state-empty::after {
     display: none;
@@ -325,7 +276,7 @@
   gap: 1rem;
   padding: 1rem;
   border: 1px solid var(--tone-warning-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--tone-warning-bg);
   color: var(--text-secondary);
 }
@@ -344,8 +295,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trace-chevron,
-  .campo-opcional-chevron {
+  .campo-opcional-chevron, .campo-opcional-mas, .solapa-mas {
     transition: none !important;
   }
 }
@@ -412,10 +362,10 @@
   inline-size: min(28rem, calc(100% - 2rem));
   padding: clamp(1.25rem, 3vw, 1.75rem);
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
+  border-radius: var(--radio-2);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 16px 48px light-dark(rgb(20 24 60 / 0.18), rgb(0 0 0 / 0.6));
+  box-shadow: var(--sombra-3);
 }
 
 .reauth-dialog::backdrop {
@@ -439,34 +389,6 @@
     translate: 0 0.5rem;
     transition: opacity var(--dur-base) var(--ease-exit), translate var(--dur-base) var(--ease-exit);
   }
-}
-
-.casos-accion {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-  min-block-size: 2.25rem;
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.5rem;
-  background: var(--surface-paper);
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.casos-accion:hover {
-  background: var(--surface-recessed);
-}
-
-.casos-accion.is-peligro {
-  border-color: var(--tone-danger-border);
-  color: var(--tone-danger-text);
-}
-
-.casos-accion.is-peligro:hover {
-  background: var(--tone-danger-bg);
 }
 
 /* Modo privado: los nombres de los otros casos no se leen al compartir pantalla. */
@@ -498,59 +420,14 @@
   place-items: center;
   inline-size: 3rem;
   block-size: 3rem;
-  border-radius: 0.875rem;
+  border-radius: var(--radio-2);
   background: color-mix(in oklab, var(--hue) 13%, var(--surface-paper));
   color: var(--hue);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 22%, transparent);
 }
 
 .pagina-encabezado .display-heading {
-  font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem);
-}
-
-.inicio-primario.is-on-ink {
-  border-radius: 0.625rem;
-  background: var(--text-on-ink-accent);
-  color: var(--ink-night);
-  transition: background-color var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
-}
-
-.inicio-primario.is-on-ink:hover {
-  background: #b5f3dd;
-  box-shadow: 0 10px 24px -10px rgb(139 233 201 / 0.55);
-}
-
-.inicio-secundario.is-on-ink {
-  border-color: rgb(201 204 230 / 0.36);
-  border-radius: 0.625rem;
-  background: rgb(255 255 255 / 0.05);
-  color: var(--text-on-ink);
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
-}
-
-.inicio-secundario.is-on-ink:hover {
-  border-color: rgb(201 204 230 / 0.6);
-  background: rgb(255 255 255 / 0.11);
-}
-
-.inicio-primario.is-on-ink:active,
-.inicio-secundario.is-on-ink:active {
-  scale: 0.98;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .inicio-primario.is-on-ink:hover,
-  .inicio-secundario.is-on-ink:hover {
-    translate: 0 -1px;
-  }
-
-  .inicio-primario svg {
-    transition: translate var(--dur-fast) var(--ease-out);
-  }
-
-  .inicio-primario:hover svg {
-    translate: 2px 0;
-  }
+  font-size: var(--letra-pantalla);
 }
 
 @media (forced-colors: active) {
@@ -560,40 +437,53 @@
   }
 }
 
-/* Campos opcionales plegados: se abren solos si ya tienen un valor o un error (v5). */
-.campo-opcional {
-  border: 1px dashed var(--border-default);
-  border-radius: 0.75rem;
-  padding: 0.25rem 0.875rem;
-  background: var(--surface-paper);
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
-}
-
-.campo-opcional:hover {
-  border-color: var(--tone-accent-border);
-}
-
-.campo-opcional[open] {
-  border-style: solid;
-  border-color: var(--border-subtle);
-  padding-block-end: 0.875rem;
-}
-
-.campo-opcional-resumen {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-block-size: 3rem;
-  font-size: 0.875rem;
-  list-style: none;
-  cursor: pointer;
-}
-
+/* ── Lo opcional de un formulario (DESIGN.md §21.1bu): una ficha con su valor y un «+». La que se abre toma todo el renglón. */
+.agregados-grupo { display: grid; gap: 0.625rem; min-inline-size: 0; }
+.agregados-rotulo { color: var(--text-secondary); font-size: var(--letra-base); font-weight: 600; }
+.agregados { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.75rem; min-inline-size: 0; }
+.agregados > * { flex: 1 1 16rem; }
+.agregados > :is([open], :has(> [open])) { flex-basis: 100%; }
+.agregados > fieldset:not(:has(> [open])) { display: grid; }
+.campo-opcional { align-content: start; min-inline-size: 0; border: 1px solid var(--panel-border); border-radius: var(--radio-2); background: var(--surface-paper); transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.campo-opcional:hover { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 45%, var(--panel-border)); }
+.campo-opcional[open] { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 34%, var(--panel-border)); background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 3%, var(--surface-paper)); }
+.campo-opcional-resumen { display: flex; align-items: center; gap: 0.75rem; min-block-size: 4rem; padding: 0.7rem 0.875rem; border-radius: inherit; font-size: var(--letra-base); line-height: 1.35; list-style: none; cursor: pointer; }
 .campo-opcional-resumen::-webkit-details-marker { display: none; }
+.campo-opcional-valor { color: var(--text-secondary); font-size: var(--letra-chica); line-height: 1.4; }
+.campo-opcional-icono { display: grid; flex: none; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--radio-1); background: color-mix(in oklab, var(--hue, var(--hue-carga)) 13%, var(--surface-paper)); color: var(--hue, var(--hue-carga)); }
+.campo-opcional-mas { display: grid; flex: none; place-items: center; inline-size: 1.75rem; aspect-ratio: 1; border: 1.5px solid var(--border-default); border-radius: 50%; color: var(--text-secondary); transition: rotate 460ms var(--resorte), background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.campo-opcional-resumen:hover > .campo-opcional-mas { border-color: var(--hue, var(--tone-accent-accent)); color: var(--hue, var(--tone-accent-text)); }
+.campo-opcional[open] > .campo-opcional-resumen > .campo-opcional-mas { rotate: 135deg; border-color: transparent; background: var(--hue, var(--tone-accent-accent)); color: var(--surface-paper); }
+.campo-opcional-cuerpo { min-inline-size: 0; padding: 0.25rem 0.875rem 1rem; }
 .campo-opcional-chevron { flex: none; color: var(--text-muted); transition: rotate var(--dur-fast) var(--ease-out); }
-/* Solo la flecha del propio plegado: puede llevar otro adentro (la planilla de la serie del cargo). */
-.campo-opcional[open] > .campo-opcional-resumen .campo-opcional-chevron { rotate: 180deg; }
+
+/* «Datos del cálculo»: un renglón que abre su hoja. */
+.datos-del-calculo { display: flex; align-items: center; gap: 0.75rem; inline-size: 100%; min-inline-size: 0; min-block-size: 3.25rem; padding: 0.7rem 1rem; color: var(--text-secondary); font-size: var(--letra-base); text-align: start; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out); }
+.datos-del-calculo:hover { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 45%, var(--panel-border)); }
+.datos-del-calculo-ir { flex: none; color: var(--text-muted); transition: translate 420ms var(--resorte), color var(--dur-fast); }
+.datos-del-calculo:hover .datos-del-calculo-ir { translate: 2px -2px; color: var(--hue, var(--tone-accent-text)); }
+
+/* ── Algo más para leer, a pedido: un botón con «+» y su hoja. */
+@media print {
+  /* Lo que se abre a pedido sale abierto: el papel no se toca. */
+  .solapa::details-content { content-visibility: visible; block-size: auto; opacity: 1; }
+  .solapa > summary { min-block-size: 0; padding: 0; border: 0; background: none; }
+  .solapa-mas { display: none; }
+  .solapa-hoja { margin-block-start: 0.25rem; padding: 0; border: 0; background: none; }
+}
+.solapas { display: flex; flex-wrap: wrap; gap: 0.5rem; min-inline-size: 0; }
+.solapas:empty { display: none; }
+.solapas > .solapa[open] { flex-basis: 100%; }
+.solapa { min-inline-size: 0; }
+.solapa > summary { display: inline-flex; align-items: center; gap: 0.6rem; max-inline-size: 100%; min-block-size: 2.75rem; padding: 0.35rem 1rem 0.35rem 0.5rem; border: 1px solid var(--panel-border); border-radius: var(--radio-3); background: var(--surface-paper); color: var(--text-primary); font-size: var(--letra-base); font-weight: 600; line-height: 1.35; list-style: none; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.solapa > summary::-webkit-details-marker { display: none; }
+.solapa > summary:hover { border-color: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 45%, var(--panel-border)); }
+.solapa[open] > summary { border-color: transparent; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 13%, var(--surface-paper)); }
+.solapa-mas { position: relative; flex: none; inline-size: 1.75rem; aspect-ratio: 1; border-radius: 50%; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 14%, var(--surface-paper)); color: var(--hue, var(--tone-accent-text)); transition: rotate 460ms var(--resorte); }
+.solapa-mas::before, .solapa-mas::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 0.75rem; block-size: 2px; border-radius: 1px; background: currentColor; }
+.solapa-mas::after { rotate: 90deg; }
+.solapa[open] > summary > .solapa-mas { rotate: 135deg; }
+.solapa-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-inline-size: 0; margin-block-start: 0.6rem; padding: 0.95rem 1.1rem; border: 1px solid var(--border-subtle); border-radius: var(--radio-2); background: var(--surface-recessed); }
 
 /* Los desplegables de toda la plataforma comparten estética, flecha animada y apertura en GPU. */
 .campo-desplegable {
@@ -690,12 +580,11 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
     border: 1px solid var(--tone-accent-border);
-    border-radius: 0.875rem;
+    border-radius: var(--radio-2);
     background: var(--surface-overlay);
     color: var(--text-primary);
     box-shadow:
-      0 20px 44px -12px light-dark(rgb(23 15 54 / 0.2), rgb(4 2 14 / 0.72)),
-      0 0 0 1px color-mix(in oklab, var(--tone-accent-accent) 10%, transparent);
+      var(--sombra-2);
     transform-origin: top center;
     opacity: 0;
     transform: translateY(-0.35rem) scale(0.975);
@@ -719,10 +608,10 @@
     gap: 0.625rem;
     min-block-size: 2.5rem;
     padding: 0.5rem 0.75rem;
-    border-radius: 0.5625rem;
+    border-radius: var(--radio-1);
     background: transparent;
     color: var(--text-primary);
-    font-size: 0.9375rem;
+    font-size: var(--letra-dato);
     font-weight: 500;
     line-height: 1.35;
     white-space: normal;
@@ -779,12 +668,6 @@
   }
 }
 
-.casos-accion.is-icono {
-  inline-size: 2.5rem;
-  justify-content: center;
-  padding-inline: 0;
-}
-
 .fila-menu { position: relative; display: inline-flex; }
 
 .fila-menu-lista {
@@ -796,9 +679,9 @@
   min-inline-size: 11rem;
   padding: 0.25rem;
   border: 1px solid var(--panel-border);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-overlay);
-  box-shadow: 0 12px 32px -10px rgb(20 24 60 / 0.25);
+  box-shadow: var(--sombra-2);
 }
 
 .fila-menu-opcion {
@@ -808,11 +691,11 @@
   min-block-size: 2.5rem;
   padding: 0.375rem 0.625rem;
   border: 0;
-  border-radius: 0.4rem;
+  border-radius: var(--radio-dentro);
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   text-align: start;
   cursor: pointer;
@@ -822,19 +705,19 @@
 
 /* En el teléfono el botón principal ocupa el renglón: se alcanza con el pulgar y no compite con los demás. */
 @media (width < 40rem) {
-  form > .inicio-primario[type="submit"],
+  form > .boton-principal[type="submit"],
   form > button.justify-self-end[type="submit"] { inline-size: 100%; justify-self: stretch; justify-content: center; }
 }
 
 /* Solo en pantalla: al imprimir, lo plegado sale abierto y con su altura (§16). */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .campo-opcional::details-content {
+  :is(.campo-opcional, .solapa)::details-content {
     block-size: 0;
     overflow-y: clip;
     transition: block-size var(--dur-base) var(--ease-out), content-visibility var(--dur-base) allow-discrete;
   }
 
-  .campo-opcional[open]::details-content {
+  :is(.campo-opcional, .solapa)[open]::details-content {
     block-size: auto;
   }
 
@@ -866,7 +749,7 @@
   inline-size: 2.75rem;
   block-size: 1.5rem;
   margin: 0;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--border-strong);
   cursor: pointer;
   transition: background-color 220ms var(--ease-out);
@@ -879,9 +762,9 @@
   inset-inline-start: 0.1875rem;
   inline-size: 1.125rem;
   block-size: 1.125rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  box-shadow: var(--sombra-1);
   transition: translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -919,19 +802,19 @@
   align-items: flex-start;
   gap: 0.5rem;
   margin: 0 0 1rem;
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 500;
 }
 
 /* El código de la consulta que falló (X-Request-ID): chico, copiable y sin cortar. */
 .codigo-solicitud {
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   color: var(--text-muted, inherit);
 }
 
 .codigo-solicitud code {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -991,10 +874,10 @@
 .wizard-chip {
   padding: 0.125rem 0.5rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-paper);
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
 }
 
@@ -1014,10 +897,10 @@
   min-block-size: 2rem;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-recessed);
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
@@ -1047,24 +930,6 @@
   overflow-wrap: anywhere;
 }
 
-.rechazo-ir {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 2.75rem;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  background: var(--surface-overlay);
-  color: var(--text-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-align: start;
-  cursor: pointer;
-}
-
-.rechazo-ir:hover { border-color: var(--tone-accent-accent); color: var(--tone-accent-text); }
-
 /* Con zoom al 200 % las acciones pasan debajo del título: al lado, lo dejaban en una columna de dos letras. */
 @media (40rem <= width < 62rem) {
   .pagina-encabezado.con-acciones { grid-template-columns: auto minmax(0, 1fr); }
@@ -1074,7 +939,6 @@
 @media print {
   :is(.mazo, .verdict-rubrica, .verdict-seal, .con-vineta > .vineta) { display: none !important; }
   :is(.segmented-group, .rechazos) { display: none !important; }
-  :is(.haber-subdetalle-resumen, .comparativo-detalle .campo-opcional-chevron, .trace-chevron) { display: none !important; }
 
   /* En bloque, las secciones se parten entre hojas en lugar de saltar enteras y dejar media en blanco. */
   .pagina-encabezado,

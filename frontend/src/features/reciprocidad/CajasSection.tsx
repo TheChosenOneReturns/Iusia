@@ -28,7 +28,7 @@ export function CajasSection({ reciprocidad }: { reciprocidad: Reciprocidad }) {
               </tr>
             ))}
             {prorrata && (
-              <tr className="bg-teal-50/50">
+              <tr className="bg-slate-50">
                 <th scope="row" className="text-start font-semibold text-slate-950">Total, cada mes una vez</th>
                 <td className="text-end font-semibold tabular-amount">{prorrata.meses_total}</td>
                 <td />
@@ -37,7 +37,7 @@ export function CajasSection({ reciprocidad }: { reciprocidad: Reciprocidad }) {
           </tbody>
         </table>
       </div>
-      <p className="m-0 text-xs text-slate-600">
+      <p className="m-0 text-sm text-slate-600">
         {norma} · <a href={fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a>
       </p>
     </section>

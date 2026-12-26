@@ -39,8 +39,8 @@ export function ComparisonSteps({ primary, alternate, primaryCriterion, alternat
     <div className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="m-0 text-sm font-semibold text-slate-900">Paso a paso</h3>
-          <p role="status" className="m-0 text-xs text-slate-600">
+          <h3 className="m-0 subtitulo text-slate-900">Paso a paso</h3>
+          <p role="status" className="m-0 text-sm text-slate-600">
             {differing === 0 ? 'Todos los pasos dan lo mismo con los dos criterios.' : `${differing} de ${names.length} pasos cambian con el criterio.`}
           </p>
         </div>

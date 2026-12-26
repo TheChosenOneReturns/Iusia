@@ -93,11 +93,11 @@ export function GuiaPage() {
           <p>La guía te lleva por las pantallas de verdad, con un caso de ejemplo que se escribe delante tuyo. No se guarda nada y podés salir cuando quieras.</p>
           <div className="guia-portada-acciones">
             {sigue !== undefined && (
-              <button type="button" className="inicio-primario is-on-ink" onClick={() => empezarGuia(PRIMER_CASO, sigue)}>
+              <button type="button" className="boton-principal is-on-ink" onClick={() => empezarGuia(PRIMER_CASO, sigue)}>
                 <PlayCircle aria-hidden="true" size={18} /> Seguir desde «{pasos[sigue].titulo}»
               </button>
             )}
-            <button type="button" className={sigue === undefined ? 'inicio-primario is-on-ink' : 'guia-portada-otra'} onClick={() => empezarGuia(PRIMER_CASO)}>
+            <button type="button" className={sigue === undefined ? 'boton-principal is-on-ink' : 'boton-texto is-on-ink'} onClick={() => empezarGuia(PRIMER_CASO)}>
               {sigue === undefined ? <><PlayCircle aria-hidden="true" size={18} /> Empezar el recorrido</> : 'Empezar de nuevo'}
             </button>
           </div>
@@ -141,10 +141,10 @@ export function GuiaPage() {
                       <dt>Te da</dt><dd>{ficha.obtenes}</dd>
                     </dl>
                     <div className="guia-ficha-pie">
-                      <button type="button" className="inicio-secundario" onClick={() => mostrar(guia)} aria-label={`Ver cómo se usa ${label}`}>
+                      <button type="button" className="boton" onClick={() => mostrar(guia)} aria-label={`Ver cómo se usa ${label}`}>
                         {seMuestra && <Play aria-hidden="true" size={14} />} Ver cómo se usa
                       </button>
-                      <ShellLink to={abre} className="inicio-secundario" aria-label={`Abrir ${label}`}>Abrir</ShellLink>
+                      <ShellLink to={abre} className="boton" aria-label={`Abrir ${label}`}>Abrir</ShellLink>
                     </div>
                   </article>
                 </li>
@@ -168,8 +168,8 @@ export function GuiaPage() {
                   </div>
                   <p>{explica}</p>
                   <div className="guia-ficha-pie">
-                    <button type="button" className="inicio-secundario" onClick={() => mostrar(to)} aria-label={`Ver cómo se usa ${nombre}`}>Ver cómo se usa</button>
-                    <ShellLink to={to} className="inicio-secundario" aria-label={`Abrir ${nombre}`}>Abrir</ShellLink>
+                    <button type="button" className="boton" onClick={() => mostrar(to)} aria-label={`Ver cómo se usa ${nombre}`}>Ver cómo se usa</button>
+                    <ShellLink to={to} className="boton" aria-label={`Abrir ${nombre}`}>Abrir</ShellLink>
                   </div>
                 </article>
               </li>

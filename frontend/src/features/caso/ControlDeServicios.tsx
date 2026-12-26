@@ -1,5 +1,6 @@
-import { CalendarSearch, CheckCircle2, ChevronDown } from 'lucide-react'
+import { CalendarSearch, CheckCircle2 } from 'lucide-react'
 import { useId } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { formatPeriodo } from '../../lib/format'
@@ -19,7 +20,7 @@ function Lista({ tramos }: { tramos: readonly TramoDeMeses[] }) {
         </li>
       ))}
       {tramos.length > VISIBLES && (
-        <li className="self-center text-xs text-slate-600">
+        <li className="self-center text-sm text-slate-600">
           y {tramos.length - VISIBLES} más, {cuantos(sumaDeMeses(tramos.slice(VISIBLES)))}
         </li>
       )}
@@ -79,7 +80,7 @@ export function ControlDeServicios({ control, onCargarImportes }: ControlProps) 
   return (
     <section className="control-servicios" aria-labelledby={titulo}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titulo} className="m-0 flex items-center gap-2 text-sm font-bold text-slate-950">
+        <h3 id={titulo} className="m-0 flex items-center gap-2 subtitulo text-slate-950">
           <CalendarSearch aria-hidden="true" size={16} strokeWidth={1.75} className="text-slate-600" />
           Qué cubren los servicios
         </h3>
@@ -93,16 +94,14 @@ export function ControlDeServicios({ control, onCargarImportes }: ControlProps) 
       </p>
       <Linea control={control} />
       {(aRevisar || control.simultaneos.length > 0) && (
-        <details className="control-detalle print-keep" open={pendientes > 0 || undefined}>
-          <summary>
-            <ChevronDown aria-hidden="true" size={15} className="trace-chevron" />
-            {[
+        <Solapa className="control-detalle" abierta={pendientes > 0 || undefined} nombre={
+            [
               control.huecos.length > 0 && `${cuantos(sumaDeMeses(control.huecos))} sin servicios`,
               control.sinAportes.length > 0 && `${cuantos(sumaDeMeses(control.sinAportes))} sin aportes`,
               control.simultaneos.length > 0 && `${cuantos(sumaDeMeses(control.simultaneos))} con más de un trabajo`,
               pendientes > 0 && `${cuantos(pendientes)} sin importe`,
-            ].filter(Boolean).join(' · ')}
-          </summary>
+            ].filter(Boolean).join(' · ')
+          }>
           {onCargarImportes && pendientes > 0 && (
             <p className="m-0 mb-3">
               <button type="button" className="text-link font-semibold text-sm" onClick={onCargarImportes}>Ir a cargar los importes</button>
@@ -155,7 +154,7 @@ export function ControlDeServicios({ control, onCargarImportes }: ControlProps) 
               </div>
             )}
           </dl>
-        </details>
+        </Solapa>
       )}
     </section>
   )

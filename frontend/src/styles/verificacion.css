@@ -8,7 +8,7 @@
   gap: 0.75rem;
   padding: 1.25rem;
   border: 1px solid var(--panel-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
 }
 
@@ -20,7 +20,7 @@
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
   border: 1px dashed var(--color-slate-400);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   color: var(--color-slate-900);
   font-weight: 600;
   cursor: pointer;
@@ -45,7 +45,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.875rem 1rem;
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   border: 1px solid;
 }
 
@@ -86,12 +86,12 @@
   color: #fff;
 }
 
-.verificacion-nombre { font-size: 1.5rem; }
+.verificacion-nombre { font-size: var(--letra-bloque); }
 
 .verificacion-banda-texto {
   margin-inline-start: auto;
   color: var(--text-on-ink-label);
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
 }
 
 .verificacion-cuerpo {
@@ -121,7 +121,7 @@
   gap: 1.25rem;
   padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid var(--tone-positive-border);
-  border-radius: 0.875rem;
+  border-radius: var(--radio-2);
   background: var(--surface-paper);
   box-shadow: inset 0 3px 0 var(--tone-positive-accent);
 }
@@ -142,7 +142,7 @@
 
 .verificacion-veredicto h2 {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: var(--letra-bloque);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -159,7 +159,7 @@
 .verificacion-datos dt,
 .verificacion-huella dt {
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
   font-weight: 600;
 }
 
@@ -168,24 +168,9 @@
   color: var(--text-primary);
 }
 
-.verificacion-tecnico {
-  display: grid;
-  gap: 0.75rem;
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--panel-border);
-}
-
-.verificacion-tecnico summary {
-  cursor: pointer;
-  color: var(--text-link);
-  font-weight: 600;
-}
-
-.verificacion-tecnico[open] { gap: 0.875rem; }
-
 .verificacion-huella dd {
   margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
   overflow-wrap: anywhere;
 }
 

@@ -1,6 +1,9 @@
 import { expect, test } from './fixtures'
 import { queFuncionan, recorrerElPrimerCaso, recorrerLaPantalla, verFuncionando } from './guia'
 
+// Con las fichas, como lo ve quien entra por primera vez.
+test.use({ todoJunto: false })
+
 test('la guía recorre un caso de ejemplo con el cálculo del motor', async ({ page }) => {
   test.slow()
   // Con 25 años de aportes el motor lo dice, y al seguir el ejemplo vuelve a quedar como estaba.

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ExternalLink, Landmark, RefreshCw } from 'lucide-react'
+import { ExternalLink, Landmark, RefreshCw } from 'lucide-react'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiEnv, getLatestPublishedAmounts } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -53,7 +54,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
       )}
 
       {error && <StateIllustration name="sin-conexion" size={96} className="justify-self-center" />}
-      <div role="status" className={error ? 'callout-banner is-danger text-xs' : 'sr-only'}>
+      <div role="status" className={error ? 'callout-banner is-danger text-sm' : 'sr-only'}>
         {error && (
           error instanceof TypeError || error instanceof SyntaxError
             ? 'No pudimos leer los montos publicados. Probá de nuevo en un momento.'
@@ -64,7 +65,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
       {error && (
         <button
           type="button"
-          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-accent bg-paper px-3 py-1.5 text-xs font-semibold text-link hover:bg-teal-50 cursor-pointer"
+          className="boton-chico"
           aria-disabled={isFetching}
           onClick={() => {
             if (!isFetching) void refetch()
@@ -149,7 +150,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
                 {data.movilidad && (
                   <tr>
                     <th scope="row" className="text-start font-medium text-slate-800">Movilidad</th>
-                    <td className="text-end font-semibold tabular-amount text-teal-900 whitespace-nowrap">
+                    <td className="text-end font-semibold tabular-amount text-slate-950 whitespace-nowrap">
                       {data.movilidad.replace('.', ',')} %
                     </td>
                   </tr>
@@ -158,7 +159,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
             </table>
           </div>
 
-          <div className="surface-recessed grid gap-1 p-3 text-xs text-slate-700">
+          <div className="surface-recessed grid gap-1 p-3 text-sm text-slate-700">
             {data.ipc_referencia && (
               <p className="m-0">
                 IPC de referencia <time dateTime={data.ipc_referencia} className="font-semibold tabular-amount">{formatPeriodo(data.ipc_referencia)}</time>.
@@ -177,13 +178,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
           </div>
         )
         return compact ? (
-          <details className="montos-detalle">
-            <summary className="montos-detalle-resumen">
-              Todos los montos, con su norma
-              <ChevronDown aria-hidden="true" size={15} className="montos-detalle-chevron" />
-            </summary>
-            {body}
-          </details>
+          <Solapa className="montos-detalle" nombre="Todos los montos, con su norma">{body}</Solapa>
         ) : body
       })()}
     </section>

@@ -4,7 +4,7 @@
 .mobility-chart {
   position: relative;
   min-inline-size: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   cursor: crosshair;
   touch-action: pan-y;
 }
@@ -16,16 +16,16 @@
 
 /* Lo que dice el punto elegido, en grande y siempre en el mismo lugar. */
 .lectura { display: grid; gap: 0.1rem; min-inline-size: 0; }
-.lectura-titulo { color: var(--hue, var(--tone-accent-text)); font-weight: 650; }
+.lectura-titulo { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--hue, var(--tone-accent-text)); font-weight: 650; }
 .lectura-titulo::first-letter { text-transform: uppercase; }
 .lectura-valores { display: flex; flex-wrap: wrap; align-items: end; gap: 0.35rem 2rem; }
 .lectura-valor { display: grid; gap: 0.2rem; }
-.lectura-valor small { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 600; }
-.lectura-valor b { display: block; color: var(--text-primary); font-family: var(--font-display); font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.6rem); font-weight: 420; letter-spacing: -0.025em; line-height: 1.12; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lectura-valor small { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-secondary); font-size: var(--letra-chica); font-weight: 600; }
+.lectura-valor b { display: block; color: var(--text-primary); font-family: var(--font-display); font-size: var(--letra-pantalla); font-weight: 420; letter-spacing: -0.025em; line-height: 1.12; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Dos o más series pesan lo mismo: se comparan entre sí. */
-.lectura-valores:has(> :nth-child(2)) b { font-size: clamp(1.35rem, 1.1rem + 1.2vw, 2rem); }
-.lectura-extras { display: flex; flex-wrap: wrap; gap: 0 1.1rem; min-block-size: 1.3rem; color: var(--text-secondary); font-size: 0.8125rem; }
-.lectura-extras strong { color: var(--text-primary); font-weight: 600; }
+.lectura-valores:has(> :nth-child(2)) b { font-size: var(--letra-frase); }
+.lectura-extras { display: flex; flex-wrap: wrap; gap: 0 1.1rem; min-block-size: 1.3rem; color: var(--text-secondary); font-size: var(--letra-base); }
+.lectura-extras strong { margin-inline-start: 0.15rem; color: var(--text-primary); font-weight: 600; }
 @media (max-width: 39.99rem) { .lectura-extras { min-block-size: 2.5rem; align-content: start; } }
 @media (prefers-reduced-motion: no-preference) {
   .lectura-valor b { animation: lectura-cambia 240ms var(--ease-out); }
@@ -45,7 +45,7 @@
 .indices-series .segmented-btn {
   min-block-size: 2.5rem;
   padding-inline: 1rem;
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
 }
 
 .indices-rango { display: grid; gap: 0.25rem; }
@@ -64,18 +64,18 @@
 
 .indices-datos dt {
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
   font-weight: 600;
 }
 
 .indices-datos dd {
   margin: 0.125rem 0 0;
   color: var(--text-primary);
-  font-size: 1.0625rem;
+  font-size: var(--letra-grande);
 }
 
 .indices-fuente { grid-column: 1 / -1; }
-.indices-fuente dd { font-size: 0.9375rem; }
+.indices-fuente dd { font-size: var(--letra-dato); }
 
 .indices-grafico-controles {
   display: flex;
@@ -99,10 +99,10 @@
   min-block-size: 2rem;
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-paper);
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -127,104 +127,93 @@
   color: var(--tone-accent-text);
 }
 
-/* ── Sistema unificado de gráficos interactivos (ui/charts) ──────────── */
-.iusia-chart-shell {
+/* ── La lámina (§21.1bs) ─────────────────────────────────────
+   Los gráficos van sobre tinta, como en la presentación: renglones grabados, la línea que dibuja la pluma y la cifra en
+   grande. Adentro rige el tema oscuro: los tokens con `light-dark()` toman solos su valor de noche. Los dos colores de los
+   datos se eligieron para esta tinta y pasan el control de daltonismo y de contraste. */
+.lamina-grafico {
+  --chart-legal: #1fa57f;
+  --chart-judicial: #7d95ff;
+  --lamina-fondo: #1a1140;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.375rem 0.625rem;
-  padding: 0.75rem;
-  border-radius: 1rem;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 3%, var(--surface-paper)), color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 11%, var(--surface-paper)));
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(1.15rem, 3vw, 2rem) clamp(1rem, 3.2vw, 2.25rem) clamp(1rem, 2.4vw, 1.5rem);
+  border-radius: var(--radio-3);
+  color: var(--text-on-ink);
+  background:
+    radial-gradient(44rem 24rem at 100% 0%, color-mix(in oklab, var(--hue-tinta, var(--spectrum-violet)) 20%, transparent), transparent 68%),
+    var(--tinta-lectura);
+  box-shadow: var(--sombra-3);
+}
+.lamina-titulo { color: var(--text-on-ink); font-family: var(--font-display); font-size: var(--letra-bloque); font-weight: 420; letter-spacing: -0.02em; line-height: 1.15; }
+.lamina-grafico .segmented-group { border-color: rgb(255 255 255 / 0.16); background: rgb(255 255 255 / 0.06); }
+.lamina-grafico .segmented-btn { color: var(--text-on-ink-soft); }
+.lamina-grafico .segmented-btn:hover:not([aria-pressed="true"]) { color: #fff; }
+.lamina-grafico .segmented-btn[aria-pressed="true"] { background: #fff; color: var(--tinta-pie); box-shadow: none; }
+.lamina-grafico .indices-chip { border-color: rgb(255 255 255 / 0.2); background: transparent; color: var(--text-on-ink-soft); }
+.lamina-grafico .indices-chip:hover { border-color: rgb(255 255 255 / 0.5); color: #fff; }
+.lamina-grafico .indices-chip[data-active="true"] { border-color: transparent; background: rgb(255 255 255 / 0.16); color: #fff; }
+.lamina-grafico .text-slate-600 { color: var(--text-on-ink-soft); }
+.lamina-grafico .mobility-chart:focus-visible { outline-color: var(--focus-ring-on-ink); }
+.lamina-grafico .lectura-titulo { color: var(--hue-tinta, var(--tinta-lila)); }
+.lamina-grafico .lectura-valor b { color: #fff; }
+.lamina-grafico :is(.lectura-valor small, .lectura-extras) { color: var(--text-on-ink-soft); }
+.lamina-grafico .lectura-extras strong { color: #fff; }
+
+.iusia-chart-svg { display: block; overflow: visible; }
+.lamina-renglones line { stroke: rgb(255 255 255 / 0.13); stroke-width: 1; }
+.lamina-renglones [data-cero] line { stroke: rgb(255 255 255 / 0.42); }
+.lamina-renglones text { paint-order: stroke; stroke: var(--lamina-fondo); stroke-width: 4px; stroke-linejoin: round; }
+.lamina-renglones text, .lamina-meses text { fill: var(--text-on-ink-label); font-size: var(--letra-rotulo); font-variant-numeric: tabular-nums; }
+.lamina-meses .lamina-anio { fill: var(--text-on-ink-soft); font-weight: 600; }
+
+.iusia-chart-zone { fill: rgb(255 255 255 / 0.055); }
+.iusia-chart-zone.is-amber { fill: color-mix(in oklab, var(--tone-warning-accent) 14%, transparent); }
+.iusia-chart-zone-label { fill: var(--text-on-ink-soft); font-size: var(--letra-rotulo); }
+.iusia-chart-marker line { stroke-width: 1.25; stroke-dasharray: 2 4; opacity: 0.9; }
+.iusia-chart-marker-label { fill: var(--text-on-ink-soft); font-size: var(--letra-rotulo); font-weight: 600; paint-order: stroke; stroke: var(--lamina-fondo); stroke-width: 5px; stroke-linejoin: round; }
+.iusia-chart-crosshair { stroke: rgb(255 255 255 / 0.55); stroke-width: 1; stroke-dasharray: 3 3; }
+.iusia-chart-crosshair[data-fijo] { stroke: #fff; stroke-dasharray: none; }
+.iusia-chart-hover-band { fill: rgb(255 255 255 / 0.08); }
+.iusia-chart-series-fade { transition: opacity 150ms var(--ease-out); }
+.iusia-chart-bar { transition: opacity 140ms var(--ease-out); }
+
+.iusia-chart-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.35rem; margin: 0; padding: 0; color: var(--text-on-ink-soft); font-size: var(--letra-base); }
+
+/* Con lugar, el título y las vistas van a la izquierda y lo que se lee, a la derecha. */
+@media (width >= 62rem) {
+  .lamina-grafico:not([data-a-la-par] > *) { /* Columnas fijas: si dependieran del texto, la lámina cambiaría de alto al recorrerla. */ grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: 2rem; }
+  .lamina-grafico:not([data-a-la-par] > *) > .iusia-chart-frame { display: contents; }
+  .lamina-grafico:not([data-a-la-par] > *) .lectura { grid-column: 2; grid-row: 1 / span 2; align-self: start; justify-items: end; text-align: end; }
+  .lamina-grafico:not([data-a-la-par] > *) .lectura :is(.lectura-valores, .lectura-extras) { justify-content: flex-end; }
+  .lamina-grafico:not([data-a-la-par] > *) :is(.iusia-chart-canvas, .regleta, .iusia-chart-legend) { grid-column: 1 / -1; }
 }
 
-.iusia-chart-shell.has-dual-axis {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.iusia-chart-yaxis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-block: 0.875rem;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-align: end;
-  white-space: nowrap;
-}
-
-.iusia-chart-yaxis.is-right {
-  text-align: start;
-}
-
-.iusia-chart-svg {
-  display: block;
-  overflow: visible;
-}
-
-.iusia-chart-grid line {
-  stroke: var(--chart-grid);
-  stroke-width: 1;
-}
-
-.iusia-chart-grid .iusia-chart-zero-line {
-  stroke: var(--color-slate-400);
-  stroke-dasharray: 4 4;
-}
-
-.iusia-chart-zone {
-  fill: color-mix(in oklab, var(--color-slate-300) 24%, transparent);
-}
-
-.iusia-chart-zone.is-amber {
-  fill: color-mix(in oklab, var(--tone-warning-accent) 12%, transparent);
-}
-
-.iusia-chart-zone-label {
-  fill: var(--text-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-
-.iusia-chart-marker line {
-  stroke-width: 1.25;
-  stroke-dasharray: 4 3;
-  opacity: 0.72;
-}
-
-.iusia-chart-marker-label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-
-.iusia-chart-crosshair {
-  stroke: var(--color-slate-400);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-
-.iusia-chart-hover-band {
-  fill: color-mix(in oklab, var(--tone-accent-accent) 10%, transparent);
-}
-
-.iusia-chart-series-fade {
-  transition: opacity 150ms var(--ease-out);
-}
-
-.iusia-chart-bar {
-  transition: opacity 140ms var(--ease-out);
-}
-
-.iusia-chart-xaxis {
-  grid-column: 2;
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-inline: 0.25rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-}
+/* ── La regleta: toda la serie en chico, para acercarse a una parte */
+.regleta { display: grid; gap: 0.6rem; }
+.regleta-tira { position: relative; block-size: 2.75rem; border-radius: var(--radio-1); background: rgb(255 255 255 / 0.05); }
+.regleta-tira svg { position: absolute; inset: 0.25rem 0; inline-size: 100%; block-size: calc(100% - 0.5rem); overflow: visible; }
+.regleta-tira path { fill: none; stroke: rgb(255 255 255 / 0.42); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.regleta-ventana { position: absolute; inset-block: 0; inset-inline: calc(var(--a) * 100%) calc((1 - var(--b)) * 100%); border-radius: var(--radio-1); background: color-mix(in oklab, var(--hue-tinta, var(--tinta-lila)) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue-tinta, var(--tinta-lila)) 55%, transparent); }
+.regleta-tira input { position: absolute; inset: 0 -0.5rem; inline-size: calc(100% + 1rem); block-size: 100%; margin: 0; appearance: none; background: none; pointer-events: none; }
+.regleta-tira input::-webkit-slider-runnable-track { block-size: 100%; background: none; }
+.regleta-tira input::-moz-range-track { background: none; }
+.regleta-tira input::-webkit-slider-thumb { appearance: none; inline-size: 1rem; block-size: 2.75rem; border: 0.3rem solid transparent; border-block-width: 0.6rem; border-radius: var(--radio-1); background: #fff padding-box; pointer-events: auto; cursor: ew-resize; }
+.regleta-tira input::-moz-range-thumb { box-sizing: border-box; inline-size: 1rem; block-size: 2.75rem; border: 0.3rem solid transparent; border-block-width: 0.6rem; border-radius: var(--radio-1); background: #fff padding-box; pointer-events: auto; cursor: ew-resize; }
+.regleta-tira input:focus-visible { outline: none; }
+.regleta-tira input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--focus-ring-on-ink); }
+.regleta-tira input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--focus-ring-on-ink); }
+.regleta-atajos { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.regleta-atajos button { min-block-size: 2rem; padding: 0.2rem 0.8rem; border-radius: var(--radio-total); color: var(--text-on-ink-soft); font-size: var(--letra-chica); font-weight: 600; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .regleta-atajos button:hover { background: rgb(255 255 255 / 0.1); color: #fff; } }
+.regleta-atajos button[aria-pressed="true"] { background: rgb(255 255 255 / 0.16); color: #fff; }
+@media (pointer: coarse) { .regleta-atajos button { min-block-size: 2.75rem; } }
 
 .iusia-chart-legend-item {
   display: inline-flex;
@@ -269,9 +258,13 @@
   flex: none;
   inline-size: 0.75rem;
   block-size: 0.75rem;
-  border: 1px dashed var(--color-slate-400);
+  border: 1px dashed rgb(255 255 255 / 0.5);
   border-radius: 0.1875rem;
-  background: color-mix(in oklab, var(--color-slate-300) 28%, transparent);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.iusia-chart-swatch-box[data-tramada] {
+  background-image: repeating-linear-gradient(-55deg, transparent 0 2px, var(--lamina-fondo) 2px 4px);
 }
 
 .iusia-chart-dot-chip {
@@ -279,7 +272,7 @@
   flex: none;
   inline-size: 0.5rem;
   block-size: 0.5rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
 }
 
 /* Barras horizontales apiladas con línea o marcas de referencia */
@@ -288,7 +281,7 @@
   gap: 0.3125rem;
   padding: 0.5625rem 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
   transition: border-color var(--dur-fast) var(--ease-out);
 }
@@ -304,7 +297,7 @@
   gap: 2px;
   block-size: 0.75rem;
   overflow: hidden;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--color-slate-100);
 }
 
@@ -368,17 +361,6 @@
   }
 }
 
-@media (max-width: 32rem) {
-  .iusia-chart-shell {
-    padding: 0.5rem;
-    gap: 0.25rem 0.375rem;
-  }
-
-  .iusia-chart-yaxis {
-    font-size: 0.6875rem;
-  }
-}
-
 @media (forced-colors: active) {
   .iusia-chart-draw path { stroke: CanvasText; }
   .iusia-stack-segment { forced-color-adjust: none; }
@@ -418,3 +400,23 @@
 .iusia-chart-svg > :is(circle, rect):not(.iusia-chart-hover-band, .iusia-chart-zone) { transition: opacity 200ms; }
 .iusia-chart-svg[data-dibujando] > :is(circle, rect):not(.iusia-chart-hover-band, .iusia-chart-zone) { opacity: 0; }
 @media print { .iusia-chart-svg[data-dibujando] > * { opacity: 1 !important; } }
+
+/* En papel, la lámina es un dibujo sobre blanco. */
+@media print {
+  .lamina-grafico { --chart-legal: #0b7a60; --chart-judicial: #2f5bd3; --lamina-fondo: #fff; color-scheme: light; overflow: visible; padding: 0.75rem 0; border-radius: 0; background: none; box-shadow: none; color: #111; break-inside: avoid; }
+  .lamina-grafico :is(.lamina-titulo, .lectura-titulo, .lectura-valor b, .lectura-valor small, .lectura-extras, .lectura-extras strong, .iusia-chart-legend, .text-slate-600) { color: #111 !important; }
+  .lamina-grafico :is(.lamina-renglones text, .lamina-meses text, .iusia-chart-marker-label, .iusia-chart-zone-label, .lamina-anio) { fill: #333; }
+  .lamina-grafico .lamina-renglones line { stroke: #ccc; }
+  .lamina-grafico .lamina-renglones [data-cero] line { stroke: #777; }
+  .iusia-chart-zone { fill: #f1f1f1; }
+  .lamina-grafico .pluma-lectora { display: none; }
+}
+@media (forced-colors: active) {
+  .lamina-grafico { border: 1px solid CanvasText; }
+  .lamina-grafico :is(text, tspan) { fill: CanvasText !important; stroke: none !important; }
+  .lamina-renglones line { stroke: GrayText; }
+  .regleta-tira { border: 1px solid CanvasText; }
+  .regleta-tira path { stroke: CanvasText; }
+  .regleta-ventana { border: 2px solid Highlight; }
+  .regleta-atajos button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

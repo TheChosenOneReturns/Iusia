@@ -4,7 +4,7 @@ import { enVivo, porPantalla } from '../../src/features/guia/recorridos'
 /** La tarjeta de la guía. No es la única ventana posible: se la busca por su clase. */
 const tarjeta = (page: Page) => page.locator('.guia-tarjeta')
 
-async function abrirGuia(page: Page, opcion: string | RegExp) {
+export async function abrirGuia(page: Page, opcion: string | RegExp) {
   await page.getByRole('button', { name: 'Guía', exact: true }).click()
   await page.getByRole('group', { name: 'Guía de Iusia' }).getByRole('button', { name: opcion }).click()
 }
@@ -102,7 +102,7 @@ export async function verFuncionando(page: Page, ruta: string) {
     expect(vistos).not.toContain(actual)
     vistos.push(actual)
     await esperarLuz(page)
-    await tarjeta(page).locator('.guia-pie .inicio-primario').click()
+    await tarjeta(page).locator('.guia-pie .boton-principal').click()
     await expect(titulo).not.toHaveText(actual)
   }
   expect(vistos).toEqual(expect.arrayContaining(enVivo[ruta].pasos.filter(({ opcional }) => !opcional).map((paso) => paso.titulo)))

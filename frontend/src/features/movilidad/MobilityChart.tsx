@@ -94,10 +94,10 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
   if (periods.length < 2) return null
 
   return (
-    <figure id="movilidad-grafico" className="surface m-0 grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16">
+    <figure id="movilidad-grafico" className="lamina-grafico scroll-mt-16">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <figcaption className="surface-heading">Evolución mensual del haber</figcaption>
+          <figcaption className="lamina-titulo">Evolución mensual del haber</figcaption>
           {hasGuaranteed && (
             <button
               type="button"
@@ -110,9 +110,6 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
             </button>
           )}
         </div>
-        <a href="#movilidad-detalle" className="text-xs font-semibold text-link underline">
-          Ver importes y fuentes por mes
-        </a>
       </div>
 
       <InteractiveLineChart

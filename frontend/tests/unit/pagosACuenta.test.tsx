@@ -121,7 +121,7 @@ describe('T-75 · resultado', () => {
     expect(filas[1]).toHaveTextContent('Pago parcial de la sentencia')
     expect(filas[1]).toHaveTextContent('$ 44.091,70')
     expect(filas[1]).toHaveTextContent('$ 355.908,30')
-    expect(screen.getByRole('link', { name: /Pagos a cuenta/ })).toHaveAttribute('href', '#liquidacion-pagos')
+    expect(screen.getAllByRole('button', { name: /^Pagos a cuenta/ })[0].closest('[data-ficha]')).toHaveAttribute('data-ficha', 'liquidacion-pagos-sec')
 
     const mensual = screen.getByRole('table', { name: 'Importes de la liquidación por mes' })
     expect(within(mensual).getByRole('columnheader', { name: 'Aporte INSSJP' })).toBeInTheDocument()

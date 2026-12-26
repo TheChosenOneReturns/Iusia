@@ -1,5 +1,5 @@
 import { formatPesos } from '../../lib/format'
-import type { EscenarioComparado } from './comparativoDraft'
+import type { ComparativoResultado, EscenarioComparado } from './comparativoDraft'
 
 /** Cero va sin signo; lo demás, con «+» o «−» como llega de la API. Solo da formato: no calcula. */
 export const esCero = (valor: string) => !/[1-9]/.test(valor)
@@ -17,3 +17,7 @@ export function cambioContandoElBono({ bono, diferencia_mensual }: EscenarioComp
   const cambio = bono?.diferencia_total_mensual
   return cambio !== undefined && cambio !== diferencia_mensual ? cambio : undefined
 }
+
+/** Si hubo bono en alguna de las dos partes. */
+export const hayBono = ({ bono, escenarios }: ComparativoResultado) =>
+  Boolean(bono && escenarios.some((e) => e.bono) && (!esCero(bono.total) || escenarios.some((e) => e.bono && !esCero(e.bono.total))))

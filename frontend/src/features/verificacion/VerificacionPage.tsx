@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, FileCheck2, FileX2, SearchX, ShieldCheck, ShieldX, Upload } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
+import { Solapa } from '../../components/ui/Solapa'
 import { Marcado } from '../../components/ui/Marcado'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -78,8 +79,7 @@ function Constancia({ resultado }: { resultado: Extract<Resultado, { estado: 'ok
         <div><dt>Motor de cálculo</dt><dd>Versión {v.version_motor}{v.commit ? <> · código <span className="font-mono">{v.commit}</span></> : null}</dd></div>
         <div><dt>Firma</dt><dd>{firmaTexto}</dd></div>
       </dl>
-      <details className="verificacion-tecnico">
-        <summary>Detalles técnicos</summary>
+      <Solapa className="verificacion-tecnico" nombre="Detalles técnicos">
         <p className="m-0 text-sm text-slate-700">
           Las huellas son SHA-256 del JSON canónico. La del registro encadena esta constancia con la anterior del estudio, y la firma Ed25519 es sobre sus 32 bytes.
         </p>
@@ -92,7 +92,7 @@ function Constancia({ resultado }: { resultado: Extract<Resultado, { estado: 'ok
           <Huella etiqueta="Firma" valor={v.firma} />
           {clave && <Huella etiqueta="Huella de la clave pública" valor={clave.huella} />}
         </dl>
-      </details>
+      </Solapa>
     </section>
   )
 }
@@ -157,7 +157,7 @@ function ComprobarArchivo({ codigo }: { codigo: string }) {
   const resultado = comprobacion?.estado === 'listo' ? comprobacion.resultado : null
   return (
     <section className="verificacion-archivo" aria-labelledby={`${campo}-titulo`}>
-      <h2 id={`${campo}-titulo`} className="m-0 text-base font-semibold text-slate-950">¿Es este el archivo?</h2>
+      <h2 id={`${campo}-titulo`} className="surface-heading m-0">¿Es este el archivo?</h2>
       <p className="m-0 text-sm text-slate-700">
         Subí el PDF o el Excel que recibiste. Iusia compara su huella con la de los documentos que entregó para esta constancia:
         si alguien le cambió un solo carácter, no coincide. El archivo no se guarda.
@@ -188,7 +188,7 @@ function ComprobarArchivo({ codigo }: { codigo: string }) {
                   : 'Nadie lo modificó.'
                 : 'Puede haber sido modificado. Si lo abriste y lo guardaste de nuevo, también cambia: pedí el documento a quien lo emitió.'}
             </p>
-            <p className="m-0 text-xs font-mono break-all text-slate-600">{resultado.huella}</p>
+            <p className="m-0 text-sm font-mono break-all text-slate-600">{resultado.huella}</p>
           </div>
         </div>
       )}
@@ -252,10 +252,10 @@ export function VerificacionPage() {
             <input id={campo} name="codigo" value={texto} autoComplete="off" spellCheck={false} autoCapitalize="characters"
               inputMode="text" placeholder="K3V9Q2M8ZT4A-P8ZBS996" aria-invalid={Boolean(aviso)} aria-describedby={aviso ? `${campo}-aviso` : undefined}
               onChange={(event) => { setTexto(event.target.value); setAviso('') }}
-              className="wizard-control min-h-11 w-full rounded-md border px-3 py-2 font-mono text-base uppercase text-slate-950" />
-            <button type="submit" className="inicio-primario">Verificar</button>
+              className="wizard-control w-full font-mono uppercase" />
+            <button type="submit" className="boton-principal">Verificar</button>
           </div>
-          {aviso && <p id={`${campo}-aviso`} className="m-0 text-sm text-red-800">{aviso}</p>}
+          {aviso && <p id={`${campo}-aviso`} className="m-0 text-sm text-rose-900">{aviso}</p>}
         </form>
 
         {consulta.isFetching && <p role="status" className="m-0 text-slate-700">Comprobando la constancia…</p>}

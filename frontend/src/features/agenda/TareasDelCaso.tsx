@@ -1,5 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { useSession } from '../../lib/casos/session'
 import { puedeGuardar, type Caso, type Repositorio } from '../../lib/casos/types'
 import { showToast } from '../../lib/toast'
@@ -42,8 +43,8 @@ export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }
         </div>
         {puede && datos && (
           <div className="flex flex-wrap gap-2">
-            {puedePedir && <button type="button" className="casos-accion" onClick={() => setCreando('revision')}>Pedir una revisión</button>}
-            <button type="button" className="casos-accion" onClick={() => setCreando('tarea')}>Nueva tarea</button>
+            {puedePedir && <button type="button" className="boton-chico" onClick={() => setCreando('revision')}>Pedir una revisión</button>}
+            <button type="button" className="boton-chico" onClick={() => setCreando('tarea')}>Nueva tarea</button>
           </div>
         )}
       </div>
@@ -54,10 +55,9 @@ export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }
       )}
       {pendientes.length > 0 && <ListaDeTareas {...lista} grupos={[{ id: 'pendientes', filas: pendientes }]} />}
       {hechas.length > 0 && (
-        <details className="tareas-hechas">
-          <summary>Hechas ({hechas.length})</summary>
+        <Solapa nombre={<>Hechas ({hechas.length})</>}>
           <ListaDeTareas {...lista} grupos={[{ id: 'hechas', filas: hechas }]} />
-        </details>
+        </Solapa>
       )}
       {creando && datos && (
         <TareaDialogo caso={{ id, nombre }} revision={creando === 'revision'} hoy={datos.hoy} onClose={() => setCreando(undefined)} onConflicto={lista.onRecargar}

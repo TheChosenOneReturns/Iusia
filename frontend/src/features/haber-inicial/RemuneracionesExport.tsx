@@ -1,4 +1,4 @@
-import { Download, FileSpreadsheet } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -8,6 +8,7 @@ import { showToast } from '../../lib/toast'
 import type { VistaRemuneraciones } from '../exportacion/remuneracionesWorkbook'
 import { useEntregar } from '../exportacion/useEntregar'
 import { calculateInitial } from './initialCalculation'
+import { MesesDelPromedio } from './MesesDelPromedio'
 
 type Result = components['schemas']['HaberInicialResultado']
 type Request = components['schemas']['HaberInicialSolicitud']
@@ -117,20 +118,20 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
   }
 
   return (
-    <section id="remuneraciones-section" aria-labelledby="remuneraciones-heading" className="surface remuneraciones-export no-print scroll-mt-16">
-      <div className="remuneraciones-export-texto">
-        <div className="flex items-center gap-2.5">
-          <span className="surface-icon"><FileSpreadsheet aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-          <h2 id="remuneraciones-heading" className="surface-heading m-0">Las 120 remuneraciones del promedio</h2>
-        </div>
+    <section id="remuneraciones-section" aria-labelledby="remuneraciones-heading" className="surface no-print remuneraciones-export scroll-mt-16">
+      <div className="grid gap-1.5">
+        <h2 id="remuneraciones-heading" className="surface-heading m-0">Las 120 remuneraciones del promedio</h2>
         <p className="m-0 text-sm text-slate-700 prose-measure">
-          Cada mes con la remuneración declarada, el SAC, el tope, el coeficiente al cese y la remuneración actualizada, en
-          una planilla de Excel con la marca de Iusia, lista para entregar.
+          {detalle ? 'Cada sueldo, llevado a valores del cese. Tocá una columna para ver lo que cobró y su coeficiente.'
+            : 'Cada mes con la remuneración declarada, el SAC, el tope, el coeficiente al cese y la remuneración actualizada.'}
         </p>
-        {detalle && (
+      </div>
+      {detalle && (
+        <>
           <dl className="remuneraciones-export-datos">
-            <div><dt>Período</dt><dd className="tabular-amount">{formatPeriodo(detalle.desde)} a {formatPeriodo(detalle.hasta)}</dd></div>
+            <div data-principal><dt>Promedio</dt><dd><MoneyDisplay amount={detalle.promedio} /></dd></div>
             <div><dt>Meses computados</dt><dd className="tabular-amount">{detalle.meses_computados} de 120</dd></div>
+            <div><dt>Período</dt><dd className="tabular-amount">{formatPeriodo(detalle.desde)} a {formatPeriodo(detalle.hasta)}</dd></div>
             <div><dt>Con tope</dt><dd className="tabular-amount">{detalle.meses_con_tope}</dd></div>
             {Boolean(detalle.meses_con_tope_al_cese) && (
               <div><dt>Con tope al cese</dt><dd className="tabular-amount">{detalle.meses_con_tope_al_cese}</dd></div>
@@ -139,44 +140,43 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
               <div><dt>Con excedente descontado</dt><dd className="tabular-amount">{detalle.meses_con_excedente}</dd></div>
             )}
             <div><dt>Con SAC</dt><dd className="tabular-amount">{detalle.meses_con_sac}</dd></div>
-            <div><dt>Promedio</dt><dd><MoneyDisplay amount={detalle.promedio} /></dd></div>
           </dl>
-        )}
-        <fieldset className="mt-2 grid gap-1.5 border-0 p-0">
-          <legend className="text-xs font-semibold uppercase tracking-wide text-slate-600">Formato de descarga en Excel</legend>
-          {vistasExcel.map((opcion) => (
-            <label key={opcion.id} className="flex items-start gap-2 text-sm">
-              <input
-                type="radio"
-                name="vista_excel_remuneraciones"
-                value={opcion.id}
-                checked={vista === opcion.id}
-                disabled={estado === 'armando' || (!request && opcion.id === 'ultimos_10_anios')}
-                className="mt-0.5 size-4 shrink-0 accent-accent"
-                onChange={() => { setVista(opcion.id); setEstado('listo'); setMensajeError(undefined) }}
-              />
-              <span>
-                <span className="font-medium text-slate-900">{opcion.titulo}</span>
-                <span className="block text-xs text-slate-600">
-                  {!request && opcion.id === 'ultimos_10_anios'
-                    ? 'No disponible: este resultado se abrió sin su carga. Volvé a calcular desde la carga del caso.'
-                    : opcion.detalle}
-                </span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      </div>
-      <div className="remuneraciones-export-accion">
-        <button type="button" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60" onClick={() => void descargar()} aria-disabled={estado === 'armando'}>
-          <Download aria-hidden="true" size={16} />
-          {estado === 'armando' ? 'Armando la planilla…' : 'Descargar en Excel'}
-        </button>
+          <MesesDelPromedio detalle={detalle} />
+        </>
+      )}
+      <fieldset className="remuneraciones-formatos no-print">
+        <legend className="subtitulo">La planilla en Excel</legend>
+        {vistasExcel.map((opcion) => (
+          <label key={opcion.id}>
+            <input
+              type="radio"
+              name="vista_excel_remuneraciones"
+              value={opcion.id}
+              checked={vista === opcion.id}
+              disabled={estado === 'armando' || (!request && opcion.id === 'ultimos_10_anios')}
+              onChange={() => { setVista(opcion.id); setEstado('listo'); setMensajeError(undefined) }}
+            />
+            <span>
+              <b>{opcion.titulo}</b>
+              <small>
+                {!request && opcion.id === 'ultimos_10_anios'
+                  ? 'No disponible: este resultado se abrió sin su carga. Volvé a calcular desde la carga del caso.'
+                  : opcion.detalle}
+              </small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="remuneraciones-export-accion no-print">
         {estado === 'error' && (
           <p role="alert" className="m-0 text-sm text-danger">
             {mensajeError ?? 'No se pudo armar la planilla. Probá de nuevo en un momento.'}
           </p>
         )}
+        <button type="button" className="boton-principal" onClick={() => void descargar()} aria-disabled={estado === 'armando'}>
+          <Download aria-hidden="true" size={16} />
+          {estado === 'armando' ? 'Armando la planilla…' : 'Descargar en Excel'}
+        </button>
       </div>
     </section>
   )

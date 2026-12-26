@@ -35,7 +35,7 @@ const periodSchema = z.object({ periodo: contractMonth })
 const mockExamples: Record<string, string> = { '2020-04': 'abril_2020', '2005-09': 'septiembre_2005' }
 
 const submitButton =
-  'inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60'
+  'boton-principal'
 
 /**
  * «Montos de un período» (DESIGN.md §11.16, contrato T-94): el haber mínimo y el máximo, la PBU, la PUAM y las bases
@@ -169,15 +169,15 @@ export function PeriodAmounts({ amounts }: { amounts: Amounts }) {
       <div className="surface overflow-hidden">
         <dl className="verdict-kpis m-0 border-0 sm:grid-cols-3">
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Haber mínimo</dt>
+            <dt className="text-sm font-medium text-slate-600">Haber mínimo</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={amounts.haber_minimo} weight="semibold" /></dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Haber máximo</dt>
+            <dt className="text-sm font-medium text-slate-600">Haber máximo</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={amounts.haber_maximo} weight="semibold" /></dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">PBU</dt>
+            <dt className="text-sm font-medium text-slate-600">PBU</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={amounts.pbu} weight="semibold" /></dd>
           </div>
         </dl>
@@ -226,7 +226,7 @@ export function PeriodAmounts({ amounts }: { amounts: Amounts }) {
           </table>
         </div>
       </div>
-      <p className="m-0 text-xs text-slate-700">
+      <p className="m-0 text-sm text-slate-700">
         <NormLink norma={amounts.norma} url={amounts.fuente_url ?? ''} />{' · '}{amounts.fuente}
       </p>
     </section>

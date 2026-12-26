@@ -68,7 +68,7 @@ describe('¿Conviene cesar otro mes? (T-99, DESIGN.md §21.1v)', () => {
     expect(within(filas.find((fila) => within(fila).queryByText('31/07/2026'))!).getByText('-$ 16.015,19')).toBeInTheDocument()
 
     expect(screen.getByText('Qué se compara')).toBeInTheDocument()
-    expect(screen.getByText('Trazabilidad de cada fecha')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /La cuenta/ })).toBeInTheDocument()
   })
 
   it('un error del motor se muestra tal cual y deja reintentar', async () => {
@@ -103,7 +103,7 @@ describe('¿Conviene cesar otro mes? (T-99, DESIGN.md §21.1v)', () => {
     POST.mockResolvedValue({ data: dorado })
     const { rerender } = render(<FechasDeCeseSection request={pedido} />)
     await userEvent.click(screen.getByRole('button', { name: 'Comparar fechas de cese' }))
-    expect(await screen.findByText('Trazabilidad de cada fecha')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /La cuenta/ })).toBeInTheDocument()
 
     rerender(<FechasDeCeseSection request={{ ...pedido, fecha_cese: '2026-11-30', periodo_alta: '2026-12' }} />)
 

@@ -3,6 +3,7 @@ import comparativoPedido from '../../../contracts/ejemplos/comparativo-docente.s
 import liquidacionPedido from '../../../contracts/ejemplos/liquidacion-docente.solicitud.json' with { type: 'json' }
 import docentePedido from '../../../contracts/ejemplos/movilidad-docente.solicitud.json' with { type: 'json' }
 import magistradoPedido from '../../../contracts/ejemplos/movilidad-magistrado.solicitud.json' with { type: 'json' }
+import { verEscenario } from './vistas'
 
 /**
  * Recorridos de T-126 (#349) con los ejemplos de T-124: la movilidad propia de un régimen especial. Los usan
@@ -111,8 +112,7 @@ export async function compararDocente(page: Page) {
 
 /** «Liquidar este escenario» del régimen: llega a Liquidación con el régimen y la serie ya cargados. */
 export async function liquidarEscenarioDelRegimen(page: Page) {
-  const detalle = page.locator('details.comparativo-detalle').filter({ has: page.getByText('Movilidad del régimen especial', { exact: true }) })
-  await detalle.locator(':scope > summary').click()
+  const detalle = await verEscenario(page, 'Movilidad del régimen especial')
   await detalle.getByRole('link', { name: /Liquidar este escenario/ }).click()
   await expect(page.getByLabel(/^Régimen del haber/)).toHaveValue('docente')
   await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue('1148000.00')

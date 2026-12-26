@@ -1,11 +1,12 @@
 import '../../styles/formularios.css'
 import { useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
-import { ChevronDown, CircleHelp, FileSpreadsheet } from 'lucide-react'
+import { ChevronDown, CircleHelp, FileSpreadsheet, type LucideIcon } from 'lucide-react'
+import { Agregado } from '../../components/ui/Agregado'
 import { DateInput } from '../../components/ui/DateInput'
 import { MonthInput } from '../../components/ui/MonthInput'
 import { controlStyle, describedBy, type FieldInfo } from './caseFieldInfo'
 
-export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
+export const secondaryButton = 'boton'
 
 export function FieldLabel({ id, label, required, ayuda }: FieldInfo) {
   const [abierta, setAbierta] = useState(false)
@@ -192,16 +193,8 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
   }
 
   return (
-    <details className="campo-opcional planilla">
-      <summary className="campo-opcional-resumen">
-        <span className="planilla-icono" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.75} /></span>
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="font-semibold text-slate-900">{title}</span>
-          <span className="text-xs text-slate-600">Pegá filas copiadas de Excel o Google Sheets, o elegí un archivo CSV.</span>
-        </span>
-        <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-      </summary>
-      <div className="grid min-w-0 gap-3 pt-3">
+    <Agregado className="planilla" titulo={title} icono={FileSpreadsheet} valor="Pegá filas copiadas de Excel o Google Sheets, o elegí un archivo CSV.">
+      <div className="grid min-w-0 gap-3">
         <p id={id + '-columnas'} className="m-0 text-sm text-slate-700">
           {columns} El encabezado es opcional: sin él, las columnas van en ese orden. Las filas se suman a las que ya cargaste.
         </p>
@@ -209,7 +202,7 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
           <label htmlFor={id + '-pegar'} className="text-sm font-semibold text-slate-900">Pegá las filas</label>
           <textarea ref={pegar} id={id + '-pegar'} name={id + '-pegar'} rows={4} value={pasted} spellCheck={false}
             aria-describedby={id + '-columnas'} placeholder={example}
-            className="wizard-control planilla-pegar w-full min-w-0 rounded-lg border px-3 py-2 text-slate-950"
+            className="wizard-control planilla-pegar w-full min-w-0"
             onChange={(event) => setPasted(event.target.value)} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -225,7 +218,7 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
         </div>
         <p role="status" className={'planilla-estado m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
       </div>
-    </details>
+    </Agregado>
   )
 }
 
@@ -233,23 +226,12 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
  * Un grupo plegado que muestra su valor actual en el rótulo (DESIGN.md §10.2): «Régimen de jubilación · Régimen
  * general». Se abre solo cuando el valor deja de ser el habitual o hay un error, y quien lo abre lo deja abierto.
  */
-export function FoldedField({ title, value, open, children }: {
+export function FoldedField({ title, value, open, icono, children }: {
   title: string
   value: string
   open: boolean
+  icono?: LucideIcon
   children: ReactNode
 }) {
-  const [userOpen, setUserOpen] = useState(open)
-  return (
-    <details className="campo-opcional" open={open || userOpen} onToggle={(event) => setUserOpen(event.currentTarget.open)}>
-      <summary className="campo-opcional-resumen">
-        <span className="grid gap-0.5">
-          <span className="font-semibold text-slate-900">{title}</span>
-          <span className="text-xs text-slate-600">{value}</span>
-        </span>
-        <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-      </summary>
-      <div className="grid min-w-0 gap-4 pt-3">{children}</div>
-    </details>
-  )
+  return <Agregado titulo={title} valor={value} icono={icono} abierta={open}><div className="grid min-w-0 gap-4">{children}</div></Agregado>
 }

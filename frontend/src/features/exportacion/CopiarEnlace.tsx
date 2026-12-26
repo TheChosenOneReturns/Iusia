@@ -26,7 +26,7 @@ export function CopiarEnlace({ ruta, de, corto = false }: { ruta: string; de: st
 
   const Icono = copiado ? Check : Link2
   return (
-    <button type="button" className={corto ? 'enlace-copiar no-print' : 'inicio-secundario'} aria-label={`Copiar el enlace a ${de}`} title={corto ? 'Copiar el enlace' : undefined}
+    <button type="button" className={corto ? 'boton is-icono no-print' : 'boton'} aria-label={`Copiar el enlace a ${de}`} title={corto ? 'Copiar el enlace' : undefined}
       onClick={() => void copiar()}>
       <Icono aria-hidden="true" size={16} strokeWidth={1.9} />
       {!corto && (copiado ? 'Enlace copiado' : 'Copiar enlace')}

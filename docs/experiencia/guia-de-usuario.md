@@ -308,8 +308,8 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
    - si **hay una sentencia firme que fija el haber** (título de ejecución), tildá la casilla y completá tribunal, autos (carátula y número de expediente), fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone (considerando o punto resolutivo). Iusia aplica solo lo que excluye la sentencia; el resto sigue la ley.
 
    Si cambiás de base o de régimen y volvés, lo cargado sigue ahí: solo viaja la modalidad elegida. Antes de calcular, Iusia marca lo que el motor rechazaría (importes en cero, cargos que se superponen o terminan después del cese, años parciales mayores que los totales).
-5. **Hijos** (plegado): para el cómputo por hijos y las tareas de cuidado.
-6. **Cobra otras jubilaciones o pensiones** (plegado): solo si cobra otra prestación. Cambia únicamente el bono previsional.
+5. **Hijos** (en «Solo si corresponde»): para el cómputo por hijos y las tareas de cuidado.
+6. **Cobra otras jubilaciones o pensiones** (en «Solo si corresponde»): solo si cobra otra prestación. Cambia únicamente el bono previsional.
 
 ### Paso 2 · Servicios
 
@@ -415,11 +415,21 @@ Debajo, **Componentes y topes:** PBU, PC y PAP con sus años y su importe, el ha
 
 ### Las anclas
 
-Una fila para saltar a cada parte: Veredicto y componentes, Cobro del mes, Requisitos y avisos (con su cantidad) y Trazabilidad (con la cantidad de pasos).
+Una fila para saltar a cada parte: Veredicto, Cobro del mes, Requisitos y avisos (con su cantidad) y Trazabilidad (con la cantidad de pasos).
+
+### El detalle, por partes
+
+Debajo de la conclusión hay una **ficha** para cada tema: los requisitos, el cobro del mes, los reclamos, la fecha de cese, los topes, la trazabilidad y las remuneraciones. Cada una ya muestra algo: cuánto queda en la mano, qué requisitos se cumplen, dónde cae el haber entre el mínimo y el máximo.
+
+- **Tocá una** y ocupa el lugar. Las demás quedan arriba, en una tira, para pasar de una a otra. **Fichas** vuelve al comienzo.
+- **Ver todo junto** las pone una debajo de la otra. Iusia recuerda cómo preferís leer.
+- Al imprimir y en el expediente van todas completas.
+
+Los resultados de las demás pantallas (retiro, pensión, moratoria, regímenes, movilidad, escenarios, liquidación y comparación con ANSES) se leen igual.
 
 ### Cobro del mes de alta
 
-El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsional**, y el **total del mes** que informa el motor. Cada fila tiene **Cómo se calcula**: la vía de acceso, los meses con aportes efectivos, la fórmula y la norma. El bono no integra el haber: no entra en la movilidad, el aguinaldo ni la liquidación.
+El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsional**, y el **total del mes** que informa el motor. Cada fila tiene **Cómo se calcula**, que lo explica al lado: la vía de acceso, los meses con aportes efectivos, la fórmula y la norma. El bono no integra el haber: no entra en la movilidad, el aguinaldo ni la liquidación.
 
 ### Régimen especial o diferencial
 
@@ -443,7 +453,7 @@ Si el fallo no es de la Corte Suprema, la tarjeta dice **Fallos de cámara**. Si
 
 ### Trazabilidad del cálculo
 
-Los pasos normativos, numerados. Cada paso muestra su nombre y su valor; **abrilo** para ver la fórmula, la norma y el enlace a la fuente oficial. **Expandir fórmulas** los abre todos. Al imprimir, todos salen abiertos.
+Los pasos normativos, numerados, con su nombre y su valor. **Tocá uno** y al lado se lee su fórmula, la norma, el enlace a la fuente oficial y los valores que usó. **Ver todas las cuentas** los muestra todos juntos. Al imprimir, salen todos.
 
 ### Comparar criterios
 
@@ -489,7 +499,7 @@ El archivo no sale de tu navegador. Con el caso se guardan los valores y la pág
 1. **Afiliado y fecha de invalidez:** período de alta, fecha de invalidez, sexo, fecha de nacimiento, **incapacidad dictaminada** (%) y **régimen del cargo**: general, docente, docente universitario, investigador, magistratura o Servicio Exterior.
 2. **Ingreso base:** la **condición del aportante** (regular o irregular con derecho), tal como surge del caso. Iusia no la deduce de los servicios. En la Ley 27.675 la regla es otra, y la ayuda del campo la explica.
 3. **Origen de los importes:** las remuneraciones de los 60 meses anteriores a la invalidez (a mano o por CSV) o **simular con un ingreso base informado**.
-4. **Cobra otras jubilaciones o pensiones** (plegado), solo para el bono.
+4. **Cobra otras jubilaciones o pensiones** (en «Solo si corresponde»), solo para el bono.
 5. **Calcular retiro.**
 
 El resultado muestra el ingreso base, los meses computados, el porcentaje aplicado, el haber con sus topes, el cobro del mes y la trazabilidad. **Proyectar con movilidad** lleva el haber a Movilidad.

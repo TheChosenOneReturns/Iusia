@@ -1,4 +1,5 @@
 import { LockKeyhole } from 'lucide-react'
+import { Solapa } from '../../components/ui/Solapa'
 import { casosModo } from '../../lib/casos'
 
 const conCuenta = casosModo === 'api'
@@ -21,9 +22,8 @@ export function HistoryPrivacyHelp({ id, dragging, soloRemuneraciones }: {
             : ' En esta demostración, el borrador queda en la memoria de la pestaña.'}
         </p>
       </div>
-      <details className="mt-1 min-w-0 text-sm text-slate-700">
-        <summary className="cursor-pointer font-semibold text-link">¿Qué datos se guardan?</summary>
-        <div className="mt-2 grid max-w-prose gap-2 text-start">
+      <Solapa className="mt-1 text-sm" nombre="¿Qué datos se guardan?">
+        <div className="grid max-w-prose gap-2 text-start">
           <p className="m-0">
             El navegador descarga las herramientas de lectura. Podés cancelar o descartar la lectura sin agregar datos al caso.
           </p>
@@ -43,7 +43,7 @@ export function HistoryPrivacyHelp({ id, dragging, soloRemuneraciones }: {
             Cómo obtener la Historia Laboral en Mi ANSES
           </a>
         </div>
-      </details>
+      </Solapa>
     </>
   )
 }

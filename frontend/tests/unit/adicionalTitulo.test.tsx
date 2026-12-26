@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -104,7 +104,7 @@ describe('T-111 · pantalla', () => {
   it('el resultado nombra el adicional en el sello y muestra su paso con la sentencia', () => {
     const { container } = render(<MemoryRouter><InterestResults result={adicionalResult.value as InterestResult} /></MemoryRouter>)
     expect(container.querySelector('[data-asset="sello"]')).toHaveTextContent('TASA PASIVA + 1,00 % AL 30/11/2026')
-    expect(screen.getByText('Adicional que ordena la sentencia')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Pasos del cálculo' })).getByRole('button', { name: /^Adicional que ordena la sentencia/ })).toBeInTheDocument()
     expect(screen.getAllByText(new RegExp(titulo.sentencia.slice(0, 40))).length).toBeGreaterThan(0)
   })
 })

@@ -80,22 +80,22 @@ test('imprime todos los períodos, totales y fórmulas aunque se filtre el infor
   const table = page.getByRole('table', { name: 'Importes de la liquidación por mes' })
   const hiddenPeriod = table.locator('tbody tr').filter({ hasText: '08/2024' })
   const totals = table.locator('tfoot')
-  const firstFormula = page.getByRole('region', { name: 'Trazabilidad de la liquidación' })
-    .getByText(result.trazabilidad[0].formula, { exact: true })
+  const otraFormula = page.getByRole('region', { name: 'Trazabilidad de la liquidación' })
+    .getByText(result.trazabilidad[1].formula, { exact: true })
 
   await page.getByRole('button', { name: /^Vigentes/ }).click()
-  // v5: los pasos de la trazabilidad empiezan cerrados.
+  // Se lee un paso por vez: el segundo espera su turno.
   await expect(hiddenPeriod).toBeHidden()
   await expect(totals).toBeHidden()
-  await expect(firstFormula).toBeHidden()
+  await expect(otraFormula).toBeHidden()
 
   await page.emulateMedia({ media: 'print' })
   await expect(hiddenPeriod).toBeVisible()
   await expect(totals).toContainText('$ 102.500,00')
   await expect(totals).toBeVisible()
-  await expect(firstFormula).toBeVisible()
+  await expect(otraFormula).toBeVisible()
 
   await page.emulateMedia({ media: 'screen' })
   await expect(hiddenPeriod).toBeHidden()
-  await expect(firstFormula).toBeHidden()
+  await expect(otraFormula).toBeHidden()
 })

@@ -1,31 +1,32 @@
 import '../../../styles/graficos.css'
-import { useMemo } from 'react'
-import {
-  dataMinMax,
-  parsePlotNumber,
-  sampleTickIndices,
-  TONE_COLORS,
-  useChartInteraction,
-  type ChartTone,
-} from './chartUtils'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { formatMesLargo } from '../../../lib/format'
+import { useEnlaceDeMeses, useMesLeido } from '../../../lib/mesLeido'
 import { useEntrada } from '../../../lib/useEntrada'
 import { PlumaLectora } from '../PlumaDibujo'
+import { dataMinMax, parsePlotNumber, TONE_COLORS, useChartInteraction, type ChartTone } from './chartUtils'
+import { marcasDeEscala, marcasDeMeses } from './escala'
 import { Lectura } from './Lectura'
+import { EjeDeMeses, Hitos, Renglones } from './Plano'
+import { Regleta } from './Regleta'
+import { MESES_PARA_ACERCAR, useVentana } from './useVentana'
 
 export interface BarSegment {
   label: string
   value: string
   tone: ChartTone
+  /** Rayada como en la presentación: se separa de la otra parte también en una fotocopia. */
+  tramada?: boolean
 }
 
 export interface BarItem {
+  /** El período, `AAAA-MM`. */
   id: string
   label: string
-  shortLabel?: string
   value?: string
   segments?: readonly BarSegment[]
   totalValue?: string
-  status?: 'default' | 'best' | 'current' | 'muted' | 'warning'
+  status?: 'default' | 'muted'
   tooltipRows?: readonly { label: string; value: string }[]
 }
 
@@ -35,13 +36,21 @@ export interface InteractiveBarChartProps {
   formatValue: (raw: string) => string
   cutoffIndex?: number
   cutoffLabel?: string
-  legend?: readonly { label: string; tone: ChartTone; muted?: boolean }[]
+  legend?: readonly { label: string; tone: ChartTone; muted?: boolean; tramada?: boolean }[]
   ariaLabel: string
   heightClass?: string
   chartKey?: string
 }
 
-const PAD = { top: 20, right: 14, bottom: 14, left: 14 }
+const PAD = { top: 40, right: 20, bottom: 44 }
+
+/** Una columna con la punta redonda y el pie derecho sobre el cero. */
+function columna(x: number, ancho: number, desde: number, hasta: number) {
+  const alto = Math.abs(hasta - desde)
+  const r = Math.min(5, ancho / 2, alto)
+  const hacia = hasta < desde ? 1 : -1
+  return `M${x.toFixed(1)},${desde.toFixed(1)} V${(hasta + r * hacia).toFixed(1)} Q${x.toFixed(1)},${hasta.toFixed(1)} ${(x + r).toFixed(1)},${hasta.toFixed(1)} H${(x + ancho - r).toFixed(1)} Q${(x + ancho).toFixed(1)},${hasta.toFixed(1)} ${(x + ancho).toFixed(1)},${(hasta + r * hacia).toFixed(1)} V${desde.toFixed(1)} Z`
+}
 
 export function InteractiveBarChart({
   mode,
@@ -51,265 +60,139 @@ export function InteractiveBarChart({
   cutoffLabel,
   legend = [],
   ariaLabel,
-  heightClass = 'h-44 sm:h-56 lg:h-64',
+  heightClass = 'h-64 sm:h-72 lg:h-80',
   chartKey,
 }: InteractiveBarChartProps) {
+  const prefijo = useId().replace(/:/g, '')
   const count = items.length
-  const { containerRef, size, viewWidth, viewHeight, hoverIndex, handlers } = useChartInteraction(
-    count,
-    PAD.left,
-    PAD.right,
-  )
+  const periodos = useMemo(() => items.map(({ id }) => id), [items])
+  const { vista, elegida, entera, ir } = useVentana(count, chartKey)
+  const enlace = useEnlaceDeMeses()
+  const externo = useMesLeido()
+  const [ancho, setAncho] = useState(720)
+  const angosto = ancho < 520
+  const izquierda = angosto ? 12 : 82
+  const { containerRef, viewWidth, viewHeight, hoverIndex, handlers } = useChartInteraction(count, izquierda, PAD.right, {
+    ...vista, columnas: true, onElegir: enlace ? (i) => enlace.fijar(periodos[i]) : undefined,
+  })
+  useEffect(() => setAncho(viewWidth), [viewWidth])
+  useEffect(() => {
+    if (!enlace) return
+    if (hoverIndex !== undefined) enlace.mirar(periodos[hoverIndex], 'grafico')
+    else if (enlace.leer().origen === 'grafico') enlace.mirar(undefined, undefined)
+  }, [enlace, hoverIndex, periodos])
 
-  const bounds = useMemo(() => {
-    if (count === 0) return null
-    if (mode === 'divergent') {
-      const stats = dataMinMax(items.map((item) => item.value))
-      if (!stats) return null
-      const minPos = Math.min(0, stats.minPos)
-      const maxPos = Math.max(0, stats.maxPos)
-      return { minPos, maxPos, minAmount: stats.minAmount, maxAmount: stats.maxAmount }
-    }
-    const totals = items.map((item) => {
-      if (item.totalValue !== undefined) return item.totalValue
-      const sum = (item.segments ?? []).reduce((acc, seg) => acc + (parsePlotNumber(seg.value) ?? 0), 0)
-      return String(sum)
-    })
-    const stats = dataMinMax(totals)
-    if (!stats) return null
-    return {
-      minPos: 0,
-      maxPos: Math.max(0, stats.maxPos),
-      minAmount: '0',
-      maxAmount: stats.maxAmount,
-    }
-  }, [count, items, mode])
+  const escala = useMemo(() => {
+    const visibles = items.slice(Math.floor(vista.a), Math.ceil(vista.b) + 1)
+    const limites = dataMinMax(visibles.map((item) => (mode === 'divergent' ? item.value : item.totalValue)))
+    if (!limites) return null
+    const marcas = marcasDeEscala(Math.min(0, limites.minPos), Math.max(0, limites.maxPos) || 1)
+    return { marcas, min: marcas[0]!, max: marcas.at(-1)! }
+  }, [items, mode, vista.a, vista.b])
 
   const geometry = useMemo(() => {
-    if (!bounds || count === 0) return null
-    const plotW = Math.max(1, viewWidth - PAD.left - PAD.right)
-    const plotH = Math.max(1, viewHeight - PAD.top - PAD.bottom)
-    const span = bounds.maxPos - bounds.minPos || 1
-    const yAt = (val: number) => PAD.top + ((bounds.maxPos - val) / span) * plotH
-    const zeroY = yAt(0)
-    const slotW = plotW / count
-    const barW = Math.max(2, Math.min(34, slotW * 0.68))
-
-    const bars = items.map((item, idx) => {
-      const cx = PAD.left + slotW * idx + slotW / 2
-      const x = cx - barW / 2
-      if (mode === 'divergent') {
-        const val = parsePlotNumber(item.value) ?? 0
-        const yVal = yAt(val)
-        const top = Math.min(zeroY, yVal)
-        const h = Math.max(val === 0 ? 2 : 3, Math.abs(yVal - zeroY))
-        return { item, cx, x, barW, top, h, val, segments: [] as { y: number; h: number; tone: ChartTone }[] }
-      }
-      let cursorY = zeroY
-      const segs = (item.segments ?? []).map((seg) => {
-        const v = Math.max(0, parsePlotNumber(seg.value) ?? 0)
-        const segH = (v / span) * plotH
-        const segY = cursorY - segH
-        cursorY = segY
-        return { y: segY, h: segH, tone: seg.tone }
-      })
-      return { item, cx, x, barW, top: cursorY, h: Math.max(0, zeroY - cursorY), val: 0, segments: segs }
+    if (!escala || count === 0) return null
+    const plotW = Math.max(1, viewWidth - izquierda - PAD.right)
+    const abajo = viewHeight - PAD.bottom
+    const yAt = (valor: number) => PAD.top + ((escala.max - valor) / (escala.max - escala.min || 1)) * (abajo - PAD.top)
+    const lugar = plotW / (vista.b - vista.a + 1)
+    const xAt = (i: number) => izquierda + (i - vista.a + 0.5) * lugar
+    const anchoDeBarra = Math.max(2, Math.min(44, lugar * 0.74))
+    const cero = yAt(0)
+    const barras = items.map((item, i) => {
+      const cx = xAt(i)
+      const valor = parsePlotNumber(item.value) ?? 0
+      let pie = 0
+      const partes = mode === 'divergent'
+        ? [{ tone: (valor >= 0 ? 'official' : 'amber') as ChartTone, tramada: false, desde: cero, hasta: yAt(valor) }]
+        : (item.segments ?? []).flatMap(({ value, tone, tramada = false }) => {
+            const alto = Math.max(0, parsePlotNumber(value) ?? 0)
+            const desde = yAt(pie) - (pie > 0 ? 2 : 0)
+            pie += alto
+            return alto > 0 && desde - yAt(pie) > 0.4 ? [{ tone, tramada, desde, hasta: yAt(pie) }] : []
+          })
+      return { item, cx, x: cx - anchoDeBarra / 2, valor, partes, punta: Math.min(cero, ...partes.map(({ hasta }) => hasta)) }
     })
-
-    return { plotW, plotH, zeroY, slotW, bars }
-  }, [bounds, count, items, mode, viewWidth, viewHeight])
+    return { plotW, abajo, yAt, xAt, lugar, anchoDeBarra, cero, barras }
+  }, [escala, count, items, mode, viewWidth, viewHeight, izquierda, vista.a, vista.b])
 
   const barras = useEntrada<SVGGElement>(chartKey)
 
-  if (!bounds || !geometry) return null
+  if (!escala || !geometry) return null
 
-  const activeIndex = hoverIndex !== undefined && hoverIndex >= 0 && hoverIndex < count ? hoverIndex : undefined
-  const activeBar = activeIndex !== undefined ? geometry.bars[activeIndex] : undefined
-  const isNarrow = size.width > 0 && size.width < 520
-  const xTicks = count <= (isNarrow ? 6 : 12)
-    ? Array.from({ length: count }, (_, i) => i)
-    : sampleTickIndices(count, isNarrow ? 3 : 5)
+  const propio = hoverIndex !== undefined && hoverIndex >= 0 && hoverIndex < count ? hoverIndex : undefined
+  const deLaPlanilla = externo.origen === 'planilla' && externo.mes ? periodos.indexOf(externo.mes) : -1
+  const fijo = externo.fijo ? periodos.indexOf(externo.fijo) : -1
+  const activeIndex = propio ?? (deLaPlanilla >= 0 ? deLaPlanilla : fijo >= 0 ? fijo : undefined)
+  const activa = activeIndex !== undefined ? geometry.barras[activeIndex] : undefined
+  const aLaVista = activeIndex !== undefined && activeIndex >= Math.floor(vista.a) && activeIndex <= Math.ceil(vista.b)
 
-  const readout = activeBar
-    ? `${activeBar.item.label}: ${
-        mode === 'divergent'
-          ? activeBar.item.value !== undefined ? formatValue(activeBar.item.value) : '0'
-          : activeBar.item.totalValue !== undefined ? formatValue(activeBar.item.totalValue) : ''
-      }`
-    : ''
+  const leidaPropia = propio !== undefined ? items[propio]! : undefined
+  const readout = leidaPropia ? `${leidaPropia.label}: ${formatValue((mode === 'divergent' ? leidaPropia.value : leidaPropia.totalValue) ?? '0')}` : ''
 
-  // Sin nada elegido, la lectura es la de la barra destacada o la última.
-  const destacada = items.findIndex(({ status }) => status === 'best')
-  const leida = items[activeIndex ?? (destacada >= 0 ? destacada : count - 1)]!
-  const valores = mode === 'divergent'
-    ? leida.value === undefined ? [] : [{ id: 'valor', rotulo: 'Valor', texto: formatValue(leida.value), color: TONE_COLORS.official }]
-    : [
-        ...(leida.totalValue === undefined ? [] : [{ id: 'total', rotulo: 'Total', texto: formatValue(leida.totalValue), color: 'transparent' }]),
-        ...(leida.segments ?? []).map((seg) => ({ id: seg.label, rotulo: seg.label, texto: formatValue(seg.value), color: TONE_COLORS[seg.tone] })),
-      ]
+  // Sin nada elegido, la lectura es la de la última barra a la vista.
+  const leida = items[activeIndex ?? Math.min(count - 1, Math.ceil(vista.b))]!
+  const leer = (item: BarItem) => ({
+    valores: mode === 'divergent'
+      ? item.value === undefined ? [] : [{ id: 'valor', rotulo: 'Valor', texto: formatValue(item.value), color: TONE_COLORS.official }]
+      : [
+          ...(item.totalValue === undefined ? [] : [{ id: 'total', rotulo: 'Total del mes', texto: formatValue(item.totalValue), color: 'transparent' }]),
+          ...(item.segments ?? []).map((seg) => ({ id: seg.label, rotulo: seg.label, texto: formatValue(seg.value), color: TONE_COLORS[seg.tone] })),
+        ],
+    extras: item.tooltipRows ?? [],
+  })
+  const tonos = [...new Set(geometry.barras.flatMap(({ partes }) => partes.map(({ tone }) => tone)))]
 
   return (
     <div className="iusia-chart-frame grid min-w-0 gap-3">
-      <Lectura titulo={leida.label} valores={valores} extras={leida.tooltipRows ?? []} />
-      <div className="iusia-chart-shell">
-        <div aria-hidden="true" className="iusia-chart-yaxis">
-          <span className="tabular-amount">{formatValue(bounds.maxAmount)}</span>
-          {mode === 'divergent' && (
-            <span className="tabular-amount">{bounds.minPos < 0 ? formatValue(bounds.minAmount) : formatValue('0')}</span>
+      <Lectura titulo={formatMesLargo(leida.id)} {...leer(leida)} fijo={activeIndex !== undefined && activeIndex === fijo} clave={chartKey ?? ''} puntos={() => items.map(leer)} />
+      <div ref={containerRef} className="mobility-chart iusia-chart-canvas" role="group" tabIndex={0} aria-label={ariaLabel} {...handlers}>
+        <svg key={chartKey} viewBox={`0 0 ${viewWidth} ${viewHeight}`} className={`iusia-chart-svg ${heightClass} w-full min-w-0 select-none`} aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id={`${prefijo}-plano`}><rect x={izquierda - 2} y={0} width={geometry.plotW + 4} height={viewHeight} /></clipPath>
+            {tonos.map((tone) => (
+              <pattern key={tone} id={`${prefijo}-${tone}`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-52)">
+                <rect width="7" height="7" style={{ fill: TONE_COLORS[tone] }} fillOpacity={0.3} />
+                <rect width="3" height="7" style={{ fill: TONE_COLORS[tone] }} />
+              </pattern>
+            ))}
+          </defs>
+          <Renglones marcas={escala.marcas} y={geometry.yAt} x1={izquierda} x2={viewWidth - PAD.right} angosto={angosto} formato={formatValue} />
+          <EjeDeMeses marcas={marcasDeMeses(periodos, vista.a, vista.b, geometry.plotW)} x={geometry.xAt} y={geometry.abajo + 20} />
+          {cutoffIndex !== undefined && cutoffIndex >= 0 && cutoffIndex < count && (
+            <Hitos hitos={[{ index: cutoffIndex - 0.5, label: cutoffLabel ?? '' }]} x={geometry.xAt} arriba={PAD.top} abajo={geometry.abajo} izquierda={izquierda} derecha={viewWidth - PAD.right} />
           )}
-          {mode === 'stacked' && (
-            <span className="tabular-amount">{formatValue('0')}</span>
+          {activa && aLaVista && (
+            <rect x={activa.cx - geometry.lugar / 2} y={PAD.top - 6} width={geometry.lugar} height={geometry.abajo - PAD.top + 6} rx={4} className="iusia-chart-hover-band" />
           )}
-        </div>
-
-        <div
-          ref={containerRef}
-          className="mobility-chart iusia-chart-canvas"
-          role="group"
-          tabIndex={0}
-          aria-label={ariaLabel}
-          {...handlers}
-        >
-          <svg
-            key={chartKey}
-            viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-            className={`iusia-chart-svg ${heightClass} w-full min-w-0 select-none`}
-            aria-hidden="true"
-            focusable="false"
-          >
-            {/* Grilla horizontal y línea cero */}
-            <g className="iusia-chart-grid">
-              {[0, 0.5, 1].map((fraction) => {
-                const y = Math.round(PAD.top + geometry.plotH * fraction) + 0.5
-                return <line key={fraction} x1={PAD.left} y1={y} x2={viewWidth - PAD.right} y2={y} />
-              })}
-              <line
-                x1={PAD.left}
-                y1={Math.round(geometry.zeroY) + 0.5}
-                x2={viewWidth - PAD.right}
-                y2={Math.round(geometry.zeroY) + 0.5}
-                className="iusia-chart-zero-line"
-              />
-            </g>
-
-            {/* Corte de prescripción o hito */}
-            {cutoffIndex !== undefined && cutoffIndex >= 0 && cutoffIndex < count && (
-              <g className="iusia-chart-marker">
-                <line
-                  x1={Math.round(geometry.bars[cutoffIndex].x - Math.max(1, (geometry.slotW - geometry.bars[cutoffIndex].barW) / 2)) + 0.5}
-                  y1={PAD.top}
-                  x2={Math.round(geometry.bars[cutoffIndex].x - Math.max(1, (geometry.slotW - geometry.bars[cutoffIndex].barW) / 2)) + 0.5}
-                  y2={PAD.top + geometry.plotH}
-                  style={{ stroke: TONE_COLORS.primary }}
-                />
-                {cutoffLabel && (
-                  <text
-                    x={geometry.bars[cutoffIndex].x + 4}
-                    y={PAD.top - 5}
-                    className="iusia-chart-marker-label"
-                    style={{ fill: TONE_COLORS.primary }}
-                  >
-                    {cutoffLabel}
-                  </text>
-                )}
-              </g>
-            )}
-
-            {/* Resaltado de columna activa */}
-            {activeBar && (
-              <rect
-                x={activeBar.cx - geometry.slotW / 2}
-                y={PAD.top}
-                width={geometry.slotW}
-                height={geometry.plotH}
-                rx={4}
-                className="iusia-chart-hover-band"
-              />
-            )}
-
-            {/* Barras */}
+          <g clipPath={`url(#${prefijo}-plano)`}>
             <g ref={barras} key={chartKey} className="iusia-chart-bars-enter">
-              {geometry.bars.map((bar, idx) => {
-                const isMuted = bar.item.status === 'muted'
-                const isBest = bar.item.status === 'best'
-                const isCurrent = bar.item.status === 'current'
-                const isActive = activeIndex === idx
-                if (mode === 'divergent') {
-                  const fill = isMuted
-                    ? TONE_COLORS.muted
-                    : isBest
-                      ? TONE_COLORS.primary
-                      : isCurrent
-                        ? TONE_COLORS.judicial
-                        : bar.val >= 0
-                          ? TONE_COLORS.official
-                          : TONE_COLORS.amber
-                  return (
-                    <rect
-                      key={bar.item.id}
-                      x={bar.x}
-                      y={bar.top}
-                      width={bar.barW}
-                      height={bar.h}
-                      rx={Math.min(4, bar.barW / 2)}
-                      data-baja={bar.val < 0 || undefined}
-                      style={{
-                        animationDelay: `${Math.min(idx * 34, 620)}ms`,
-                        fill,
-                        opacity: isMuted ? 0.42 : activeIndex !== undefined && !isActive ? 0.65 : 1,
-                      }}
-                      className="iusia-chart-bar"
-                    />
-                  )
-                }
-
-                return (
-                  <g
-                    key={bar.item.id}
-                    className="iusia-chart-bar"
-                    style={{ animationDelay: `${Math.min(idx * 34, 620)}ms`, opacity: isMuted ? 0.36 : activeIndex !== undefined && !isActive ? 0.65 : 1 }}
-                  >
-                    {bar.segments.map((seg, sIdx) =>
-                      seg.h > 0.4 ? (
-                        <rect
-                          key={`${bar.item.id}-${sIdx}`}
-                          x={bar.x}
-                          y={seg.y}
-                          width={bar.barW}
-                          height={seg.h}
-                          rx={sIdx === bar.segments.length - 1 ? Math.min(3, bar.barW / 2) : 0}
-                          style={{ fill: TONE_COLORS[seg.tone] }}
-                        />
-                      ) : null,
-                    )}
-                  </g>
-                )
-              })}
+              {geometry.barras.map((barra, i) => (
+                <g key={barra.item.id} className="iusia-chart-bar" data-baja={barra.valor < 0 || undefined}
+                  style={{ animationDelay: `${Math.min(i * 26, 560)}ms`, opacity: barra.item.status === 'muted' ? 0.34 : activeIndex !== undefined && activeIndex !== i ? 0.55 : 1 }}>
+                  {barra.partes.map(({ tone, tramada, desde, hasta }, j) => (
+                    <path key={j} d={j === barra.partes.length - 1 ? columna(barra.x, geometry.anchoDeBarra, desde, hasta) : `M${barra.x.toFixed(1)},${desde.toFixed(1)} h${geometry.anchoDeBarra.toFixed(1)} V${hasta.toFixed(1)} h-${geometry.anchoDeBarra.toFixed(1)} Z`}
+                      style={{ fill: tramada ? `url(#${prefijo}-${tone})` : TONE_COLORS[tone] }} />
+                  ))}
+                </g>
+              ))}
             </g>
-            {activeBar && <PlumaLectora x={activeBar.cx} y={activeBar.top} />}
-          </svg>
-
-          <p className="visually-hidden" aria-live="polite">{readout}</p>
-        </div>
-
-        <div aria-hidden="true" className="iusia-chart-xaxis">
-          {xTicks.map((idx) => (
-            <span key={items[idx].id} className="tabular-amount">
-              {items[idx].shortLabel ?? items[idx].label}
-            </span>
-          ))}
-        </div>
+          </g>
+          {activa && aLaVista && <PlumaLectora x={activa.cx} y={activa.punta} />}
+        </svg>
+        <p className="visually-hidden" aria-live="polite">{readout}</p>
       </div>
 
-      {legend.length > 0 && (
-        <ul role="list" className="iusia-chart-legend m-0 flex flex-wrap gap-x-5 gap-y-1.5 p-0 text-sm font-medium text-slate-800">
+      {count >= MESES_PARA_ACERCAR && (
+        <Regleta periodos={periodos} valores={items.map((item) => parsePlotNumber(mode === 'divergent' ? item.value : item.totalValue))} ventana={elegida} entera={entera} onIr={ir} />
+      )}
+
+      {legend.length > 1 && (
+        <ul role="list" className="iusia-chart-legend">
           {legend.map((entry) => (
             <li key={entry.label} className="iusia-chart-legend-item">
-              <span
-                aria-hidden="true"
-                className="iusia-chart-swatch-box"
-                style={{ background: TONE_COLORS[entry.tone], opacity: entry.muted ? 0.4 : 1 }}
-              />
+              <span aria-hidden="true" className="iusia-chart-swatch-box" data-tramada={entry.tramada || undefined}
+                style={{ backgroundColor: TONE_COLORS[entry.tone], opacity: entry.muted ? 0.4 : 1 }} />
               <span>{entry.label}</span>
             </li>
           ))}

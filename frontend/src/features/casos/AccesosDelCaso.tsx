@@ -54,8 +54,8 @@ function CambiarReserva({ caso, reservar, conAcceso, integrantes, onConfirmar, o
           </div>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="button" className="inicio-primario" aria-disabled={busy} onClick={() => void confirmar(cerrar)}>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+            <button type="button" className="boton-principal" aria-disabled={busy} onClick={() => void confirmar(cerrar)}>
               {busy ? 'Guardando…' : reservar ? 'Reservar' : 'Abrir al estudio'}
             </button>
           </div>
@@ -139,7 +139,7 @@ export function AccesosDelCaso({ caso, onCambio, onAccesos }: { caso: Caso; onCa
           <StatusPill tone={reservado ? 'warning' : 'prescribed'} icon={reservado ? LockKeyhole : undefined}>{reservado ? 'Reservado' : 'Abierto al estudio'}</StatusPill>
         </div>
         {permisos.gestionar && datos && (
-          <button type="button" className="casos-accion" onClick={() => setDialogo(reservado ? 'abrir' : 'reservar')}>
+          <button type="button" className="boton-chico" onClick={() => setDialogo(reservado ? 'abrir' : 'reservar')}>
             {reservado ? <LockKeyholeOpen aria-hidden="true" size={15} /> : <LockKeyhole aria-hidden="true" size={15} />}
             {reservado ? 'Abrir al estudio' : 'Reservar'}
           </button>
@@ -163,7 +163,7 @@ export function AccesosDelCaso({ caso, onCambio, onAccesos }: { caso: Caso; onCa
                 {motivo || !permisos.gestionar ? <span className="accesos-nivel">{motivo ? puede.edicion : puede[nivel]}</span> : (
                   <span className="campo-desplegable">
                     <select aria-label={`Acceso de ${persona.nombre}`} value={nivel} onChange={(event) => cambiar(persona, event.target.value as Nivel)}
-                      className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                      className="wizard-control w-full min-w-0">
                       {(reservado ? ['ninguno', 'lectura', 'edicion'] as const : ['lectura', 'edicion'] as const).map((valor) => <option key={valor} value={valor}>{puede[valor]}</option>)}
                     </select>
                     <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />

@@ -47,7 +47,7 @@ export function PaymentLedger({
   })
   return <>
     {rows.length > 0 && (
-      <div role="region" aria-label="Estado de la serie de cobros" className="flex flex-wrap items-center gap-2 text-xs">
+      <div role="region" aria-label="Estado de la serie de cobros" className="flex flex-wrap items-center gap-2 text-sm">
         <StatusPill tone={resumen.tono}>{resumen.etiqueta}</StatusPill>
         {resumen.confirmados > 0 && (
           <StatusPill tone="positive">Confirmados · {resumen.confirmados}</StatusPill>

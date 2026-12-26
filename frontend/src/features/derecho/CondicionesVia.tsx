@@ -21,7 +21,7 @@ export function CondicionesVia({ via }: { via: Via }) {
         </ul>
       )}
       {puam && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-link">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-link">
           <a href={leyPuam} target="_blank" rel="noreferrer" className="underline">Ley 27.260 · arts. 13 a 16</a>
           <a href={reglamentacion} target="_blank" rel="noreferrer" className="underline">Decreto 110/2018 · anexo II</a>
           <a href={tramitePuam} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">

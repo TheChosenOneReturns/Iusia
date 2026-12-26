@@ -49,8 +49,8 @@ function Confirmar({ onConfirmar, onClose }: { onConfirmar: (archivar: boolean) 
           </label>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="inicio-secundario" onClick={requestClose}>Cancelar</button>
-          <button type="button" className="inicio-primario" onClick={confirmar}>
+          <button type="button" className="boton" onClick={requestClose}>Cancelar</button>
+          <button type="button" className="boton-principal" onClick={confirmar}>
             {caso ? 'Empezar un caso nuevo' : 'Descartar y empezar'}
           </button>
         </div>
@@ -87,7 +87,7 @@ export function NuevoCaso({ onNuevo }: { onNuevo?: () => void }) {
 
   return (
     <>
-      <button type="button" className="inicio-secundario inline-flex items-center gap-2" onClick={() => setAbierto(true)}>
+      <button type="button" className="boton" onClick={() => setAbierto(true)}>
         <FilePlus2 aria-hidden="true" size={16} strokeWidth={1.9} /> Caso nuevo
       </button>
       {abierto && <Confirmar onConfirmar={(archivar) => void empezar(archivar)} onClose={() => setAbierto(false)} />}

@@ -61,7 +61,7 @@ export function StackedComparisonChart({
   return (
     <div className="iusia-stack-chart grid min-w-0 gap-3" role="group" aria-label={ariaLabel}>
       {referenceLine && maxPos > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="iusia-stack-ref-chip" />
             <span>{referenceLine.label}: <strong className="tabular-amount text-slate-900">{referenceLine.formatted}</strong></span>
@@ -118,7 +118,7 @@ export function StackedComparisonChart({
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-slate-600">
                 <span className="flex flex-wrap gap-x-3 gap-y-0.5">
                   {row.segments.map((seg) => (
                     <span key={seg.label} className="inline-flex items-center gap-1.5">
@@ -135,7 +135,7 @@ export function StackedComparisonChart({
       </ul>
 
       {(legend.length > 0 || markers.length > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm text-slate-600">
           {legend.length > 0 && (
             <ul role="list" className="m-0 flex flex-wrap gap-x-4 gap-y-1 p-0">
               {legend.map((entry) => (

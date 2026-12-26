@@ -1,6 +1,7 @@
 import dorado from '../../../contracts/ejemplos/comparativo-bono.solicitud.json' with { type: 'json' }
 import { expect, type Page } from './fixtures'
 import { archivoDePlanilla } from './planilla'
+import { verEscenario, verLaTabla } from './vistas'
 
 const { haber_inicial, cobrado, fecha_reclamo, fecha_liquidacion } = dorado.value
 
@@ -45,12 +46,11 @@ export async function revisarElBono(page: Page) {
   await expect(fila('Ley 27.426 en 2020')).toContainText('$ 514.158,46')
   await expect(fila('Ley 27.426 en 2020')).toContainText('Sin cambios')
   // Lo que se reclama no cambia por el bono.
-  await page.getByText('Ver los escenarios en una tabla').click()
+  await verLaTabla(page, 'Cómo ver los escenarios')
   await expect(page.getByRole('table', { name: 'Escenarios' }).getByRole('row', { name: /Ley 27\.426 en 2020/ })).toContainText('$ 179.799,49')
 
-  const detalle = page.locator('details.comparativo-detalle').filter({ has: page.getByText('Ley 27.426 en 2020', { exact: true }) })
-  await detalle.locator(':scope > summary').click()
-  await detalle.getByText('El bono, mes por mes').click()
+  const detalle = await verEscenario(page, 'Ley 27.426 en 2020')
+  await detalle.getByRole('button', { name: 'El bono', exact: true }).click()
   const noviembre = detalle.getByRole('table', { name: 'El bono de cada mes en Ley 27.426 en 2020' }).getByRole('row').filter({ hasText: '11/2026' })
   await expect(noviembre).toContainText('$ 35.166,52')
   await expect(noviembre).toContainText('$ 7.213,00')

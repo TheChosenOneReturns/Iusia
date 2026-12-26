@@ -33,7 +33,7 @@ function PrimerCaso() {
       <ol role="list" className="primer-caso-pasos">
         {primerCaso.map(([titulo, detalle]) => <li key={titulo}><strong>{titulo}</strong><span>{detalle}</span></li>)}
       </ol>
-      <button type="button" className="inicio-primario" onClick={() => empezarGuia('primer-caso')}>
+      <button type="button" className="boton-principal" onClick={() => empezarGuia('primer-caso')}>
         <Compass aria-hidden="true" size={17} strokeWidth={1.9} /> Practicar con un ejemplo
       </button>
     </section>

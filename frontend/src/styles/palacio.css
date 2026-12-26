@@ -177,7 +177,7 @@
   overflow: visible;
 }
 
-.sello-aro-halo { stroke: #c9b5ff; stroke-opacity: 0.24; }
+.sello-aro-halo { stroke: var(--tinta-lila-clara); stroke-opacity: 0.24; }
 .sello-aro-linea { stroke: #f1ebff; stroke-opacity: 0.85; }
 .sello-aro-brillo { stroke: #fff; }
 

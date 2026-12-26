@@ -30,7 +30,7 @@ export function ActividadDeCasos({ casos, elegida, vigente, onElegir }: {
       {elegida && (
         <p className="casos-cifras-detalle">
           <span><strong>{vistas[elegida].titulo}.</strong> {vistas[elegida].explica}</span>
-          <button type="button" className="casos-accion" onClick={() => onElegir(null)}>Ver todos</button>
+          <button type="button" className="boton-chico" onClick={() => onElegir(null)}>Ver todos</button>
         </p>
       )}
     </div>

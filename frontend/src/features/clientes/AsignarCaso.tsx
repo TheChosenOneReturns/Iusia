@@ -97,7 +97,7 @@ export function AsignarCaso({ caso, onListo, onClose }: { caso: CasoResumen; onL
           <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="asignar-buscar">
             Buscar cliente por nombre o CUIL
             <input id="asignar-buscar" type="search" value={texto} autoComplete="off" onChange={(event) => setTexto(event.target.value)}
-              className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
+              className="wizard-control" />
           </label>
           <fieldset className="cliente-opciones" aria-busy={!clientes && !error}>
             <legend className="sr-only">Cliente</legend>
@@ -117,7 +117,7 @@ export function AsignarCaso({ caso, onListo, onClose }: { caso: CasoResumen; onL
               Responsable
               <div className="campo-desplegable">
                 <select id="asignar-responsable" value={responsable} onChange={(event) => setResponsable(event.target.value)}
-                  className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-base font-normal text-slate-950">
+                  className="wizard-control w-full min-w-0">
                   {integrantes.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
                 </select>
                 <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
@@ -133,8 +133,8 @@ export function AsignarCaso({ caso, onListo, onClose }: { caso: CasoResumen; onL
           )}
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="submit" className="inicio-primario" aria-disabled={busy || !clientes}>{busy ? 'Guardando…' : 'Guardar'}</button>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+            <button type="submit" className="boton-principal" aria-disabled={busy || !clientes}>{busy ? 'Guardando…' : 'Guardar'}</button>
           </div>
         </form>
       )}

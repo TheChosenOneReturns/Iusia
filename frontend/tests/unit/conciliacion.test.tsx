@@ -219,7 +219,7 @@ describe('La pantalla', () => {
     expect(within(tabla).getAllByRole('row')).toHaveLength(25)
     await user.click(screen.getByRole('button', { name: 'Mostrar los 12 meses restantes' }))
     expect(within(tabla).getAllByRole('row')).toHaveLength(37)
-    await user.click(screen.getByRole('button', { name: /^SAC/ }))
+    await user.click(screen.getAllByRole('button', { name: /^SAC/ }).find((boton) => boton.hasAttribute('aria-pressed'))!)
     expect(within(tabla).getAllByRole('row')[1]).toHaveTextContent('06/2025')
   }, 15_000)
 
@@ -227,7 +227,9 @@ describe('La pantalla', () => {
     mostrar(comparado())
     const fila = screen.getByRole('row', { name: /^Promedio de remuneraciones/ })
     expect(fila).toHaveTextContent('Reconstruido con las remuneraciones del caso')
-    expect(fila).toHaveTextContent('Cargado a mano')
+    // Si todo lo informado salió del mismo lugar, se dice una vez.
+    expect(fila).not.toHaveTextContent('Cargado a mano')
+    expect(screen.getByText('Origen de los datos del documento: Cargado a mano.')).toBeInTheDocument()
   })
 
   it('con el promedio simulado lo dice y muestra qué quedó sin conciliar', () => {

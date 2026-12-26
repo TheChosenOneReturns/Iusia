@@ -1,8 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Briefcase, Check, ChevronDown, Coins, Download, Plus, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Baby, Briefcase, Check, ChevronDown, Coins, Download, MountainSnow, Plus, Scale, Search } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
+import { Agregados } from '../../components/ui/Agregado'
+import { Solapa } from '../../components/ui/Solapa'
 import { apiEnv } from '../../api/client'
 import { useLlegaPorCorregir } from '../../lib/corregir'
 import { formatEnMoneda } from '../../lib/monedas'
@@ -107,7 +109,7 @@ const careFields = {
   con_auh: 'Hijos con AUH',
 } as const
 
-const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
+const primaryButton = 'boton-principal'
 const fieldGrid = 'grid min-w-0 gap-4 sm:grid-cols-2'
 const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4'
 
@@ -289,7 +291,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
       </dl>
       {regimeRows && (
         <div className="grid gap-2">
-          <h3 className="m-0 text-sm font-semibold">Datos del régimen especial</h3>
+          <h3 className="m-0 subtitulo">Datos del régimen especial</h3>
           <dl className="m-0 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
             {regimeRows.map(([label, value]) => value !== undefined && (
               <div key={label}>
@@ -315,8 +317,8 @@ function CaseReview({ request }: { request: CaseRequest }) {
           })}
         </ul>
       )}
-      <details>
-        <summary className="min-h-9 cursor-pointer font-medium">Revisar {contar(request.servicios.length, 'período', 'períodos')} de servicios</summary>
+      <div className="solapas">
+      <Solapa nombre={<>Revisar {contar(request.servicios.length, 'período', 'períodos')} de servicios</>}>
         <ul className="m-0 grid gap-2 ps-5 text-sm">
           {request.servicios.map((service, index) => (
             <li key={index}>
@@ -331,10 +333,9 @@ function CaseReview({ request }: { request: CaseRequest }) {
             </li>
           ))}
         </ul>
-      </details>
+      </Solapa>
       {request.remuneraciones && (
-        <details>
-          <summary className="min-h-9 cursor-pointer font-medium">Revisar {contar(request.remuneraciones.length, 'remuneración', 'remuneraciones')}</summary>
+        <Solapa nombre={<>Revisar {contar(request.remuneraciones.length, 'remuneración', 'remuneraciones')}</>}>
           <ul className="m-0 grid gap-2 ps-5 text-sm">
             {request.remuneraciones.map((pay, index) => (
               <li key={index}>
@@ -342,8 +343,9 @@ function CaseReview({ request }: { request: CaseRequest }) {
               </li>
             ))}
           </ul>
-        </details>
+        </Solapa>
       )}
+      </div>
     </div>
   )
 }
@@ -962,13 +964,14 @@ export function CaseWizard({
             </div>
           </fieldset>
           </div>
+          <Agregados>
           {showRegime && (
-            <FoldedField title="Régimen de jubilación" value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
+            <FoldedField title="Régimen de jubilación" icono={Scale} value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
               <SpecialRegimeFields part="selector" draft={regime} errors={errors} onChange={changeRegime} />
             </FoldedField>
           )}
           {showCare && (
-            <FoldedField title="Tareas de cuidado (hijos)" value={careSummary(caseDetails.afiliado.hijos)}
+            <FoldedField title="Tareas de cuidado (hijos)" icono={Baby} value={careSummary(caseDetails.afiliado.hijos)}
               open={careSummary(caseDetails.afiliado.hijos) !== 'Sin hijos declarados' || Object.keys(errors).some((key) => key.startsWith('afiliado.hijos'))}>
             <fieldset className="min-w-0">
               <legend className="visually-hidden">Tareas de cuidado</legend>
@@ -993,7 +996,7 @@ export function CaseWizard({
           <OtherBenefitsField consultaPuam value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
             onChange={(value) => changeDetails('otras_prestaciones', value)} />
           {/* Zona austral (T-67): suma la bonificación de la Ley 19.485 al cobro del mes. Vacío no viaja. */}
-          <FoldedField title="Zona austral"
+          <FoldedField title="Zona austral" icono={MountainSnow}
             value={caseDetails.zona_austral ? `Reside en ${zonasAustrales[caseDetails.zona_austral as ZonaAustral]}` : 'No reside en la zona austral'}
             open={Boolean(caseDetails.zona_austral) || Boolean(errors.zona_austral)}>
             <div className={fieldGrid}>
@@ -1003,6 +1006,7 @@ export function CaseWizard({
                 value={caseDetails.zona_austral ?? ''} onChange={(value) => changeDetails('zona_austral', value || undefined)} />
             </div>
           </FoldedField>
+          </Agregados>
         </>
       )}
 
@@ -1019,7 +1023,7 @@ export function CaseWizard({
                   <span className="surface-icon"><Briefcase aria-hidden="true" size={18} strokeWidth={1.75} /></span>
                   <div className="grid min-w-0 gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="m-0 text-sm font-bold text-slate-950">
+                      <h3 className="m-0 subtitulo text-slate-950">
                         Servicios cargados ({services.length})
                       </h3>
                       {servicesOverview.rango && (
@@ -1047,7 +1051,7 @@ export function CaseWizard({
                 <div className="wizard-collection-actions">
                   <button
                     type="button"
-                    className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                    className={secondaryButton}
                     data-guia="sumar-servicio"
                     onClick={() => {
                       addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
@@ -1059,7 +1063,7 @@ export function CaseWizard({
                   </button>
                   <button
                     type="button"
-                    className="wizard-collection-toggle"
+                    className="boton-chico"
                     aria-expanded={showServicesList}
                     onClick={() => setServicesOpen(!showServicesList)}
                   >
@@ -1153,7 +1157,7 @@ export function CaseWizard({
             </section>
           ) : (
             <div className="justify-self-start" data-guia="servicios">
-            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} data-guia="sumar-servicio"
+            <button type="button" className={secondaryButton} data-guia="sumar-servicio"
               onClick={() => {
                 addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                 setServicesOpen(true)
@@ -1253,7 +1257,7 @@ export function CaseWizard({
                       <span className="surface-icon"><Coins aria-hidden="true" size={18} strokeWidth={1.75} /></span>
                       <div className="grid min-w-0 gap-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="m-0 text-sm font-bold text-slate-950">
+                          <h3 className="m-0 subtitulo text-slate-950">
                             Remuneraciones cargadas ({payRows.length})
                           </h3>
                           {paysOverview.rango && (
@@ -1272,7 +1276,7 @@ export function CaseWizard({
                     <div className="wizard-collection-actions">
                       <button
                         type="button"
-                        className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                        className={secondaryButton}
                         onClick={() => {
                           addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)
                           setPayFilter('')
@@ -1283,7 +1287,7 @@ export function CaseWizard({
                       </button>
                       <button
                         type="button"
-                        className="wizard-collection-toggle"
+                        className="boton-chico"
                         aria-expanded={showPaysList}
                         onClick={() => setPaysOpen(!showPaysList)}
                       >
@@ -1305,7 +1309,7 @@ export function CaseWizard({
                               onChange={(event) => setPayFilter(event.target.value)}
                               placeholder="Filtrar por mes o año (ej. 2022)…"
                               aria-label="Filtrar remuneraciones cargadas"
-                              className="wizard-control min-h-9 rounded-md border px-2.5 py-1 text-sm"
+                              className="wizard-control is-chico"
                             />
                           </label>
                         </div>
@@ -1330,7 +1334,7 @@ export function CaseWizard({
                   </div>
                 </section>
               ) : (
-                <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+                <button type="button" className={secondaryButton + ' justify-self-start'}
                   onClick={() => {
                     addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)
                     setPaysOpen(true)
@@ -1395,7 +1399,7 @@ export function CaseWizard({
       <div className="wizard-actions flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
         {step > 0 && (
           <button type="button" disabled={busy || calculation.isPending}
-            className={secondaryButton + ' me-auto inline-flex items-center gap-2'} onClick={() => changeStep(order[stepIndex - 1])}>
+            className={secondaryButton + ' me-auto'} onClick={() => changeStep(order[stepIndex - 1])}>
             <ArrowLeft aria-hidden="true" size={16} /> Atrás
           </button>
         )}
@@ -1406,7 +1410,7 @@ export function CaseWizard({
         )}
         {step === 3 && request && (
           <>
-            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} onClick={() => downloadRequest(request)}>
+            <button type="button" className={secondaryButton} onClick={() => downloadRequest(request)}>
               <Download aria-hidden="true" size={16} /> Descargar solicitud
             </button>
             <button type="submit" data-guia="calcular" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>

@@ -114,12 +114,11 @@ export function LiquidationChart({ result }: { result: LiquidationResult }) {
       meses.map((m) => ({
         id: m.periodo,
         label: formatPeriodo(m.periodo),
-        shortLabel: formatPeriodo(m.periodo),
         status: m.prescripto ? 'muted' : 'default',
         totalValue: m.total,
         segments: [
           { label: 'Diferencia (capital)', value: m.diferencia, tone: 'official' },
-          { label: 'Intereses', value: m.interes, tone: 'judicial' },
+          { label: 'Intereses', value: m.interes, tone: 'judicial', tramada: true },
         ],
         tooltipRows: [
           { label: 'Percibido', value: formatPesos(m.haber_cobrado) },
@@ -133,18 +132,8 @@ export function LiquidationChart({ result }: { result: LiquidationResult }) {
   if (meses.length < 2) return null
 
   return (
-    <figure id="liquidacion-grafico" className="surface m-0 grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="grid gap-0.5">
-          <figcaption className="surface-heading">Evolución de la liquidación</figcaption>
-          <p className="m-0 text-xs text-slate-600">
-            Compará lo percibido contra el reajuste, el corte de prescripción y la composición de capital e intereses.
-          </p>
-        </div>
-        <a href="#liquidacion-detalle" className="no-print inline-flex min-h-11 items-center text-xs font-semibold text-link underline">
-          Ver tabla mes a mes
-        </a>
-      </div>
+    <figure id="liquidacion-grafico" className="lamina-grafico scroll-mt-16">
+      <figcaption className="lamina-titulo">Evolución de la liquidación</figcaption>
 
       <div className="indices-grafico-controles">
         <div role="group" aria-label="Vista del gráfico de liquidación" className="segmented-group">
@@ -228,7 +217,7 @@ export function LiquidationChart({ result }: { result: LiquidationResult }) {
           cutoffLabel="Vigencia"
           legend={[
             { label: 'Diferencia (capital)', tone: 'official' },
-            { label: 'Intereses', tone: 'judicial' },
+            { label: 'Intereses', tone: 'judicial', tramada: true },
             ...(zones.length > 0 ? [{ label: 'Prescripto', tone: 'muted' as const, muted: true }] : []),
           ]}
           ariaLabel="Gráfico apilado de diferencia de capital e intereses por mes. Usá las flechas para recorrer los períodos."

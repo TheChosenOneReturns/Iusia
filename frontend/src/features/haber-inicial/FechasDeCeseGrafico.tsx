@@ -26,12 +26,19 @@ let yaMostro = false
  * Las doce fechas de cese como columnas que se recorren con el dedo, el mouse o las flechas (DESIGN.md §21.1br). Arriba se lee
  * lo que pasa con la elegida. La altura solo ubica la diferencia que dio la API; las rayadas no cumplen los requisitos.
  */
-export function FechasDeCeseGrafico({ resultado }: { resultado: FechasDeCese }) {
+export function FechasDeCeseGrafico({ resultado, onElegir }: {
+  resultado: FechasDeCese
+  /** La fecha que se está leyendo: con ella, la pantalla muestra su cuenta. */
+  onElegir?: (indice: number) => void
+}) {
   const { fechas } = resultado
   const comparacion = formatPeriodo(resultado.periodo_comparacion)
   const cargada = Math.max(0, fechas.findIndex((f) => f.cargada))
   const mejor = fechas.findIndex((f) => f.mejor)
   const [elegida, setElegida] = useState(mejor >= 0 ? mejor : cargada)
+  const avisar = useRef(onElegir)
+  useEffect(() => { avisar.current = onElegir })
+  useEffect(() => { avisar.current?.(elegida) }, [elegida])
   const campo = useRef<HTMLDivElement>(null)
   const columnas = useEntrada<HTMLDivElement>(resultado)
   const [mano, setMano] = useState(false)

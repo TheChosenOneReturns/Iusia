@@ -38,7 +38,7 @@ export function EntregaPage() {
       <div className="surface state-empty grid justify-items-start gap-3 p-6">
         <StateIllustration name="expediente-vacio" size={112} />
         <h1 id="main-heading" tabIndex={-1} className="surface-heading m-0">Todavía no hay resultados para entregar</h1>
-        <Link to="/caso" className="inicio-primario">Ir a la carga del caso</Link>
+        <Link to="/caso" className="boton-principal">Ir a la carga del caso</Link>
       </div>
     )
   }
@@ -49,7 +49,7 @@ export function EntregaPage() {
         <Link to="/inicio" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-link underline">
           <ArrowLeft aria-hidden="true" size={15} /> Volver
         </Link>
-        <button type="button" className="inicio-primario" onClick={() => { entregar(documento, 'pdf', { ruta: '/entrega' }); window.print() }}>
+        <button type="button" className="boton-principal" onClick={() => { entregar(documento, 'pdf', { ruta: '/entrega' }); window.print() }}>
           <Printer aria-hidden="true" size={16} /> Imprimir o guardar PDF
         </button>
       </div>
@@ -77,7 +77,7 @@ export function EntregaPage() {
             <textarea id="entrega-recomendacion" rows={3} maxLength={LARGO_DE_LA_NOTA} value={recomendacion} aria-describedby="entrega-recomendacion-ayuda"
               className="w-full rounded-lg border border-slate-400 bg-paper px-3 py-2 text-base text-slate-900"
               onChange={(event) => setRecomendacion(event.target.value)} />
-            <p id="entrega-recomendacion-ayuda" className="m-0 text-xs text-slate-600">
+            <p id="entrega-recomendacion-ayuda" className="m-0 text-sm text-slate-600">
               Sale en el resumen, separada de lo que calcula Iusia. Se guarda con el caso. Hasta {LARGO_DE_LA_NOTA} caracteres.
             </p>
           </div>

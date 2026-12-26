@@ -111,4 +111,6 @@ Para probar el haber inicial, la liquidación, el retiro y la pensión contra Fa
 
 El piloto del Plan maestro (`npm run test:piloto`) hace 20 recorridos con cuenta, guardado y reapertura contra FastAPI. Levanta sus propios servidores, con una base temporal. Cómo se lee: [informe del piloto](../docs/plan-maestro/piloto-e1-09.md).
 
+`npm run test:visual` compara cada pantalla con su captura anterior, que queda en cada PC. Antes de tocar un estilo: `npm run test:visual -- --update-snapshots`. Todas las piezas comunes se miran en `/dev/piezas` (solo en desarrollo; DESIGN.md §21.1bt).
+
 Podés usar un navegador instalado si la descarga de Chromium no está disponible. En PowerShell, configurá `$env:PLAYWRIGHT_CHANNEL = 'msedge'` antes de ejecutar Playwright.

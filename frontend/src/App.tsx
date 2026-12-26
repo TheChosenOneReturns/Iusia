@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { RequireSession } from './components/layout/RequireSession'
@@ -42,6 +42,9 @@ import {
   preloadAllRoutes,
   RetiroPage,
 } from './routes'
+
+/** Las piezas comunes, todas juntas (DESIGN.md §21.1bt). Solo en desarrollo: el compilado no la incluye. */
+const PiezasPage = import.meta.env.DEV ? lazy(() => import('./features/dev/PiezasPage')) : undefined
 
 const defaultQueryClient = new QueryClient({
   defaultOptions: {
@@ -141,6 +144,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/clientes/:id" element={<ClientePage />} />
           <Route path="/cuenta" element={<CuentaPage />} />
           <Route path="/entrega" element={<EntregaPage />} />
+          {PiezasPage && <Route path="/dev/piezas" element={<PiezasPage />} />}
           <Route path="*" element={<Navigate to="/inicio" replace />} />
         </Route>
       </Route>

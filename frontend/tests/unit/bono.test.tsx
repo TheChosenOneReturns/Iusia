@@ -68,7 +68,9 @@ describe('F11 · bono previsional y suplemento del 82 % del SMVM', () => {
     render(<MobilityResults legal={minimumMovement.value as MovementResult} focusResult={false} />)
     const table = screen.getByRole('table', { name: 'Importes y fuentes por mes' })
     expect(within(table).getByRole('columnheader', { name: 'Bono previsional' })).toBeInTheDocument()
-    expect(within(table).getByRole('columnheader', { name: 'Suplemento 82 % SMVM' })).toBeInTheDocument()
+    // El suplemento da cero todos los meses: se dice una vez, sin una columna de ceros.
+    expect(within(table).queryByRole('columnheader', { name: 'Suplemento 82 % SMVM' })).not.toBeInTheDocument()
+    expect(screen.getByText(/suplemento del 82 % del SMVM.*\$ 0,00 en todos los meses/i)).toBeInTheDocument()
     const row = within(table).getByRole('row', { name: /11\/2026/ })
     expect(row).toHaveTextContent('$ 444.158,46')
     expect(row).toHaveTextContent('$ 70.000,00')

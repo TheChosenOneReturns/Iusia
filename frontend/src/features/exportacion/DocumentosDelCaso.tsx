@@ -15,7 +15,7 @@ import { MobilityResults } from '../movilidad/MobilityResults'
 import { LiquidationResults } from '../liquidacion/LiquidationResults'
 import { ComparativoResults } from '../comparativo/ComparativoResults'
 import { ConstanciasCitadas } from './ConstanciaImpresa'
-import { EnElExpediente } from './constanciasVigentes'
+import { EnElExpediente } from '../../lib/enElExpediente'
 import { tituloDe, type Documento } from './documentos'
 import { dataVersionOf, parametrosDeSeccion, sectionTitles, type CaseFile, type SectionKey } from './expediente'
 import { HojaDelCliente } from './HojaDelCliente'
@@ -84,7 +84,7 @@ export function DocumentosDelCaso({ documento, file, secciones, nombre, estudio,
               ))}
             </ol>
           </nav>
-          <p className="m-0 text-xs text-slate-600">
+          <p className="m-0 text-sm text-slate-600">
             Cada monto viene del motor de cálculo de Iusia, con su fórmula, su norma y su fuente oficial en la trazabilidad.
             {conConstancia && ' Los resultados con constancia se comprueban sin cuenta con su código, en la página de verificación que figura junto a cada uno.'}
           </p>

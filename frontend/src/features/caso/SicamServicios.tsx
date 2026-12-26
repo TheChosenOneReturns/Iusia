@@ -66,8 +66,8 @@ export function SicamServicios({ servicios, remuneraciones, disabled, onAgregar 
     <section className="historia-compacta" aria-label="SICAM (autónomos y monotributo)">
       <span className="historia-compacta-icono"><FileSpreadsheet size={17} aria-hidden="true" /></span>
       <div className="grid min-w-0 gap-1">
-        <h3 className="m-0 text-sm font-semibold text-slate-950">SICAM (autónomos y monotributo)</h3>
-        <p className="m-0 text-xs text-slate-700">
+        <h3 className="m-0 subtitulo text-slate-950">SICAM (autónomos y monotributo)</h3>
+        <p className="m-0 text-sm text-slate-700">
           Cotejá Situación de Revista y Detalle de Deuda o Pagos. Se lee en este equipo sin claves ni subir archivos.
         </p>
         {mensaje && <span role="status" className="text-xs">{mensaje}</span>}
@@ -108,7 +108,7 @@ export function SicamServicios({ servicios, remuneraciones, disabled, onAgregar 
             )}
             <button
               type="button"
-              className="payment-ledger-ghost min-h-11"
+              className="boton-chico min-h-11"
               disabled={disabled}
               onClick={() => setLectura(lecturaVacia)}
             >

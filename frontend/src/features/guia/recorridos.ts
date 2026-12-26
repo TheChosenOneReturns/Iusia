@@ -85,16 +85,16 @@ const primerCaso: Recorrido = {
       texto: 'El haber se rehace en el acto. Probá vos: al seguir, el ejemplo vuelve a quedar como estaba.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .fundamento-boton', abre: '#haber-veredicto .fundamento-boton', muestra: 'dialog[data-guiado]', recorre: 'dialog[data-guiado] .fundamento-formula, dialog[data-guiado] .fundamento-norma, dialog[data-guiado] .fundamento-criterios',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto [data-fundamento]', abre: '#haber-veredicto [data-fundamento]', muestra: 'dialog[data-guiado]', recorre: 'dialog[data-guiado] .fundamento-formula, dialog[data-guiado] .fundamento-norma, dialog[data-guiado] .fundamento-criterios',
       titulo: 'Cada número se puede defender', capitulo: 'Entender',
       texto: '«Ver fundamento» muestra la cuenta, la norma en que se apoya y los criterios que conviene revisar.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '.section-anchors', recorre: '.section-anchor-link', lleva: true, titulo: 'El respaldo, por partes', capitulo: 'Entender',
-      texto: 'Requisitos, cobro del mes, otras vías y la cuenta paso a paso. Se abre solo lo que hace falta mirar.',
+      ruta: '/haber-inicial', objetivo: '.tablero-fichas', recorre: '.tablero-fichas > .ficha', titulo: 'El respaldo, por partes', capitulo: 'Entender',
+      texto: 'Cada ficha muestra lo suyo sin abrirla. Al tocarla ocupa el lugar, y las demás quedan arriba para pasar de una a otra.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: '¿Y después?', capitulo: 'Seguir',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto .placa-sigue', recorre: '#haber-veredicto .placa-sigue > a, #haber-veredicto .placa-sigue > button', titulo: '¿Y después?', capitulo: 'Seguir',
       texto: 'Desde acá se lleva el haber a hoy, se comparan reclamos o se controla lo que otorgó ANSES. Los datos pasan solos.',
     },
     {
@@ -102,7 +102,7 @@ const primerCaso: Recorrido = {
       texto: 'Muestra en qué etapa está y permite guardarlo. Un caso tuyo se guarda solo, como borrador, mientras lo cargás.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', abre: '.pagina-encabezado .entregar-boton', incluye: '.pagina-encabezado .entregar-menu', recorre: '.pagina-encabezado .entregar-opcion', titulo: 'Entregalo', capitulo: 'Entregar',
+      ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', abre: '.pagina-encabezado .entregar > button', incluye: '.pagina-encabezado .entregar-menu', recorre: '.pagina-encabezado .entregar-opcion', titulo: 'Entregalo', capitulo: 'Entregar',
       texto: 'En PDF o Excel, con las normas. Un caso guardado lleva además un código para que cualquiera compruebe el cálculo.',
     },
   ],
@@ -159,8 +159,8 @@ export const porPantalla: Record<string, Recorrido> = {
     titulo: 'El haber inicial',
     pasos: [
       { objetivo: '#haber-veredicto .result-primary', opcional: true, titulo: 'Primero, la conclusión', texto: 'El haber y si cumple los requisitos. Si algo no se cumple, el importe es solo una referencia.' },
-      { objetivo: '#haber-veredicto .fundamento-boton', opcional: true, titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
-      { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', opcional: true, titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES.' },
+      { objetivo: '#haber-veredicto [data-fundamento]', opcional: true, titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
+      { objetivo: '#haber-veredicto .placa-sigue', recorre: '#haber-veredicto .placa-sigue > a, #haber-veredicto .placa-sigue > button', opcional: true, titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES.' },
       { objetivo: 'main .state-empty', opcional: true, titulo: 'Todavía no hay un cálculo', texto: 'El haber se calcula al terminar la carga del caso, en el paso «Revisión».' },
     ],
   },
@@ -229,7 +229,8 @@ export const porPantalla: Record<string, Recorrido> = {
 }
 
 const FORM_DERECHO = '[aria-label="Evaluación de derecho previsional"]'
-const moduloDelHaber = (id: string) => `[data-anchor="${id}"] > .haber-modulo-cabeza`
+/** La ficha de un módulo del resultado: la pluma la toca y el módulo ocupa el lugar. */
+const ficha = (id: string) => `[data-ficha="${id}"] > button`
 const FORM_RETIRO = '[aria-labelledby="retiro-form"]'
 const FORM_PENSION = '[aria-labelledby="pension-form"]'
 const FORM_ANSES = '[aria-label="Datos del detalle del beneficio"]'
@@ -247,7 +248,7 @@ export const enVivo: Record<string, Recorrido> = {
       { campos: { 'derecho.paso': 0 }, objetivo: `${FORM_DERECHO} .paso-panel`, escribe: 'persona', titulo: 'Quién es', texto: 'La fecha a la que se evalúa, el sexo y el nacimiento. Con eso ya se controla la edad.' },
       { campos: { 'derecho.paso': 1 }, objetivo: `${FORM_DERECHO} .paso-panel`, hoja: true, escribe: 'trabajos', titulo: 'Sus trabajos', texto: 'Con la Historia Laboral se completan solos. También se cargan a mano o desde una planilla.' },
       { objetivo: `${FORM_DERECHO} button[type="submit"]`, tocar: 'Evaluar', titulo: 'Y se evalúa', texto: 'Los sueldos no hacen falta para saber si tiene derecho.' },
-      { espera: 'Evaluando el derecho…', objetivo: '.derecho-veredicto', titulo: 'La respuesta', texto: 'Si ya cumple y por qué vía. Si no llega, dice qué le falta y qué otra salida tiene.' },
+      { espera: 'Evaluando el derecho…', objetivo: '[aria-labelledby="derecho-veredicto-titulo"]', titulo: 'La respuesta', texto: 'Si ya cumple y por qué vía. Si no llega, dice qué le falta y qué otra salida tiene.' },
       { objetivo: '.derecho-estimacion', opcional: true, titulo: 'Y cuánto cobraría', texto: 'Con un promedio alcanza para una estimación. El cálculo completo sigue con estos mismos datos.' },
     ],
   },
@@ -257,7 +258,7 @@ export const enVivo: Record<string, Recorrido> = {
     pasos: [
       { objetivo: '[aria-label="Datos para comparar regímenes"]', escribe: 'cargo', titulo: 'Usa el caso cargado', texto: 'Acá, una docente con años comunes. Solo falta lo que gana en el cargo.' },
       { objetivo: '[aria-label="Datos para comparar regímenes"] button[type="submit"]', tocar: 'Comparar', titulo: 'Un solo botón', texto: 'Evalúa todas las vías posibles con los mismos datos.' },
-      { espera: 'Evaluando cada vía…', objetivo: '.moratoria-opciones', recorre: '.moratoria-opciones > *', titulo: 'Todas las vías juntas', texto: 'Cuáles se cumplen, qué falta en las demás y cuánto paga cada una.' },
+      { espera: 'Evaluando cada vía…', objetivo: '.tablero-fichas', recorre: '.tablero-fichas > .ficha', titulo: 'Todas las vías juntas', texto: 'Cuáles se cumplen, qué falta en las demás y cuánto paga cada una.' },
     ],
   },
   '/movilidad': {
@@ -290,7 +291,7 @@ export const enVivo: Record<string, Recorrido> = {
       { campos: { 'liquidacion.paso': 1 }, objetivo: '[data-guia="haberes"]', hoja: true, escribe: 'cobrado', titulo: 'Lo que cobró cada mes', texto: 'Pegado desde una planilla, leyendo los recibos o a mano.' },
       { objetivo: '[aria-labelledby="liquidacion-parametros"] button[type="submit"]', tocar: 'Calcular', titulo: 'Y se liquida', texto: 'El tercer paso es opcional: pagos a cuenta, tasa de interés y descuentos.' },
       { espera: 'Calculando la liquidación…', objetivo: '#liquidacion-veredicto .result-primary', titulo: 'Cuánto le deben', texto: 'Capital, aguinaldo e intereses, con la prescripción ya aplicada.' },
-      { objetivo: '[aria-labelledby="liquidacion-detalle"]', titulo: 'La cuenta de cada mes', texto: 'Lo debido, lo cobrado y el interés. Tocá un mes para ver de dónde sale.' },
+      { vista: ficha('liquidacion-detalle-sec'), objetivo: '[aria-labelledby="liquidacion-detalle"]', titulo: 'La cuenta de cada mes', texto: 'Lo debido, lo cobrado y el interés. Tocá un mes para ver de dónde sale.' },
     ],
   },
   '/calculadoras': {
@@ -310,10 +311,10 @@ export const enVivo: Record<string, Recorrido> = {
     pasos: [
       { objetivo: '#haber-veredicto .result-primary', recorre: '#haber-veredicto .liquidacion-cadena-eslabon', escribe: 'caso', titulo: 'Cuánto va a cobrar', texto: 'Acá, alguien con tres años de sueldos cargados: el haber, el aporte a PAMI y lo que le queda en la mano.' },
       { objetivo: '#haber-veredicto .reparto', recorre: '#haber-veredicto .reparto-parte', titulo: 'De qué está hecho', texto: 'Cada parte se toca: se abre su cuenta, con la norma y la fuente.' },
-      { vista: moduloDelHaber('fechas-cese-section'), objetivo: '#fechas-cese-section button', tocar: 'Comparar', titulo: '¿Y si deja de trabajar otro mes?', texto: 'La fecha de cese cambia el índice que actualiza los sueldos. Iusia prueba los doce meses anteriores.' },
-      { espera: 'Probando cada fecha…', vista: moduloDelHaber('fechas-cese-section'), objetivo: '.cese-grafico', titulo: 'Un mes puede cambiar el haber', texto: 'Cada columna es una fecha: recorrelas y leé arriba cuánto cambia. Las rayadas todavía no cumplen los requisitos.' },
-      { vista: moduloDelHaber('remuneraciones-section'), objetivo: '#remuneraciones-section', opcional: true, titulo: 'Los sueldos que entraron', texto: 'Cada uno con su coeficiente y su importe actualizado. Se bajan en Excel, listos para presentar.' },
-      { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES. Los datos pasan solos.' },
+      { vista: ficha('fechas-cese-section'), objetivo: '#fechas-cese-section button', tocar: 'Comparar', titulo: '¿Y si deja de trabajar otro mes?', texto: 'La fecha de cese cambia el índice que actualiza los sueldos. Iusia prueba los doce meses anteriores.' },
+      { espera: 'Probando cada fecha…', vista: ficha('fechas-cese-section'), objetivo: '.cese-grafico', titulo: 'Un mes puede cambiar el haber', texto: 'Cada columna es una fecha: recorrelas y leé arriba cuánto cambia. Las rayadas todavía no cumplen los requisitos.' },
+      { vista: ficha('remuneraciones-section'), objetivo: '#remuneraciones-section', opcional: true, titulo: 'Los sueldos que entraron', texto: 'Cada uno con su coeficiente y su importe actualizado. Se bajan en Excel, listos para presentar.' },
+      { objetivo: '#haber-veredicto .placa-sigue', recorre: '#haber-veredicto .placa-sigue > a, #haber-veredicto .placa-sigue > button', titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES. Los datos pasan solos.' },
     ],
   },
   '/conciliacion': {
@@ -324,7 +325,7 @@ export const enVivo: Record<string, Recorrido> = {
       { objetivo: `${FORM_ANSES} button[type="submit"]`, tocar: 'Comparar', titulo: 'Un solo botón', texto: 'Iusia hace la misma cuenta con los datos del caso.' },
       { espera: 'Comparando las dos cuentas…', objetivo: '[aria-labelledby="conciliacion-veredicto"] .result-primary', titulo: 'Si ANSES pagó de menos', texto: 'Las dos cifras y la diferencia por mes.' },
       { objetivo: '.surface:has(> div > #conciliacion-causas)', titulo: 'De dónde sale', texto: 'Cuánto pesa cada causa. Acá falta un mes, hay un aguinaldo sin restar y se contó un año menos.' },
-      { objetivo: '#conciliacion-meses', opcional: true, titulo: 'En qué mes empieza', texto: 'Los que no coinciden van marcados, con el motivo. Eso es lo que se reclama.' },
+      { vista: ficha('conciliacion-meses-sec'), objetivo: '#conciliacion-meses', opcional: true, titulo: 'En qué mes empieza', texto: 'Los que no coinciden van marcados, con el motivo. Eso es lo que se reclama.' },
     ],
   },
   '/retiro-invalidez': {
@@ -335,7 +336,7 @@ export const enVivo: Record<string, Recorrido> = {
       { campos: { 'retiro.paso': 1 }, objetivo: `${FORM_RETIRO} .paso-panel`, hoja: true, escribe: 'sueldos', titulo: 'Los últimos cinco años', texto: 'Los sueldos de los 60 meses anteriores, desde la Historia Laboral o una planilla, y si aportaba con regularidad.' },
       { objetivo: `${FORM_RETIRO} button[type="submit"]`, tocar: 'Calcular', titulo: 'Y se calcula', texto: 'No hace falta tener un caso cargado.' },
       { espera: 'Calculando el retiro…', objetivo: '#retiro-veredicto .result-primary', titulo: 'Cuánto cobraría', texto: 'El 70 % del promedio si aportaba con regularidad, o el 50 % si era irregular con derecho.' },
-      { objetivo: '[aria-labelledby="retiro-requirements"]', titulo: 'Si cumple lo que se exige', texto: 'La incapacidad, la edad y los aportes, cada uno con su norma.' },
+      { vista: ficha('retiro-requirements'), objetivo: '[aria-labelledby="retiro-requisitos-titulo"]', titulo: 'Si cumple lo que se exige', texto: 'La incapacidad, la edad y los aportes, cada uno con su norma.' },
     ],
   },
   '/pension': {
@@ -356,7 +357,7 @@ export const enVivo: Record<string, Recorrido> = {
       { objetivo: `${FORM_MORATORIA} > .grid`, escribe: 'persona', titulo: 'Los trabajos ya están', texto: 'Los toma de la carga del caso. Solo faltan la fecha en que se pediría y la persona.' },
       { objetivo: `${FORM_MORATORIA} button[type="submit"]`, tocar: 'Calcular', titulo: 'Qué se puede regularizar', texto: 'Busca los meses sin aportes que cada ley permite pagar.' },
       { espera: 'Buscando los meses…', objetivo: '[aria-labelledby="moratoria-resumen"]', titulo: 'Cuánto falta para los 30 años', texto: 'En la barra, lo que ya tiene y lo que suma el plan.' },
-      { objetivo: '.moratoria-opciones', recorre: '.moratoria-opciones > *', titulo: 'Qué ley sirve', texto: 'Las que corresponden, con sus meses. De las otras dice por qué no.' },
+      { objetivo: '.tablero-fichas', recorre: '.tablero-fichas > .ficha', titulo: 'Qué ley sirve', texto: 'Las que corresponden, con sus meses. De las otras dice por qué no.' },
       { objetivo: '[data-guia="sumar-meses"]', opcional: true, titulo: 'Y se suman al caso', texto: 'Un botón agrega esos meses a los servicios. Después se vuelve a calcular el haber.' },
     ],
   },

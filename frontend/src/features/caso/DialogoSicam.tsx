@@ -260,7 +260,7 @@ export function DialogoSicam({
         <header className="historia-dialog-header">
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-1">
-              <h3 ref={tituloRef} id={`${id}-titulo`} tabIndex={-1} className="m-0 text-lg font-bold text-slate-950">
+              <h3 ref={tituloRef} id={`${id}-titulo`} tabIndex={-1} className="m-0 surface-heading">
                 Cotejar SICAM (autónomos y monotributo)
               </h3>
               <p className="m-0 text-sm text-slate-700">
@@ -313,12 +313,12 @@ export function DialogoSicam({
               {leyendoExtra ? (
                 <button type="button" className={secondaryButton} onClick={cancelarExtra}>Cancelar lectura</button>
               ) : (
-                <button type="button" className="historia-ver-original" onClick={() => sumaArchivo.current?.click()}>
+                <button type="button" className="boton-chico" onClick={() => sumaArchivo.current?.click()}>
                   <FileUp size={15} aria-hidden="true" /> Sumar PDF o foto
                 </button>
               )}
               {conArchivo && (
-                <button type="button" className="historia-ver-original" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
+                <button type="button" className="boton-chico" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
                   <FileSearch size={15} aria-hidden="true" /> {original.visor ? 'Ocultar el original' : 'Ver el original'}
                 </button>
               )}
@@ -414,7 +414,7 @@ export function DialogoSicam({
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
                                 <span>Categoría: <strong>{p.categoriaEtiqueta}</strong></span>
                                 <span>Pago/Deuda: <strong>{ESTADOS_PAGO_SICAM[p.estadoPago]}</strong></span>
                                 {p.beneficio !== 'ninguno' && (
@@ -429,7 +429,7 @@ export function DialogoSicam({
                               </div>
 
                               {(p.motivos.length > 0 || p.faltantes.length > 0) && (
-                                <ul className="m-0 grid gap-0.5 ps-4 text-xs text-slate-700">
+                                <ul className="m-0 grid gap-0.5 ps-4 text-sm text-slate-700">
                                   {p.motivos.map((m) => <li key={m}>{m}</li>)}
                                   {p.faltantes.map((f) => <li key={f} className="sicam-faltante-linea">{f}</li>)}
                                 </ul>
@@ -472,7 +472,7 @@ export function DialogoSicam({
                   <p className="m-0 text-sm text-slate-700">
                     Declaración de períodos, categorías y beneficios aplicados en SICAM. Editar un tramo leído lo marca como corregido.
                   </p>
-                  <button type="button" className={secondaryButton + ' inline-flex items-center gap-1.5'} onClick={agregarTramoRevista}>
+                  <button type="button" className={secondaryButton} onClick={agregarTramoRevista}>
                     <Plus size={15} aria-hidden="true" /> Agregar tramo
                   </button>
                 </div>
@@ -485,7 +485,7 @@ export function DialogoSicam({
                   <div className="grid gap-3">
                     {revista.map((t, i) => (
                       <fieldset key={t.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/40 p-3">
-                        <legend className="px-1 text-xs font-bold text-slate-700">
+                        <legend className="px-1 text-sm font-bold text-slate-700">
                           Tramo {i + 1} · {t.origen === 'manual' ? 'Manual' : t.corregido ? 'Leído y corregido' : `Leído${t.page ? ` (pág. ${t.page})` : ''}`}
                         </legend>
                         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -500,7 +500,7 @@ export function DialogoSicam({
                             options={OPCIONES_BENEFICIO} value={t.beneficio}
                             onChange={(beneficio) => editarTramoRevista(t.id, { beneficio })} />
                         </div>
-                        <button type="button" className={secondaryButton + ' justify-self-start inline-flex items-center gap-1.5'}
+                        <button type="button" className={secondaryButton + ' justify-self-start'}
                           onClick={() => quitarTramoRevista(t.id)}>
                           <Trash2 size={14} aria-hidden="true" /> Quitar tramo {i + 1}
                         </button>
@@ -517,7 +517,7 @@ export function DialogoSicam({
                   <p className="m-0 text-sm text-slate-700">
                     Contrastá el Detalle de Deuda y la Historia de Pagos. Los importes de deuda leídos no se guardan en el caso.
                   </p>
-                  <button type="button" className={secondaryButton + ' inline-flex items-center gap-1.5'} onClick={agregarRegistroPago}>
+                  <button type="button" className={secondaryButton} onClick={agregarRegistroPago}>
                     <Plus size={15} aria-hidden="true" /> Agregar registro
                   </button>
                 </div>
@@ -530,7 +530,7 @@ export function DialogoSicam({
                   <div className="grid gap-3">
                     {deudaOPagos.map((r, i) => (
                       <fieldset key={r.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/40 p-3">
-                        <legend className="px-1 text-xs font-bold text-slate-700">
+                        <legend className="px-1 text-sm font-bold text-slate-700">
                           Registro {i + 1} · {r.origen === 'manual' ? 'Manual' : r.corregido ? 'Leído y corregido' : `Leído${r.page ? ` (pág. ${r.page})` : ''}`}
                         </legend>
                         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -548,13 +548,13 @@ export function DialogoSicam({
                           )}
                         </div>
                         {(r.saldoDeuda || r.pagoRegistrado) && (
-                          <p className="m-0 text-xs text-slate-600 tabular-amount">
+                          <p className="m-0 text-sm text-slate-600 tabular-amount">
                             Referencia solo en pantalla (no se guarda):
                             {r.saldoDeuda ? ` saldo leído ${r.saldoDeuda}` : ''}
                             {r.pagoRegistrado ? ` pago leído ${r.pagoRegistrado}` : ''}
                           </p>
                         )}
-                        <button type="button" className={secondaryButton + ' justify-self-start inline-flex items-center gap-1.5'}
+                        <button type="button" className={secondaryButton + ' justify-self-start'}
                           onClick={() => quitarRegistroPago(r.id)}>
                           <Trash2 size={14} aria-hidden="true" /> Quitar registro {i + 1}
                         </button>
@@ -604,7 +604,7 @@ export function DialogoSicam({
 
         <footer className="historia-dialog-footer grid gap-3">
           <div className="grid gap-2">
-            <p className="m-0 text-xs text-slate-700">
+            <p className="m-0 text-sm text-slate-700">
               El caso guarda fechas, categoría, beneficio, estado de pago y referencias de página. Los archivos, importes de deuda y datos personales quedan solo en este equipo.
             </p>
             <label className="comparativo-opcion">
@@ -622,7 +622,7 @@ export function DialogoSicam({
             <button type="button" className={secondaryButton} onClick={requestClose}>Cancelar</button>
             <button
               type="button"
-              className="inicio-primario"
+              className="boton-principal"
               disabled={!revisado || propuestasElegidas.length === 0 || closing}
               onClick={confirmar}
             >

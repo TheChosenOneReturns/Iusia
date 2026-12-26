@@ -27,6 +27,61 @@ Reglas:
 
 ## Claude
 
+### 2026-12-26 · humano/t254-planillas-y-graficos · módulos en lugar de menús que se despliegan (T-255, pedido por el humano)
+
+- **Contexto:** sigue en la misma rama. El humano mostró el resultado del haber: «no me gusta que se desplieguen esos menús así sin más». Las reglas están en DESIGN.md §21.1bu, y `/dev/piezas` muestra cada pieza.
+- **Decisión:** el detalle de un resultado es un `Tablero`: cada módulo es una ficha que ya muestra algo (lo que queda en la mano, los requisitos medidos, el lugar entre los topes). Al tocarla ocupa el lugar y las demás pasan a una tira. «Ver todo junto» las pone una debajo de la otra y se recuerda en el equipo (`iusia-tablero`, una preferencia de pantalla).
+- **Decisión:** las otras cuatro piezas son `Fichero` (los pasos y los criterios, con su lectura al lado), `Vistas` (gráfico o tabla en el mismo lugar), `Agregado` (lo opcional de un formulario) y `Solapa` (algo más para leer). Reemplazan a `HaberModulo`, `SectionAnchorNav` y `TablaPlegada`, que ya no existen.
+- **Decisión:** los módulos que se repiten salen de `features/prestaciones/modulosComunes.tsx`. Una pantalla nueva usa esos.
+- **Decisión:** se abre solo lo que hay que mirar primero: los requisitos que no se cumplen o la vía por confirmar. Al imprimir y en el expediente van todos enteros.
+- **Para enlazar a un módulo:** `mostrar(id)` de `lib/tablero.ts`, o un enlace `#id`. En la guía, `vista: ficha('id')`.
+- **Para las pruebas:** las unitarias y los recorridos leen con «Ver todo junto» (`tests/setup.ts` y la opción `todoJunto` de `tests/e2e/fixtures.ts`). Las que prueban las fichas la apagan.
+- **Contratos:** sin cambios. Los dibujos ubican importes de la API y no calculan nada.
+- **En papel:** se miró el PDF de ocho resultados y del expediente. Una grilla que se corta entre dos hojas encima lo que sigue, así que lo que tiene listas o tablas va en bloque; el gráfico de las fechas de cese no se imprime, porque su tabla trae lo mismo.
+- **Verificación:**
+  - Tipos, lint y build, con el paquete principal en 498,9 kB. 1.220 pruebas unitarias; con la PC cargada, una de casos venció por tiempo y pasa sola.
+  - En Chrome: 181 recorridos con Prism, 118 con FastAPI (los cuatro primeros vencieron con el servidor recién arrancado y pasan solos), 20 del piloto y 11 del estudio. Las 22 capturas se repiten iguales.
+  - Capturas de las diez pantallas de resultado a 1440 y 390 px, y de algunas en oscuro, a 320 px y con colores forzados. Sin desborde ni errores en la consola.
+  - Abrir un resultado tarda lo mismo que antes, con el procesador frenado cuatro veces.
+- **Pendiente para la otra parte:** revisar el PR cuando se abra. Un renglón que se despliega y empuja lo de abajo ya no va en ninguna pantalla.
+
+### 2026-12-25 · humano/t254-planillas-y-graficos · las piezas, una sola vez (T-254, pedido por el humano)
+
+- **Contexto:** sigue en la misma rama. El humano preguntó qué cambiar para que todo sea más coherente y aprobó unificar antes de subir. Las reglas están en DESIGN.md §21.1bt.
+- **Decisión:** los tamaños de letra, las esquinas, las sombras y los colores que se repiten viven en `styles/tema.css`. Los botones son cuatro (`styles/botones.css`): `boton-principal`, `boton`, `boton-chico` y `boton-texto`. Reemplazan a `inicio-primario`, `inicio-secundario`, `casos-accion` y a los sueltos de cada pantalla.
+- **Decisión:** la placa del resultado es la misma en las once pantallas de cálculo, con el paso siguiente adentro (`NextStep`, `.placa-sigue`) y «Entregar» encima, en el renglón del título.
+- **Decisión:** lo que se lee va a 14 píxeles y los títulos de tarjeta, con la letra de la casa. `font-serif` ahora es Newsreader: en Derecho salía la letra del sistema.
+- **Arreglo:** al bajar por un resultado, la barra de arriba tapaba las pestañas de las secciones y no se podían tocar.
+- **Control nuevo:** `tests/unit/medidas.test.ts` falla si vuelve a aparecer una medida, un botón o un título a mano. `npm run test:visual` compara cada pantalla con su captura anterior, que queda en cada PC. `/dev/piezas` muestra todas las piezas, solo en desarrollo.
+- **Papel:** en la hoja impresa la letra va en puntos. La planilla de movilidad de 61 meses baja de 5 hojas a 3.
+- **Pruebas:** la de la mesa mide el campo dentro de la página y no de la ventana, porque «Cambiar datos» todavía puede estar bajando. La de Derecho con cuatro evaluaciones espera hasta 60 s: con el servidor recién arrancado pasaba los 30.
+- **Verificación:**
+  - Tipos, lint y build, con el paquete principal en 498,4 kB. 1.209 pruebas unitarias.
+  - En Chrome: 171 recorridos con Prism, 109 con FastAPI, 20 del piloto y 11 de clientes. Las 22 capturas se repiten iguales, y una esquina cambiada a propósito las hace fallar.
+  - Mirada a 1440 y 390 px, en claro y oscuro, sin desborde, y las hojas de Movilidad y Liquidación en A4.
+- **No verificado:** Safari y Firefox, ni con un lector de pantalla.
+- **Pendiente para la otra parte:** antes de escribir un botón, un título o una medida, mirar `/dev/piezas`. Los nombres viejos ya no existen.
+
+### 2026-12-25 · humano/t254-planillas-y-graficos · planillas, gráficos y recorrido (T-254, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sin cambios de contrato ni de motor, y sin dependencias nuevas. Las reglas están en DESIGN.md §21.1bs.
+- **Decisión:** `Mesa` y `useMesa` ordenan las pantallas de cálculo. Al calcular, los datos se pliegan en un renglón; al cambiar uno, el resultado anterior queda atenuado y la cuenta se rehace sola a los 850 ms, con el importe a la vista.
+- **Decisión:** Comparar escenarios y Comparar con ANSES se vuelven a comparar a mano, porque cada comparación queda en el registro del caso o lleva una decisión del profesional.
+- **Decisión:** la liquidación dibuja los importes por mes y el índice en dos paneles, nunca con dos escalas en el mismo gráfico.
+- **Decisión:** las planillas dicen una vez lo que no cambia, pliegan los años de una serie larga y se siguen con su gráfico (`mesLeido`). En papel van todos los meses y todas las columnas.
+- **Arreglo:** al pasar por una fila, la lectura del gráfico de arriba cambiaba de alto y corría la tabla: el toque caía en otro mes. `useLugarDeLectura` guarda el lugar de la más alta.
+- **Arreglo:** en Retiro y Pensión, el resultado anterior quedaba a la vista sin aviso después de cambiar un dato.
+- **Pruebas:** la de la regla del título buscaba el tramo antes de salir de Movilidad y pasaba sin mirar Liquidación. Ahora lo busca donde va.
+- **Arreglo:** en Movilidad y Liquidación, al cambiar un dato aparecía arriba el aviso de resultado desactualizado y corría el formulario mientras se escribía. Lo dice el pie. El aviso queda para lo que se calculó en otra pantalla.
+- **Arreglo de impresión:** el gráfico toma el ancho de la hoja, los totales van una sola vez y en negro, la norma de cada mes va en un renglón (la movilidad de 61 meses baja de 8 hojas a 5) y ya no sale una hoja en blanco al final.
+- **Pruebas:** `casos.test.tsx` precarga también `/comparativo`. Sin eso, Vitest entregaba la pantalla a medio cargar. Con ocho procesos, volver a pedir una pantalla ya cargada tarda hasta 3 s: el paso a Casos espera 6. En el navegador no pasa ninguna de las dos cosas.
+- **Verificación:**
+  - Tipos, lint y build, con el paquete principal en 498,4 kB. 1.202 pruebas unitarias.
+  - En Chrome: 171 recorridos con Prism (los de la guía incluidos), 109 con FastAPI, 20 del piloto y 11 de clientes. Con seis navegadores a la vez esta PC da vencimientos falsos; con cuatro, ninguno.
+  - Capturas a 1440 y 390 px, en claro, oscuro, colores forzados y movimiento reducido, sin desborde. En A4, la liquidación de 35 meses y la movilidad de 61.
+- **No verificado:** Safari y Firefox, ni con un lector de pantalla.
+- **Pendiente para la otra parte:** una pantalla de cálculo nueva usa `useMesa`, y un gráfico nuevo, `.lamina-grafico`. En una prueba que cambia un dato después de calcular hay que tocar «Cambiar datos».
+
 ### 2026-12-24 · humano/t253-componentes-al-dia · componentes al día (T-253, pedido por el humano)
 
 - **Contexto:** el humano aprobó actualizar los componentes con fallas publicadas. Después del cambio, `npm audit` da cero en `frontend/` y en `sitio/`.

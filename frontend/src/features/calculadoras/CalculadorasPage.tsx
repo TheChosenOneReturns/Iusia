@@ -1,3 +1,5 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { pasoDelImporte } from '../../lib/fundamento'
 import { useMutation } from '@tanstack/react-query'
 import { Calculator } from 'lucide-react'
@@ -7,7 +9,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
-import { formatDecimal, formatIsoDate, formatPeriodo } from '../../lib/format'
+import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { CaseInput, CaseSelect, PlanillaInput } from '../caso/CaseFields'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { interestReport, updateReport } from '../exportacion/reportData'
@@ -96,9 +98,26 @@ function InterestCalculator() {
     calculation.mutate(parsed.data)
   }
 
+  const mesa = useMesa({
+    resultado: result, claves: [draft], calculando: calculation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(calculation.data?.error) || calculation.isError,
+    recalcular: () => {
+      const parsed = reading ? undefined : parseInterest(draft)
+      if (parsed?.success) calculation.mutate(parsed.data)
+      return Boolean(parsed?.success)
+    },
+  })
+  const ocupado = calculation.isPending && !mesa.automatico
+
   return (
-    <>
-      <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate onSubmit={submit} aria-labelledby="calc-intereses">
+    <Mesa mesa={mesa} id="calc-intereses"
+      datos={[
+        { rotulo: 'Se liquida al', valor: formatIsoDate(draft.fecha_liquidacion) },
+        { rotulo: 'Tasa', valor: tasasInteres[tasa].sello },
+        { rotulo: 'Importes', valor: String(draft.importes.length) },
+      ]}
+      lectura={result && { rotulo: 'Total con intereses', valor: formatPesos(result.totales.total) }}
+      formulario={<form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate onSubmit={submit} aria-labelledby="calc-intereses">
         <div className="grid gap-1">
           <h2 id="calc-intereses" className="surface-heading m-0">Calculadora de intereses</h2>
           <p className="m-0 text-sm text-slate-700 prose-measure">
@@ -107,19 +126,19 @@ function InterestCalculator() {
           </p>
         </div>
         {Object.keys(errors).length > 0 && <ErrorSummary ref={validation} errors={errors} title="Revisá estos campos antes de calcular" />}
-        <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <fieldset disabled={ocupado} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <legend className="sr-only">Fecha de liquidación</legend>
           <CaseInput id="calc-fecha-liquidacion" label="Fecha de liquidación" type="date" required
             hint="Hasta cuándo corren los intereses." value={draft.fecha_liquidacion} error={errors.fecha_liquidacion}
             onChange={(fecha_liquidacion) => setDraft((current) => ({ ...current, fecha_liquidacion }))} />
         </fieldset>
-        <TasaInteresSelector name="calc-tasa" value={tasa} disabled={calculation.isPending}
+        <TasaInteresSelector name="calc-tasa" value={tasa} disabled={ocupado}
           onChange={(nueva) => setDraft((current) => ({ ...current, tasa: nueva }))} />
         {tasa === TASA_POR_DEFECTO && (
-          <AdicionalTituloFields id="calc-adicional" value={adicional} errors={errors} disabled={calculation.isPending}
+          <AdicionalTituloFields id="calc-adicional" value={adicional} errors={errors} disabled={ocupado}
             onChange={(nuevo) => setDraft((current) => ({ ...current, adicional: nuevo }))} />
         )}
-        <RowsEditor kind="fecha" rows={draft.importes} errors={errors} disabled={calculation.isPending}
+        <RowsEditor kind="fecha" rows={draft.importes} errors={errors} disabled={ocupado}
           blank={() => ({ fecha: '', monto: '', concepto: '' })}
           onChange={(importes) => setDraft((current) => ({ ...current, importes }))} />
         <PlanillaInput id="calc-planilla-intereses" label="Elegir una planilla de importes" columns="Columnas: fecha, monto y concepto (opcional)."
@@ -134,10 +153,10 @@ function InterestCalculator() {
           suggestion={tasa === TASA_POR_DEFECTO
             ? 'La tasa pasiva está cargada desde el 01/04/1991 hasta la última publicación del BCRA.'
             : 'Las tasas de ARCA están cargadas desde el 02/04/1991.'} />
-        <SubmitButton busy={calculation.isPending || reading} pending={calculation.isPending}>Calcular intereses</SubmitButton>
-      </form>
+        <SubmitButton busy={ocupado || reading} pending={ocupado}>Calcular intereses</SubmitButton>
+      </form>}>
       {result && <InterestResults result={result} />}
-    </>
+    </Mesa>
   )
 }
 
@@ -175,9 +194,26 @@ function UpdateCalculator() {
     calculation.mutate(parsed.data)
   }
 
+  const mesa = useMesa({
+    resultado: result, claves: [draft], calculando: calculation.isPending,
+    conErrores: Object.keys(errors).length > 0 || Boolean(calculation.data?.error) || calculation.isError,
+    recalcular: () => {
+      const parsed = reading ? undefined : parseUpdate(draft)
+      if (parsed?.success) calculation.mutate(parsed.data)
+      return Boolean(parsed?.success)
+    },
+  })
+  const ocupado = calculation.isPending && !mesa.automatico
+
   return (
-    <>
-      <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate onSubmit={submit} aria-labelledby="calc-actualizacion">
+    <Mesa mesa={mesa} id="calc-actualizacion"
+      datos={[
+        draft.serie !== '' && { rotulo: 'Serie', valor: updateSeries[draft.serie].sello },
+        { rotulo: 'A valores de', valor: formatPeriodo(draft.periodo_destino) },
+        { rotulo: 'Importes', valor: String(draft.importes.length) },
+      ]}
+      lectura={result && { rotulo: 'Total actualizado', valor: formatPesos(result.totales.actualizado) }}
+      formulario={<form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate onSubmit={submit} aria-labelledby="calc-actualizacion">
         <div className="grid gap-1">
           <h2 id="calc-actualizacion" className="surface-heading m-0">Actualizar importes</h2>
           <p className="m-0 text-sm text-slate-700 prose-measure">
@@ -186,7 +222,7 @@ function UpdateCalculator() {
           </p>
         </div>
         {Object.keys(errors).length > 0 && <ErrorSummary ref={validation} errors={errors} title="Revisá estos campos antes de calcular" />}
-        <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <fieldset disabled={ocupado} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <legend className="sr-only">Serie y destino</legend>
           <CaseSelect<UpdateSeries | ''> id="calc-serie" label="Serie" required options={seriesOptions}
             hint={draft.serie ? updateSeries[draft.serie].help : undefined} value={draft.serie} error={errors.serie}
@@ -195,7 +231,7 @@ function UpdateCalculator() {
             hint="El mes al que se llevan los importes." value={draft.periodo_destino} error={errors.periodo_destino}
             onChange={(periodo_destino) => setDraft((current) => ({ ...current, periodo_destino }))} />
         </fieldset>
-        <RowsEditor kind="periodo" rows={draft.importes} errors={errors} disabled={calculation.isPending}
+        <RowsEditor kind="periodo" rows={draft.importes} errors={errors} disabled={ocupado}
           blank={() => ({ periodo: '', monto: '', concepto: '' })}
           onChange={(importes) => setDraft((current) => ({ ...current, importes }))} />
         <PlanillaInput id="calc-planilla-actualizacion" label="Elegir una planilla de importes" columns="Columnas: período, monto y concepto (opcional)."
@@ -208,10 +244,10 @@ function UpdateCalculator() {
         <ApiMessage onCorregir={(campo, problema) => setErrors({ [campo]: problema })}
           error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           suggestion="Revisá que los meses estén en la serie: en Índices oficiales está la cobertura de cada una." />
-        <SubmitButton busy={calculation.isPending || reading} pending={calculation.isPending}>Actualizar importes</SubmitButton>
-      </form>
+        <SubmitButton busy={ocupado || reading} pending={ocupado}>Actualizar importes</SubmitButton>
+      </form>}>
       {result && <UpdateResults result={result} />}
-    </>
+    </Mesa>
   )
 }
 

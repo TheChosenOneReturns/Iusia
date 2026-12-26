@@ -265,9 +265,11 @@ describe('E1-05 · Continuidad de base y período ($450.000,00 de 2025-01 a 2025
     await user.clear(haberInput)
     await user.type(haberInput, '520000.00')
 
-    const aviso = await screen.findByText(/2 resultados quedaron desactualizados por cambio de base/)
-    expect(aviso.closest('[role="status"]')).toHaveTextContent('Movilidad:')
+    // Movilidad se rehace ahí mismo y lo dice el pie; el aviso queda para la liquidación, que se hizo en otra pantalla.
+    const aviso = await screen.findByText(/Un resultado quedó desactualizado por cambio de base/)
     expect(aviso.closest('[role="status"]')).toHaveTextContent('Liquidación de sentencias:')
+    expect(aviso.closest('[role="status"]')).not.toHaveTextContent('Movilidad:')
+    expect(document.querySelector('.mesa-lectura')).toHaveTextContent(/Cambiaste un dato|Rehaciendo la cuenta/)
     unmount()
 
     renderEnCaso(store, <CaseThread pathname="/liquidacion" />)

@@ -23,11 +23,11 @@
   gap: 0.625rem;
   padding: 0.75rem 0.5rem 0.75rem 0.875rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 8px 28px light-dark(rgb(20 24 60 / 0.16), rgb(0 0 0 / 0.55));
-  font-size: 0.875rem;
+  box-shadow: var(--sombra-2);
+  font-size: var(--letra-base);
   pointer-events: auto;
 }
 
@@ -62,7 +62,7 @@
   block-size: 2rem;
   margin-block: -0.25rem;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -125,10 +125,10 @@
   min-block-size: 2rem;
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--tone-accent-accent);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   background: transparent;
   color: var(--tone-accent-text);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   cursor: pointer;
 }

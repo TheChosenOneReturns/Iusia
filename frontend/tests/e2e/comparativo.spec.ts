@@ -1,5 +1,6 @@
 import { abrirEjemplo } from './abrirEjemplo'
 import { expect, test } from './fixtures'
+import { verEscenario, verLaTabla } from './vistas'
 
 // T-72 contra Prism: del haber inicial al comparativo y, con un escenario, a Liquidación sin tipear montos.
 // Prism devuelve siempre el ejemplo dorado del contrato (contracts/ejemplos/comparativo.resultado.json).
@@ -20,14 +21,13 @@ test('compara los escenarios del caso y liquida el que más paga', async ({ page
   await expect(page.getByText(/Tu caso tiene alta en 11\/2026/)).toContainText('ejemplo con alta en 09/2015')
   const veredicto = page.getByRole('region', { name: 'El escenario que más paga' })
   await expect(veredicto).toContainText('ISBIC y Ley 27.426 en 2020')
-  await page.getByText('Ver los escenarios en una tabla').click()
+  await verLaTabla(page, 'Cómo ver los escenarios')
   const tabla = page.getByRole('table', { name: 'Escenarios' })
   await expect(tabla.getByRole('row')).toHaveCount(5)
   await expect(tabla.getByRole('row', { name: /ISBIC y Ley 27\.426 en 2020/ })).toContainText('$ 4.713.524,48')
-  await expect(page.getByText('No se comparan')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Lo que no se compara' })).toBeVisible()
 
-  const detalle = page.locator('details.comparativo-detalle').filter({ has: page.getByText('ISBIC y Ley 27.426 en 2020', { exact: true }) })
-  await detalle.locator(':scope > summary').click()
+  const detalle = await verEscenario(page, 'ISBIC y Ley 27.426 en 2020')
   await detalle.getByRole('link', { name: /Liquidar este escenario/ }).click()
   await expect(page.getByText(/Usamos el escenario del comparativo/)).toBeVisible()
   await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue('7854.64')
@@ -42,6 +42,7 @@ test('al cambiar una fecha conserva el aviso al imprimir y retira los pases a Li
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
   await expect(page.getByRole('region', { name: 'Escenarios', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.locator('#comparativo-liquidacion').fill('2026-11-30')
   const aviso = page.getByRole('status').filter({ hasText: /Cambiaron las fechas de la comparación/ })
   await expect(aviso).toBeVisible()
@@ -104,6 +105,7 @@ test('personaliza escenarios desde la propuesta, advierte cambio de base y enví
   await expect(page.getByText(/No constituye recomendación profesional/)).toBeVisible()
 
   // Al volver a automático tras comparar personalizados, no ofrece copiar el resultado personalizado.
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.getByRole('button', { name: 'Volver a la propuesta automática' }).click()
   await page.getByRole('button', { name: 'Confirmar vuelta a automático' }).click()
   await expect(page.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toHaveCount(0)
@@ -116,6 +118,7 @@ test('oculta editar desde la propuesta cuando cambian los datos y conserva escen
   await abrirEjemplo(page)
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await expect(page.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toBeVisible()
 
   await page.locator('#comparativo-liquidacion').fill('2026-11-30')
@@ -123,6 +126,7 @@ test('oculta editar desde la propuesta cuando cambian los datos y conserva escen
   await expect(page.getByText(/Cambiaron datos del cálculo respecto de la propuesta anterior/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await expect(page.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar a partir de esta propuesta' }).click()
   await page.getByRole('list', { name: 'Lista de escenarios personalizados' }).getByRole('listitem').nth(1).getByRole('button', { name: 'Usar como base' }).click()

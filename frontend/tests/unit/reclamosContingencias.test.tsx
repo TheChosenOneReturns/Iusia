@@ -29,7 +29,7 @@ describe('Reclamos posibles en la pensión', () => {
     expect(within(lohle).getByText('$ 2.964.499,90')).toBeVisible()
     expect(within(lohle).getByText('Quita sobre la pensión')).toBeVisible()
     expect(within(lohle).getByText(/«Lohle, María Teresa Inés/)).toBeVisible()
-    expect(screen.getByRole('link', { name: /Reclamos/ })).toHaveAttribute('href', '#pension-reclamos-section')
+    expect(screen.getByRole('button', { name: /^Reclamos/ }).closest('[data-ficha]')).toHaveAttribute('data-ficha', 'pension-reclamos-section')
   })
 
   it('sin ningún tope que cuestionar, no hay sección ni ancla', () => {

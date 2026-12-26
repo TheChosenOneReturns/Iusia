@@ -44,8 +44,8 @@ function BorrarTarea({ tarea, onBorrar, onClose }: { tarea: Tarea; onBorrar: () 
           <p id="borrar-tarea-detalle" className="m-0 text-sm text-slate-700">«{tarea.titulo}» se borra para todo el estudio y no se puede recuperar. Si ya está hecha, marcala: así queda en el expediente.</p>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="button" className="inicio-primario" aria-disabled={busy} onClick={() => void borrar(cerrar)}>{busy ? 'Borrando…' : 'Borrar tarea'}</button>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+            <button type="button" className="boton-principal" aria-disabled={busy} onClick={() => void borrar(cerrar)}>{busy ? 'Borrando…' : 'Borrar tarea'}</button>
           </div>
         </div>
       )}

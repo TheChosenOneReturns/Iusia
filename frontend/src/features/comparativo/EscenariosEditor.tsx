@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Info, Layers, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Info, Layers, Plus, RotateCcw, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { criteria } from '../caso/caseLabels'
@@ -98,19 +99,19 @@ export function EscenariosEditor({
         <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <Layers aria-hidden="true" size={16} className="shrink-0 text-slate-700" />
-            <h2 id="comparativo-editor-titulo" className="m-0 text-sm font-semibold text-slate-900">Escenarios a comparar</h2>
+            <h2 id="comparativo-editor-titulo" className="m-0 surface-heading">Escenarios a comparar</h2>
             <StatusPill tone="official">Propuesta automática</StatusPill>
           </div>
-          <p className="m-0 text-xs text-slate-600">
+          <p className="m-0 text-sm text-slate-600">
             Si no armás los tuyos, Iusia propone los que corresponden al caso (hasta {MAX_ESCENARIOS}).
           </p>
           {!propuestaAutomaticaVigente && motivoSinPropuesta === 'personalizada' && (
-            <p className="m-0 text-xs text-slate-700" role="note">
+            <p className="m-0 text-sm text-slate-700" role="note">
               El resultado visible proviene de escenarios personalizados. Volvé a comparar para obtener la propuesta automática vigente antes de editarla, o personalizá desde cero.
             </p>
           )}
           {!propuestaAutomaticaVigente && motivoSinPropuesta === 'desactualizada' && (
-            <p className="m-0 text-xs text-slate-700" role="note">
+            <p className="m-0 text-sm text-slate-700" role="note">
               Cambiaron datos del cálculo respecto de la propuesta anterior. Volvé a comparar para actualizar la propuesta automática antes de editarla, o personalizá desde cero.
             </p>
           )}
@@ -134,7 +135,7 @@ export function EscenariosEditor({
             </span>
             <button
               type="button"
-              className="comparativo-escenario-btn"
+              className="boton-chico"
               disabled={disabled}
               onClick={onRecuperarDescarteAutomatico}
             >
@@ -211,18 +212,18 @@ export function EscenariosEditor({
         <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <Layers aria-hidden="true" size={16} className="shrink-0 text-slate-700" />
-            <h2 id="comparativo-editor-titulo" className="m-0 text-sm font-semibold text-slate-900">Escenarios a comparar</h2>
+            <h2 id="comparativo-editor-titulo" className="m-0 surface-heading">Escenarios a comparar</h2>
             <StatusPill tone={superaMaximo ? 'danger' : 'judicial'}>
               {escenarios.length} de {MAX_ESCENARIOS} escenarios
             </StatusPill>
           </div>
-          <p className="m-0 text-xs text-slate-600">
+          <p className="m-0 text-sm text-slate-600">
             Partí de la propuesta, duplicá o editá alternativas con nombres distintos. El orden define cómo se comparan.
           </p>
         </div>
         <button
           type="button"
-          className={secondaryButton + ' inline-flex items-center gap-1.5'}
+          className={secondaryButton}
           disabled={disabled}
           aria-expanded={confirmarAutomatico}
           onClick={() => {
@@ -247,7 +248,7 @@ export function EscenariosEditor({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="comparativo-escenario-btn is-danger"
+              className="boton-chico is-peligro"
               disabled={disabled}
               onClick={confirmarVueltaAutomatico}
             >
@@ -255,7 +256,7 @@ export function EscenariosEditor({
             </button>
             <button
               type="button"
-              className="comparativo-escenario-btn"
+              className="boton-chico"
               disabled={disabled}
               onClick={() => setConfirmarAutomatico(false)}
             >
@@ -270,7 +271,7 @@ export function EscenariosEditor({
           <span>Se quitó «{ultimoQuitado.escenario.nombre.trim() || 'Escenario'}».</span>
           <button
             type="button"
-            className="comparativo-escenario-btn"
+            className="boton-chico"
             disabled={disabled || !puedeDeshacer}
             onClick={deshacerEliminacion}
           >
@@ -334,7 +335,7 @@ export function EscenariosEditor({
                   {!esPrimero && (
                     <button
                       type="button"
-                      className="comparativo-escenario-btn"
+                      className="boton-chico"
                       disabled={disabled}
                       onClick={() => {
                         setConfirmarQuitarId(null)
@@ -347,7 +348,7 @@ export function EscenariosEditor({
                   )}
                   <button
                     type="button"
-                    className="comparativo-escenario-btn"
+                    className="boton-chico"
                     disabled={disabled || index === 0}
                     aria-label={`Subir escenario ${index + 1}`}
                     title="Subir"
@@ -360,7 +361,7 @@ export function EscenariosEditor({
                   </button>
                   <button
                     type="button"
-                    className="comparativo-escenario-btn"
+                    className="boton-chico"
                     disabled={disabled || index === escenarios.length - 1}
                     aria-label={`Bajar escenario ${index + 1}`}
                     title="Bajar"
@@ -373,7 +374,7 @@ export function EscenariosEditor({
                   </button>
                   <button
                     type="button"
-                    className="comparativo-escenario-btn"
+                    className="boton-chico"
                     disabled={disabled || enMaximo}
                     aria-label={`Duplicar escenario ${nombreVisible}`}
                     onClick={() => duplicar(escenario.id)}
@@ -382,7 +383,7 @@ export function EscenariosEditor({
                   </button>
                   <button
                     type="button"
-                    className="comparativo-escenario-btn is-danger"
+                    className="boton-chico is-peligro"
                     disabled={disabled || escenarios.length <= 1}
                     aria-label={`Quitar escenario ${nombreVisible}`}
                     aria-expanded={enConfirmacion}
@@ -412,7 +413,7 @@ export function EscenariosEditor({
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="comparativo-escenario-btn is-danger"
+                      className="boton-chico is-peligro"
                       disabled={disabled}
                       onClick={() => confirmarEliminacion(escenario, index)}
                     >
@@ -420,7 +421,7 @@ export function EscenariosEditor({
                     </button>
                     <button
                       type="button"
-                      className="comparativo-escenario-btn"
+                      className="boton-chico"
                       disabled={disabled}
                       onClick={() => setConfirmarQuitarId(null)}
                     >
@@ -505,23 +506,15 @@ export function EscenariosEditor({
               {escenario.movilidad_regimen_especial ? (
                 errorTramos ? <p role="alert" className="m-0 text-sm font-medium text-rose-900">{errorTramos}</p> : null
               ) : (
-                <details
+                <Solapa
                   className="comparativo-tramos-details"
-                  open={desplegado}
-                  onToggle={(event) => {
-                    const abierto = event.currentTarget.open
+                  abierta={desplegado}
+                  onAbrir={(abierto) => {
                     setTramosAbiertos((prev) => (prev[escenario.id] === abierto ? prev : { ...prev, [escenario.id]: abierto }))
                   }}
+                  nombre={cantidadTramos > 0 ? `Tramos de sentencia (${cantidadTramos})` : 'Tramos de sentencia (sin tramos: movilidad legal)'}
                 >
-                  <summary className="comparativo-tramos-resumen">
-                    <span>
-                      {cantidadTramos > 0
-                        ? `Tramos de sentencia (${cantidadTramos})`
-                        : 'Tramos de sentencia (sin tramos: movilidad legal)'}
-                    </span>
-                    <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
-                  </summary>
-                  <div className="grid gap-2 pt-2">
+                  <div className="grid gap-2">
                     {errorTramos && <p role="alert" className="m-0 text-sm font-medium text-rose-900">{errorTramos}</p>}
                     <CourtIntervals
                       intervals={escenario.tramos_sentencia}
@@ -532,7 +525,7 @@ export function EscenariosEditor({
                       onChange={(tramos_sentencia) => actualizar(escenario.id, { tramos_sentencia })}
                     />
                   </div>
-                </details>
+                </Solapa>
               )}
             </li>
           )
@@ -542,14 +535,14 @@ export function EscenariosEditor({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className={secondaryButton + ' inline-flex items-center gap-2'}
+          className={secondaryButton}
           disabled={disabled || enMaximo}
           onClick={agregar}
         >
           <Plus aria-hidden="true" size={16} /> Agregar escenario
         </button>
         {enMaximo && (
-          <p className="m-0 text-xs font-medium text-slate-700" role="status">
+          <p className="m-0 text-sm font-medium text-slate-700" role="status">
             Alcanzaste el máximo de {MAX_ESCENARIOS} escenarios por comparación.
           </p>
         )}

@@ -2,7 +2,8 @@ import { ShieldCheck } from 'lucide-react'
 import { useContext } from 'react'
 import { CodigoQr } from '../../components/ui/CodigoQr'
 import type { ConstanciaCitada, Etapa } from '../../lib/casos/resultados'
-import { EnElExpediente, useConstanciasVigentes } from './constanciasVigentes'
+import { EnElExpediente } from '../../lib/enElExpediente'
+import { useConstanciasVigentes } from './constanciasVigentes'
 
 /**
  * El código de cada constancia, su QR y dónde verificarla (DESIGN.md §16.2), para que quien reciba el papel lo

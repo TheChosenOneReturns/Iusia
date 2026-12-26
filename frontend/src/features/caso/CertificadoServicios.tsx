@@ -1,6 +1,7 @@
 import { FileCheck2, FileSearch, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Solapa } from '../../components/ui/Solapa'
 import { useVisor } from '../../components/documentos/useVisor'
 import { ARCHIVOS_ACEPTADOS, useLectura, type Lectura } from '../../lib/documentos/useLectura'
 import { formatIsoDate } from '../../lib/format'
@@ -20,12 +21,11 @@ const vacia: Lectura = { lineas: [], paginas: [], problemas: [] }
 export function FuenteServicio({ servicio }: { servicio: ServiceInput }) {
   const { origen, cotejos, inicial } = procedencia(servicio)
   const cambio = editado(servicio)
-  return <div className="grid min-w-0 gap-1 text-xs text-slate-700">
+  return <div className="grid min-w-0 gap-1 text-sm text-slate-700">
     <span>{cambio && 'Edición manual · '}{textoFuente(origen)}</span>
     {cambio && valido(inicial) && <span>Período de origen · {fechas(inicial)}</span>}
-    {!!cotejos.length && <details>
-      <summary className="cursor-pointer font-semibold text-link">Ver cotejos con certificados ({cotejos.length})</summary>
-      <ol className="m-0 grid gap-2 ps-4 pt-2">
+    {!!cotejos.length && <Solapa nombre={<>Ver cotejos con certificados ({cotejos.length})</>}>
+      <ol className="m-0 grid gap-2 ps-4">
         {cotejos.map((c, i) => <li key={i}>
           <strong>{acciones[c.accion]} · {formatIsoDate(c.fecha.slice(0, 10))}</strong>
           {c.anterior && <span className="block">Anterior · {fechas(c.anterior)} · {textoFuente(c.anterior.origen)}{c.anterior.editado && ' · Edición manual'}</span>}
@@ -33,7 +33,7 @@ export function FuenteServicio({ servicio }: { servicio: ServiceInput }) {
           {c.leido && <span className="block">Lectura antes de corregir · {fechas(c.leido)}</span>}
         </li>)}
       </ol>
-    </details>}
+    </Solapa>}
   </div>
 }
 
@@ -56,8 +56,8 @@ export function CertificadoServicios({ cotejo, disabled }: { cotejo: CotejoServi
   return <section className="historia-compacta" aria-label="Certificación de servicios">
     <span className="historia-compacta-icono"><FileCheck2 size={17} aria-hidden="true" /></span>
     <div className="grid min-w-0 gap-1">
-      <h3 className="m-0 text-sm font-semibold text-slate-950">Certificación de servicios</h3>
-      <p className="m-0 text-xs text-slate-700">Compará un tramo con la carga. El PDF o la foto se lee en este equipo.</p>
+      <h3 className="m-0 subtitulo text-slate-950">Certificación de servicios</h3>
+      <p className="m-0 text-sm text-slate-700">Compará un tramo con la carga. El PDF o la foto se lee en este equipo.</p>
       {mensaje && <span role="status" className="text-xs">{mensaje}</span>}
       {error && <span role="alert" className="text-sm text-danger">{error}</span>}
     </div>
@@ -67,7 +67,7 @@ export function CertificadoServicios({ cotejo, disabled }: { cotejo: CotejoServi
           onChange={(e) => { const archivos = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ''; leer(archivos) }} />
         <button ref={elegirArchivo} type="button" className={secondaryButton} disabled={disabled} onClick={() => archivo.current?.click()}>Elegir certificado</button>
         {reintentar && error && <button type="button" className={secondaryButton} disabled={disabled} onClick={reintentar}>Reintentar</button>}
-        <button type="button" className="payment-ledger-ghost min-h-11" disabled={disabled} onClick={() => revisar(vacia)}>Transcribir tramo</button>
+        <button type="button" className="boton-chico min-h-11" disabled={disabled} onClick={() => revisar(vacia)}>Transcribir tramo</button>
       </>}
     </div>
     {lectura && <DialogoCertificado lectura={lectura} cotejo={cotejo} cerrar={cerrar} />}
@@ -131,13 +131,13 @@ export function DialogoCertificado({ lectura, cotejo, cerrar }: {
         <header className="historia-dialog-header">
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-1">
-              <h3 ref={titulo} id={id + '-titulo'} tabIndex={-1} className="m-0 text-lg font-bold text-slate-950">Contrastar certificado</h3>
+              <h3 ref={titulo} id={id + '-titulo'} tabIndex={-1} className="m-0 surface-heading">Contrastar certificado</h3>
               <p className="m-0 text-sm text-slate-700">Revisá un tramo por vez. Las remuneraciones y el cese se conservan.</p>
             </div>
             <button type="button" className="historia-dialog-close" aria-label="Cerrar sin aplicar" onClick={requestClose}><X aria-hidden="true" size={18} /></button>
           </div>
           {conArchivo && <div className="historia-toolbar">
-            <button type="button" className="historia-ver-original" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
+            <button type="button" className="boton-chico" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
               <FileSearch size={16} aria-hidden="true" /> {original.visor ? 'Ocultar el original' : 'Ver el original'}
             </button>
           </div>}
@@ -211,7 +211,7 @@ export function DialogoCertificado({ lectura, cotejo, cerrar }: {
                 Comprobá si son vínculos distintos. El solapamiento por sí solo no indica un duplicado.
               </div>}
               {base !== filas && <p role="alert" className="callout-banner is-danger m-0">La carga cambió. Cancelá y volvé a comparar.</p>}
-              <p className="m-0 text-xs text-slate-700">El caso guarda fechas, referencias de origen y tu decisión. El archivo queda en este equipo.</p>
+              <p className="m-0 text-sm text-slate-700">El caso guarda fechas, referencias de origen y tu decisión. El archivo queda en este equipo.</p>
               <label className="comparativo-opcion">
                 <input type="checkbox" checked={revisado} disabled={!elegible} onChange={(e) => confirmar(e.target.checked)} />
                 Revisé la persona, el empleador, las fechas, las interrupciones y el carácter de las tareas.
@@ -222,7 +222,7 @@ export function DialogoCertificado({ lectura, cotejo, cerrar }: {
         <footer className="historia-dialog-footer">
           <div className="historia-acciones justify-end">
             <button type="button" className={secondaryButton} onClick={requestClose}>Cancelar</button>
-            <button type="button" className="inicio-primario" disabled={!elegible || !revisado || closing} onClick={guardar}>
+            <button type="button" className="boton-principal" disabled={!elegible || !revisado || closing} onClick={guardar}>
               {nuevo ? 'Agregar servicio' : 'Confirmar cotejo'}
             </button>
           </div>

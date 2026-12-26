@@ -161,10 +161,10 @@ function Field({ id, label, type = 'text', autoComplete, inputMode, value, onCha
         <input id={id} name={id} type={type} autoComplete={autoComplete} inputMode={inputMode} required value={value}
           aria-invalid={Boolean(error)} aria-describedby={[error && `${id}-error`, describedBy].filter(Boolean).join(' ') || undefined}
           onChange={(event) => onChange(event.target.value)}
-          className="wizard-control min-h-11 w-full rounded-md border px-3 py-2 text-base text-slate-950" />
+          className="wizard-control w-full" />
         {children}
       </div>
-      {error && <p id={`${id}-error`} className="m-0 text-sm text-red-800">{error}</p>}
+      {error && <p id={`${id}-error`} className="m-0 text-sm text-rose-900">{error}</p>}
     </div>
   )
 }
@@ -180,7 +180,7 @@ function ConGoogle({ disponible, ocupado, onClick, nota }: { disponible: boolean
     <div className="acceso-google">
       <p className="acceso-separador m-0"><span>o</span></p>
       <BotonGoogle onClick={onClick} ocupado={ocupado} />
-      {nota && <p className="m-0 text-xs text-slate-600">{nota}</p>}
+      {nota && <p className="m-0 text-sm text-slate-600">{nota}</p>}
     </div>
   )
 }
@@ -285,7 +285,7 @@ export function IngresarPage() {
   if (session.estado === 'activa' && session.sesion && !entrando) {
     return (
       <AccessLayout title="Ya ingresaste" intro={<>Estás con la cuenta de {session.sesion.usuario.nombre}.</>}>
-        <Link to={volver} className="inicio-primario">Seguir</Link>
+        <Link to={volver} className="boton-principal">Seguir</Link>
       </AccessLayout>
     )
   }
@@ -296,7 +296,7 @@ export function IngresarPage() {
       <AccessLayout title="Probá Iusia" golpe={golpe} intro="Es una demostración: entrás con una cuenta inventada y nada de lo que cargues queda guardado.">
         <p className="callout-banner m-0">Usá datos de ejemplo, no los de un cliente. Los cálculos son de verdad.</p>
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
-        <button type="button" className="inicio-primario acceso-enviar" aria-disabled={conGoogle} onClick={() => void ingresarConGoogle()}>
+        <button type="button" className="boton-principal acceso-enviar" aria-disabled={conGoogle} onClick={() => void ingresarConGoogle()}>
           {conGoogle ? 'Entrando…' : 'Entrar a probar'}
         </button>
       </AccessLayout>
@@ -317,8 +317,8 @@ export function IngresarPage() {
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
         {sinVerificar && (reenviado
           ? <p role="status" className="callout-banner m-0">Si la cuenta está sin verificar, te enviamos un enlace nuevo a {correo.trim()}.</p>
-          : <button type="button" className="inicio-secundario justify-self-start" onClick={() => void reenviar()}>Reenviar el enlace</button>)}
-        <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
+          : <button type="button" className="boton justify-self-start" onClick={() => void reenviar()}>Reenviar el enlace</button>)}
+        <button type="submit" className="boton-principal acceso-enviar" aria-disabled={busy}>
           {busy ? 'Ingresando…' : 'Ingresar'}
         </button>
         <ConGoogle disponible={session.google} ocupado={conGoogle} onClick={() => void ingresarConGoogle()} />
@@ -414,7 +414,7 @@ export function CrearCuentaPage() {
     return (
       <AccessLayout title="Revisá tu correo" intro={<>{aviso} Lo enviamos a <strong>{datos.correo.trim()}</strong>.</>}>
         <p className="m-0 text-sm text-slate-700">Abrí el enlace para verificar la cuenta. Vence a las 48 horas.</p>
-        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+        <Link to="/ingresar" className="boton-principal">Ir a ingresar</Link>
       </AccessLayout>
     )
   }
@@ -433,7 +433,7 @@ export function CrearCuentaPage() {
           <span>Acepto los términos de uso y la política de privacidad.</span>
         </label>
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
-        <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
+        <button type="submit" className="boton-principal acceso-enviar" aria-disabled={busy}>
           {busy ? 'Creando la cuenta…' : 'Crear la cuenta'}
         </button>
         <ConGoogle disponible={session.google} ocupado={conGoogle} onClick={() => void crearConGoogle()}
@@ -466,7 +466,7 @@ function PedirEnlace({ label, accion }: { label: string; accion: (correo: string
     <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label={label}>
       <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" icon={Mail} value={correo}
         onChange={(value) => { setCorreo(value); setError('') }} error={error} />
-      <button type="submit" className="inicio-primario justify-self-stretch justify-center">Enviar el enlace</button>
+      <button type="submit" className="boton-principal justify-self-stretch justify-center">Enviar el enlace</button>
     </form>
   )
 }
@@ -517,7 +517,7 @@ export function RecuperarPage() {
   if (done) {
     return (
       <AccessLayout title="Contraseña nueva lista" intro="Cerramos las sesiones abiertas con la contraseña anterior. Ingresá con la nueva.">
-        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+        <Link to="/ingresar" className="boton-principal">Ir a ingresar</Link>
       </AccessLayout>
     )
   }
@@ -528,7 +528,7 @@ export function RecuperarPage() {
         <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Elegir una contraseña nueva">
           <NewPassword label="Contraseña nueva" value={contrasena} onChange={(value) => { setContrasena(value); setError('') }} error={error} />
           {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
-          <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
+          <button type="submit" className="boton-principal acceso-enviar" aria-disabled={busy}>
             {busy ? 'Guardando…' : 'Guardar la contraseña'}
           </button>
         </form>
@@ -666,7 +666,7 @@ export function InvitacionPage() {
     return (
       <AccessLayout title="La invitación no está disponible" intro={problem}>
         <p className="m-0 text-sm text-slate-700">Pedile a quien te invitó que te mande una nueva. Las invitaciones duran 7 días.</p>
-        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+        <Link to="/ingresar" className="boton-principal">Ir a ingresar</Link>
       </AccessLayout>
     )
   }
@@ -686,7 +686,7 @@ export function InvitacionPage() {
       <AccessLayout title="Listo" intro={`Ingresá con ${invitacion.correo} y la contraseña que elegiste: ya sos parte de ${invitacion.estudio}.`}>
         {/* El servidor responde igual si el correo ya tenía cuenta (nunca lo revela): en ese caso avisa por correo. */}
         <p className="m-0 text-sm text-slate-700">Si ese correo ya tenía una cuenta, te enviamos un correo para sumarte con ella.</p>
-        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+        <Link to="/ingresar" className="boton-principal">Ir a ingresar</Link>
       </AccessLayout>
     )
   }
@@ -701,7 +701,7 @@ export function InvitacionPage() {
               Tu cuenta pasa a {invitacion.estudio} como integrante. Solo se puede si tu estudio actual no tiene otros integrantes ni casos.
             </p>
             {accionProblem && <p role="alert" className="callout-banner is-danger m-0">{accionProblem}</p>}
-            <button type="button" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy} onClick={() => void aceptar()}>
+            <button type="button" className="boton-principal justify-self-stretch justify-center" aria-disabled={busy} onClick={() => void aceptar()}>
               {busy ? 'Sumándote…' : `Sumarme a ${invitacion.estudio}`}
             </button>
           </>
@@ -732,7 +732,7 @@ export function InvitacionPage() {
           <span>Acepto los términos de uso y la política de privacidad.</span>
         </label>
         {accionProblem && <p role="alert" className="callout-banner is-danger m-0">{accionProblem}</p>}
-        <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
+        <button type="submit" className="boton-principal acceso-enviar" aria-disabled={busy}>
           {busy ? 'Creando la cuenta…' : 'Crear la cuenta y sumarme'}
         </button>
         <p className="m-0 text-sm text-slate-700">
@@ -754,7 +754,7 @@ export function IngresoGooglePage() {
   }, [])
   return (
     <AccessLayout title="Listo" intro="Ya ingresaste con Google. Volvé a la otra ventana de Iusia: la acción sigue sola.">
-      <button type="button" className="inicio-primario acceso-enviar" onClick={() => window.close()}>Cerrar esta ventana</button>
+      <button type="button" className="boton-principal acceso-enviar" onClick={() => window.close()}>Cerrar esta ventana</button>
       <Link to="/inicio" className="text-sm font-semibold text-link underline">Seguir en esta ventana</Link>
     </AccessLayout>
   )

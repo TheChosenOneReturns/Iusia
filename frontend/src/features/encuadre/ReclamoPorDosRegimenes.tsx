@@ -42,20 +42,20 @@ export function ReclamoPorDosRegimenes({ reclamo, vias }: {
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
         {[otro, universitario].map(({ regimen, haber_regimen: haber }) => (
           <div key={regimen}>
-            <dt className="text-xs text-slate-600">{regimeLabels[regimen]}</dt>
+            <dt className="text-sm text-slate-600">{regimeLabels[regimen]}</dt>
             <dd className="m-0"><MoneyDisplay amount={haber} /></dd>
           </div>
         ))}
         <div>
-          <dt className="text-xs text-slate-600">Deducción del art. 9 ap. 2 (Ley 24.463)</dt>
+          <dt className="text-sm text-slate-600">Deducción del art. 9 ap. 2 (Ley 24.463)</dt>
           <dd className="m-0"><MoneyDisplay amount={reclamo.deduccion} /></dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-600">Haber si prospera el reclamo</dt>
+          <dt className="text-sm text-slate-600">Haber si prospera el reclamo</dt>
           <dd className="m-0"><MoneyDisplay amount={reclamo.haber} weight="semibold" /></dd>
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <dt className="text-xs text-slate-600">Diferencia mensual estimada con la mejor de las dos vías</dt>
+          <dt className="text-sm text-slate-600">Diferencia mensual estimada con la mejor de las dos vías</dt>
           <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(reclamo.diferencia)}</dd>
         </div>
       </dl>
@@ -74,7 +74,7 @@ export function ReclamoPorDosRegimenes({ reclamo, vias }: {
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <NormBadge norma={reclamo.norma} />
-        <a href={reclamo.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-link underline hover:text-link-hover">
+        <a href={reclamo.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-link underline hover:text-link-hover">
           Texto oficial <ExternalLink aria-hidden="true" size={12} />
         </a>
       </div>

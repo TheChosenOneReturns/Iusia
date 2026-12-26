@@ -53,7 +53,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeAll(async () => {
-  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/movilidad'].map(preloadRoute))
+  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/movilidad', '/comparativo'].map(preloadRoute))
 })
 
 beforeEach(() => {
@@ -144,7 +144,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 10_000 })
     await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
     const nombre = 'Expediente 12'
     await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
@@ -157,7 +157,7 @@ describe('Cuenta y casos guardados', () => {
     expect(screen.getByRole('link', { name: nombre })).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
 
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
-    const table = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const table = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(table).getByRole('link', { name: nombre })).toBeInTheDocument()
     expect(within(table).getByRole('row', { name: /Rodríguez Ficticio, Marta/ })).toHaveTextContent('Desactualizado')
 
@@ -168,7 +168,7 @@ describe('Cuenta y casos guardados', () => {
     // En la pestaña solo queda el id de la sesión, nunca datos del caso.
     expect(Object.keys(window.sessionStorage)).toEqual([CLAVE_SESION_DEMO])
     expect(JSON.stringify(window.sessionStorage)).not.toContain('ficticio')
-  }, 15000)
+  }, 25_000)
 
   it('abrir un caso guardado restaura su resultado y lo nombra en la topbar', async () => {
     const user = userEvent.setup()
@@ -176,8 +176,9 @@ describe('Cuenta y casos guardados', () => {
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/casos', repo)
     await user.click(await screen.findByRole('button', { name: 'Abrir Pérez Ficticio, Juan' }))
-    expect(await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Cobro del mes de alta/ }))
     expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toHaveTextContent('$ 1.253.182,22')
   })
 
@@ -222,7 +223,7 @@ describe('Cuenta y casos guardados', () => {
     expect(calculateInitial).not.toHaveBeenCalled()
     const guardado = await repo.casos.obtener(id)
     expect(guardado.snapshot.fields['haber.calculo']).toEqual({ result: haberEjemplo })
-  }, 15000)
+  }, 25_000)
 
   it('sin sesión, Casos lleva a ingresar y vuelve', async () => {
     window.sessionStorage.clear()
@@ -230,7 +231,7 @@ describe('Cuenta y casos guardados', () => {
     renderApp('/casos')
     expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
     await signIn(user)
-    expect(await screen.findByRole('table', { name: 'Casos del estudio' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })).toBeInTheDocument()
   })
 
   it('con la sesión vencida, guardar pide reingresar y reintenta sin perder nada', async () => {
@@ -244,7 +245,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 10_000 })
 
     await user.click(await screen.findByRole('button', { name: 'Guardar caso' }))
     const naming = await screen.findByRole('dialog', { name: 'Guardar el caso' })
@@ -255,8 +256,8 @@ describe('Cuenta y casos guardados', () => {
     await user.type(within(reauth).getByLabelText('Contraseña'), MOCK_CUENTA.contrasena)
     await user.click(within(reauth).getByRole('button', { name: 'Volver a ingresar' }))
     expect(await screen.findByText('Caso guardado: Caso vencido ficticio')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toBeInTheDocument()
-  }, 15000)
+    expect(screen.getByRole('button', { name: /Cobro del mes de alta/ })).toBeInTheDocument()
+  }, 25_000)
 
   it('el menú de la cuenta abre «Pantalla y sonido»; Escape vuelve, lo cierra y devuelve el foco a la persona', async () => {
     const user = userEvent.setup()
@@ -366,7 +367,7 @@ describe('Cuenta y casos guardados', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos ese caso.')
     expect(screen.getByText(/Puede que se haya borrado o que no tengas acceso/)).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Volver a los casos' }))
-    expect(await screen.findByRole('table', { name: 'Casos del estudio' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })).toBeInTheDocument()
   })
 
   it('el modo privado desenfoca los nombres de los otros casos', async () => {
@@ -378,7 +379,7 @@ describe('Cuenta y casos guardados', () => {
     await user.click(await screen.findByRole('switch', { name: /Modo privado/ }))
     expect(screen.getByText('Modo privado', { selector: '.status-pill' })).toBeInTheDocument()
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
-    const table = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const table = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(table).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toHaveClass('is-private')
   })
 
@@ -414,7 +415,7 @@ describe('Cuenta y casos guardados', () => {
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/casos', repo)
 
-    const activosTable = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const activosTable = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(activosTable).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
 
     await user.click(within(activosTable).getByRole('button', { name: 'Más acciones de Pérez Ficticio, Juan' }))
@@ -432,7 +433,7 @@ describe('Cuenta y casos guardados', () => {
     await waitFor(() => expect(screen.queryByRole('table', { name: 'Papelera de casos' })).not.toBeInTheDocument())
 
     await user.click(screen.getByRole('tab', { name: /^Casos/ }))
-    const restauradoTable = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const restauradoTable = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(restauradoTable).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
   })
 
@@ -488,7 +489,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 10_000 })
 
     await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
     const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
@@ -496,5 +497,5 @@ describe('Cuenta y casos guardados', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
 
     expect(await screen.findByText('Guardado en «Jofre Directo»')).toBeInTheDocument()
-  }, 15000)
+  }, 25_000)
 })

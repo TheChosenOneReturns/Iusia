@@ -83,7 +83,7 @@ export function AbrirSolicitud({ onCalculated }: { onCalculated: (calculation: I
 
   return (
     <>
-      <button type="button" className="inicio-abrir" onClick={() => input.current?.click()} disabled={busy}>
+      <button type="button" className="boton-texto inicio-abrir" onClick={() => input.current?.click()} disabled={busy}>
         <FileJson aria-hidden="true" size={17} strokeWidth={1.75} />
         <span>Abrir solicitud descargada</span>
       </button>

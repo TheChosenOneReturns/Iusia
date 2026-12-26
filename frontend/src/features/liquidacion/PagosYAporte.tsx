@@ -46,7 +46,7 @@ export function PagosACuenta({ rows, errors, disabled, onChange }: {
               value={row.concepto ?? ''} error={errorOf(index, 'concepto')} onChange={(concepto) => edit(row.id, { concepto })} />
           </div>
           <button type="button" aria-label={`Quitar pago a cuenta ${index + 1}`} title="Quitar pago a cuenta"
-            className="col-span-2 inline-flex min-h-11 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:col-span-1 sm:mt-6 sm:size-12 sm:justify-center sm:px-0"
+            className="boton-texto is-peligro col-span-2 sm:col-span-1 sm:mt-6.5 sm:size-11 sm:px-0"
             onClick={() => onChange(rows.filter(({ id }) => id !== row.id))}
           >
             <X aria-hidden="true" size={16} /> <span className="sm:sr-only">Quitar</span>
@@ -54,7 +54,7 @@ export function PagosACuenta({ rows, errors, disabled, onChange }: {
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} aria-disabled={full}
+        <button type="button" className={secondaryButton} aria-disabled={full}
           onClick={() => { if (!full) onChange([...rows, { id: Math.max(-1, ...rows.map(({ id }) => id)) + 1, fecha: '', monto: '', concepto: '' }]) }}
         >
           <Plus aria-hidden="true" size={16} /> Agregar pago a cuenta
@@ -97,7 +97,7 @@ export function AporteInssjpSelector({ value, disabled, onChange }: {
           </span>
         </label>
       ))}
-      <p className="m-0 text-xs text-slate-600">
+      <p className="m-0 text-sm text-slate-600">
         Otras obras sociales (como cajas provinciales) no se descuentan automáticamente en esta versión; si corresponden, revisalas por separado.
       </p>
     </fieldset>

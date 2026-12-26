@@ -1,5 +1,6 @@
 import { FileSearch, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Solapa } from '../../components/ui/Solapa'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { useSession } from '../../lib/casos/session'
@@ -33,7 +34,7 @@ function Lista({ casoId, entregas }: { casoId: string; entregas: Entrega[] }) {
             <StatusPill tone={vigente ? 'official' : 'prescribed'}>{vigente ? 'Del último cálculo' : 'De un cálculo anterior'}</StatusPill>
             {recuperable && (
               <span className="entregas-acciones">
-                <ShellLink to={ruta} aria-label={`Abrir ${cual}`} className="cuenta-corriente-accion"><FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> Abrir</ShellLink>
+                <ShellLink to={ruta} aria-label={`Abrir ${cual}`} className="boton-chico"><FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> Abrir</ShellLink>
                 <CopiarEnlace corto ruta={ruta} de={cual} />
               </span>
             )}
@@ -79,10 +80,9 @@ export function EntregasDelCaso({ caso: { id, senales, versiones }, veces }: { c
       {falta && <p className="m-0 text-sm font-semibold text-slate-900">El último cálculo no tiene ninguna entrega anotada.</p>}
       {entregas && entregas.length > 0 && <Lista casoId={id} entregas={entregas.slice(0, VISIBLES)} />}
       {entregas && entregas.length > VISIBLES && (
-        <details className="tareas-hechas">
-          <summary>Anteriores ({entregas.length - VISIBLES})</summary>
+        <Solapa nombre={<>Anteriores ({entregas.length - VISIBLES})</>}>
           <Lista casoId={id} entregas={entregas.slice(VISIBLES)} />
-        </details>
+        </Solapa>
       )}
       <p className="m-0 max-w-[70ch] text-sm text-slate-700">
         Iusia anota lo que se imprime o se descarga con sus botones, si el resultado ya estaba guardado, y lo deja para volver a abrirlo. No dice si el documento llegó.

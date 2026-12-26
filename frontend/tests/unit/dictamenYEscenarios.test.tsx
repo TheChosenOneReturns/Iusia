@@ -45,7 +45,7 @@ describe('Los criterios de cada escenario', () => {
   it('cada ficha dice en qué escenarios se usó', () => {
     render(<CriteriosAplicados escenarios={escenariosDelComparativo(resultado)} />)
     const grupo = screen.getByRole('group', { name: /criterios de interpretación/ })
-    const isbic = within(grupo).getByText(/Remuneraciones hasta febrero 2009 con el ISBIC/).closest('details')!
+    const isbic = within(grupo).getByRole('button', { name: /Remuneraciones hasta febrero 2009 con el ISBIC/ }).closest('li')!
     const conIsbic = resultado.escenarios.filter((e) => e.criterios_aplicados?.includes('ISBIC_HASTA_FEBRERO_2009')).map(({ nombre }) => nombre)
     expect(conIsbic.length).toBeGreaterThan(0)
     expect(isbic).toHaveTextContent(conIsbic.join(' · '))

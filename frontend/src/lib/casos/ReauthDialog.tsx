@@ -86,7 +86,7 @@ export function ReauthDialog({ sesion, motivo, onSubmit, onGoogle, onCancel }: {
             <input id="reauth-contrasena" type="password" autoComplete="current-password" required value={contrasena}
               aria-invalid={Boolean(error)} aria-describedby={error ? 'reauth-error' : undefined}
               onChange={(event) => { setContrasena(event.target.value); setError('') }}
-              className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
+              className="wizard-control" />
           </label>
         )}
         {conGoogle && (
@@ -98,8 +98,8 @@ export function ReauthDialog({ sesion, motivo, onSubmit, onGoogle, onCancel }: {
         )}
         {error && <p id="reauth-error" role="alert" className="callout-banner is-danger m-0">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="inicio-secundario" onClick={requestClose}>Cancelar</button>
-          {conContrasena && <button type="submit" className="inicio-primario" aria-disabled={busy}>{busy ? 'Ingresando…' : 'Volver a ingresar'}</button>}
+          <button type="button" className="boton" onClick={requestClose}>Cancelar</button>
+          {conContrasena && <button type="submit" className="boton-principal" aria-disabled={busy}>{busy ? 'Ingresando…' : 'Volver a ingresar'}</button>}
         </div>
       </form>
     </dialog>

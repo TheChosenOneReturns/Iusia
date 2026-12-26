@@ -58,3 +58,10 @@ export const equivalentYears = (criterio: Criterio) => criterio.trazabilidad?.fi
 
 /** «62,66 %»: el porcentaje que informa la API, con coma. */
 export const percentText = (value: string) => value.replace('.', ',') + ' %'
+
+/** Si el haber quedó en el mínimo o en el máximo. */
+export const topeAplicado = {
+  ninguno: 'Sin ajuste por mínimo o máximo',
+  minimo: 'Se aplicó el haber mínimo',
+  maximo: 'Se aplicó el haber máximo',
+}

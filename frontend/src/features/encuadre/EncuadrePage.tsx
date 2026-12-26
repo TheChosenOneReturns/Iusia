@@ -1,18 +1,21 @@
+import { Mesa } from '../../components/ui/Mesa'
+import { useMesa } from '../../lib/useMesa'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, Signpost } from 'lucide-react'
+import { ArrowRight, Gavel, Signpost } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { apiClient, apiEnv } from '../../api/client'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
-import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { BarraPartida, Cifra } from '../../components/ui/Miniaturas'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { Tablero } from '../../components/ui/Tablero'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 import { esDeLaCarga } from '../caso/camposDeLaCarga'
 import { CaseInput, CaseSelect } from '../caso/CaseFields'
 import type { CaseDetails } from '../caso/caseDraft'
@@ -23,8 +26,9 @@ import {
   armarEncuadre, dosRegimenesConLaUniversidad, estadoDeVia, nombreDeLaBase, regimenDeLaCarga, regimenDeLaVia, regimenesDelCaso, sinDatos,
   type Caso, type DatosCargados, type EncuadreBorrador, type EncuadreResultado, type EncuadreSolicitud, type Via,
 } from './encuadreDraft'
+import { moduloDeCriterios } from '../prestaciones/modulosComunes'
 import { ReclamoPorDosRegimenes } from './ReclamoPorDosRegimenes'
-import { ViaDelEncuadre } from './ViaDelEncuadre'
+import { moduloDeVia } from './moduloDeVia'
 
 const nombreDeClase = ({ clase, regimen }: EncuadreResultado['clases'][number]) =>
   clase === 'comun' ? 'Comunes' : ({ ...differentialLabels, ...regimeLabels } as Record<string, string>)[regimen ?? ''] ?? regimen
@@ -61,8 +65,6 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
   const camposDeBase = Object.fromEntries((encuadre.variables?.regimenes ?? []).flatMap(({ regimen }, i) =>
     ['remuneracion_cargo', 'promedio_remuneraciones'].map((campo) => [`regimenes.${i}.datos.${campo}`, `base.${regimen}`])))
 
-  useEffect(() => { if (resultado) titulo.current?.focus() }, [resultado])
-
   function editar(regimen: SpecialRegime, cambio: Partial<DatosCargados>) {
     setBorrador((actual) => ({ ...actual, [regimen]: { ...sinDatos, ...actual[regimen], ...cambio } }))
     setErrores({})
@@ -76,6 +78,19 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
     setErrores(siguientes)
     if (solicitud) encuadre.mutate(solicitud)
   }
+
+  const mesa = useMesa({
+    resultado, claves: [borrador], calculando: encuadre.isPending,
+    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi) || encuadre.isError,
+    recalcular: () => {
+      const { solicitud } = caso ? armarEncuadre(caso, borrador) : {}
+      if (solicitud) encuadre.mutate(solicitud)
+      return Boolean(solicitud)
+    },
+  })
+  const { automatico } = mesa
+  // Si la comparación se rehízo sola, el foco sigue en el dato que se está cambiando.
+  useEffect(() => { if (resultado && !automatico) titulo.current?.focus() }, [resultado, automatico])
 
   /** Calcula la vía completa y la deja como el caso en curso: la carga queda con ese régimen. */
   function elegir(via: Via) {
@@ -92,6 +107,8 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
       },
     })
   }
+  // Las que no se cumplen, al final.
+  const vias = [...(resultado?.vias ?? [])].sort((a, b) => Number(estadoDeVia(a) === 'no_cumple') - Number(estadoDeVia(b) === 'no_cumple'))
   const tope = Math.max(0, ...(resultado?.vias ?? []).filter((via) => estadoDeVia(via) !== 'no_cumple').map(({ haber }) => Number(haber ?? 0)))
   const errorDeEleccion = eleccion.isError
     ? 'No pudimos comunicarnos con el servidor de cálculo.'
@@ -110,10 +127,20 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
             Cargá los servicios y las remuneraciones, marcá el régimen de cada servicio y llegá hasta la revisión. No hace falta saber
             de antemano qué régimen conviene: dejá «Régimen general».
           </p>
-          <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
+          <Link to="/caso" className="boton-principal justify-self-start">Ir a la carga del caso</Link>
         </div>
       ) : (
-        <form noValidate onSubmit={comparar} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para comparar regímenes">
+        <Mesa mesa={mesa} id="encuadre"
+          datos={[
+            { rotulo: 'Alta', valor: formatPeriodo(caso.periodo_alta) },
+            { rotulo: 'Servicios', valor: String(caso.servicios.length) },
+            ...aPreguntar.map((regimen) => {
+              const base = borrador[regimen]?.base
+              return { rotulo: regimeLabels[regimen], valor: base ? formatPesos(base) : 'Sin importe' }
+            }),
+          ]}
+          lectura={resultado && { rotulo: 'Vías que se cumplen', valor: `${resultado.vias.filter((via) => estadoDeVia(via) !== 'no_cumple').length} de ${resultado.vias.length}` }}
+          formulario={<form noValidate onSubmit={comparar} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para comparar regímenes">
           {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title="Revisá estos importes antes de comparar" />}
           <p className="m-0 text-sm text-slate-700">
             Caso con alta en <span className="font-semibold tabular-amount">{formatPeriodo(caso.periodo_alta)}</span> y {caso.servicios.length === 1 ? 'un servicio' : `${caso.servicios.length} servicios`}.{' '}
@@ -156,21 +183,18 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           {encuadre.isError && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={encuadre.isPending}>
+          <button type="submit" className="boton-principal justify-self-end" aria-disabled={encuadre.isPending}>
             {encuadre.isPending ? 'Comparando…' : 'Comparar regímenes'}
           </button>
-        </form>
-      )}
-
-      {encuadre.isPending && <CalculatingState label="Evaluando cada vía" />}
+        </form>}>
       {resultado && (
         <section aria-labelledby="encuadre-resultado" className="grid min-w-0 gap-4">
-          <div className="surface billetera grid gap-3">
-            {apiEnv.mode === 'mock' && (
-              <p className="callout-banner is-warning m-0">Resultado de demostración: las vías y los importes son los del ejemplo fijo del contrato.</p>
-            )}
-            <h2 id="encuadre-resultado" ref={titulo} tabIndex={-1} className="m-0 text-sm font-semibold text-white/90">Vías posibles</h2>
-            <p className="billetera-titulo is-frase m-0">{resultado.resumen}</p>
+          {apiEnv.mode === 'mock' && (
+            <p className="callout-banner is-warning m-0">Resultado de demostración: las vías y los importes son los del ejemplo fijo del contrato.</p>
+          )}
+          <div className="surface min-w-0 overflow-hidden"><div className="result-primary grid gap-3">
+            <h2 id="encuadre-resultado" ref={titulo} tabIndex={-1} className="placa-rotulo m-0">Vías posibles</h2>
+            <p className="placa-frase m-0">{resultado.resumen}</p>
             <ul aria-label="Servicios por clase" className="m-0 flex flex-wrap gap-1.5 p-0 text-sm list-none">
               {resultado.clases.map((clase) => (
                 <li key={clase.clase + (clase.regimen ?? '')} className="wizard-chip tabular-amount">
@@ -179,26 +203,34 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
               ))}
             </ul>
             {resultado.no_aplican.map(({ codigo, motivo }) => <p key={codigo} className="callout-banner is-warning m-0 text-sm">{motivo}</p>)}
-            <ul className="m-0 grid list-disc gap-1 ps-5 text-sm text-slate-700">
+            <ul className="placa-nota m-0 grid list-disc gap-1 ps-5">
               {resultado.advertencias.map((advertencia) => <li key={advertencia}>{advertencia}</li>)}
             </ul>
-          </div>
+          </div></div>
           {errorDeEleccion && <p role="alert" className="callout-banner is-danger m-0">{mensajeLegible(errorDeEleccion)}</p>}
-          <div className="moratoria-opciones">
-            {resultado.vias.map((via) => (
-              <ViaDelEncuadre key={via.codigo} via={via} mayor={via.codigo === resultado.mayor_haber} tope={tope} accion={via.solicitud && (
-                <button type="button" className="no-print inline-flex min-h-11 items-center gap-2 justify-self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 aria-disabled:opacity-60"
+          <Tablero titulo="Las vías, una por una" modulos={[
+            ...vias.map((via) => moduloDeVia({
+              via, tope, mayor: via.codigo === resultado.mayor_haber, accion: via.solicitud && (
+                <button type="button" className="boton no-print"
                   aria-disabled={eleccion.isPending} onClick={() => elegir(via)}>
                   {eleccion.isPending && eleccion.variables?.regimen === via.solicitud.regimen && eleccion.variables.prestacion === via.prestacion
                     ? 'Calculando…' : 'Ver el cálculo completo'} <ArrowRight aria-hidden="true" size={15} />
                 </button>
-              )} />
-            ))}
-          </div>
-          {resultado.integracion && <ReclamoPorDosRegimenes reclamo={resultado.integracion} vias={resultado.vias} />}
-          <CriteriosAplicados criterios={resultado.criterios} />
+              ),
+            })),
+            resultado.integracion && {
+              id: 'encuadre-reclamo-sec', nombre: 'Reclamo por los dos regímenes', corto: 'Reclamo', icono: Gavel, tono: 'judicial',
+              resumen: 'Si prosperara la suma de los dos haberes.',
+              vista: <Cifra rotulo="Diferencia por mes" signo="+" valor={resultado.integracion.diferencia}><BarraPartida partes={[{ valor: tope }, { valor: resultado.integracion.diferencia, tramada: true }]} /></Cifra>,
+              contenido: <ReclamoPorDosRegimenes reclamo={resultado.integracion} vias={resultado.vias} />,
+            },
+            moduloDeCriterios('encuadre-criterios', { criterios: resultado.criterios }),
+          ]} />
         </section>
       )}
+        </Mesa>
+      )}
+      {encuadre.isPending && !automatico && <CalculatingState label="Evaluando cada vía" />}
     </div>
   )
 }

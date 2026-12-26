@@ -89,7 +89,7 @@ describe('El bono en las dos partes del comparativo (T-223)', () => {
 
   it('si el bono no cambia en ningún mes, el detalle lo dice en una frase', () => {
     mostrar(conBono())
-    const legal = [...document.querySelectorAll('details.comparativo-detalle')].find((d) => d.querySelector('summary')!.textContent!.startsWith('Cálculo legal'))!
+    const legal = screen.getByRole('article', { name: 'Cálculo legal' })
     expect(legal).toHaveTextContent('Con este escenario, el bono de cada mes es el mismo que con lo que pagó ANSES.')
     expect(legal).not.toHaveTextContent('El bono, mes por mes')
     expect(screen.getAllByText('El bono, mes por mes')).toHaveLength(1)
@@ -97,7 +97,7 @@ describe('El bono en las dos partes del comparativo (T-223)', () => {
 
   it('con haberes sobre el límite lo dice en una frase, sin tabla de ceros', () => {
     mostrar(haberesAltos.value as unknown as ComparativoResultado)
-    expect(screen.getByRole('region', { name: 'El bono en las dos partes' })).toHaveTextContent(
+    expect(screen.getByRole('region', { name: 'Escenarios' })).toHaveTextContent(
       'En los 33 meses que se reclaman con bono, el haber pasa el límite del decreto, con lo que paga ANSES y con cada escenario.',
     )
     expect(screen.queryByRole('table', { name: 'El bono en las dos partes' })).not.toBeInTheDocument()

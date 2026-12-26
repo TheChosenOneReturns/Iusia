@@ -186,7 +186,7 @@ export function CasosPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={FolderOpen} title="Casos" vineta="legajos" actions={<button type="button" className="inicio-primario" onClick={() => void nuevo()}>Nuevo caso <ArrowRight aria-hidden="true" size={16} /></button>}>
+      <PageHeader icon={FolderOpen} title="Casos" vineta="legajos" actions={<button type="button" className="boton-principal" onClick={() => void nuevo()}>Nuevo caso <ArrowRight aria-hidden="true" size={16} /></button>}>
         Los casos de {session.sesion?.estudio.nombre ?? 'tu estudio'}: buscalos, abrilos donde quedaron o envialos a la papelera.
       </PageHeader>
       {!puedeGuardar(session.sesion) && (
@@ -226,7 +226,7 @@ export function CasosPage() {
           </div>
 
           {vista === 'papelera' && borrables.length > 0 && (
-            <button type="button" className="casos-accion is-peligro" onClick={() => void emptyTrash()}>
+            <button type="button" className="boton-chico is-peligro" onClick={() => void emptyTrash()}>
               <Trash2 aria-hidden="true" size={15} /> Vaciar papelera
             </button>
           )}
@@ -240,14 +240,14 @@ export function CasosPage() {
           <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-buscar">
             Buscar por caso o cliente
             <input id="casos-buscar" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-              className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950" />
+              className="wizard-control" />
           </label>
           {vista === 'activos' && (
             <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-estado">
               Estado
               <div className="campo-desplegable">
                 <select id="casos-estado" value={filtro} onChange={(event) => filtrar('estado', event.target.value)}
-                  className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                  className="wizard-control w-full min-w-0">
                   <option value="todos">Todos</option>
                   {Object.entries(stateLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </select>
@@ -260,7 +260,7 @@ export function CasosPage() {
                 Cliente
                 <div className="campo-desplegable">
                   <select id="casos-cliente" value={clienteElegido} onChange={(event) => filtrar('cliente', event.target.value)}
-                    className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                    className="wizard-control w-full min-w-0">
                     <option value="todos">Todos</option>
                     {haySueltos && <option value={SIN_CLIENTE}>Sin cliente</option>}
                     {clientes.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
@@ -274,7 +274,7 @@ export function CasosPage() {
                 Responsable
                 <div className="campo-desplegable">
                   <select id="casos-responsable" value={responsableElegido} onChange={(event) => filtrar('responsable', event.target.value)}
-                    className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                    className="wizard-control w-full min-w-0">
                     <option value="todos">Todos</option>
                     {responsables.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
                   </select>
@@ -282,7 +282,7 @@ export function CasosPage() {
                 </div>
               </label>
           )}
-          <p role="status" className="m-0 self-end text-xs text-slate-600">
+          <p role="status" className="m-0 self-end text-sm text-slate-600">
             {totalActual !== undefined ? `${listaActual.length} de ${totalActual} casos` : ''}
           </p>
         </div>
@@ -294,7 +294,7 @@ export function CasosPage() {
           <div className="state-empty grid justify-items-start gap-3 p-4">
             <StateIllustration name="expediente-vacio" size={112} />
             <p className="m-0 font-semibold text-slate-900">Todavía no guardaste casos</p>
-            <button type="button" className="inicio-primario" onClick={() => void nuevo()}>Cargar el primero</button>
+            <button type="button" className="boton-principal" onClick={() => void nuevo()}>Cargar el primero</button>
           </div>
         )}
 
@@ -343,7 +343,7 @@ export function CasosPage() {
                       <td data-celda="modificado" className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
                       <td data-celda="acciones">
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
-                          <button type="button" className="casos-accion" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
+                          <button type="button" className="boton-chico" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
                             <FolderOpen aria-hidden="true" size={15} /> {estado !== 'borrador' ? 'Ver resultado' : caso.permisos.editar ? 'Continuar carga' : 'Ver carga'}
                           </button>
                           {caso.permisos.archivar && <RowMenu label={`Más acciones de ${caso.nombre}`}>
@@ -420,10 +420,10 @@ export function CasosPage() {
                           </td>
                           <td data-celda="acciones">
                             <span className="flex flex-wrap items-center justify-end gap-1.5">
-                              {caso.permisos.archivar && <button type="button" className="casos-accion" onClick={() => void restore(caso)} aria-label={`Restaurar ${caso.nombre}`}>
+                              {caso.permisos.archivar && <button type="button" className="boton-chico" onClick={() => void restore(caso)} aria-label={`Restaurar ${caso.nombre}`}>
                                 <RotateCcw aria-hidden="true" size={14} /> Restaurar
                               </button>}
-                              {caso.permisos.borrar && <button type="button" className="casos-accion is-peligro" onClick={() => void deleteForever(caso)} aria-label={`Eliminar definitivamente ${caso.nombre}`}>
+                              {caso.permisos.borrar && <button type="button" className="boton-chico is-peligro" onClick={() => void deleteForever(caso)} aria-label={`Eliminar definitivamente ${caso.nombre}`}>
                                 <Trash2 aria-hidden="true" size={14} /> Eliminar
                               </button>}
                               {!caso.permisos.archivar && <span className="text-sm text-slate-600">Lo lleva {caso.responsable.nombre}</span>}
@@ -552,7 +552,7 @@ export function CasoPortadaPage() {
             : <strong>sin asignar</strong>}</span>
           <span>Responsable: <strong>{caso.responsable.nombre}</strong></span>
           {puedeGuardar(session.sesion) && editable && (
-            <button type="button" className="casos-accion" onClick={() => setAsignando(true)}>
+            <button type="button" className="boton-chico" onClick={() => setAsignando(true)}>
               <ContactRound aria-hidden="true" size={15} /> {caso.cliente ? 'Cambiar' : 'Asignar cliente'}
             </button>
           )}
@@ -570,7 +570,7 @@ export function CasoPortadaPage() {
           <p className="m-0 font-medium">
             Este caso se calculó con datos anteriores a los vigentes ({formatPeriodo(vigente)}). Iusia no lo recalcula solo: {editable ? 'revisá la carga y volvé a calcular.' : `lo tiene que recalcular ${caso.responsable.nombre}.`}
           </p>
-          {editable && <button type="button" className="inicio-primario justify-self-start" onClick={() => void openCase(caso, '/caso', { 'carga.paso': 3 })}>
+          {editable && <button type="button" className="boton-principal justify-self-start" onClick={() => void openCase(caso, '/caso', { 'carga.paso': 3 })}>
             <RotateCcw aria-hidden="true" size={16} /> Recalcular desde la revisión
           </button>}
         </div>
@@ -600,7 +600,7 @@ export function CasoPortadaPage() {
                 {record && (record.path ?? stageInfo[stage].path) && (
                   <button
                     type="button"
-                    className="casos-accion ms-auto"
+                    className="boton-chico"
                     onClick={() => void openCase(caso, record.path ?? stageInfo[stage].path)}
                   >
                     Abrir
@@ -611,14 +611,14 @@ export function CasoPortadaPage() {
           })}
         </ol>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="inicio-primario" onClick={() => void openCase(caso, entry)}>
+          <button type="button" className="boton-principal" onClick={() => void openCase(caso, entry)}>
             {entry !== '/caso'
               ? 'Ver resultado'
               : !editable ? 'Ver la carga' : nextStage
                 ? `Abrir y seguir con ${stageInfo[nextStage].label.toLowerCase()}`
                 : 'Abrir y continuar'} <ArrowRight aria-hidden="true" size={16} />
           </button>
-          {(editable || entry !== '/caso') && <button type="button" className="inicio-secundario" onClick={() => void openCase(caso, '/caso')}>Ir a la carga</button>}
+          {(editable || entry !== '/caso') && <button type="button" className="boton" onClick={() => void openCase(caso, '/caso')}>Ir a la carga</button>}
         </div>
       </section>
 

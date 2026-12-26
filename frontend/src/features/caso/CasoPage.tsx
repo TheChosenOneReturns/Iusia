@@ -149,11 +149,11 @@ export function CasoPage({ onCalculated }: {
         vineta="pluma"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <ShellLink to="/derecho" className="inicio-secundario">
+            <ShellLink to="/derecho" className="boton">
               <ShieldCheck aria-hidden="true" size={15} /> Evaluar derecho
             </ShellLink>
             {calculo && (
-              <ShellLink to="/haber-inicial" className="inicio-secundario">
+              <ShellLink to="/haber-inicial" className="boton">
                 Ver resultado <ArrowRight aria-hidden="true" size={15} />
               </ShellLink>
             )}
