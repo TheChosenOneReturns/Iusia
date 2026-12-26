@@ -409,15 +409,7 @@ export function ComparativoPage() {
 
   return (
     <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
-      <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello"
-        actions={resultado && !comparacion.isPending
-          ? (
-            <ExportToolbar seccion="comparativo" buildReport={() => conVigencia(
-              comparisonReport(resultado, apiEnv.mode === 'mock', serieComparada),
-              motivoDesactualizado ? { etapa: 'comparacion', titulo: 'Comparar escenarios', ruta: '/comparativo', motivo: motivoDesactualizado } : undefined,
-            )} />
-          )
-          : undefined}>
+      <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello">
         El mismo caso con cada criterio: el haber de hoy, la diferencia y el retroactivo.
       </PageHeader>
       <ResumenDeDatos destino="comparativo" registros={registros} periodo={caso?.periodo_alta}
@@ -434,7 +426,7 @@ export function ComparativoPage() {
               : 'El comparativo usa la misma solicitud que el haber inicial: los datos del afiliado, los servicios y las remuneraciones.'}
           </p>
           {faltante && <p className="m-0 text-sm font-semibold text-slate-900">{faltante.problema}</p>}
-          <Link to="/caso" state={faltante ? { corregir: faltante } : undefined} className="inicio-primario justify-self-start">
+          <Link to="/caso" state={faltante ? { corregir: faltante } : undefined} className="boton-principal justify-self-start">
             {incompleto ? 'Revisar los datos guardados' : 'Ir a la carga del caso'}
           </Link>
         </div>
@@ -528,12 +520,12 @@ export function ComparativoPage() {
               </span>
             </label>
             {borrador.cobrado === 'liquidacion' && haberes.validos.length > 0 && (serieLiquidacion.estado === 'mixta' || serieLiquidacion.estado === 'estimada' || serieLiquidacion.estado === 'incompleta') && (
-              <p role="note" className="callout-banner is-warning m-0 text-xs">
+              <p role="note" className="callout-banner is-warning m-0 text-sm">
                 <strong>{serieLiquidacion.etiqueta}.</strong> {serieLiquidacion.descripcion}
               </p>
             )}
             {haberes.validos.length === 0 && (
-              <p className="m-0 text-xs text-slate-700">
+              <p className="m-0 text-sm text-slate-700">
                 Para usar lo que cobró, <Link to="/liquidacion" className="font-semibold text-link underline">cargá los haberes en Liquidación</Link> y volvé: esta pantalla queda como está.
               </p>
             )}
@@ -594,7 +586,7 @@ export function ComparativoPage() {
           {Object.keys(errores).some((campo) => campo.startsWith('remuneraciones_cargo')) && (
             <p role="alert" className="m-0 text-sm font-medium text-rose-900">Revisá la remuneración del cargo antes de comparar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={comparacion.isPending}>
+          <button type="submit" className="boton-principal justify-self-end" aria-disabled={comparacion.isPending}>
             {comparacion.isPending ? 'Comparando…' : 'Comparar escenarios'}
           </button>
         </form>}>
@@ -619,6 +611,12 @@ export function ComparativoPage() {
           )}
           <ComparativoResults
             resultado={resultado}
+            entregar={(
+              <ExportToolbar seccion="comparativo" buildReport={() => conVigencia(
+                comparisonReport(resultado, apiEnv.mode === 'mock', serieComparada),
+                motivoDesactualizado ? { etapa: 'comparacion', titulo: 'Comparar escenarios', ruta: '/comparativo', motivo: motivoDesactualizado } : undefined,
+              )} />
+            )}
             caso={{ regimen, calculo }}
             serieCobros={serieComparada}
             desactualizado={Boolean(motivoDesactualizado)}

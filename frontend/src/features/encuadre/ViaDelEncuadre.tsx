@@ -43,7 +43,7 @@ function Detalle({ via }: { via: Via }) {
           <ul className="m-0 grid list-disc gap-1 ps-5">{via.a_confirmar.map((condicion) => <li key={condicion}>{condicion}</li>)}</ul>
         </details>
       )}
-      <p className="m-0 text-xs text-slate-600">
+      <p className="m-0 text-sm text-slate-600">
         {via.norma} · <a href={via.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a>
       </p>
     </>
@@ -86,7 +86,7 @@ export function ViaDelEncuadre({ via, mayor, tope, accion }: {
   return (
     <article className="surface via-card grid content-start gap-3 p-4" aria-labelledby={id} data-disponible={estado === 'cumple' || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 id={id} className="m-0 text-base font-semibold text-slate-900">{nombre}</h3>
+        <h3 id={id} className="m-0 subtitulo text-slate-900">{nombre}</h3>
         <span className="flex flex-wrap gap-1.5">
           {mayor && <StatusPill tone="official">La que más paga</StatusPill>}
           <StatusPill tone={tone} icon={icon}>{texto}</StatusPill>

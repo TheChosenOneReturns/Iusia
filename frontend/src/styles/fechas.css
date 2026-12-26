@@ -41,7 +41,7 @@
   inline-size: 2.125rem;
   block-size: 2.125rem;
   border: 1px solid transparent;
-  border-radius: 0.5625rem;
+  border-radius: var(--radio-1);
   background: color-mix(in oklab, var(--tone-accent-bg) 78%, transparent);
   color: var(--tone-accent-accent);
   cursor: pointer;
@@ -87,12 +87,11 @@
   inline-size: min(20.5rem, calc(100vw - 1.5rem));
   padding: 0.875rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 1rem;
+  border-radius: var(--radio-2);
   background: color-mix(in oklab, var(--surface-overlay) 95%, transparent);
   backdrop-filter: blur(10px) saturate(125%);
   box-shadow:
-    0 20px 44px -12px light-dark(rgb(23 15 54 / 0.22), rgb(4 2 14 / 0.72)),
-    0 0 0 1px color-mix(in oklab, var(--tone-accent-accent) 12%, transparent);
+    var(--sombra-2);
   color: var(--text-primary);
   transform-origin: top left;
 }
@@ -139,7 +138,7 @@
   inline-size: 2rem;
   block-size: 2rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.5625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-recessed);
   color: var(--text-secondary);
   cursor: pointer;
@@ -168,10 +167,10 @@
   min-block-size: 2rem;
   padding: 0.25rem 0.625rem;
   border: 1px solid transparent;
-  border-radius: 0.5625rem;
+  border-radius: var(--radio-1);
   background: color-mix(in oklab, var(--surface-recessed) 85%, transparent);
   color: var(--text-primary);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -190,7 +189,7 @@
   gap: 0.1875rem;
   margin-block-end: 0.3125rem;
   color: var(--text-muted);
-  font-size: 0.6875rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-align: center;
@@ -208,10 +207,10 @@
   place-items: center;
   block-size: 2.1875rem;
   border: 1px solid transparent;
-  border-radius: 0.5625rem;
+  border-radius: var(--radio-1);
   background: transparent;
   color: var(--text-primary);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   cursor: pointer;
@@ -264,10 +263,10 @@
   min-block-size: 1.625rem;
   padding: 0.125rem 0.4375rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-recessed);
   color: var(--text-secondary);
-  font-size: 0.6875rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -289,10 +288,10 @@
 .calendario-opcion-grande {
   min-block-size: 2.375rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: color-mix(in oklab, var(--surface-recessed) 65%, transparent);
   color: var(--text-primary);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-instant) var(--ease-out);
@@ -328,7 +327,7 @@
 
 .calendario-resumen {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 500;
 }
 
@@ -345,10 +344,10 @@
   min-block-size: 1.875rem;
   padding: 0.1875rem 0.625rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-recessed);
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);

@@ -98,7 +98,7 @@ export function EntregadaPage() {
         <StateIllustration name="expediente-vacio" size={112} />
         <h1 ref={titulo} id="main-heading" tabIndex={-1} className="surface-heading m-0">De esta entrega no quedó una copia</h1>
         <p className="m-0 max-w-prose text-slate-700">Se anotó el {dia.format(new Date(entrega.cuando))}, antes de que Iusia guardara lo que se entrega. Las nuevas sí se pueden abrir.</p>
-        <Link to={`/casos/${id}`} className="inicio-primario">Ir al caso</Link>
+        <Link to={`/casos/${id}`} className="boton-principal">Ir al caso</Link>
       </div>
     )
   }
@@ -169,11 +169,11 @@ function Copia({ entrega, caso, casoId, actual, titulo }: {
         {secciones.length === 0 && <p className="callout-banner is-warning m-0">La copia no trae ese resultado: el caso no lo tenía guardado.</p>}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="inicio-primario" onClick={() => window.print()}>
+          <button type="button" className="boton-principal" onClick={() => window.print()}>
             <Printer aria-hidden="true" size={16} /> Volver a imprimir
           </button>
           {entrega.formato === 'xlsx' && (
-            <button type="button" className="inicio-secundario" aria-disabled={descargando} onClick={() => void descargar()}>
+            <button type="button" className="boton" aria-disabled={descargando} onClick={() => void descargar()}>
               <Download aria-hidden="true" size={16} /> {descargando ? 'Preparando…' : 'Descargar en Excel'}
             </button>
           )}

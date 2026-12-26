@@ -14,11 +14,11 @@
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
   border: 1px solid light-dark(#747775, #8e918f);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   background: light-dark(#ffffff, #131314);
   color: light-dark(#1f1f1f, #e3e3e3);
   font-family: "Google Sans", Roboto, var(--font-sans);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 500;
   line-height: 1.25rem;
   letter-spacing: 0.25px;
@@ -43,7 +43,7 @@
   align-items: center;
   gap: 0.75rem;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
 }
 
 .acceso-separador::before,

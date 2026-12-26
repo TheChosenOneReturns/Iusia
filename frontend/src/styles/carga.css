@@ -98,19 +98,19 @@
   display: grid;
   gap: 0.25rem;
   padding: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-recessed);
 }
 
 .montos-clave dt {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
 }
 
 .montos-clave dd {
   margin: 0;
   color: var(--text-primary);
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -122,9 +122,9 @@
   gap: 0.5rem;
   min-block-size: 2.75rem;
   padding-inline: 0.25rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   color: var(--tone-accent-accent);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   list-style: none;
   cursor: pointer;
@@ -172,9 +172,9 @@
   scroll-padding-block: 2.25rem 4rem;
   scroll-margin-block: 1rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 0.875rem;
+  border-radius: var(--radio-2);
   background: var(--surface-overlay);
-  box-shadow: 0 20px 44px -12px light-dark(rgb(23 15 54 / 0.22), rgb(4 2 14 / 0.72));
+  box-shadow: var(--sombra-2);
 }
 
 .actividad-lista[data-placement="top"] {
@@ -189,7 +189,7 @@
   padding: 0.625rem 0.625rem 0.25rem;
   background: var(--surface-overlay);
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
 }
 
@@ -199,7 +199,7 @@
   gap: 0.625rem;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.625rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   color: var(--text-primary);
   cursor: pointer;
   transition:
@@ -233,13 +233,13 @@
 }
 
 .actividad-opcion-nombre {
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
   line-height: 1.35;
 }
 
 .actividad-opcion-detalle {
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
   line-height: 1.35;
 }
 
@@ -259,7 +259,7 @@
   margin: 0;
   padding: 1rem 0.625rem;
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -367,10 +367,10 @@
   min-block-size: 2.25rem;
   padding: 0.3125rem 0.6875rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -437,7 +437,7 @@
   padding: 0.6875rem 0.875rem;
   padding-inline-start: 1rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: color-mix(in oklab, var(--surface-recessed) 78%, var(--surface-paper));
   overflow: hidden;
 }
@@ -448,7 +448,7 @@
   inset-block: 0.4375rem;
   inset-inline-start: 0.3125rem;
   inline-size: 0.2rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-official-accent);
 }
 
@@ -458,7 +458,7 @@
 
 .ficha-micro-label {
   color: var(--text-muted);
-  font-size: 0.6875rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -466,7 +466,7 @@
 
 .ficha-identidad-caso {
   color: var(--text-primary);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -479,7 +479,7 @@
 
 .ficha-identidad-titulo {
   color: var(--text-primary);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -489,7 +489,7 @@
   align-items: center;
   gap: 0.3125rem;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
 }
 
 .ficha-etiquetas {
@@ -503,10 +503,10 @@
   align-items: center;
   padding: 0.1875rem 0.5rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-accent-bg);
   color: var(--tone-accent-text);
-  font-size: 0.6875rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
 }
 
@@ -518,7 +518,7 @@
 
 .ficha-item {
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
   transition:
     border-color var(--dur-fast) var(--ease-out),
@@ -530,7 +530,7 @@
 .ficha-item:hover {
   border-color: var(--tone-accent-border);
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px -8px var(--shadow-color-wide);
+  box-shadow: var(--sombra-1);
 }
 
 .ficha-item[data-estado="listo"] {
@@ -564,7 +564,7 @@
   place-items: center;
   inline-size: 1.875rem;
   block-size: 1.875rem;
-  border-radius: 0.5625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-recessed);
   color: var(--text-muted);
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -582,7 +582,7 @@
   inline-size: 0.4375rem;
   block-size: 0.4375rem;
   border: 1.5px solid var(--surface-paper);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-positive-accent);
   opacity: 0;
   scale: 0;
@@ -603,7 +603,7 @@
 
 .ficha-item-titulo {
   color: var(--text-muted);
-  font-size: 0.6875rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -612,7 +612,7 @@
 .ficha-item-valor {
   margin: 0;
   color: var(--text-primary);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -659,7 +659,7 @@
   margin: 0;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   background: color-mix(in oklab, var(--surface-recessed) 68%, var(--surface-paper));
 }
 
@@ -684,7 +684,7 @@
   align-items: center;
   gap: 0.3125rem;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
 }
 
@@ -695,7 +695,7 @@
 
 .ficha-promedio-valor {
   color: var(--text-primary);
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
   font-weight: 700;
 }
 
@@ -704,10 +704,10 @@
   align-items: center;
   padding: 0.1875rem 0.5625rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-paper);
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
 }
 
@@ -733,7 +733,7 @@
 /* ── Servicios y remuneraciones, plegables ── */
 .wizard-collection-panel {
   border: 1px solid var(--border-subtle);
-  border-radius: 0.875rem;
+  border-radius: var(--radio-2);
   background: color-mix(in oklab, var(--surface-recessed) 55%, var(--surface-paper));
   overflow: hidden;
 }
@@ -774,10 +774,10 @@
   min-block-size: 2.75rem;
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--tone-accent-bg);
   color: var(--tone-accent-text);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
@@ -850,7 +850,7 @@
   min-inline-size: 0;
   padding: 0.875rem 1rem 1rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.875rem;
+  border-radius: var(--radio-2);
   background: var(--surface-paper);
 }
 
@@ -868,7 +868,7 @@
 
 .control-nombre {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
 }
 
@@ -900,7 +900,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
 }
 
 .control-detalle > summary {
@@ -909,7 +909,7 @@
   gap: 0.375rem;
   min-block-size: 2.75rem;
   color: var(--text-primary);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -917,9 +917,9 @@
 
 .control-detalle > summary::-webkit-details-marker { display: none; }
 .control-detalle[open] > summary .trace-chevron { rotate: 180deg; }
-.control-detalle dt { margin-block-end: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--text-primary); }
+.control-detalle dt { margin-block-end: 0.375rem; font-size: var(--letra-base); font-weight: 600; color: var(--text-primary); }
 .control-detalle dd { display: grid; gap: 0.375rem; margin: 0; }
-.control-detalle dd p { margin: 0; color: var(--text-secondary); font-size: 0.8125rem; }
+.control-detalle dd p { margin: 0; color: var(--text-secondary); font-size: var(--letra-base); }
 
 @media (forced-colors: active) {
   .control-tramo { forced-color-adjust: none; background: CanvasText; opacity: 1; }
@@ -943,7 +943,7 @@
   min-block-size: 3rem;
   padding: 0.625rem 0.875rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.6875rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);

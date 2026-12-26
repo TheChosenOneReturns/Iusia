@@ -81,7 +81,7 @@ function Requisitos({ requisitos }: { requisitos: Alternativa['requisitos'] }) {
 
 function Fuente({ norma, url }: { norma: string; url: string }) {
   return (
-    <p className="m-0 text-xs text-slate-600">
+    <p className="m-0 text-sm text-slate-600">
       {norma}
       {url.startsWith('https://') && (
         <> · <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a></>
@@ -126,7 +126,7 @@ function ViaCard({ via, onUsarGeneral }: { via: Alternativa; onUsarGeneral?: Rea
     <article className="surface via-card grid content-start gap-3 p-4" aria-labelledby={id} data-disponible={!pendiente || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-0.5">
-          <h3 id={id} className="m-0 text-base font-semibold text-slate-900">{titulo}</h3>
+          <h3 id={id} className="m-0 subtitulo text-slate-900">{titulo}</h3>
           <span className="text-xs text-slate-600">{subtitulo}</span>
         </div>
         <StatusPill tone={pendiente ? 'warning' : 'positive'} icon={pendiente ? Clock3 : CheckCircle2}>

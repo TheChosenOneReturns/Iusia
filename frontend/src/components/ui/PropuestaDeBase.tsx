@@ -51,7 +51,7 @@ export function PropuestaDeBase({
           )}
         </p>
         {tieneDatosPrevios && (
-          <p className="base-propuesta-actual m-0 text-xs text-slate-700">
+          <p className="base-propuesta-actual m-0 text-sm text-slate-700">
             En pantalla ya tenés: {resumenActual ?? 'datos cargados'}.
             {notaConservacion ? ` ${notaConservacion}` : ''}{' '}
             Si cancelás, se conservan tal como están.
@@ -59,7 +59,7 @@ export function PropuestaDeBase({
         )}
       </div>
       <div className="base-propuesta-acciones">
-        <button type="button" className="inicio-primario" onClick={onAplicar}>
+        <button type="button" className="boton-principal" onClick={onAplicar}>
           {tieneDatosPrevios ? 'Reemplazar base y período' : 'Usar esta base y período'}
           <ArrowRight aria-hidden="true" size={15} />
         </button>
@@ -102,7 +102,7 @@ export function OrigenDeBase({
         </p>
       )}
       {hayPropuestaDescartada && onVerPropuesta && (
-        <p className="m-0 text-xs">
+        <p className="m-0 text-sm">
           Hay una base disponible en el caso.{' '}
           <button type="button" className="font-semibold underline cursor-pointer bg-transparent border-0 p-0 text-inherit"
             onClick={onVerPropuesta}>

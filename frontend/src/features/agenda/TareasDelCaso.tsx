@@ -42,8 +42,8 @@ export function TareasDelCaso({ caso, accesos }: { caso: Caso; accesos: number }
         </div>
         {puede && datos && (
           <div className="flex flex-wrap gap-2">
-            {puedePedir && <button type="button" className="casos-accion" onClick={() => setCreando('revision')}>Pedir una revisión</button>}
-            <button type="button" className="casos-accion" onClick={() => setCreando('tarea')}>Nueva tarea</button>
+            {puedePedir && <button type="button" className="boton-chico" onClick={() => setCreando('revision')}>Pedir una revisión</button>}
+            <button type="button" className="boton-chico" onClick={() => setCreando('tarea')}>Nueva tarea</button>
           </div>
         )}
       </div>

@@ -72,7 +72,7 @@ export function EstimacionDelHaber({ evaluada, via, alta, datos, onContinuar }: 
     <section aria-labelledby={titulo} className="surface derecho-estimacion">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="surface-icon" aria-hidden="true"><Calculator size={17} strokeWidth={1.8} /></span>
-        <h3 id={titulo} className="m-0 text-base font-semibold text-slate-900">Haber estimado</h3>
+        <h3 id={titulo} className="m-0 subtitulo text-slate-900">Haber estimado</h3>
         <StatusPill tone="prescribed">{benefits[via]}</StatusPill>
       </div>
 

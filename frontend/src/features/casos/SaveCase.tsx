@@ -56,13 +56,13 @@ export function NameDialog({ inicial, copia, onSave, onClose }: { inicial: strin
           <input id="caso-nombre" autoComplete="off" value={nombre} aria-invalid={Boolean(error)}
             aria-describedby={error ? 'caso-nombre-error' : 'caso-nombre-ayuda'}
             onChange={(event) => { setNombre(event.target.value); setError('') }}
-            className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
+            className="wizard-control" />
         </label>
-        <p id="caso-nombre-ayuda" className="m-0 text-xs text-slate-600">Usá una referencia interna, por ejemplo «Expediente 12». {copia ? 'La copia la llevás vos. El caso original no cambia.' : 'Lo ve tu estudio, salvo que después reserves el caso.'}</p>
+        <p id="caso-nombre-ayuda" className="m-0 text-sm text-slate-600">Usá una referencia interna, por ejemplo «Expediente 12». {copia ? 'La copia la llevás vos. El caso original no cambia.' : 'Lo ve tu estudio, salvo que después reserves el caso.'}</p>
         {error && <p id="caso-nombre-error" role="alert" className="callout-banner is-danger m-0">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="inicio-secundario" onClick={requestClose}>Cancelar</button>
-          <button type="submit" className="inicio-primario" aria-disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" className="boton" onClick={requestClose}>Cancelar</button>
+          <button type="submit" className="boton-principal" aria-disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </dialog>

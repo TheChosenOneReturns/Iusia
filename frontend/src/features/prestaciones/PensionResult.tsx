@@ -92,7 +92,7 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
       <div id="pension-veredicto" className="surface min-w-0 overflow-hidden scroll-mt-16">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="pension-result" ref={heading} tabIndex={-1} className="m-0 scroll-mt-5 text-sm font-semibold text-white/90">
+            <h2 id="pension-result" ref={heading} tabIndex={-1} className="placa-rotulo m-0 scroll-mt-5">
               Total de pensiones
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -117,39 +117,40 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
             {' · '}Datos <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
           </p>
+          {siguiente}
         </div>
 
         <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-3">
           <div className="verdict-kpi is-official">
-            <dt className="text-xs font-medium text-slate-600">Haber base del causante</dt>
+            <dt className="text-sm font-medium text-slate-600">Haber base del causante</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={result.haber_base} /></dd>
           </div>
           {result.ingreso_base !== undefined && (
             <div className="verdict-kpi is-official">
-              <dt className="text-xs font-medium text-slate-600">Ingreso base</dt>
+              <dt className="text-sm font-medium text-slate-600">Ingreso base</dt>
               <dd className="m-0 text-lg"><MoneyDisplay amount={result.ingreso_base} /></dd>
             </div>
           )}
           {result.meses_computados !== undefined && (
             <div className="verdict-kpi">
-              <dt className="text-xs font-medium text-slate-600">Meses computados</dt>
+              <dt className="text-sm font-medium text-slate-600">Meses computados</dt>
               <dd className="m-0 text-lg font-semibold tabular-amount text-slate-950">{result.meses_computados}</dd>
             </div>
           )}
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Suma de porcentajes legales</dt>
+            <dt className="text-sm font-medium text-slate-600">Suma de porcentajes legales</dt>
             <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">
               {percentage(result.porcentaje_legal_total)}
             </dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Prorrata</dt>
+            <dt className="text-sm font-medium text-slate-600">Prorrata</dt>
             <dd className="m-0 text-base font-semibold text-slate-950">
               {result.prorrata_aplicada ? 'Aplicada' : 'Sin prorrata'}
             </dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Topes de referencia (mín. / máx.)</dt>
+            <dt className="text-sm font-medium text-slate-600">Topes de referencia (mín. / máx.)</dt>
             <dd className="m-0 text-sm text-slate-700">
               <MoneyDisplay amount={result.haber_minimo} weight="normal" />
               {' / '}
@@ -158,14 +159,13 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
           </div>
           {result.total_mensual !== undefined && (
             <div className="verdict-kpi is-official">
-              <dt className="text-xs font-medium text-slate-600">Cobro del grupo en el mes de alta, {monthlyConcepts(result)}</dt>
+              <dt className="text-sm font-medium text-slate-600">Cobro del grupo en el mes de alta, {monthlyConcepts(result)}</dt>
               <dd className="m-0 text-lg"><a href="#pension-cobro-section"><MoneyDisplay amount={result.total_mensual} /></a></dd>
             </div>
           )}
         </dl>
       </div>
 
-      {siguiente}
 
       <SectionAnchorNav items={anchorItems} />
 
@@ -234,7 +234,7 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
                           {person.tiene_derecho ? 'Con derecho' : 'Sin derecho'}
                         </StatusPill>
                       </div>
-                      <p className="m-0 text-xs text-slate-700">{person.detalle}</p>
+                      <p className="m-0 text-sm text-slate-700">{person.detalle}</p>
                     </td>
                     <td data-label="Parte legal" className="text-end whitespace-nowrap tabular-amount text-slate-700">
                       {percentage(person.porcentaje_legal)}

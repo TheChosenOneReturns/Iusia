@@ -1,6 +1,8 @@
 import { expect, test } from './fixtures'
 
 test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera de vigencia', async ({ page }) => {
+  // Evalúa cuatro veces: con el servidor recién arrancado pasa los 30 segundos.
+  test.setTimeout(60_000)
   await page.goto('/derecho')
   const fecha = page.locator('#derecho-fecha')
   const nacimiento = page.locator('#derecho-nacimiento')

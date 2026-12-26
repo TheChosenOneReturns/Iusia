@@ -72,7 +72,7 @@ function moverse(evento: KeyboardEvent<HTMLInputElement>) {
   otro?.focus()
   otro?.select()
 }
-const control = 'wizard-control min-h-11 w-full min-w-0 rounded-md border px-2.5 py-1.5 text-sm text-slate-950'
+const control = 'wizard-control w-full min-w-0'
 
 /**
  * Libro mensual compacto (DESIGN.md §8.6, importación): una fila por mes con
@@ -153,21 +153,21 @@ export function MonthlyLedger({
         {confirmClear ? (
           <span className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-slate-700">{text.confirm(rows.length)}</span>
-            <button type="button" className="payment-ledger-danger" onClick={() => { onRemoveAll(); setConfirmClear(false) }}>
+            <button type="button" className="boton-chico is-peligro" onClick={() => { onRemoveAll(); setConfirmClear(false) }}>
               {text.clear}
             </button>
-            <button type="button" className="payment-ledger-ghost" onClick={() => setConfirmClear(false)}>Cancelar</button>
+            <button type="button" className="boton-chico" onClick={() => setConfirmClear(false)}>Cancelar</button>
           </span>
         ) : (
           rows.length > 1 && (
-            <button type="button" className="payment-ledger-ghost" onClick={() => setConfirmClear(true)}>
+            <button type="button" className="boton-chico" onClick={() => setConfirmClear(true)}>
               <Trash2 aria-hidden="true" size={14} /> {text.clear}
             </button>
           )
         )}
       </div>
       <TiraDeMeses filas={rows} lista={lista} onAbrir={() => setExpanded(true)} />
-      {hint && <p id={hintId} className="m-0 text-xs text-slate-600">{hint}</p>}
+      {hint && <p id={hintId} className="m-0 text-sm text-slate-600">{hint}</p>}
 
       <div className="payment-ledger-head" aria-hidden="true">
         <span>#</span>
@@ -290,7 +290,7 @@ export function MonthlyLedger({
                 {row.sac && (
                   <p className="payment-ledger-note">
                     Incluye {formatEnMoneda(row.sac, row.moneda)} de aguinaldo, que no entra en el promedio.{' '}
-                    <button type="button" className="payment-ledger-ghost" onClick={() => onEdit(row.id, { sac: undefined })}>
+                    <button type="button" className="boton-chico" onClick={() => onEdit(row.id, { sac: undefined })}>
                       No es aguinaldo
                     </button>
                   </p>
@@ -304,7 +304,7 @@ export function MonthlyLedger({
       </ol>
 
       {rows.length > visibleByDefault && !hasErrors && (
-        <button type="button" className="payment-ledger-toggle" aria-expanded={!collapsed} onClick={() => setExpanded(!expanded)}>
+        <button type="button" className="boton-texto payment-ledger-toggle" aria-expanded={!collapsed} onClick={() => setExpanded(!expanded)}>
           <ChevronDown aria-hidden="true" size={15} className={collapsed ? '' : 'rotate-180'} />
           {collapsed ? text.rest(rows.length - visibleByDefault) : text.first}
         </button>

@@ -185,7 +185,7 @@ function Meses({ meses, iguales, rotulos }: { meses: S['CambioMes'][]; iguales: 
         </div>
       )}
       {meses.length > MESES_VISIBLES && (
-        <button type="button" className="inicio-secundario justify-self-start" aria-expanded={todos} onClick={() => setTodos(!todos)}>
+        <button type="button" className="boton justify-self-start" aria-expanded={todos} onClick={() => setTodos(!todos)}>
           {todos ? `Ver los primeros ${MESES_VISIBLES}` : `Ver los ${meses.length} meses que cambian`}
         </button>
       )}

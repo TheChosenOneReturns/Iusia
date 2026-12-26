@@ -256,7 +256,7 @@ function HistoriaReviewDialog({
         <header className="historia-dialog-header">
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-0.5">
-              <h4 id={titleId} ref={headingRef} tabIndex={-1} className="m-0 text-lg font-bold text-slate-950">
+              <h4 id={titleId} ref={headingRef} tabIndex={-1} className="m-0 surface-heading">
                 {doc.formato === 'anses' ? 'Historia Laboral de ANSES' : doc.formato === 'generico' ? 'Documento con formato no reconocido' : 'No reconocimos el documento'}
               </h4>
               <p className="m-0 text-sm text-slate-700">
@@ -292,7 +292,7 @@ function HistoriaReviewDialog({
             </div>
 
             {review.paginas.length > 0 && (
-              <button type="button" className="historia-ver-original" aria-pressed={Boolean(visor)}
+              <button type="button" className="boton-chico" aria-pressed={Boolean(visor)}
                 onClick={original.alternar}>
                 <FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> {visor ? 'Ocultar el original' : 'Ver el original'}
               </button>
@@ -349,7 +349,7 @@ function HistoriaReviewDialog({
 
               {(nombrePropuesto || cesePropuesto) && (
                 <div className="historia-propuestas">
-                  <h5 className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-600">Datos del caso detectados</h5>
+                  <h5 className="m-0 subtitulo text-slate-700">Datos del caso detectados</h5>
                   {nombrePropuesto && (
                     <label className="flex min-h-10 items-start gap-2.5 text-sm">
                       <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarNombre} onChange={(event) => onUsarNombreChange(event.target.checked)} />
@@ -381,7 +381,7 @@ function HistoriaReviewDialog({
 
               {doc.empleos.length > 0 && (
                 <div className="grid gap-2">
-                  <h5 className="m-0 text-sm font-semibold text-slate-900">Qué figura en el documento ({doc.empleos.length})</h5>
+                  <h5 className="m-0 subtitulo text-slate-900">Qué figura en el documento ({doc.empleos.length})</h5>
                   <div tabIndex={0} role="region" aria-label="Empleos y actividades" className="historia-tabla-wrap">
                     <table className="w-full border-collapse text-sm">
                       <caption className="sr-only">Empleos y actividades de la Historia Laboral</caption>
@@ -421,11 +421,11 @@ function HistoriaReviewDialog({
                       onChange={(event) => setBusquedaServicios(event.target.value)}
                       placeholder="Filtrar por empleador o fecha…"
                       aria-label="Filtrar servicios por empleador o fecha"
-                      className="wizard-control min-h-9 rounded-md border px-2.5 py-1 text-sm"
+                      className="wizard-control is-chico"
                     />
                   </label>
                 </div>
-                <p className="m-0 text-xs text-slate-600">Salen de los meses con aportes del documento. Podés corregir fechas luego en el paso Servicios.</p>
+                <p className="m-0 text-sm text-slate-600">Salen de los meses con aportes del documento. Podés corregir fechas luego en el paso Servicios.</p>
               </div>
               <div tabIndex={0} role="region" aria-label="Servicios reconocidos" className="historia-tabla-wrap">
                 <table className="w-full border-collapse text-sm">
@@ -473,13 +473,13 @@ function HistoriaReviewDialog({
                         onChange={(event) => setBusquedaPagos(event.target.value)}
                         placeholder="Filtrar por empleador, mes o año…"
                         aria-label="Filtrar remuneraciones por empleador o período"
-                        className="wizard-control min-h-9 rounded-md border px-2.5 py-1 text-sm"
+                        className="wizard-control is-chico"
                       />
                     </label>
                     {visiblesPagosIds.length > 0 && visiblesPagosIds.length < doc.payments.length && (
                       <button
                         type="button"
-                        className={secondaryButton + ' min-h-9 px-3 py-1 text-xs'}
+                        className={'boton-chico'}
                         onClick={() => onSelect('payments', visiblesPagosIds, !todosVisiblesPagosElegidos)}
                       >
                         {todosVisiblesPagosElegidos ? `Quitar visibles (${visiblesPagosIds.length})` : `Elegir visibles (${visiblesPagosIds.length})`}
@@ -488,7 +488,7 @@ function HistoriaReviewDialog({
                     {porEmpleador.length > 1 && (
                       <button
                         type="button"
-                        className={secondaryButton + ' min-h-9 px-3 py-1 text-xs'}
+                        className={'boton-chico'}
                         onClick={toggleExpandirTodos}
                       >
                         {todosExpandidos ? 'Contraer todos' : `Expandir todos (${porEmpleador.length})`}
@@ -496,7 +496,7 @@ function HistoriaReviewDialog({
                     )}
                   </div>
                 </div>
-                <p className="m-0 text-xs text-slate-600">
+                <p className="m-0 text-sm text-slate-600">
                   {doc.formato === 'anses'
                     ? 'REM. IMP. SS de cada mes, agrupada por empleador. El S.A.C. va aparte y no entra en el promedio.'
                     : 'Revisá cada importe contra el original.'}
@@ -619,7 +619,7 @@ function HistoriaReviewDialog({
         <footer className="historia-dialog-footer grid gap-2.5">
           <HistoryConfirmation id={confirmId} soloRemuneraciones={soloRemuneraciones} conNombre={Boolean(nombrePropuesto && usarNombre)} />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="m-0 text-xs font-medium text-slate-700 tabular-amount">
+            <p className="m-0 text-sm font-medium text-slate-700 tabular-amount">
               {soloRemuneraciones
                 ? contar(pagosElegidos.length, 'remuneración elegida', 'remuneraciones elegidas')
                 : `${contar(serviciosElegidos.length, 'servicio', 'servicios')} · ${contar(pagosElegidos.length, 'remuneración elegida', 'remuneraciones elegidas')}`}
@@ -628,7 +628,7 @@ function HistoriaReviewDialog({
               <button type="button" className={secondaryButton} onClick={onDiscard}>
                 Descartar la lectura
               </button>
-              <button type="button" aria-describedby={confirmId} disabled={nothingSelected} className="inicio-primario" onClick={onConfirm}>
+              <button type="button" aria-describedby={confirmId} disabled={nothingSelected} className="boton-principal" onClick={onConfirm}>
                 {soloRemuneraciones ? 'Agregar las remuneraciones' : 'Agregar al caso'}
               </button>
             </div>
@@ -828,8 +828,8 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, onSicam, destaca
       <section id="historia-laboral" aria-labelledby="historia-laboral-titulo" className="historia-compacta">
         <span className="historia-compacta-icono"><FileUp aria-hidden="true" size={16} strokeWidth={1.8} /></span>
         <div className="grid min-w-0 gap-0.5">
-          <h3 id="historia-laboral-titulo" className="m-0 text-sm font-semibold text-slate-900">Historia Laboral</h3>
-          <p role="status" className="m-0 text-xs text-slate-700">{message || resumen || (soloRemuneraciones ? 'Importala para sumar las remuneraciones sin cargarlas a mano.' : 'Importala para sumar servicios y remuneraciones sin cargarlos a mano.')}</p>
+          <h3 id="historia-laboral-titulo" className="m-0 subtitulo text-slate-900">Historia Laboral</h3>
+          <p role="status" className="m-0 text-sm text-slate-700">{message || resumen || (soloRemuneraciones ? 'Importala para sumar las remuneraciones sin cargarlas a mano.' : 'Importala para sumar servicios y remuneraciones sin cargarlos a mano.')}</p>
         </div>
         <button ref={compactButton} type="button" className={secondaryButton + ' shrink-0'} onClick={() => setExpandido(true)}>
           {resumen ? 'Importar otra' : 'Importar la Historia Laboral'}
@@ -852,7 +852,7 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, onSicam, destaca
       >
         <span className="surface-icon"><FileUp aria-hidden="true" size={20} strokeWidth={1.75} /></span>
         <div className="grid min-w-0 gap-1">
-          <h3 id="historia-laboral-titulo" className="m-0 font-semibold text-slate-900">Importar la Historia Laboral</h3>
+          <h3 id="historia-laboral-titulo" className="m-0 subtitulo text-slate-900">Importar la Historia Laboral</h3>
           <HistoryPrivacyHelp id={helpId} dragging={dragging} soloRemuneraciones={soloRemuneraciones} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -864,7 +864,7 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, onSicam, destaca
               event.currentTarget.value = ''
               readFiles(files)
             }} />
-          <label htmlFor="historia-laboral-archivo" className={secondaryButton + ' inline-flex cursor-pointer items-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'} aria-disabled={reading}>
+          <label htmlFor="historia-laboral-archivo" className={secondaryButton + ' cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'} aria-disabled={reading}>
             Elegir el archivo
           </label>
           {reading && <button type="button" className={secondaryButton} onClick={cancelar}>Cancelar la lectura</button>}
@@ -890,7 +890,7 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, onSicam, destaca
             Historia Laboral lista · {soloRemuneraciones ? `${pagos.length} remuneraciones elegidas` : `${servicios.length} servicios y ${pagos.length} remuneraciones elegidos`}
           </span>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="inicio-primario" onClick={() => setModalOpen(true)}>Abrir revisión</button>
+            <button type="button" className="boton-principal" onClick={() => setModalOpen(true)}>Abrir revisión</button>
             <button type="button" className={secondaryButton} onClick={discardReview}>Descartar</button>
           </div>
         </div>

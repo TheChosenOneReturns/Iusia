@@ -19,7 +19,7 @@ function Lista({ tramos }: { tramos: readonly TramoDeMeses[] }) {
         </li>
       ))}
       {tramos.length > VISIBLES && (
-        <li className="self-center text-xs text-slate-600">
+        <li className="self-center text-sm text-slate-600">
           y {tramos.length - VISIBLES} más, {cuantos(sumaDeMeses(tramos.slice(VISIBLES)))}
         </li>
       )}
@@ -79,7 +79,7 @@ export function ControlDeServicios({ control, onCargarImportes }: ControlProps) 
   return (
     <section className="control-servicios" aria-labelledby={titulo}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={titulo} className="m-0 flex items-center gap-2 text-sm font-bold text-slate-950">
+        <h3 id={titulo} className="m-0 flex items-center gap-2 subtitulo text-slate-950">
           <CalendarSearch aria-hidden="true" size={16} strokeWidth={1.75} className="text-slate-600" />
           Qué cubren los servicios
         </h3>

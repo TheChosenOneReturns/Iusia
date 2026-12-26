@@ -41,7 +41,7 @@ const meses = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'}`
 function Tramos({ tramos }: { tramos: Opcion['tramos'] }) {
   if (!tramos.length) return null
   return (
-    <ul className="m-0 flex flex-wrap gap-1.5 p-0 text-xs" aria-label="Meses propuestos">
+    <ul className="m-0 flex flex-wrap gap-1.5 p-0 text-sm" aria-label="Meses propuestos">
       {tramos.map(({ desde, hasta, meses: cantidad }) => (
         <li key={desde} className="list-none rounded-md border border-slate-200 px-2 py-1 tabular-amount">
           {desde === hasta ? formatPeriodo(desde) : `${formatPeriodo(desde)} a ${formatPeriodo(hasta)}`} · {meses(cantidad)}
@@ -73,7 +73,7 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
               {opcion.requisitos_no_evaluados.map((requisito) => <li key={requisito}>{requisito}</li>)}
             </ul>
           )}
-          <p className="m-0 text-xs text-slate-600">
+          <p className="m-0 text-sm text-slate-600">
             {opcion.norma}
             {opcion.fuente_url && (
               <> · <a href={opcion.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a></>
@@ -87,7 +87,7 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
     <article className="surface grid content-start gap-3 p-4" aria-labelledby={`moratoria-${opcion.regimen}`} data-disponible={opcion.disponible || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-0.5">
-          <h3 id={`moratoria-${opcion.regimen}`} className="m-0 text-base font-semibold text-slate-900">{titulo}</h3>
+          <h3 id={`moratoria-${opcion.regimen}`} className="m-0 subtitulo text-slate-900">{titulo}</h3>
           <span className="text-xs text-slate-600">{subtitulo}</span>
         </div>
         <StatusPill tone={opcion.disponible ? 'positive' : 'prescribed'} icon={opcion.disponible ? CheckCircle2 : XCircle}>
@@ -96,13 +96,13 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
       </div>
       <p className="m-0 text-sm text-slate-700">{opcion.motivo}</p>
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        <div><dt className="text-xs text-slate-600">Meses que se pueden regularizar</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_disponibles}</dd></div>
-        <div><dt className="text-xs text-slate-600">En el plan</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_a_regularizar}</dd></div>
-        {opcion.valor_unidad && <div><dt className="text-xs text-slate-600">Valor de cada mes</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.valor_unidad)}</dd></div>}
-        {opcion.deuda && <div><dt className="text-xs text-slate-600">Deuda</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.deuda)}</dd></div>}
+        <div><dt className="text-sm text-slate-600">Meses que se pueden regularizar</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_disponibles}</dd></div>
+        <div><dt className="text-sm text-slate-600">En el plan</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_a_regularizar}</dd></div>
+        {opcion.valor_unidad && <div><dt className="text-sm text-slate-600">Valor de cada mes</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.valor_unidad)}</dd></div>}
+        {opcion.deuda && <div><dt className="text-sm text-slate-600">Deuda</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.deuda)}</dd></div>}
         {opcion.cuota && opcion.cuotas && (
           <div className="col-span-2">
-            <dt className="text-xs text-slate-600">Cuotas</dt>
+            <dt className="text-sm text-slate-600">Cuotas</dt>
             <dd className="m-0 font-semibold tabular-amount">
               {opcion.cuotas} de {formatPesos(opcion.cuota)}
               {opcion.cuota_sobre_haber && <span className="font-normal text-slate-700"> · {opcion.cuota_sobre_haber.replace('.', ',')} % del haber</span>}
@@ -111,7 +111,7 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
         )}
       </dl>
       {opcion.regimen === 'ley_24476' && opcion.meses_a_regularizar > 0 && (
-        <p className="m-0 text-xs text-slate-700">La deuda la determina ARCA con la categoría mínima de autónomos a junio de 1994; Iusia todavía no tiene esos valores cargados.</p>
+        <p className="m-0 text-sm text-slate-700">La deuda la determina ARCA con la categoría mínima de autónomos a junio de 1994; Iusia todavía no tiene esos valores cargados.</p>
       )}
       <Tramos tramos={opcion.tramos} />
       {opcion.requisitos_no_evaluados.length > 0 && (
@@ -122,7 +122,7 @@ function OpcionCard({ opcion }: { opcion: Opcion }) {
           </ul>
         </details>
       )}
-      <p className="m-0 text-xs text-slate-600">
+      <p className="m-0 text-sm text-slate-600">
         {opcion.norma}
         {opcion.fuente_url && (
           <> · <a href={opcion.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a></>
@@ -146,13 +146,14 @@ export function MoratoriaResult({ resultado, enfocar = true, onSumar }: {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <section aria-labelledby="moratoria-resumen" className="surface billetera grid gap-3">
-        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="billetera-titulo m-0">
+      <section aria-labelledby="moratoria-resumen" className="surface min-w-0 overflow-hidden"><div className="result-primary grid gap-3">
+        <p className="placa-rotulo m-0">Servicios para jubilarse</p>
+        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="placa-frase m-0">
           {resultado.meses_faltantes === 0
             ? 'Los servicios ya alcanzan los 30 años'
             : `Faltan ${meses(resultado.meses_faltantes)} con aportes`}
         </h2>
-        <p className="m-0 text-sm text-slate-700">
+        <p className="m-0 text-sm text-white/85">
           {resultado.meses_con_aportes} de {resultado.meses_exigidos} meses con aportes · {resultado.edad_al_solicitar} años al pedirla (se exigen {resultado.edad_exigida}).
         </p>
         <div className="moratoria-barra" role="img" aria-label={`${porcentaje} % con aportes; con el plan, ${conPlan} %`}>
@@ -160,13 +161,19 @@ export function MoratoriaResult({ resultado, enfocar = true, onSumar }: {
           <span className="moratoria-barra-plan" style={{ width: `${conPlan - porcentaje}%` }} />
         </div>
         {resultado.meses_faltantes > 0 && (
-          <p className="m-0 text-sm font-medium text-slate-900">
+          <p className="m-0 text-sm font-medium text-white">
             {resultado.meses_faltantes_tras_el_plan === 0
               ? `Con el plan se completan los ${meses(resultado.meses_faltantes)}.`
               : `Con los regímenes disponibles se cubren ${meses(cubiertos)}; siguen faltando ${meses(resultado.meses_faltantes_tras_el_plan)}.`}
           </p>
         )}
-      </section>
+        {resultado.servicios_propuestos.length > 0 && onSumar && (
+          <div data-guia="sumar-meses" className="placa-sigue no-print">
+            <button type="button" className="boton-principal is-on-ink" onClick={onSumar}>Sumar los meses del plan al caso</button>
+            <span className="placa-nota">Se agregan como servicios por moratoria y después recalculás el haber.</span>
+          </div>
+        )}
+      </div></section>
 
       <section aria-labelledby="moratoria-opciones" className="grid gap-3">
         <h2 id="moratoria-opciones" className="surface-heading m-0">Regímenes</h2>
@@ -181,13 +188,6 @@ export function MoratoriaResult({ resultado, enfocar = true, onSumar }: {
           <ul className="m-0 grid gap-1 ps-5 text-sm">
             {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
           </ul>
-        </div>
-      )}
-
-      {resultado.servicios_propuestos.length > 0 && onSumar && (
-        <div data-guia="sumar-meses" className="flex flex-wrap items-center gap-3">
-          <button type="button" className="inicio-primario" onClick={onSumar}>Sumar los meses del plan al caso</button>
-          <span className="text-sm text-slate-700">Se agregan como servicios por moratoria y después recalculás el haber.</span>
         </div>
       )}
 
@@ -330,7 +330,7 @@ export function MoratoriaPage() {
             hint="Hasta 120; ANSES fija cuántas según la evaluación." error={errores.cuotas} onChange={cambiar(setCuotas)} />
         </div>
         {calculo?.result.haber_inicial && (
-          <p className="m-0 text-xs text-slate-600">La cuota se compara con el haber calculado del caso ({formatPesos(calculo.result.haber_inicial)}).</p>
+          <p className="m-0 text-sm text-slate-600">La cuota se compara con el haber calculado del caso ({formatPesos(calculo.result.haber_inicial)}).</p>
         )}
         {errorApi && (
           <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
@@ -343,7 +343,7 @@ export function MoratoriaPage() {
         {plan.isError && (
           <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
         )}
-        <button type="submit" className="inicio-primario justify-self-end" aria-disabled={plan.isPending}>
+        <button type="submit" className="boton-principal justify-self-end" aria-disabled={plan.isPending}>
           {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}
         </button>
       </form>}>

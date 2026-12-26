@@ -9,21 +9,19 @@
 }
 @keyframes mesa-llega { from { opacity: 0; translate: 0 -0.75rem; } }
 
-.mesa-ficha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem 1.5rem; padding: 0.95rem clamp(1rem, 2.4vw, 1.5rem); border-radius: 1rem; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 9%, var(--surface-paper)); }
+.mesa-ficha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem 1.5rem; padding: 0.95rem clamp(1rem, 2.4vw, 1.5rem); border-radius: var(--radio-2); background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 9%, var(--surface-paper)); }
 .mesa-ficha dl { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; min-inline-size: 0; margin: 0; }
-.mesa-ficha dt { color: var(--text-muted); font-size: 0.8125rem; }
-.mesa-ficha dd { margin: 0; color: var(--text-primary); font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mesa-cambiar { display: inline-flex; align-items: center; gap: 0.45rem; min-block-size: 2.75rem; padding-inline: 1.1rem; border-radius: 99px; background: var(--surface-paper); color: var(--text-primary); font-weight: 600; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-.mesa-cambiar:hover { background: var(--action-primary); color: var(--color-on-primary); }
+.mesa-ficha dt { color: var(--text-muted); font-size: var(--letra-base); }
+.mesa-ficha dd { margin: 0; color: var(--text-primary); font-size: var(--letra-grande); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Con los datos abiertos, el importe acompaña al pie. */
-.mesa-lectura { position: sticky; z-index: 15; inset-block-end: 1rem; justify-self: end; display: flex; align-items: center; gap: 1.5rem; max-inline-size: 100%; padding: 0.55rem 0.6rem 0.55rem 1.35rem; border-radius: 1.1rem; color-scheme: dark; background: linear-gradient(135deg, var(--verdict-from), var(--verdict-to)); color: #fff; box-shadow: 0 1.25rem 2.5rem -1rem color-mix(in oklab, #170f36 72%, transparent); }
+.mesa-lectura { position: sticky; z-index: 15; inset-block-end: 1rem; justify-self: end; display: flex; align-items: center; gap: 1.5rem; max-inline-size: 100%; padding: 0.55rem 0.6rem 0.55rem 1.35rem; border-radius: var(--radio-3); color-scheme: dark; background: linear-gradient(135deg, var(--verdict-from), var(--verdict-to)); color: #fff; box-shadow: var(--sombra-2); }
 .mesa-lectura > span { display: grid; }
-.mesa-lectura small { color: var(--text-on-ink-soft); font-size: 0.8125rem; }
-.mesa-lectura b { font-family: var(--font-display); font-size: 1.55rem; font-weight: 420; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; transition: opacity var(--dur-base); }
+.mesa-lectura small { color: var(--text-on-ink-soft); font-size: var(--letra-chica); }
+.mesa-lectura b { font-family: var(--font-display); font-size: var(--letra-bloque); font-weight: 420; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; transition: opacity var(--dur-base); }
 .mesa-lectura[data-viejo] b { opacity: 0.45; }
-.mesa-lectura button { display: inline-flex; align-items: center; gap: 0.35rem; min-block-size: 2.75rem; padding-inline: 1.05rem; border-radius: 0.75rem; background: rgb(255 255 255 / 0.13); font-weight: 600; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
-.mesa-lectura button:hover:not(:disabled) { background: #fff; color: #1c1144; }
+.mesa-lectura button { display: inline-flex; align-items: center; gap: 0.35rem; min-block-size: 2.75rem; padding-inline: 1.05rem; border-radius: var(--radio-1); background: rgb(255 255 255 / 0.13); font-weight: 600; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
+.mesa-lectura button:hover:not(:disabled) { background: #fff; color: var(--tinta-pie); }
 .mesa-lectura button:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   .mesa-lectura { animation: mesa-sube 380ms var(--ease-out); }
@@ -49,9 +47,9 @@ html:has(.mesa-lectura) { scroll-padding-block-end: 6.5rem; }
 }
 @media (width < 40rem) {
   .mesa-ficha dl { display: grid; grid-template-columns: 1fr 1fr; inline-size: 100%; }
-  .mesa-cambiar { inline-size: 100%; justify-content: center; }
+
   .mesa-lectura { inline-size: 100%; justify-content: space-between; gap: 0.5rem; padding-inline-start: 1rem; }
-  .mesa-lectura b { font-size: 1.3rem; }
+  .mesa-lectura b { font-size: var(--letra-titulo); }
   .mesa-resultado h2[tabindex="-1"] { scroll-margin-block-start: 5.75rem; }
 }
 @media print { .mesa-resultado[data-viejo="espera"] { display: none; } }

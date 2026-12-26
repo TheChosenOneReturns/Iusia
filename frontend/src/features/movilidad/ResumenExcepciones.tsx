@@ -42,7 +42,7 @@ export function ResumenExcepciones({
       {!vacio && <><div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <SlidersHorizontal aria-hidden="true" size={16} className="shrink-0 text-slate-700" />
-          <h3 className="m-0 text-sm font-bold text-slate-900">{titulo}</h3>
+          <h3 className="m-0 subtitulo text-slate-900">{titulo}</h3>
         </div>
         <StatusPill tone={resumen.activos.length > 0 ? 'official' : 'prescribed'}>
           {resumen.activos.length > 0
@@ -52,13 +52,13 @@ export function ResumenExcepciones({
       </div>
 
       {resumen.activos.length === 0 ? (
-        <p className="m-0 text-xs text-slate-600">
+        <p className="m-0 text-sm text-slate-600">
           Sin excepciones activas: se aplican los parámetros por defecto.
         </p>
       ) : (
         <ul className="m-0 grid min-w-0 list-none gap-2 p-0">
           {resumen.activos.map((item) => (
-            <li key={item.clave} className="grid min-w-0 gap-0.5 rounded-md border border-slate-200 bg-paper p-2.5 text-xs">
+            <li key={item.clave} className="grid min-w-0 gap-0.5 rounded-md border border-slate-200 bg-paper p-2.5 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-slate-900">{item.titulo}</strong>
                 <StatusPill tone={item.tono}>{item.valor}</StatusPill>
@@ -79,13 +79,13 @@ export function ResumenExcepciones({
       </>}
 
       {avisoRestauracion && (
-        <p role="status" className="callout-banner is-info m-0 text-xs">
+        <p role="status" className="callout-banner is-info m-0 text-sm">
           {avisoRestauracion}
         </p>
       )}
 
       {resumen.restantes.length > 0 && !soloLectura && (
-        <details className="no-print group min-w-0 text-xs text-slate-700">
+        <details className="no-print group min-w-0 text-sm text-slate-700">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
             <ChevronDown aria-hidden="true" size={14} className="shrink-0 group-open:rotate-180" />
             {resumen.activos.length === 0 ? 'Sin ajustes especiales' : 'Otros ajustes'}: ver {resumen.restantes.length === 1 ? 'el que se puede activar' : `los ${resumen.restantes.length} que se pueden activar`}
@@ -102,7 +102,7 @@ export function ResumenExcepciones({
       )}
 
       {mostrarVersiones && (
-        <details className="no-print group min-w-0 text-xs text-slate-700">
+        <details className="no-print group min-w-0 text-sm text-slate-700">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
             <History aria-hidden="true" size={14} className="shrink-0" />
             Versiones previas de supuestos ({versiones.length})
@@ -119,7 +119,7 @@ export function ResumenExcepciones({
                 </div>
                 <button
                   type="button"
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-300 bg-paper px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50"
+                  className="boton-chico shrink-0"
                   onClick={() => onRestaurarVersion?.(version.id)}
                 >
                   <RotateCcw aria-hidden="true" size={13} /> Restaurar esta versión

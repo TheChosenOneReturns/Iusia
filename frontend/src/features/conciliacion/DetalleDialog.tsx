@@ -101,7 +101,7 @@ export function DetalleDialog({ leido, lectura, avisos, mesesCargados, onUsar, o
         <header className="historia-dialog-header">
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-0.5">
-              <h4 id={id + '-titulo'} ref={titulo} tabIndex={-1} className="m-0 text-lg font-bold text-slate-950">Revisar el detalle del beneficio</h4>
+              <h4 id={id + '-titulo'} ref={titulo} tabIndex={-1} className="m-0 surface-heading">Revisar el detalle del beneficio</h4>
               <p className="m-0 text-sm text-slate-700">Compará cada dato con el original y corregí lo que esté mal leído. Hasta que confirmes, no cambia nada.</p>
             </div>
             <button type="button" className="historia-dialog-close" onClick={requestClose} aria-label="Cerrar sin usar los datos">
@@ -109,7 +109,7 @@ export function DetalleDialog({ leido, lectura, avisos, mesesCargados, onUsar, o
             </button>
           </div>
           <div className="historia-toolbar">
-            <button type="button" className="historia-ver-original" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
+            <button type="button" className="boton-chico" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
               <FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> {original.visor ? 'Ocultar el original' : 'Ver el original'}
             </button>
           </div>
@@ -127,7 +127,7 @@ export function DetalleDialog({ leido, lectura, avisos, mesesCargados, onUsar, o
 
             {encontrados.length > 0 && (
               <section aria-labelledby={id + '-datos'} className="grid min-w-0 gap-2.5">
-                <h5 id={id + '-datos'} className="m-0 text-sm font-bold text-slate-900">Datos encontrados</h5>
+                <h5 id={id + '-datos'} className="m-0 subtitulo text-slate-900">Datos encontrados</h5>
                 <ul role="list" className="recibo-filas">
                   {encontrados.map((campo) => {
                     const nombre = camposDelDetalle[campo]
@@ -149,7 +149,7 @@ export function DetalleDialog({ leido, lectura, avisos, mesesCargados, onUsar, o
 
             {hayMeses && (
               <section aria-labelledby={id + '-meses'} className="grid min-w-0 gap-2.5">
-                <h5 id={id + '-meses'} className="m-0 text-sm font-bold text-slate-900">
+                <h5 id={id + '-meses'} className="m-0 subtitulo text-slate-900">
                   Meses encontrados: {leido.filas.length}
                 </h5>
                 <p className="m-0 text-sm text-slate-700">
@@ -218,7 +218,7 @@ export function DetalleDialog({ leido, lectura, avisos, mesesCargados, onUsar, o
           </div>
           <div className="historia-acciones justify-end">
             <button type="button" className={secondaryButton} onClick={requestClose}>Cancelar</button>
-            <button type="button" className="inicio-primario" disabled={Boolean(problema) || (!encontrados.length && !(hayMeses && conMeses))} onClick={usar}>
+            <button type="button" className="boton-principal" disabled={Boolean(problema) || (!encontrados.length && !(hayMeses && conMeses))} onClick={usar}>
               Usar estos datos
             </button>
           </div>

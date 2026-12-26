@@ -50,7 +50,7 @@ function Continuar({ calculation }: { calculation?: InitialCalculation }) {
           {!cumple && <StatusPill tone="danger">No cumple los requisitos: es una referencia</StatusPill>}
         </section>
       )}
-      <ShellLink to={result ? '/haber-inicial' : '/caso'} className="inicio-primario is-on-ink">
+      <ShellLink to={result ? '/haber-inicial' : '/caso'} className="boton-principal is-on-ink">
         {result
           ? <>Ver resultado <ArrowRight aria-hidden="true" size={16} /></>
           : abierto

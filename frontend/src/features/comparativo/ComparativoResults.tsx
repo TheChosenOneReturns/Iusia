@@ -1,6 +1,6 @@
 import '../../styles/comparativo.css'
 import { AlertTriangle, ArrowRight, ChevronDown, Info, Trophy, XCircle } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { Marcado } from '../../components/ui/Marcado'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -133,25 +133,25 @@ function Detalle({ resultado, escenario, caso, conPase, mayor, esMayor, esBaseEs
         <p className="m-0 text-sm text-slate-700">{escenario.descripcion}</p>
         <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-4">
           <div className="verdict-kpi is-official">
-            <dt className="text-xs font-medium text-slate-600">Capital</dt>
+            <dt className="text-sm font-medium text-slate-600">Capital</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={totales!.capital} /></dd>
           </div>
           <div className="verdict-kpi is-judicial">
-            <dt className="text-xs font-medium text-slate-600">Intereses</dt>
+            <dt className="text-sm font-medium text-slate-600">Intereses</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={totales!.intereses} /></dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Total</dt>
+            <dt className="text-sm font-medium text-slate-600">Total</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={totales!.total} /></dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Mayor quita del tope</dt>
+            <dt className="text-sm font-medium text-slate-600">Mayor quita del tope</dt>
             <dd className="m-0 flex flex-wrap items-center gap-2 text-lg">
               <span className="tabular-amount font-semibold">{tope!.quita_maxima.replace('.', ',')} %</span>
               {tope!.supera_umbral && <StatusPill tone="warning">Llega al 15 %</StatusPill>}
             </dd>
             {tope!.maxima && (
-              <dd className="m-0 text-xs text-slate-600">
+              <dd className="m-0 text-sm text-slate-600">
                 {formatPeriodo(tope!.maxima.periodo)}: <span className="whitespace-nowrap">{formatPesos(tope!.maxima.perdida)}</span> de{' '}
                 <span className="whitespace-nowrap">{formatPesos(tope!.maxima.base)}</span>
                 {!tope!.aplicado && ', sin descontar'}
@@ -175,7 +175,7 @@ function Detalle({ resultado, escenario, caso, conPase, mayor, esMayor, esBaseEs
         <StepTraceList steps={escenario.trazabilidad ?? []} />
         {conPase && (
           <div className="no-print flex flex-wrap items-center gap-3">
-            <ShellLink to="/liquidacion" state={{ ...pase, versionDatos: resultado.version_datos, escenario: escenario.nombre }} className="inicio-primario">
+            <ShellLink to="/liquidacion" state={{ ...pase, versionDatos: resultado.version_datos, escenario: escenario.nombre }} className="boton-principal">
               Liquidar este escenario <ArrowRight aria-hidden="true" size={16} />
             </ShellLink>
             {tope!.maxima && (
@@ -202,6 +202,7 @@ export function ComparativoResults({
   serieCobros,
   desactualizado = false,
   embedded = false,
+  entregar,
   onPersonalizarPropuesta,
 }: {
   resultado: ComparativoResultado
@@ -210,6 +211,8 @@ export function ComparativoResults({
   desactualizado?: boolean
   /** Dentro del expediente para imprimir: sin foco ni pases a Liquidación. */
   embedded?: boolean
+  /** «Entregar», en el renglón del título: encima de la placa, como en las demás pantallas. */
+  entregar?: ReactNode
   onPersonalizarPropuesta?: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -245,10 +248,16 @@ export function ComparativoResults({
 
   return (
     <div className="grid min-w-0 gap-5">
+      {entregar && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="surface-heading m-0">Resultado de la comparación</h2>
+          {entregar}
+        </div>
+      )}
       <section aria-labelledby="comparativo-veredicto" className="surface overflow-hidden">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 ref={heading} tabIndex={-1} id="comparativo-veredicto" className="m-0 text-sm font-semibold text-white/90">
+            <h2 ref={heading} tabIndex={-1} id="comparativo-veredicto" className="placa-rotulo m-0">
               {mayor ? 'El escenario que más paga' : 'Ningún escenario da retroactivo'}
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -280,7 +289,7 @@ export function ComparativoResults({
                   Contando el bono, lo que se cobra por mes <span className="whitespace-nowrap">{subeOBaja(conElBono, 'no cambia')}</span>.
                 </p>
               )}
-              <p className="m-0 text-xs text-white/80">
+              <p className="m-0 text-sm text-white/80">
                 Mayor importe calculado con los supuestos elegidos. No constituye recomendación profesional ni evalúa la viabilidad procesal del reclamo.
               </p>
             </>
@@ -296,7 +305,7 @@ export function ComparativoResults({
         <section role="note" className="callout-banner is-warning m-0 grid gap-1">
           <div className="flex items-center gap-2">
             <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
-            <h3 className="m-0 text-sm font-semibold">{advertenciaSerie.etiqueta}</h3>
+            <h3 className="m-0 subtitulo">{advertenciaSerie.etiqueta}</h3>
           </div>
           <p className="m-0 text-sm">{advertenciaSerie.descripcion}</p>
         </section>
@@ -314,7 +323,7 @@ export function ComparativoResults({
           {onPersonalizarPropuesta && !desactualizado && (
             <button
               type="button"
-              className="no-print min-h-10 rounded-lg border border-slate-300 bg-paper px-3 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50"
+              className="boton no-print"
               onClick={onPersonalizarPropuesta}
             >
               Duplicar o editar estos escenarios
@@ -380,7 +389,7 @@ export function ComparativoResults({
 
       <section aria-labelledby="comparativo-trazabilidad" className="surface grid gap-3 p-4 sm:p-6">
         <h2 id="comparativo-trazabilidad" className="surface-heading m-0">Lo que pagó ANSES</h2>
-        <p className="m-0 text-xs text-slate-600">
+        <p className="m-0 text-sm text-slate-600">
           Esta comparación contrasta el haber ordinario mensual. El suplemento del art. 125 bis, subsidios o bonos, pagos reconocidos, pagos a cuenta y el aporte al INSSJP se liquidan sin duplicaciones en Liquidación.
         </p>
         <StepTraceList steps={resultado.trazabilidad} />

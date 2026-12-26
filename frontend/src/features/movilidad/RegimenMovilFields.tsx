@@ -77,7 +77,7 @@ export function SerieDelCargo({ id, filas, errors, errorPath, disabled, base, ha
           {sinUsar === 1 ? 'se usa' : 'se usan'} acá.
         </p>
       )}
-      <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+      <button type="button" className={secondaryButton + ' justify-self-start'}
         onClick={() => agregar([{ periodo: '', monto: '' }])}
       >
         <Plus aria-hidden="true" size={16} /> Agregar un mes

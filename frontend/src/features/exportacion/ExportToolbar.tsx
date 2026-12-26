@@ -116,7 +116,7 @@ export function ExportToolbar({ buildReport, etapas = [], seccion }: {
   if (esUnaCopia) return null
   return (
     <div ref={root} className="entregar no-print">
-      <button ref={trigger} type="button" className="entregar-boton" aria-expanded={open} aria-controls={menuId}
+      <button ref={trigger} type="button" className="boton" aria-expanded={open} aria-controls={menuId}
         onClick={() => setOpen(!open)}>
         <Send aria-hidden="true" size={15} />
         Entregar

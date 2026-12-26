@@ -41,7 +41,7 @@ export function DetalleInput({ mesesCargados, disabled, onUsar }: {
     <section aria-labelledby="detalle-titulo" className="atajo-carga recibo-entrada">
       <span className="atajo-carga-icono" aria-hidden="true"><FileText size={18} strokeWidth={1.75} /></span>
       <div className="grid min-w-0 gap-0.5">
-        <h3 id="detalle-titulo" className="m-0 text-sm font-semibold text-slate-900">Leer el detalle del beneficio (PRPA)</h3>
+        <h3 id="detalle-titulo" className="m-0 subtitulo text-slate-900">Leer el detalle del beneficio (PRPA)</h3>
         <p id="detalle-ayuda" className="m-0 text-sm text-slate-700">
           Un PDF o una foto. El archivo se lee en tu navegador y no se guarda. ANSES no publica el formato: vas a poder decir qué es cada columna.
         </p>
@@ -55,7 +55,7 @@ export function DetalleInput({ mesesCargados, disabled, onUsar }: {
             leer(files)
           }} />
         <label htmlFor="detalle-archivo" aria-disabled={leyendo || disabled}
-          className={secondaryButton + ' inline-flex cursor-pointer items-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'}>
+          className={secondaryButton + ' cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'}>
           Elegir el documento
         </label>
         {leyendo && <button type="button" className={secondaryButton} onClick={cancelar}>Cancelar la lectura</button>}

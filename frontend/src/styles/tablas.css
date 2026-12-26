@@ -31,19 +31,19 @@
   inline-size: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
 }
 
 .data-table :is(th, td) { padding: 0.7rem 0.75rem; border-block-end: 1px solid var(--renglon); }
 .data-table :is(th, td):first-child { padding-inline-start: 0.5rem; }
-.data-table.is-compact :is(th, td) { padding-block: 0.375rem; font-size: 0.84375rem; }
+.data-table.is-compact :is(th, td) { padding-block: 0.375rem; font-size: var(--letra-chica); }
 
 .data-table thead { position: sticky; inset-block-start: 0; z-index: 2; }
 .data-table thead th {
   border-block-end: 1.5px solid color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 58%, transparent);
   background: var(--surface-paper);
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   vertical-align: bottom;
 }
@@ -63,7 +63,7 @@
   inset-inline-start: 0.75rem;
   inline-size: calc((100% - 9.75rem) * var(--p));
   block-size: 0.6rem;
-  border-radius: 99px;
+  border-radius: var(--radio-total);
   background:
     linear-gradient(to right, var(--barra) calc(var(--c, 1) * 100%), transparent 0),
     repeating-linear-gradient(-52deg, var(--barra) 0 2px, color-mix(in oklab, var(--barra) 30%, transparent) 2px 6px);
@@ -87,8 +87,8 @@
 /* Un año: un renglón que se abre, con sus meses en chico. */
 .data-table .fila-anio th { position: static; padding: 0 !important; background: var(--surface-paper); text-align: start; }
 .fila-anio button { display: flex; align-items: center; gap: 0.75rem; inline-size: 100%; min-block-size: 3.25rem; padding: 0.35rem 0.75rem 0.35rem 0.5rem; text-align: start; cursor: pointer; }
-.fila-anio strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 420; letter-spacing: -0.02em; }
-.fila-anio small { color: var(--text-muted); font-size: 0.8125rem; font-weight: 500; }
+.fila-anio strong { font-family: var(--font-display); font-size: var(--letra-titulo); font-weight: 420; letter-spacing: -0.02em; }
+.fila-anio small { color: var(--text-muted); font-size: var(--letra-chica); font-weight: 500; }
 .anio-tira { display: flex; align-items: end; gap: 2px; block-size: 1.6rem; margin-inline-start: auto; }
 .anio-tira i { inline-size: 0.4rem; border-radius: 1.5px 1.5px 0 0; background: color-mix(in oklab, var(--hue, var(--tone-accent-accent)) 46%, transparent); }
 .fila-anio svg { color: var(--text-muted); transition: rotate var(--dur-base) var(--ease-out); }
@@ -104,17 +104,17 @@
   .celda-norma :is([data-repetida], .celda-fuente) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .data-table td[data-cero] { color: var(--text-muted); }
-.planilla-nota { margin: 0; color: var(--text-muted); font-size: 0.8125rem; }
+.planilla-nota { margin: 0; color: var(--text-muted); font-size: var(--letra-base); }
 
-/* Los totales, sobre tinta como en la billetera. */
+/* Los totales, sobre tinta como en la placa. */
 .data-table tfoot { color-scheme: dark; }
-.data-table tfoot :is(th, td) { position: sticky; inset-block-end: 0; z-index: 2; border: 0; background: #1c1144; color: #fff; }
+.data-table tfoot :is(th, td) { position: sticky; inset-block-end: 0; z-index: 2; border: 0; background: var(--tinta-pie); color: #fff; }
 .data-table tfoot th[scope="row"] { inset-inline-start: 0; z-index: 3; }
-.data-table tfoot tr > :first-child { border-start-start-radius: 0.75rem; border-end-start-radius: 0.75rem; }
-.data-table tfoot tr > :last-child { border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; }
+.data-table tfoot tr > :first-child { border-start-start-radius: var(--radio-1); border-end-start-radius: var(--radio-1); }
+.data-table tfoot tr > :last-child { border-start-end-radius: var(--radio-1); border-end-end-radius: var(--radio-1); }
 /* La última puede estar solo en papel: la punta va en la última que se ve. */
 @media screen {
-  .table-card:not([data-all-columns]) .data-table tfoot tr > :not(.col-papel):not(:has(~ :not(.col-papel))) { border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; }
+  .table-card:not([data-all-columns]) .data-table tfoot tr > :not(.col-papel):not(:has(~ :not(.col-papel))) { border-start-end-radius: var(--radio-1); border-end-end-radius: var(--radio-1); }
 }
 
 /* El gráfico y su planilla: una pieza. Con lugar, uno al lado del otro y el gráfico acompaña al bajar. */
@@ -122,8 +122,8 @@
 .pliego[data-a-la-par] { container: none; }
 @media (width >= 78rem) {
   .pliego[data-a-la-par] { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); align-items: start; }
-  .pliego[data-a-la-par] > .lamina-grafico { position: sticky; inset-block-start: 5rem; order: 2; }
-  .pliego[data-a-la-par] .iusia-chart-svg { block-size: clamp(18rem, 100dvh - 24rem, 30rem); }
+  .pliego[data-a-la-par] > .lamina-grafico { position: sticky; inset-block-start: 8.25rem; order: 2; }
+  .pliego[data-a-la-par] .iusia-chart-svg { block-size: clamp(18rem, 100dvh - 27rem, 30rem); }
   .pliego[data-a-la-par] .data-table .col-p2 { display: table-cell; }
   .pliego[data-a-la-par] .columns-toggle { display: none; }
   .pliego[data-a-la-par] .data-table tbody td.con-barra { min-inline-size: 13rem; }
@@ -157,8 +157,8 @@
   inset-block: 1px;
   inset-inline-end: 1px;
   inline-size: 1.75rem;
-  border-start-end-radius: 0.625rem;
-  border-end-end-radius: 0.625rem;
+  border-start-end-radius: var(--radio-1);
+  border-end-end-radius: var(--radio-1);
   background: linear-gradient(to left, light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.45)), transparent);
   opacity: 0;
   pointer-events: none;
@@ -186,7 +186,7 @@
   gap: 0.375rem;
   margin: 0.5rem 0 0;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
 }
 
@@ -244,7 +244,7 @@
   }
 
   .table-card .data-table:not(.is-stackable) {
-    font-size: 0.875rem;
+    font-size: var(--letra-base);
   }
 
   /* En el teléfono la barra va debajo del importe. */
@@ -289,7 +289,7 @@
   margin-inline: -0.375rem;
   padding-inline: 0.375rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -326,11 +326,11 @@
   padding: 0;
   border: 1px solid var(--border-subtle);
   border-block-end: 0;
-  border-start-start-radius: 1.25rem;
-  border-start-end-radius: 1.25rem;
+  border-start-start-radius: var(--radio-3);
+  border-start-end-radius: var(--radio-3);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 -8px 32px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.5));
+  box-shadow: var(--sombra-3);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -349,7 +349,7 @@
   justify-self: center;
   inline-size: 2.5rem;
   block-size: 0.25rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--border-default);
 }
 
@@ -368,7 +368,7 @@
   block-size: 2.75rem;
   margin: -0.375rem -0.5rem 0 0;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -383,7 +383,7 @@
   display: grid;
   margin: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
+  border-radius: var(--radio-1);
   overflow: hidden;
 }
 
@@ -403,13 +403,13 @@
 
 .row-sheet-item dt {
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-base);
 }
 
 .row-sheet-item dd {
   margin: 0;
   color: var(--text-primary);
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
   text-align: end;
 }
 
@@ -418,7 +418,7 @@
 }
 
 .row-sheet-item.is-emphasis dd {
-  font-size: 1.125rem;
+  font-size: var(--letra-grande);
 }
 
 @media (min-width: 40rem) {
@@ -429,8 +429,8 @@
     block-size: 100dvh;
     border-block-end: 1px solid var(--border-subtle);
     border-inline-end: 0;
-    border-radius: 1.25rem 0 0 1.25rem;
-    box-shadow: -8px 0 32px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.5));
+    border-radius: var(--radio-3) 0 0 var(--radio-3);
+    box-shadow: var(--sombra-3);
   }
 
   .row-sheet-body {
@@ -575,7 +575,7 @@
   .data-table.is-stackable tbody th[scope="row"] {
     position: static;
     padding-block-end: 0.5rem;
-    font-size: 1rem;
+    font-size: var(--letra-media);
   }
 
   .data-table.is-stackable tbody td[data-label] {
@@ -591,7 +591,7 @@
     flex: none;
     color: var(--text-muted);
     font-family: var(--font-sans);
-    font-size: 0.75rem;
+    font-size: var(--letra-rotulo);
     font-weight: 500;
     text-align: start;
   }
@@ -610,7 +610,7 @@
 .data-table td.table-empty {
   padding-block: 1.5rem;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   text-align: center;
 }
 
@@ -713,11 +713,11 @@
      que entran en A4 apaisado con letra y márgenes más chicos y encabezados en dos líneas. */
   .data-table[data-wide] :is(th, td) {
     padding: 0.2rem 0.25rem;
-    font-size: 0.625rem;
+    font-size: 7.5pt;
   }
 
   .data-table[data-wide] thead th {
-    font-size: 0.5625rem;
+    font-size: 6.75pt;
     white-space: normal;
     vertical-align: bottom;
   }
@@ -728,7 +728,7 @@
 
   .data-table[data-wide] .status-pill {
     padding-inline: 0.25rem;
-    font-size: 0.5625rem;
+    font-size: 6.75pt;
     line-height: 1.15;
     white-space: normal;
     overflow-wrap: normal;
@@ -762,6 +762,10 @@
 
 @media print {
   .table-region > * { min-inline-size: 0 !important; }
+
+  /* En papel la letra va en puntos: con la de pantalla, una serie larga suma hojas. */
+  .data-table:not([data-wide]) :is(th, td) { padding-block: 0.3rem; font-size: 9pt; line-height: 1.35; }
+  .planilla-nota { margin: 0; font-size: 9pt; }
 
   /* Una fecha no se parte al medio. */
   .data-table tbody th[scope="row"]:not(.whitespace-nowrap) { overflow-wrap: break-word; }

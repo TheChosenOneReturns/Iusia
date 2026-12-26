@@ -61,7 +61,7 @@ export function Mesa({ mesa, id, datos, lectura, rehacer = 'Volver a calcular', 
           <dl>
             {datos.map((dato) => dato && <div key={dato.rotulo}><dt>{dato.rotulo}</dt><dd>{dato.valor}</dd></div>)}
           </dl>
-          <button type="button" className="mesa-cambiar" aria-expanded={false} aria-controls={`${id}-datos`} onClick={abrir}>
+          <button type="button" className="boton" aria-expanded={false} aria-controls={`${id}-datos`} onClick={abrir}>
             <PencilLine aria-hidden="true" size={16} strokeWidth={1.9} /> Cambiar datos
           </button>
         </div>

@@ -71,7 +71,7 @@ export function BonoPorEscenario({ resultado }: { resultado: ComparativoResultad
               </tbody>
             </table>
           </div>
-          <p className="m-0 text-xs text-slate-600">
+          <p className="m-0 text-sm text-slate-600">
             El bono es el que corresponde por decreto con cada haber; el que pagó ANSES está en el recibo. «Se cobra» suma el haber,
             el suplemento del 82 % del salario mínimo y el bono, en bruto. Si la sentencia manda descontar los bonos ya cobrados, se carga en Liquidación.
           </p>

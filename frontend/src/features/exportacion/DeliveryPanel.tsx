@@ -92,7 +92,7 @@ export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: 
       <div className="row-sheet-body">
         <span aria-hidden="true" className="row-sheet-handle" />
         <header className="row-sheet-header">
-          <h2 id="entrega-titulo" className="m-0 text-lg font-semibold text-slate-950">Entregar</h2>
+          <h2 id="entrega-titulo" className="m-0 surface-heading">Entregar</h2>
           <button type="button" className="row-sheet-close" onClick={requestClose} aria-label="Cerrar la entrega">
             <X aria-hidden="true" size={18} strokeWidth={1.9} />
           </button>
@@ -104,7 +104,7 @@ export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: 
             <AnimatedAsset name="exportado" state="entregado" />
             <p role="status" className="m-0 font-semibold text-slate-900">Planilla descargada</p>
             <p className="m-0 text-sm text-slate-700">{done}</p>
-            <button type="button" className="inicio-secundario" onClick={requestClose}>Listo</button>
+            <button type="button" className="boton" onClick={requestClose}>Listo</button>
           </div>
         ) : (
           <div className="grid gap-4 p-4">
@@ -127,7 +127,7 @@ export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: 
                 <input type="radio" name="alcance" checked={alcance === 'expediente'} disabled={sections.length === 0}
                   onChange={() => setAlcance('expediente')} aria-describedby="entrega-alcance-ayuda" /> Expediente técnico
               </label>
-              <p id="entrega-alcance-ayuda" className="m-0 text-xs text-slate-600">
+              <p id="entrega-alcance-ayuda" className="m-0 text-sm text-slate-600">
                 {alcance === 'resumen'
                   ? 'Una hoja para leer sin saber de cálculo previsional, con la misma versión que el expediente técnico.'
                   : sections.length === 0 ? 'Este resultado no se guarda en el expediente.' : `El expediente incluye ${sections.map((key) => sectionTitles[key]).join(', ')}, con sus parámetros.`}
@@ -152,7 +152,7 @@ export function DeliveryPanel({ buildReport, seccion, onClose }: { buildReport: 
             </div>
 
             {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
-            <button type="button" className="inicio-primario justify-self-stretch justify-center" onClick={() => void generate()} aria-disabled={busy}>
+            <button type="button" className="boton-principal justify-self-stretch justify-center" onClick={() => void generate()} aria-disabled={busy}>
               {busy ? 'Preparando…' : formato === 'pdf' ? botones[alcance] : 'Descargar la planilla'}
             </button>
           </div>

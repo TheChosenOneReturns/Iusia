@@ -17,7 +17,7 @@
   align-items: center;
   gap: 0.75rem;
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 500;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .personaje-grabado.is-on-ink {
-  --pg-badge-bg: var(--ink-night, #170f36);
+  --pg-badge-bg: var(--ink-night, var(--violeta-noche));
   --pg-aviso: #fbbf24;
   --pg-conexion: #fda4af;
 }

@@ -45,7 +45,7 @@ export function OtrasCajasFields({ value, onChange, errors, prefijo = '' }: {
         )
       })}
       {value.cajas.length < 5 && (
-        <button type="button" className="inline-flex min-h-11 items-center justify-self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+        <button type="button" className="boton"
           onClick={() => onChange({
             ...value, cajas: [...value.cajas, { id: Math.max(0, ...value.cajas.map(({ id }) => id)) + 1, caja: 'provincial', nombre: '', meses: '' }],
           })}>

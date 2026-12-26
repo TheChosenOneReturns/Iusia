@@ -27,7 +27,7 @@ export function MonedaDeLasAnteriores<T extends FilaConMoneda>({ filas, onChange
         <button type="button" className={secondaryButton} disabled={disabled} onClick={() => onChange(enLaMonedaDeSuMes(filas))}>
           Usar la moneda de cada mes
         </button>
-        <button type="button" className="payment-ledger-ghost" disabled={disabled}
+        <button type="button" className="boton-chico" disabled={disabled}
           onClick={() => onChange(filas.map((fila) => sinDecirSuMoneda(fila) ? { ...fila, moneda: 'pesos' } : fila))}>
           No, ya {cuantas === 1 ? 'está' : 'están'} en pesos
         </button>

@@ -137,7 +137,7 @@ export function CuentaCorriente({ casoId, onDescarga }: { casoId: string; onDesc
                   {(['pdf', 'xlsx'] as const).map((formato) => {
                     const bajando = descarga?.id === constancia.id && descarga.formato === formato
                     return (
-                      <button key={formato} type="button" className="cuenta-corriente-accion" disabled={Boolean(descarga)}
+                      <button key={formato} type="button" className="boton-chico" disabled={Boolean(descarga)}
                         aria-busy={bajando || undefined}
                         aria-label={`Descargar ${FORMATOS[formato]} de la constancia ${constancia.codigo_verificacion}`}
                         onClick={() => void descargar(constancia, formato)}>
@@ -148,13 +148,13 @@ export function CuentaCorriente({ casoId, onDescarga }: { casoId: string; onDesc
                       </button>
                     )
                   })}
-                  <button type="button" className="cuenta-corriente-accion"
+                  <button type="button" className="boton-chico"
                     aria-label={`Reproducir la constancia ${constancia.codigo_verificacion} con los datos de hoy`}
                     onClick={(evento) => abrir({ tipo: 'reproduccion', id: constancia.id }, evento.currentTarget)}>
                     <RotateCcw aria-hidden="true" size={15} strokeWidth={1.9} /> Reproducir
                   </button>
                   {comparable && (
-                    <button type="button" className="cuenta-corriente-accion"
+                    <button type="button" className="boton-chico"
                       aria-label={`Comparar la constancia ${constancia.codigo_verificacion} con otra de ${nombre.toLowerCase()}`}
                       onClick={(evento) => abrir({ tipo: 'comparacion', ...parInicial(lista, constancia) }, evento.currentTarget)}>
                       <GitCompareArrows aria-hidden="true" size={15} strokeWidth={1.9} /> Comparar
@@ -169,7 +169,7 @@ export function CuentaCorriente({ casoId, onDescarga }: { casoId: string; onDesc
           {avisoDescarga?.texto ?? ''}
         </p>
         {lista.length > VISIBLES && (
-          <button type="button" className="inicio-secundario justify-self-start" onClick={() => setTodas(!todas)} aria-expanded={todas}>
+          <button type="button" className="boton justify-self-start" onClick={() => setTodas(!todas)} aria-expanded={todas}>
             {todas ? 'Ver las últimas' : `Ver las ${lista.length} constancias`}
           </button>
         )}
@@ -209,7 +209,7 @@ function MarcoDePanel({ titulo, children, onCerrar }: { titulo: string; children
     <section aria-labelledby={id} className="cuenta-corriente-panel grid gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 id={id} ref={encabezado} tabIndex={-1} className="cuenta-corriente-panel-titulo m-0">{titulo}</h3>
-        <button type="button" className="cuenta-corriente-accion" onClick={onCerrar}>
+        <button type="button" className="boton-chico" onClick={onCerrar}>
           <X aria-hidden="true" size={15} strokeWidth={1.9} /> Cerrar
         </button>
       </div>
@@ -334,7 +334,7 @@ function PanelComparacion({ casoId, constancias, a, b, onElegir, onCerrar }: {
           Constancia A
           <div className="campo-desplegable">
             <select value={a} onChange={(evento) => onElegir(evento.target.value, b)}
-              className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+              className="wizard-control w-full min-w-0">
               {opciones.map((c) => <option key={c.id} value={c.id}>{rotuloDe(c)}</option>)}
             </select>
             <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
@@ -344,14 +344,14 @@ function PanelComparacion({ casoId, constancias, a, b, onElegir, onCerrar }: {
           Constancia B
           <div className="campo-desplegable">
             <select value={b} onChange={(evento) => onElegir(a, evento.target.value)}
-              className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+              className="wizard-control w-full min-w-0">
               {opciones.map((c) => <option key={c.id} value={c.id}>{rotuloDe(c)}</option>)}
             </select>
             <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
           </div>
         </label>
       </div>
-      <p className="m-0 text-xs text-slate-600">
+      <p className="m-0 text-sm text-slate-600">
         A: {quien(constanciaA)}, datos de {formatPeriodo(constanciaA.version_datos)}, motor {constanciaA.version_motor}.
         {' '}B: {quien(constanciaB)}, datos de {formatPeriodo(constanciaB.version_datos)}, motor {constanciaB.version_motor}.
       </p>

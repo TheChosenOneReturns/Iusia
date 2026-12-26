@@ -138,7 +138,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
         <header className="historia-dialog-header">
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-0.5">
-              <h4 id={id + '-titulo'} ref={titulo} tabIndex={-1} className="m-0 text-lg font-bold text-slate-950">Revisar el recibo</h4>
+              <h4 id={id + '-titulo'} ref={titulo} tabIndex={-1} className="m-0 surface-heading">Revisar el recibo</h4>
               {enLote && <p className="m-0 text-sm font-semibold text-slate-900">{enLote.referencia}</p>}
               <p className="m-0 text-sm text-slate-700">
                 {lectura ? 'Compará cada renglón con el original y corregí lo que esté mal leído.' : 'Cargá los renglones como figuran en el recibo, sin los totales.'}
@@ -150,7 +150,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
           </div>
           {paginas.length > 0 && (
             <div className="historia-toolbar">
-              <button type="button" className="historia-ver-original" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
+              <button type="button" className="boton-chico" aria-pressed={Boolean(original.visor)} onClick={original.alternar}>
                 <FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> {original.visor ? 'Ocultar el original' : 'Ver el original'}
               </button>
             </div>
@@ -176,7 +176,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
             </div>
 
             <section aria-labelledby={id + '-conceptos'} className="grid min-w-0 gap-2.5">
-              <h5 id={id + '-conceptos'} className="m-0 text-sm font-bold text-slate-900">Conceptos</h5>
+              <h5 id={id + '-conceptos'} className="m-0 subtitulo text-slate-900">Conceptos</h5>
               {error('conceptos') && <p className="m-0 text-sm font-medium text-rose-900">{error('conceptos')}</p>}
               <ul role="list" className="recibo-filas">
                 {draft.filas.map((fila, i) => {
@@ -205,7 +205,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
                         )}
                       </fieldset>
                       <div className="recibo-pie">
-                        <p className="m-0 text-xs text-slate-700">
+                        <p className="m-0 text-sm text-slate-700">
                           {pendiente && <TriangleAlert aria-hidden="true" size={13} className="recibo-alerta" />}
                           {clasificada?.motivo ?? fila.aviso ?? ''}
                           {clasificada?.norma && <span className="recibo-norma"> {clasificada.norma}</span>}
@@ -215,7 +215,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
                             <VerEnElOriginal pagina={fila.page} elegido={original.visor?.id === `c-${fila.id}`}
                               dato={`${fila.descripcion || `concepto ${n}`}, importe ${fila.monto}`} onVer={original.verDato(dato(fila))} />
                           )}
-                          <button type="button" className="recibo-quitar" aria-label={`Quitar el concepto ${n}${fila.descripcion ? `, ${fila.descripcion}` : ''}`}
+                          <button type="button" className="boton-chico" aria-label={`Quitar el concepto ${n}${fila.descripcion ? `, ${fila.descripcion}` : ''}`}
                             onClick={() => editar({ filas: draft.filas.filter((otra) => otra.id !== fila.id) })}>
                             <Trash2 aria-hidden="true" size={14} /> Quitar
                           </button>
@@ -225,7 +225,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
                   )
                 })}
               </ul>
-              <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+              <button type="button" className={secondaryButton + ' justify-self-start'}
                 onClick={() => editar({ filas: [...draft.filas, filaVacia(siguienteId.current++)] })}>
                 <Plus aria-hidden="true" size={16} /> Agregar un renglón
               </button>
@@ -315,11 +315,11 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
               {accionSecundaria}
             </button>
             {!consultado || sinConexion ? (
-              <button type="button" className="inicio-primario" onClick={() => (sinConexion ? void consulta.refetch() : clasificar())}>
+              <button type="button" className="boton-principal" onClick={() => (sinConexion ? void consulta.refetch() : clasificar())}>
                 {sinConexion ? 'Volver a intentar' : 'Clasificar los conceptos'}
               </button>
             ) : admiteCambio && (
-              <button type="button" className="inicio-primario" disabled={!puedeSumar} onClick={() => {
+              <button type="button" className="boton-principal" disabled={!puedeSumar} onClick={() => {
                 if (cobrado && resultado && puedeSumar) onSumar(cobrado, origenRecibo(draft, resultado, draft !== inicial, Boolean(choque)))
               }}>
                 {choque ? `Reemplazar ${mes}` : enLote ? 'Confirmar para el lote' : 'Sumar a los haberes percibidos'}

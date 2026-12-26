@@ -759,20 +759,20 @@ function PaymentsOnAccount({ imputacion, totalPagado }: { imputacion: Imputacion
       </DataTableRegion>
       <dl className="m-0 grid gap-3.5 sm:grid-cols-3">
         <div className="verdict-kpi is-judicial">
-          <dt className="text-xs font-medium text-slate-600">Intereses devengados con los pagos</dt>
+          <dt className="text-sm font-medium text-slate-600">Intereses devengados con los pagos</dt>
           <dd className="m-0 text-lg">{money(imputacion.intereses_devengados, 'semibold')}</dd>
         </div>
         <div className="verdict-kpi is-official">
-          <dt className="text-xs font-medium text-slate-600">Capital e intereses pendientes</dt>
+          <dt className="text-sm font-medium text-slate-600">Capital e intereses pendientes</dt>
           <dd className="m-0 text-sm text-slate-800">
             {money(imputacion.capital_pendiente)} + {money(imputacion.intereses_pendientes)}
           </dd>
         </div>
         <div className="verdict-kpi">
-          <dt className="text-xs font-medium text-slate-600">Saldo a cobrar</dt>
+          <dt className="text-sm font-medium text-slate-600">Saldo a cobrar</dt>
           <dd className="m-0 text-lg">{money(imputacion.saldo, 'semibold')}</dd>
           {imputacion.excedente && (
-            <dd className="m-0 text-xs font-semibold text-warning">Los pagos superan la deuda en {formatPesos(imputacion.excedente)}.</dd>
+            <dd className="m-0 text-sm font-semibold text-warning">Los pagos superan la deuda en {formatPesos(imputacion.excedente)}.</dd>
           )}
         </div>
       </dl>
@@ -809,7 +809,7 @@ function QuitasDelTope({ tope, onAbrir }: { tope: LiquidationResult['tope']; onA
   if (!tope.maxima) return null
   const { maxima, ultima } = tope
   const mes = (quita: QuitaDelTope, texto: string, conPorcentaje = true) => (
-    <dd className="m-0 text-xs text-slate-700">
+    <dd className="m-0 text-sm text-slate-700">
       {texto}{' '}
       <button type="button" className="text-link font-semibold underline underline-offset-2" onClick={() => onAbrir(quita.periodo)}
         aria-label={`${formatPeriodo(quita.periodo)}, ver el mes`}>
@@ -827,7 +827,7 @@ function QuitasDelTope({ tope, onAbrir }: { tope: LiquidationResult['tope']; onA
     <>
       {mes(maxima, 'Mayor quita en', false)}
       {ultima && ultima.periodo !== maxima.periodo && mes(ultima, 'Último mes,')}
-      <dd className="m-0 text-xs text-slate-600">Meses con quita: {mesesConQuita(tope.meses_con_quita, tope.meses_sobre_umbral)}.</dd>
+      <dd className="m-0 text-sm text-slate-600">Meses con quita: {mesesConQuita(tope.meses_con_quita, tope.meses_sobre_umbral)}.</dd>
     </>
   )
 }
@@ -922,7 +922,7 @@ export function LiquidationResults({
       <div id="liquidacion-veredicto" className="surface overflow-hidden scroll-mt-16">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="m-0 text-sm font-semibold text-white/90">{finalLabel}</h3>
+            <h3 className="placa-rotulo m-0">{finalLabel}</h3>
             <div className="flex flex-wrap gap-1.5">
               <StatusPill tone="ink">
                 Datos {formatPeriodo(result.version_datos)}
@@ -960,27 +960,27 @@ export function LiquidationResults({
 
         <dl className="verdict-kpis m-0 sm:grid-cols-2">
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Corte de prescripción</dt>
+            <dt className="text-sm font-medium text-slate-600">Corte de prescripción</dt>
             <dd className="m-0 text-sm font-semibold text-slate-900">
               Primer período vigente{' '}
               <time className="tabular-amount" dateTime={result.prescripcion.periodo_desde}>
                 {formatPeriodo(result.prescripcion.periodo_desde)}
               </time>
             </dd>
-            <dd className="m-0 text-xs text-slate-600">{result.prescripcion.criterio}</dd>
+            <dd className="m-0 text-sm text-slate-600">{result.prescripcion.criterio}</dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Tope del haber máximo</dt>
+            <dt className="text-sm font-medium text-slate-600">Tope del haber máximo</dt>
             <dd className="m-0 text-sm font-semibold text-slate-900">
               {result.tope.aplicado ? 'Aplica el tope' : 'Tope sin aplicar'} · Quita máxima{' '}
               <span className="tabular-amount whitespace-nowrap">{result.tope.quita_maxima.replace('.', ',')} %</span>
             </dd>
             <QuitasDelTope tope={result.tope} onAbrir={(periodo) => setPedido({ periodo })} />
             {regimeMonths.length > 0 && (
-              <dd className="m-0 text-xs text-slate-600">No recorta el haber del régimen especial.</dd>
+              <dd className="m-0 text-sm text-slate-600">No recorta el haber del régimen especial.</dd>
             )}
             {result.tope.supera_umbral && (
-              <dd className="m-0 mt-0.5 text-xs font-semibold text-warning">
+              <dd className="m-0 mt-0.5 text-sm font-semibold text-warning">
                 La quita alcanza el umbral informado.
               </dd>
             )}
@@ -999,7 +999,7 @@ export function LiquidationResults({
           <section role="note" className="report-print callout-banner is-warning m-0 grid gap-1">
             <div className="flex items-center gap-2">
               <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
-              <h3 className="m-0 text-sm font-semibold">{serieCobros.etiqueta}</h3>
+              <h3 className="m-0 subtitulo">{serieCobros.etiqueta}</h3>
             </div>
             <p className="m-0 text-sm">{serieCobros.descripcion}</p>
           </section>
@@ -1010,7 +1010,7 @@ export function LiquidationResults({
         <section id="liquidacion-advertencias" className="callout-banner is-warning scroll-mt-16">
           <div className="flex items-center gap-2">
             <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
-            <h3 className="m-0 text-sm font-semibold">Advertencias de la liquidación</h3>
+            <h3 className="m-0 subtitulo">Advertencias de la liquidación</h3>
           </div>
           <ul className="m-0 grid gap-1 ps-5">
             {result.advertencias.map((warning, index) => <li key={index}>{warning}</li>)}

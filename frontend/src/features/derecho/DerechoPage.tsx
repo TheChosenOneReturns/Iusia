@@ -204,13 +204,11 @@ function DerechoVerdict({
   const { estado, titulo, detalle, alternativa } = lecturaDerecho(result)
   const revisarPuam = alternativa?.prestacion === 'puam'
   const cumple = estado === 'cumple'
-  const variant = cumple ? 'is-cumple' : alternativa ? 'is-alternativa' : 'is-sin-derecho'
   const simular = cumple ? undefined : viaParaElHaber(result) as 'edad_avanzada' | 'jubilacion_ordinaria' | undefined
 
   return (
-    <section className={`surface derecho-veredicto ${variant}`} aria-labelledby="derecho-veredicto-titulo">
-      <div className="derecho-veredicto-grid">
-        <div className="grid min-w-0 gap-4">
+    <section className="surface min-w-0 overflow-hidden" aria-labelledby="derecho-veredicto-titulo">
+      <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill tone={cumple ? 'positive' : 'warning'} icon={cumple ? CheckCircle2 : ShieldAlert}>
@@ -219,43 +217,38 @@ function DerechoVerdict({
               <StatusPill tone="ink">{benefits[result.prestacion]}</StatusPill>
               {!alternativa && <StatusPill tone="ink">{viaLabels[result.via_acceso]}</StatusPill>}
             </div>
-            <span className="text-xs font-medium text-white/80 tabular-amount">
+            <span className="placa-nota tabular-amount">
               Evaluado al {formatIsoDate(result.fecha_evaluacion)}
             </span>
           </div>
 
-          <div className="grid gap-1.5">
-            <h2 id="derecho-veredicto-titulo" className="m-0 font-serif text-xl font-normal text-white sm:text-2xl">
-              {cumple ? <Marcado clave="derecho" espera={600}>{titulo}</Marcado> : titulo}
-            </h2>
-            <p className="m-0 text-sm text-white/90">{detalle}</p>
-          </div>
+          <h2 id="derecho-veredicto-titulo" className="placa-frase m-0">
+            {cumple ? <Marcado clave="derecho" espera={600}>{titulo}</Marcado> : titulo}
+          </h2>
+          <p className="m-0 text-sm text-white/90">{detalle}</p>
 
-          {apiEnv.mode === 'backend' && <div className="derecho-acciones no-print">
+          {apiEnv.mode === 'backend' && <div className="placa-sigue no-print">
             {revisarPuam && (
-              <button type="button" className="verdict-next-link is-principal" onClick={onRevisarPuam}>
+              <button type="button" className="boton-principal is-on-ink" onClick={onRevisarPuam}>
                 Revisar condiciones de la PUAM <ChevronDown aria-hidden="true" size={16} />
               </button>
             )}
             {cumple && (
-              <button type="button" className="verdict-next-link is-principal" onClick={() => onGoToHaber()}>
+              <button type="button" className="boton-principal is-on-ink" onClick={() => onGoToHaber()}>
                 Calcular primer haber con estos datos <ArrowRight aria-hidden="true" size={16} />
               </button>
             )}
             {simular && (
-              <button type="button" className="verdict-next-link" onClick={() => onGoToHaber(simular)}>
+              <button type="button" className="boton-texto is-on-ink" onClick={() => onGoToHaber(simular)}>
                 Simular {altNames[simular].toLowerCase()} <ArrowRight aria-hidden="true" size={15} />
               </button>
             )}
             {!cumple && result.puede_analizar_moratoria && (
-              <button type="button" className="verdict-next-link" onClick={onGoToMoratoria}>
+              <button type="button" className="boton-texto is-on-ink" onClick={onGoToMoratoria}>
                 <CalendarClock aria-hidden="true" size={15} /> Analizar moratoria con estos datos
               </button>
             )}
           </div>}
-        </div>
-
-        <EscudoDerechoSvg variant="veredicto" estado={estado} className="no-print justify-self-center" />
       </div>
     </section>
   )
@@ -278,7 +271,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="surface-icon" aria-hidden="true"><UserRound size={17} strokeWidth={1.8} /></span>
-            <h3 className="m-0 text-sm font-bold text-slate-900">Edad al evaluar</h3>
+            <h3 className="m-0 subtitulo text-slate-900">Edad al evaluar</h3>
           </div>
           <StatusPill tone={result.anios_faltantes_edad === 0 ? 'positive' : 'danger'}>
             {result.anios_faltantes_edad === 0 ? 'Cumple edad' : `Faltan ${plural(result.anios_faltantes_edad, 'año', 'años')}`}
@@ -301,7 +294,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
           />
         </div>
 
-        <p className="m-0 text-xs text-slate-700">
+        <p className="m-0 text-sm text-slate-700">
           {result.fecha_cumple_edad
             ? <>Cumple la edad exigida el <strong className="tabular-amount">{formatIsoDate(result.fecha_cumple_edad)}</strong>.</>
             : 'Alcanza la edad requerida a la fecha evaluada.'}
@@ -312,7 +305,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="surface-icon" aria-hidden="true"><Briefcase size={17} strokeWidth={1.8} /></span>
-            <h3 className="m-0 text-sm font-bold text-slate-900">Servicios computados</h3>
+            <h3 className="m-0 subtitulo text-slate-900">Servicios computados</h3>
           </div>
           <StatusPill tone={srv.anios_faltantes === 0 ? 'positive' : 'danger'}>
             {srv.anios_faltantes === 0 ? 'Cumple servicios' : `Faltan ${plural(srv.meses_faltantes, 'mes', 'meses')}`}
@@ -333,7 +326,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
           {pctCreditos > 0 && <span className="derecho-barra-credito" style={{ width: `${pctCreditos}%` }} />}
         </div>
 
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700 tabular-amount">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700 tabular-amount">
           <span>PC (antes de 07/1994): <strong>{srv.anios_pc}</strong></span>
           <span>PAP (desde 07/1994): <strong>{srv.anios_pap}</strong></span>
           {srv.anios_por_hijos > 0 && <span>Por hijos: <strong>+{srv.anios_por_hijos}</strong></span>}
@@ -362,13 +355,13 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
         return (
           <article key={alt.prestacion} id={`derecho-via-${alt.prestacion}`} aria-label={altNames[alt.prestacion]} tabIndex={-1} className="surface via-card grid scroll-mt-24 content-start gap-2.5 p-4" data-disponible={evaluada || undefined}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="m-0 text-sm font-bold text-slate-950">{altNames[alt.prestacion]}</h4>
+              <h4 className="m-0 subtitulo text-slate-950">{altNames[alt.prestacion]}</h4>
               <StatusPill tone={evaluada ? 'positive' : pendiente ? 'warning' : 'prescribed'}
                 icon={evaluada ? CheckCircle2 : pendiente ? Clock3 : XCircle}>
                 {evaluada ? 'Cumple lo evaluado' : pendiente ? 'A confirmar' : 'Faltan requisitos'}
               </StatusPill>
             </div>
-            <ul className="m-0 grid gap-1.5 ps-0 text-xs">
+            <ul className="m-0 grid gap-1.5 ps-0 text-sm">
               {requisitosDeVia(alt).map((req) => (
                 <li key={req.requisito} className="flex list-none items-start gap-2">
                   {req.cumple
@@ -382,7 +375,7 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
               ))}
             </ul>
             {alt.notas.length > 0 && (
-              <ul className="m-0 grid list-disc gap-1 ps-4 text-xs text-slate-600">
+              <ul className="m-0 grid list-disc gap-1 ps-4 text-sm text-slate-600">
                 {alt.notas.map((nota) => <li key={nota}>{nota}</li>)}
               </ul>
             )}
@@ -390,7 +383,7 @@ function DerechoAlternativas({ alternativas, periodo }: { alternativas: Alternat
               <ReferenciaPuam periodo={periodo} />
             )}
             <CondicionesVia via={alt} />
-            {alt.prestacion !== 'puam' && <p className="m-0 text-xs text-slate-600">
+            {alt.prestacion !== 'puam' && <p className="m-0 text-sm text-slate-600">
               {alt.norma}
               {alt.fuente_url?.startsWith('https://') && (
                 <> · <a href={alt.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
@@ -736,7 +729,7 @@ export function DerechoPage() {
       </div>
 
       {payRows.length > 0 && (
-        <p className="no-print m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
+        <p className="no-print m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
           Tenés <strong className="tabular-amount">{plural(payRows.length, 'remuneración cargada', 'remuneraciones cargadas')}</strong> para revisar antes de calcular el primer haber.
         </p>
       )}
@@ -748,16 +741,15 @@ export function DerechoPage() {
 
         <div className="derecho-cabecera-svg">
           <EscudoDerechoSvg
-            variant="carga"
             estado={evaluando ? 'evaluando' : 'preparando'}
             datosListos={datosListos}
             serviciosCargados={services.length > 0}
           />
           <div className="grid min-w-0 gap-1.5">
-            <h2 ref={tituloDelPaso} tabIndex={-1} className="m-0 scroll-mt-24 font-serif text-lg font-normal text-slate-950 outline-none">
+            <h2 ref={tituloDelPaso} tabIndex={-1} className="m-0 scroll-mt-24 surface-heading outline-none">
               {paso === 0 ? 'La persona' : 'Sus trabajos'}
             </h2>
-            {evaluando && <p className="m-0 text-xs text-slate-600">Verificando la edad, los años y las otras vías…</p>}
+            {evaluando && <p className="m-0 text-sm text-slate-600">Verificando la edad, los años y las otras vías…</p>}
           </div>
         </div>
         <FormSteps label="Pasos de la evaluación" labels={['La persona', 'Sus trabajos']} current={paso} />
@@ -868,7 +860,7 @@ export function DerechoPage() {
                 <div className="wizard-collection-info">
                   <span className="surface-icon"><Briefcase aria-hidden="true" size={18} strokeWidth={1.75} /></span>
                   <div className="grid min-w-0 gap-1">
-                    <h3 className="m-0 text-sm font-bold text-slate-950">
+                    <h3 className="m-0 subtitulo text-slate-950">
                       Servicios cargados ({services.length})
                     </h3>
                     <div className="wizard-collection-chips">
@@ -882,7 +874,7 @@ export function DerechoPage() {
                 <div className="wizard-collection-actions">
                   <button
                     type="button"
-                    className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                    className={secondaryButton}
                     onClick={() => {
                       addServiceRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                       setServicesOpen(true)
@@ -892,7 +884,7 @@ export function DerechoPage() {
                   </button>
                   <button
                     type="button"
-                    className="wizard-collection-toggle"
+                    className="boton-chico"
                     aria-expanded={showServicesList}
                     onClick={() => setServicesOpen(!showServicesList)}
                   >
@@ -1000,7 +992,7 @@ export function DerechoPage() {
               </div>
             </section>
           ) : (
-            <p className="m-0 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-xs text-slate-600">
+            <p className="m-0 rounded-lg border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-600">
               Podés evaluar sin cargar ninguno: dice cuántos años faltan y si corresponde la PUAM por la edad.
             </p>
           )}
@@ -1009,7 +1001,7 @@ export function DerechoPage() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                className={secondaryButton}
                 onClick={() => {
                   addServiceRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                   setServicesOpen(true)
@@ -1076,7 +1068,7 @@ export function DerechoPage() {
               {paso === 1 ? 'Atrás' : `Revisar ${plural(services.length, 'servicio', 'servicios')}`}
             </button>
           )}
-          <button type="submit" className="inicio-primario" disabled={evaluando || busyImport}>
+          <button type="submit" className="boton-principal" disabled={evaluando || busyImport}>
             {paso === 0 && services.length === 0 ? 'Continuar' : (
               <>
                 <ShieldCheck aria-hidden="true" size={17} />
@@ -1109,7 +1101,7 @@ export function DerechoPage() {
             Datos declarados: {solicitud?.afiliado.sexo === 'mujer' ? 'mujer' : 'varón'}, nacimiento {formatIsoDate(solicitud!.afiliado.fecha_nacimiento)}
             {' · '}{plural(solicitud?.servicios?.length ?? 0, 'servicio declarado', 'servicios declarados')}
           </p>
-          <h3 className="m-0 text-base font-semibold text-slate-900">
+          <h3 className="m-0 subtitulo text-slate-900">
             Edad y servicios · {benefits[resultado.prestacion]}
           </h3>
           <DerechoKpis result={resultado} />
@@ -1165,7 +1157,7 @@ export function DerechoPage() {
             >
               <div className="grid gap-4 p-4 sm:p-6">
                 {resultado.advertencias.length > 0 && (
-                  <ul className="callout-banner is-warning m-0 grid gap-1 ps-6 text-xs">
+                  <ul className="callout-banner is-warning m-0 grid gap-1 ps-6 text-sm">
                     {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
                   </ul>
                 )}
@@ -1179,7 +1171,7 @@ export function DerechoPage() {
             </HaberModulo>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-600">
+          <div className="flex items-center gap-2 text-sm text-slate-600">
             <Clock3 aria-hidden="true" size={14} />
             <span>Consulta orientativa. ANSES verifica la documentación y resuelve el otorgamiento.</span>
           </div>

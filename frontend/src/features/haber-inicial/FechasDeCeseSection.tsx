@@ -73,7 +73,7 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
   return (
     <div className="grid min-w-0 gap-4">
       <div className="fechas-cese-veredicto" data-mejor={mejor ? (mejor.cargada ? 'cargada' : 'otra') : 'ninguna'}>
-        <h3 ref={heading} tabIndex={-1} className="m-0 flex items-center gap-2 text-sm font-semibold">
+        <h3 ref={heading} tabIndex={-1} className="m-0 flex items-center gap-2 subtitulo">
           {mejor ? <Trophy aria-hidden="true" size={16} /> : <XCircle aria-hidden="true" size={16} />}
           {mejor
             ? mejor.cargada ? 'La fecha cargada es la que más paga' : `Conviene cesar el ${formatIsoDate(mejor.fecha_cese)}`
@@ -129,7 +129,7 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
         <div className="grid gap-4 pt-3">
           {resultado.fechas.map((fecha) => (
             <section key={fecha.fecha_cese} aria-label={`Cese el ${formatIsoDate(fecha.fecha_cese)}`} className="grid gap-2">
-              <h4 className="m-0 text-sm font-semibold text-slate-900">
+              <h4 className="m-0 subtitulo text-slate-900">
                 Cese el {formatIsoDate(fecha.fecha_cese)} · alta en {formatPeriodo(fecha.periodo_alta)}
               </h4>
               <StepTraceList steps={fecha.trazabilidad} />
@@ -180,7 +180,7 @@ export function FechasDeCeseSection({ request }: { request?: Request }) {
       {estado.fase !== 'hecho' && (
         <div className="flex flex-wrap items-center gap-3 no-print">
           <button type="button" onClick={() => void comparar()} aria-disabled={estado.fase === 'calculando'}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60">
+            className="boton-principal">
             <CalendarClock aria-hidden="true" size={16} />
             {estado.fase === 'calculando' ? 'Comparando fechas…' : 'Comparar fechas de cese'}
           </button>

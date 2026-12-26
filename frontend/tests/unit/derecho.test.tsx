@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -171,7 +171,10 @@ describe('Derecho a jubilarse (/derecho)', () => {
     }))
     expect(await screen.findByText('Cumple lo evaluado')).toBeInTheDocument()
     expect(screen.getByText(/Para saber cuánto cobraría falta la base/)).toBeVisible()
-    expect(document.querySelector('.derecho-svg[data-estado="cumple"]')).not.toBeNull()
+    // El veredicto va en la placa de todas las pantallas, con lo que sigue adentro.
+    const placa = screen.getByRole('region', { name: /Cumple los requisitos evaluados/ }).querySelector<HTMLElement>('.result-primary')
+    expect(placa).not.toBeNull()
+    expect(within(placa!).getByRole('button', { name: /Calcular primer haber/ })).toBeVisible()
     expect(screen.getByRole('heading', { name: /Cumple los requisitos evaluados para jubilación ordinaria/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Calcular primer haber con estos datos/ }))

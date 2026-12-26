@@ -50,10 +50,10 @@ export function TopesDelHaber({ topes, alternativa }: { topes: readonly TopeDelH
   const otros = topes.filter((tope) => !visibles.includes(tope))
   return (
     <section className="grid min-w-0 gap-2.5" aria-label={`Topes del haber inicial de ${alternativa}`}>
-      <h3 className="m-0 text-base font-semibold text-slate-900">Topes del haber inicial</h3>
+      <h3 className="m-0 subtitulo text-slate-900">Topes del haber inicial</h3>
       {visibles.length > 0 ? (
         <>
-          <p className="m-0 text-xs text-slate-600">Cada tope se mide sacándolo y dejando los demás: las pérdidas no se suman entre sí.</p>
+          <p className="m-0 text-sm text-slate-600">Cada tope se mide sacándolo y dejando los demás: las pérdidas no se suman entre sí.</p>
           <div className="comparativo-tabla-wrap">
             <table className="data-table comparativo-tabla">
               <caption className="sr-only">Topes que cambian el haber inicial de {alternativa}</caption>

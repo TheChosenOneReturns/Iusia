@@ -85,7 +85,7 @@ const primerCaso: Recorrido = {
       texto: 'El haber se rehace en el acto. Probá vos: al seguir, el ejemplo vuelve a quedar como estaba.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .fundamento-boton', abre: '#haber-veredicto .fundamento-boton', muestra: 'dialog[data-guiado]', recorre: 'dialog[data-guiado] .fundamento-formula, dialog[data-guiado] .fundamento-norma, dialog[data-guiado] .fundamento-criterios',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto [data-fundamento]', abre: '#haber-veredicto [data-fundamento]', muestra: 'dialog[data-guiado]', recorre: 'dialog[data-guiado] .fundamento-formula, dialog[data-guiado] .fundamento-norma, dialog[data-guiado] .fundamento-criterios',
       titulo: 'Cada número se puede defender', capitulo: 'Entender',
       texto: '«Ver fundamento» muestra la cuenta, la norma en que se apoya y los criterios que conviene revisar.',
     },
@@ -94,7 +94,7 @@ const primerCaso: Recorrido = {
       texto: 'Requisitos, cobro del mes, otras vías y la cuenta paso a paso. Se abre solo lo que hace falta mirar.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: '¿Y después?', capitulo: 'Seguir',
+      ruta: '/haber-inicial', objetivo: '#haber-veredicto .placa-sigue', recorre: '#haber-veredicto .placa-sigue > a, #haber-veredicto .placa-sigue > button', titulo: '¿Y después?', capitulo: 'Seguir',
       texto: 'Desde acá se lleva el haber a hoy, se comparan reclamos o se controla lo que otorgó ANSES. Los datos pasan solos.',
     },
     {
@@ -102,7 +102,7 @@ const primerCaso: Recorrido = {
       texto: 'Muestra en qué etapa está y permite guardarlo. Un caso tuyo se guarda solo, como borrador, mientras lo cargás.',
     },
     {
-      ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', abre: '.pagina-encabezado .entregar-boton', incluye: '.pagina-encabezado .entregar-menu', recorre: '.pagina-encabezado .entregar-opcion', titulo: 'Entregalo', capitulo: 'Entregar',
+      ruta: '/haber-inicial', objetivo: '.pagina-encabezado .entregar', abre: '.pagina-encabezado .entregar > button', incluye: '.pagina-encabezado .entregar-menu', recorre: '.pagina-encabezado .entregar-opcion', titulo: 'Entregalo', capitulo: 'Entregar',
       texto: 'En PDF o Excel, con las normas. Un caso guardado lleva además un código para que cualquiera compruebe el cálculo.',
     },
   ],
@@ -159,8 +159,8 @@ export const porPantalla: Record<string, Recorrido> = {
     titulo: 'El haber inicial',
     pasos: [
       { objetivo: '#haber-veredicto .result-primary', opcional: true, titulo: 'Primero, la conclusión', texto: 'El haber y si cumple los requisitos. Si algo no se cumple, el importe es solo una referencia.' },
-      { objetivo: '#haber-veredicto .fundamento-boton', opcional: true, titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
-      { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', opcional: true, titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES.' },
+      { objetivo: '#haber-veredicto [data-fundamento]', opcional: true, titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
+      { objetivo: '#haber-veredicto .placa-sigue', recorre: '#haber-veredicto .placa-sigue > a, #haber-veredicto .placa-sigue > button', opcional: true, titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES.' },
       { objetivo: 'main .state-empty', opcional: true, titulo: 'Todavía no hay un cálculo', texto: 'El haber se calcula al terminar la carga del caso, en el paso «Revisión».' },
     ],
   },
@@ -247,7 +247,7 @@ export const enVivo: Record<string, Recorrido> = {
       { campos: { 'derecho.paso': 0 }, objetivo: `${FORM_DERECHO} .paso-panel`, escribe: 'persona', titulo: 'Quién es', texto: 'La fecha a la que se evalúa, el sexo y el nacimiento. Con eso ya se controla la edad.' },
       { campos: { 'derecho.paso': 1 }, objetivo: `${FORM_DERECHO} .paso-panel`, hoja: true, escribe: 'trabajos', titulo: 'Sus trabajos', texto: 'Con la Historia Laboral se completan solos. También se cargan a mano o desde una planilla.' },
       { objetivo: `${FORM_DERECHO} button[type="submit"]`, tocar: 'Evaluar', titulo: 'Y se evalúa', texto: 'Los sueldos no hacen falta para saber si tiene derecho.' },
-      { espera: 'Evaluando el derecho…', objetivo: '.derecho-veredicto', titulo: 'La respuesta', texto: 'Si ya cumple y por qué vía. Si no llega, dice qué le falta y qué otra salida tiene.' },
+      { espera: 'Evaluando el derecho…', objetivo: '[aria-labelledby="derecho-veredicto-titulo"]', titulo: 'La respuesta', texto: 'Si ya cumple y por qué vía. Si no llega, dice qué le falta y qué otra salida tiene.' },
       { objetivo: '.derecho-estimacion', opcional: true, titulo: 'Y cuánto cobraría', texto: 'Con un promedio alcanza para una estimación. El cálculo completo sigue con estos mismos datos.' },
     ],
   },
@@ -313,7 +313,7 @@ export const enVivo: Record<string, Recorrido> = {
       { vista: moduloDelHaber('fechas-cese-section'), objetivo: '#fechas-cese-section button', tocar: 'Comparar', titulo: '¿Y si deja de trabajar otro mes?', texto: 'La fecha de cese cambia el índice que actualiza los sueldos. Iusia prueba los doce meses anteriores.' },
       { espera: 'Probando cada fecha…', vista: moduloDelHaber('fechas-cese-section'), objetivo: '.cese-grafico', titulo: 'Un mes puede cambiar el haber', texto: 'Cada columna es una fecha: recorrelas y leé arriba cuánto cambia. Las rayadas todavía no cumplen los requisitos.' },
       { vista: moduloDelHaber('remuneraciones-section'), objetivo: '#remuneraciones-section', opcional: true, titulo: 'Los sueldos que entraron', texto: 'Cada uno con su coeficiente y su importe actualizado. Se bajan en Excel, listos para presentar.' },
-      { objetivo: '#haber-veredicto .verdict-next', recorre: '#haber-veredicto .verdict-next-link', titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES. Los datos pasan solos.' },
+      { objetivo: '#haber-veredicto .placa-sigue', recorre: '#haber-veredicto .placa-sigue > a, #haber-veredicto .placa-sigue > button', titulo: 'Cómo sigue', texto: 'Llevá el haber a hoy, compará reclamos o controlá lo que otorgó ANSES. Los datos pasan solos.' },
     ],
   },
   '/conciliacion': {

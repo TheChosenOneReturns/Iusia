@@ -30,7 +30,7 @@ function ReclamoCard({ criterio, grupo, sobre }: { criterio: Criterio; grupo: st
   return (
     <article className="surface reclamo-card grid content-start gap-3 p-4" aria-labelledby={id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 id={id} className="m-0 text-base font-semibold text-slate-900">{criterionLabels[criterio.criterio]}</h3>
+        <h3 id={id} className="m-0 subtitulo text-slate-900">{criterionLabels[criterio.criterio]}</h3>
         {criterio.alcanza_umbral !== undefined && (
           <StatusPill tone={criterio.alcanza_umbral ? 'warning' : 'prescribed'}>
             {thresholdText(criterio)}
@@ -39,15 +39,15 @@ function ReclamoCard({ criterio, grupo, sobre }: { criterio: Criterio; grupo: st
       </div>
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-xs text-slate-600">{texto.sinTope}</dt>
+          <dt className="text-sm text-slate-600">{texto.sinTope}</dt>
           <dd className="m-0"><MoneyDisplay amount={criterio.haber} /></dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-600">Diferencia por mes</dt>
+          <dt className="text-sm text-slate-600">Diferencia por mes</dt>
           <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(criterio.diferencia)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-600">{sobre === 'pension' ? texto.quita : lossLabel(criterio)}</dt>
+          <dt className="text-sm text-slate-600">{sobre === 'pension' ? texto.quita : lossLabel(criterio)}</dt>
           <dd className="m-0 font-semibold tabular-amount">{percentText(criterio.quita)}</dd>
         </div>
       </dl>
@@ -77,7 +77,7 @@ function EquivalenciaCard({ criterio, grupo, anios }: { criterio: Criterio; grup
   return (
     <article className="surface reclamo-card grid content-start gap-3 p-4" aria-labelledby={id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h4 id={id} className="m-0 text-base font-semibold text-slate-900">{criterionLabels[criterio.criterio]}</h4>
+        <h4 id={id} className="m-0 subtitulo text-slate-900">{criterionLabels[criterio.criterio]}</h4>
         {criterio.respaldo && (
           <StatusPill tone={criterio.respaldo === 'camara_federal' ? 'judicial' : 'warning'} icon={Gavel}>
             {supportLabels[criterio.respaldo]}
@@ -86,23 +86,23 @@ function EquivalenciaCard({ criterio, grupo, anios }: { criterio: Criterio; grup
       </div>
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <div>
-          <dt className="text-xs text-slate-600">Haber con esta lectura</dt>
+          <dt className="text-sm text-slate-600">Haber con esta lectura</dt>
           <dd className="m-0"><MoneyDisplay amount={criterio.haber} /></dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-600">Diferencia por mes</dt>
+          <dt className="text-sm text-slate-600">Diferencia por mes</dt>
           <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(criterio.diferencia)}</dd>
         </div>
         {equivalentes && (
           <div>
-            <dt className="text-xs text-slate-600">Años para la PC y la PAP</dt>
+            <dt className="text-sm text-slate-600">Años para la PC y la PAP</dt>
             <dd className="m-0 font-semibold tabular-amount">
               {equivalentes} {anios !== undefined && <span className="text-xs font-normal text-slate-600">en lugar de {anios}</span>}
             </dd>
           </div>
         )}
         <div>
-          <dt className="text-xs text-slate-600">Quita sobre la PC y la PAP</dt>
+          <dt className="text-sm text-slate-600">Quita sobre la PC y la PAP</dt>
           <dd className="m-0 font-semibold tabular-amount">{percentText(criterio.quita)}</dd>
         </div>
       </dl>
@@ -168,7 +168,7 @@ export function ReclamosPosibles({ criterios, id = 'reclamos', sobre = 'haber', 
       {equivalencias.length > 0 && (
         <section aria-labelledby={`${id}-equivalencia`} className="grid min-w-0 gap-3">
           <div className="grid gap-1">
-            <h3 id={`${id}-equivalencia`} className="m-0 text-base font-semibold text-slate-900">
+            <h3 id={`${id}-equivalencia`} className="m-0 subtitulo text-slate-900">
               Años diferenciales equivalentes en la PC y la PAP
             </h3>
             <p className="m-0 text-sm text-slate-700 prose-measure">

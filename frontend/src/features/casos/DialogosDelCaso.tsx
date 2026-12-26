@@ -83,21 +83,21 @@ function RevisarCambios({ conflicto }: { conflicto: Conflicto }) {
                     ))}
                   </tbody>
                 </table>
-                {mas > 0 && <p className="m-0 text-xs text-slate-600">Y {mas} {mas === 1 ? 'dato más' : 'datos más'}.</p>}
+                {mas > 0 && <p className="m-0 text-sm text-slate-600">Y {mas} {mas === 1 ? 'dato más' : 'datos más'}.</p>}
               </section>
             ))}
           </div>
           <ul role="list" className="cambios-opciones">
             <li>
-              <button type="button" className="inicio-primario" aria-disabled={busy} onClick={() => void decidir('aparte')}>Guardar lo mío aparte</button>
+              <button type="button" className="boton-principal" aria-disabled={busy} onClick={() => void decidir('aparte')}>Guardar lo mío aparte</button>
               <span>Quedan los dos: lo tuyo como «{aparte}».</span>
             </li>
             <li>
-              <button type="button" className="inicio-secundario" aria-disabled={busy} onClick={() => void decidir('mio')}>Reemplazar con lo mío</button>
+              <button type="button" className="boton" aria-disabled={busy} onClick={() => void decidir('mio')}>Reemplazar con lo mío</button>
               <span>La versión guardada se pierde, salvo los cálculos con constancia.</span>
             </li>
             <li>
-              <button type="button" className="inicio-secundario" aria-disabled={busy} onClick={() => void decidir('guardado')}>Usar la guardada</button>
+              <button type="button" className="boton" aria-disabled={busy} onClick={() => void decidir('guardado')}>Usar la guardada</button>
               <span>Se descarta lo que cambiaste en tu pantalla.</span>
             </li>
           </ul>
@@ -154,10 +154,10 @@ function SalirDelCaso({ pregunta }: { pregunta: PreguntaDeSalida }) {
           </div>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Volver al caso</button>
-            <button type="button" className="inicio-secundario" onClick={() => pregunta.responder(true)}>Seguir sin guardar</button>
+            <button type="button" className="boton" onClick={cerrar}>Volver al caso</button>
+            <button type="button" className="boton" onClick={() => pregunta.responder(true)}>Seguir sin guardar</button>
             {puede && !conflicto && (
-              <button type="button" className="inicio-primario" aria-disabled={busy} onClick={() => void guardar()}>{busy ? 'Guardando…' : enCopia ? 'Guardar una copia y seguir' : 'Guardar y seguir'}</button>
+              <button type="button" className="boton-principal" aria-disabled={busy} onClick={() => void guardar()}>{busy ? 'Guardando…' : enCopia ? 'Guardar una copia y seguir' : 'Guardar y seguir'}</button>
             )}
           </div>
         </div>

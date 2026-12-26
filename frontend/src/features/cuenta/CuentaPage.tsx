@@ -41,7 +41,7 @@ import { NewPassword } from '../acceso/AccesoPages'
 import { passwordOk } from '../acceso/password'
 
 const suscripcionLabels = { prueba: 'Período de prueba', activa: 'Activa', vencida: 'Vencida', cancelada: 'Cancelada' } as const
-const control = 'wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950'
+const control = 'wizard-control'
 const mensaje = (problema: unknown, otro: string) => problema instanceof Error && problema.message ? problema.message : otro
 const DIA = 86_400_000
 
@@ -98,8 +98,8 @@ function Renombrar({ id, label, inicial, onGuardar }: { id: string; label: strin
         <input id={id} value={nombre} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => { setNombre(event.target.value); setError('') }} className={control} />
       </label>
-      <button type="submit" className="inicio-secundario" aria-disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
-      {error && <p id={`${id}-error`} role="alert" className="m-0 w-full text-sm text-red-800">{error}</p>}
+      <button type="submit" className="boton" aria-disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+      {error && <p id={`${id}-error`} role="alert" className="m-0 w-full text-sm text-rose-900">{error}</p>}
     </form>
   )
 }
@@ -173,7 +173,7 @@ function CambiarContrasena() {
       <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Crear una contraseña">
         <NewPassword id="contrasena-nueva" label="Contraseña nueva" value={nueva} onChange={(value) => { setNueva(value); setError('') }} />
         {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
-        <button type="submit" className="inicio-secundario justify-self-start" aria-disabled={busy}>{busy ? 'Creando…' : 'Crear la contraseña'}</button>
+        <button type="submit" className="boton justify-self-start" aria-disabled={busy}>{busy ? 'Creando…' : 'Crear la contraseña'}</button>
       </form>
     )
   }
@@ -187,7 +187,7 @@ function CambiarContrasena() {
       </label>
       <NewPassword id="contrasena-nueva" label="Contraseña nueva" value={nueva} onChange={(value) => { setNueva(value); setError('') }} />
       {error && <p role="alert" className="callout-banner is-danger m-0 cuenta-ancho-completo">{error}</p>}
-      <button type="submit" className="inicio-secundario justify-self-start cuenta-ancho-completo" aria-disabled={busy}>{busy ? 'Cambiando…' : 'Cambiar la contraseña'}</button>
+      <button type="submit" className="boton justify-self-start cuenta-ancho-completo" aria-disabled={busy}>{busy ? 'Cambiando…' : 'Cambiar la contraseña'}</button>
     </form>
   )
 }
@@ -302,7 +302,7 @@ function Estudio() {
               <span className="flex items-center gap-2">
                 <StatusPill tone={persona.rol === 'titular' ? 'official' : 'prescribed'}>{persona.rol === 'titular' ? 'Titular' : 'Integrante'}</StatusPill>
                 {titular && persona.rol !== 'titular' && (
-                  <button type="button" className="casos-accion" onClick={() => void quitar(persona)} aria-label={`Quitar a ${persona.nombre}`}>
+                  <button type="button" className="boton-chico" onClick={() => void quitar(persona)} aria-label={`Quitar a ${persona.nombre}`}>
                     {quitando === persona.id ? 'Confirmar' : 'Quitar'}
                   </button>
                 )}
@@ -310,7 +310,7 @@ function Estudio() {
             </li>
           ))}
         </ul>
-        {quitando && <p role="status" className="m-0 text-xs text-slate-600">Sus casos pasan a tu nombre, sus tareas pendientes quedan sin responsable y se cierra su sesión. Tocá «Confirmar» para seguir.</p>}
+        {quitando && <p role="status" className="m-0 text-sm text-slate-600">Sus casos pasan a tu nombre, sus tareas pendientes quedan sin responsable y se cierra su sesión. Tocá «Confirmar» para seguir.</p>}
       </Seccion>
 
       {titular && (
@@ -324,7 +324,7 @@ function Estudio() {
                     <strong className="truncate text-slate-900">{invitacion.correo}</strong>
                     <span className="text-xs text-slate-600">vence el {formatIsoDate(invitacion.vence.slice(0, 10))}</span>
                   </span>
-                  <button type="button" className="casos-accion" onClick={() => void cancelar(invitacion)} aria-label={`Cancelar la invitación a ${invitacion.correo}`}>Cancelar</button>
+                  <button type="button" className="boton-chico" onClick={() => void cancelar(invitacion)} aria-label={`Cancelar la invitación a ${invitacion.correo}`}>Cancelar</button>
                 </li>
               ))}
             </ul>
@@ -336,8 +336,8 @@ function Estudio() {
                 <input id="invitar-correo" type="email" inputMode="email" autoComplete="off" value={correo} aria-invalid={Boolean(error)}
                   onChange={(event) => { setCorreo(event.target.value); setError('') }} className={control} />
               </label>
-              <button type="submit" className="inicio-secundario"><MailPlus aria-hidden="true" size={16} /> Invitar</button>
-              {error && <p role="alert" className="m-0 w-full text-sm text-red-800">{error}</p>}
+              <button type="submit" className="boton"><MailPlus aria-hidden="true" size={16} /> Invitar</button>
+              {error && <p role="alert" className="m-0 w-full text-sm text-rose-900">{error}</p>}
             </form>
           ) : (
             <p className="m-0 text-sm text-slate-700">Con la suscripción vencida no se puede invitar.</p>
@@ -373,7 +373,7 @@ function CampoDeIdentidad({ id, valor, onValor }: { id: string; valor: string; o
         <input ref={campo} id={`${id}-correo`} type="email" inputMode="email" autoComplete="off" value={valor} aria-describedby={`${id}-correo-ayuda`}
           onChange={(event) => onValor(event.target.value)} className={control} />
       </label>
-      <p id={`${id}-correo-ayuda`} className="m-0 text-xs text-slate-600">Tu cuenta no tiene contraseña: escribí {sesion.usuario.correo}. Puede que te pidamos volver a ingresar con Google.</p>
+      <p id={`${id}-correo-ayuda`} className="m-0 text-sm text-slate-600">Tu cuenta no tiene contraseña: escribí {sesion.usuario.correo}. Puede que te pidamos volver a ingresar con Google.</p>
     </div>
   )
 }
@@ -439,20 +439,20 @@ function DescargarTodo() {
       {!exportable ? (
         <p className="m-0 text-sm text-slate-700">En la demostración no hay nada para descargar: tus casos no se guardan en un servidor.</p>
       ) : !abierto ? (
-        <button ref={boton} type="button" id="cuenta-copia-abrir" className="inicio-secundario justify-self-start"
+        <button ref={boton} type="button" id="cuenta-copia-abrir" className="boton justify-self-start"
           onClick={() => { setAbierto(true); setEstado(undefined) }}>
           Descargar una copia
         </button>
       ) : (
         <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Descargar todo lo del estudio">
           <CampoDeIdentidad id="copia" valor={identidad} onValor={(valor) => { setIdentidad(valor); setError('') }} />
-          <p className="m-0 text-xs text-slate-600">
+          <p className="m-0 text-sm text-slate-600">
             Es un ZIP con una planilla que lista los casos y los clientes, y un archivo por caso. No trae los PDF ni las fotos que leíste: Iusia no los guarda.
           </p>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="inicio-secundario" disabled={preparando} onClick={() => { setAbierto(false); setIdentidad(''); setError('') }}>Cancelar</button>
-            <button type="submit" className="inicio-primario" aria-disabled={preparando}>{preparando ? 'Preparando la copia…' : 'Descargar'}</button>
+            <button type="button" className="boton" disabled={preparando} onClick={() => { setAbierto(false); setIdentidad(''); setError('') }}>Cancelar</button>
+            <button type="submit" className="boton-principal" aria-disabled={preparando}>{preparando ? 'Preparando la copia…' : 'Descargar'}</button>
           </div>
         </form>
       )}
@@ -506,7 +506,7 @@ function DarDeBaja({ onDescargar }: { onDescargar: () => void }) {
         </p>
       )}
       {!abierto ? (
-        <button ref={boton} type="button" className="inicio-secundario justify-self-start" onClick={() => setAbierto(true)}>Quiero dar de baja la cuenta</button>
+        <button ref={boton} type="button" className="boton justify-self-start" onClick={() => setAbierto(true)}>Quiero dar de baja la cuenta</button>
       ) : (
         <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Dar de baja la cuenta">
           <CampoDeIdentidad id="baja" valor={identidad} onValor={(valor) => { setIdentidad(valor); setError('') }} />
@@ -516,8 +516,8 @@ function DarDeBaja({ onDescargar }: { onDescargar: () => void }) {
           </label>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="inicio-secundario" onClick={() => { setAbierto(false); setError('') }}>Cancelar</button>
-            <button type="submit" className="inicio-primario is-danger" aria-disabled={busy}>{busy ? 'Dando de baja…' : 'Dar de baja'}</button>
+            <button type="button" className="boton" onClick={() => { setAbierto(false); setError('') }}>Cancelar</button>
+            <button type="submit" className="boton-principal is-peligro" aria-disabled={busy}>{busy ? 'Dando de baja…' : 'Dar de baja'}</button>
           </div>
         </form>
       )}
@@ -577,9 +577,9 @@ function ElegirAnimaciones() {
         ))}
       </fieldset>
       {!movimientoPermitido() ? (
-        <p role="status" className="m-0 text-xs text-slate-600">Tu sistema pide reducir el movimiento: las animaciones quedan quietas igual.</p>
+        <p role="status" className="m-0 text-sm text-slate-600">Tu sistema pide reducir el movimiento: las animaciones quedan quietas igual.</p>
       ) : elegida === 'automaticas' && (
-        <p role="status" className="m-0 text-xs text-slate-600">
+        <p role="status" className="m-0 text-sm text-slate-600">
           {modo === 'liviano'
             ? 'Ahora están livianas: esta computadora va lenta con los dibujos. Elegí «Completas» si los querés igual.'
             : 'Ahora están completas.'}
@@ -621,7 +621,7 @@ function PreferenciaSonido() {
         <input type="checkbox" role="switch" className="interruptor" checked={activo} onChange={(event) => setActivo(event.target.checked)}
           aria-describedby="cuenta-sonido-ayuda" />
       </label>
-      <button type="button" className="inicio-secundario preferencia-sonido-probar" onClick={() => setGolpe((n) => n + 1)} disabled={!activo}>
+      <button type="button" className="boton preferencia-sonido-probar" onClick={() => setGolpe((n) => n + 1)} disabled={!activo}>
         <Mazo golpe={golpe} tamano={52} /> Probar
       </button>
     </div>
@@ -715,7 +715,7 @@ export function CuentaPage() {
             </li>
           </ul>
         </div>
-        <button type="button" className="cuenta-portada-salir" onClick={() => void salir()}>
+        <button type="button" className="boton is-on-ink cuenta-portada-salir" onClick={() => void salir()}>
           <LogOut aria-hidden="true" size={16} strokeWidth={1.9} /> Salir
         </button>
       </header>
@@ -740,7 +740,7 @@ export function CuentaPage() {
           <Seccion id="cuenta-perfil" titulo="Perfil" icono={UserRound} detalle="Cómo te ven en el estudio y en los casos que guardás.">
             <Renombrar id="cuenta-nombre" label="Nombre y apellido" inicial={sesion.usuario.nombre}
               onGuardar={async (nombre) => { await conSesion((repo) => repo.cuenta.modificar(nombre)); await refrescar(); showToast('Cambiaste tu nombre.') }} />
-            <p className="m-0 text-xs text-slate-600">El correo ({sesion.usuario.correo}) no se puede cambiar por ahora.</p>
+            <p className="m-0 text-sm text-slate-600">El correo ({sesion.usuario.correo}) no se puede cambiar por ahora.</p>
           </Seccion>
           <Seccion id="cuenta-retrato" titulo="Retrato" icono={CircleUserRound}
             detalle="Tu foto en Iusia: un retrato grabado, como los de los billetes, o tus iniciales. Se recuerda en este equipo.">
@@ -759,8 +759,8 @@ export function CuentaPage() {
             detalle={venceSesion ? `Esta sesión vence ${venceSesion}. Después, Iusia te pide ingresar de nuevo.` : 'Cada sesión dura 12 horas.'}>
             {session.vencer ? (
               <div className="grid gap-1.5">
-                <p className="m-0 text-xs text-slate-600">Solo para probar con el servidor de demostración.</p>
-                <button type="button" className="inicio-secundario justify-self-start"
+                <p className="m-0 text-sm text-slate-600">Solo para probar con el servidor de demostración.</p>
+                <button type="button" className="boton justify-self-start"
                   onClick={() => { session.vencer?.(); showToast('La sesión venció: la próxima acción pide reingresar.', 'info') }}>
                   <ShieldAlert aria-hidden="true" size={16} /> Vencer la sesión
                 </button>

@@ -125,7 +125,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
             Cargá los servicios y las remuneraciones, marcá el régimen de cada servicio y llegá hasta la revisión. No hace falta saber
             de antemano qué régimen conviene: dejá «Régimen general».
           </p>
-          <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
+          <Link to="/caso" className="boton-principal justify-self-start">Ir a la carga del caso</Link>
         </div>
       ) : (
         <Mesa mesa={mesa} id="encuadre"
@@ -181,18 +181,18 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           {encuadre.isError && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={encuadre.isPending}>
+          <button type="submit" className="boton-principal justify-self-end" aria-disabled={encuadre.isPending}>
             {encuadre.isPending ? 'Comparando…' : 'Comparar regímenes'}
           </button>
         </form>}>
       {resultado && (
         <section aria-labelledby="encuadre-resultado" className="grid min-w-0 gap-4">
-          <div className="surface billetera grid gap-3">
-            {apiEnv.mode === 'mock' && (
-              <p className="callout-banner is-warning m-0">Resultado de demostración: las vías y los importes son los del ejemplo fijo del contrato.</p>
-            )}
-            <h2 id="encuadre-resultado" ref={titulo} tabIndex={-1} className="m-0 text-sm font-semibold text-white/90">Vías posibles</h2>
-            <p className="billetera-titulo is-frase m-0">{resultado.resumen}</p>
+          {apiEnv.mode === 'mock' && (
+            <p className="callout-banner is-warning m-0">Resultado de demostración: las vías y los importes son los del ejemplo fijo del contrato.</p>
+          )}
+          <div className="surface min-w-0 overflow-hidden"><div className="result-primary grid gap-3">
+            <h2 id="encuadre-resultado" ref={titulo} tabIndex={-1} className="placa-rotulo m-0">Vías posibles</h2>
+            <p className="placa-frase m-0">{resultado.resumen}</p>
             <ul aria-label="Servicios por clase" className="m-0 flex flex-wrap gap-1.5 p-0 text-sm list-none">
               {resultado.clases.map((clase) => (
                 <li key={clase.clase + (clase.regimen ?? '')} className="wizard-chip tabular-amount">
@@ -201,15 +201,15 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
               ))}
             </ul>
             {resultado.no_aplican.map(({ codigo, motivo }) => <p key={codigo} className="callout-banner is-warning m-0 text-sm">{motivo}</p>)}
-            <ul className="m-0 grid list-disc gap-1 ps-5 text-sm text-slate-700">
+            <ul className="placa-nota m-0 grid list-disc gap-1 ps-5">
               {resultado.advertencias.map((advertencia) => <li key={advertencia}>{advertencia}</li>)}
             </ul>
-          </div>
+          </div></div>
           {errorDeEleccion && <p role="alert" className="callout-banner is-danger m-0">{mensajeLegible(errorDeEleccion)}</p>}
           <div className="moratoria-opciones">
             {vias.map((via) => (
               <ViaDelEncuadre key={via.codigo} via={via} mayor={via.codigo === resultado.mayor_haber} tope={tope} accion={via.solicitud && (
-                <button type="button" className="no-print inline-flex min-h-11 items-center gap-2 justify-self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 aria-disabled:opacity-60"
+                <button type="button" className="boton no-print"
                   aria-disabled={eleccion.isPending} onClick={() => elegir(via)}>
                   {eleccion.isPending && eleccion.variables?.regimen === via.solicitud.regimen && eleccion.variables.prestacion === via.prestacion
                     ? 'Calculando…' : 'Ver el cálculo completo'} <ArrowRight aria-hidden="true" size={15} />

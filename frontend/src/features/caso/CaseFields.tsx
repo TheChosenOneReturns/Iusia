@@ -5,7 +5,7 @@ import { DateInput } from '../../components/ui/DateInput'
 import { MonthInput } from '../../components/ui/MonthInput'
 import { controlStyle, describedBy, type FieldInfo } from './caseFieldInfo'
 
-export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
+export const secondaryButton = 'boton'
 
 export function FieldLabel({ id, label, required, ayuda }: FieldInfo) {
   const [abierta, setAbierta] = useState(false)
@@ -209,7 +209,7 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
           <label htmlFor={id + '-pegar'} className="text-sm font-semibold text-slate-900">Pegá las filas</label>
           <textarea ref={pegar} id={id + '-pegar'} name={id + '-pegar'} rows={4} value={pasted} spellCheck={false}
             aria-describedby={id + '-columnas'} placeholder={example}
-            className="wizard-control planilla-pegar w-full min-w-0 rounded-lg border px-3 py-2 text-slate-950"
+            className="wizard-control planilla-pegar w-full min-w-0"
             onChange={(event) => setPasted(event.target.value)} />
         </div>
         <div className="flex flex-wrap items-center gap-3">

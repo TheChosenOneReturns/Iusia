@@ -38,7 +38,7 @@ export function StepTraceList({ steps, label = 'Pasos del cálculo' }: StepTrace
             type="button"
             aria-expanded={allOpen}
             onClick={toggleAll}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-paper px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
+            className="boton-chico"
           >
             {allOpen ? (
               <>
@@ -80,7 +80,7 @@ export function StepTraceList({ steps, label = 'Pasos del cálculo' }: StepTrace
                 )}
               </summary>
               <div className="trace-body">
-                <p className="m-0 font-mono text-xs text-slate-800 break-words">
+                <p className="m-0 font-mono text-sm text-slate-800 break-words">
                   {step.formula}
                 </p>
                 <div className="justify-self-start">

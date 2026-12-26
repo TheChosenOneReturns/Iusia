@@ -512,13 +512,13 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
         <div className="guia-pie">
           {faltaCaso ? (
             <>
-              <button type="button" className="inicio-secundario" onClick={cerrar}>Ahora no</button>
-              <button type="button" className="inicio-primario" onClick={() => void cargarEjemplo().then((cargado) => { if (cargado) irAlPaso(0) })}>Usar el caso de ejemplo</button>
+              <button type="button" className="boton" onClick={cerrar}>Ahora no</button>
+              <button type="button" className="boton-principal" onClick={() => void cargarEjemplo().then((cargado) => { if (cargado) irAlPaso(0) })}>Usar el caso de ejemplo</button>
             </>
           ) : enFinal ? (
             <>
-              <button type="button" className="inicio-secundario" onClick={cerrar}>Seguir mirando</button>
-              <button type="button" className="inicio-primario" onClick={() => void conLoMio()}>{desdeLaCarga ? 'Empezar un caso mío' : 'Usarla con lo mío'}</button>
+              <button type="button" className="boton" onClick={cerrar}>Seguir mirando</button>
+              <button type="button" className="boton-principal" onClick={() => void conLoMio()}>{desdeLaCarga ? 'Empezar un caso mío' : 'Usarla con lo mío'}</button>
             </>
           ) : (
             <>
@@ -527,8 +527,8 @@ function Recorrer({ clave, indice }: { clave: string; indice: number }) {
                   {solo ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />} <span>{solo ? 'Pausar' : 'Reproducir'}</span>
                 </button>
               )}
-              {indice > 0 && <button type="button" className="inicio-secundario" onClick={() => irAlPaso(indice - 1)}><ArrowLeft aria-hidden="true" size={15} /> Atrás</button>}
-              <button type="button" className="inicio-primario" aria-disabled={esperando || undefined} onClick={() => { if (!esperando) avanzar() }}>
+              {indice > 0 && <button type="button" className="boton" onClick={() => irAlPaso(indice - 1)}><ArrowLeft aria-hidden="true" size={15} /> Atrás</button>}
+              <button type="button" className="boton-principal" aria-disabled={esperando || undefined} onClick={() => { if (!esperando) avanzar() }}>
                 {paso.tocar ?? (indice + 1 >= pasos.length && !recorrido.ejemplo ? 'Entendido' : 'Siguiente')}
                 {!paso.tocar && indice + 1 < pasos.length && <ArrowRight aria-hidden="true" size={15} />}
               </button>

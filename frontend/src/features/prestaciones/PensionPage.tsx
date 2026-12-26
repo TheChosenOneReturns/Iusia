@@ -235,10 +235,10 @@ export function PensionPage() {
                     <span className="beneficiario-detalle">{beneficiarySummary(person)}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="beneficiario-accion" onClick={() => setEditing(person.id)}>
+                    <button type="button" className="boton-chico" onClick={() => setEditing(person.id)}>
                       Editar<span className="sr-only"> el beneficiario {index + 1}</span>
                     </button>
-                    <button type="button" className="beneficiario-accion"
+                    <button type="button" className="boton-chico"
                       onClick={() => setBeneficiarios((current) => current.filter(({ id }) => id !== person.id))}>
                       Quitar beneficiario {index + 1}
                     </button>
@@ -312,7 +312,7 @@ export function PensionPage() {
         <>
           <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/pension" />
           <PensionResult result={result} focusResult={!calculation.isIdle && !mesa.automatico} siguiente={result.regimen_especial ? (
-            <p className="next-step no-print m-0 text-sm text-slate-700">
+            <p className="placa-sigue placa-nota no-print m-0">
               Iusia todavía no proyecta la movilidad de una pensión de un régimen especial: sigue a una parte de la remuneración
               del cargo, y hoy solo se puede mover el haber entero.
             </p>

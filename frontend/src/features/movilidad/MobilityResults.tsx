@@ -47,6 +47,7 @@ function MovementTotal({
   data,
   variant,
   special,
+  siguiente,
 }: {
   label: string
   stamp: string
@@ -54,6 +55,8 @@ function MovementTotal({
   variant: 'official' | 'judicial'
   /** La comparación es con la movilidad de un régimen especial (T-126), no con una sentencia. */
   special: boolean
+  /** El paso que sigue, al pie de la placa. */
+  siguiente?: ReactNode
 }) {
   const isJudicial = variant === 'judicial'
   const ultimoMes = data.meses.at(-1)
@@ -62,7 +65,7 @@ function MovementTotal({
     <div className="surface min-w-0 overflow-hidden">
       <div className={`result-primary grid h-full content-start ${isJudicial ? 'is-judicial' : 'is-official'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold text-white/90">{label}</h3>
+        <h3 className="placa-rotulo m-0">{label}</h3>
         <StatusPill tone="ink" icon={icon}>{stamp}</StatusPill>
       </div>
       <VerdictAmount amount={data.haber_final} source={data} mazo={false} />
@@ -94,6 +97,7 @@ function MovementTotal({
             : `En ${data.meses_con_minimo} ${data.meses_con_minimo === 1 ? 'mes' : 'meses'} el haber quedó debajo del mínimo y se paga el mínimo.`}
         </p>
       )}
+      {siguiente}
       </div>
     </div>
   )
@@ -180,11 +184,10 @@ export function MobilityResults({
       )}
 
       <div id="movilidad-veredicto" className={legal && judicial ? 'grid min-w-0 gap-4 sm:grid-cols-2 scroll-mt-16' : 'grid min-w-0 scroll-mt-16'}>
-        {legal && <MovementTotal label={names.legal} stamp={names.legalSello} data={legal} variant="official" special={special} />}
-        {judicial && <MovementTotal label={names.judicial} stamp={names.judicialSello} data={judicial} variant="judicial" special={special} />}
+        {legal && <MovementTotal label={names.legal} stamp={names.legalSello} data={legal} variant="official" special={special} siguiente={judicial ? undefined : next} />}
+        {judicial && <MovementTotal label={names.judicial} stamp={names.judicialSello} data={judicial} variant="judicial" special={special} siguiente={next} />}
       </div>
 
-      {next}
 
       {rows.length > 0 ? (
         <>

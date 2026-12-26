@@ -68,7 +68,7 @@ for (const [ruta, resultado] of [['/pension', '#pension-veredicto .result-primar
     await expect(page.locator('.guia-tarjeta h2')).toBeVisible()
     await page.evaluate(async (resultado) => {
       for (let i = 0; i < 120 && !document.querySelector(resultado); i += 1) {
-        document.querySelector<HTMLButtonElement>('.guia-tarjeta .guia-pie .inicio-primario:not([disabled])')?.click()
+        document.querySelector<HTMLButtonElement>('.guia-tarjeta .guia-pie .boton-principal:not([disabled])')?.click()
         await new Promise((sigue) => requestAnimationFrame(sigue))
       }
     }, resultado)

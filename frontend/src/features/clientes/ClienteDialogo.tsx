@@ -16,7 +16,7 @@ function Campo({ id, rotulo, valor, onCambio, problema, type = 'text', opcional 
       <label htmlFor={id}>{rotulo}{opcional && <span className="font-normal text-slate-600"> (opcional)</span>}</label>
       <input id={id} type={type} value={valor} maxLength={max} required={!opcional} autoComplete="off" inputMode={id === 'cliente-cuil' ? 'numeric' : undefined}
         aria-invalid={Boolean(problema)} aria-describedby={problema ? `${id}-problema` : undefined} onChange={(event) => onCambio(event.target.value)}
-        className="wizard-control min-h-11 min-w-0 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
+        className="wizard-control min-w-0" />
       {problema && <span id={`${id}-problema`} className="text-sm font-normal text-rose-800">{problema}</span>}
     </div>
   )
@@ -113,12 +113,12 @@ export function ClienteDialogo({ cliente, clientes, onListo, onClose }: {
           <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="cliente-nota">
             <span>Nota <span className="font-normal text-slate-600">(opcional)</span></span>
             <textarea id="cliente-nota" rows={3} maxLength={1000} value={campos.nota} onChange={(event) => cambiar('nota')(event.target.value)}
-              className="wizard-control rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
+              className="wizard-control" />
           </label>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="submit" className="inicio-primario" aria-disabled={busy}>{busy ? 'Guardando…' : cliente ? 'Guardar cambios' : 'Crear cliente'}</button>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+            <button type="submit" className="boton-principal" aria-disabled={busy}>{busy ? 'Guardando…' : cliente ? 'Guardar cambios' : 'Crear cliente'}</button>
           </div>
         </form>
       )}

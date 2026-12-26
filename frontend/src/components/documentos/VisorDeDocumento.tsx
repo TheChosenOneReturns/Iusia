@@ -95,22 +95,22 @@ export function VisorDeDocumento({ paginas, pagina, lugar, enfocar = true, onPag
   return (
     <section className="visor-documento" aria-labelledby={id}>
       <div className="visor-barra">
-        <button type="button" className="visor-volver" onClick={onCerrar}>
+        <button type="button" className="boton-chico visor-volver" onClick={onCerrar}>
           <ArrowLeft aria-hidden="true" size={15} /> Volver a los datos
         </button>
         <h5 id={id} ref={titulo} tabIndex={-1} className="visor-titulo">{lugar ? lugar.titulo : 'Documento original'}</h5>
         <div className="visor-controles">
-          <button type="button" className="visor-boton" aria-label="Página anterior" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)}>
+          <button type="button" className="boton-chico is-icono" aria-label="Página anterior" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)}>
             <ChevronLeft aria-hidden="true" size={16} />
           </button>
           <span role="status" className="tabular-amount text-xs font-medium">Página {pagina} de {paginas.length}</span>
-          <button type="button" className="visor-boton" aria-label="Página siguiente" disabled={pagina >= paginas.length} onClick={() => onPagina(pagina + 1)}>
+          <button type="button" className="boton-chico is-icono" aria-label="Página siguiente" disabled={pagina >= paginas.length} onClick={() => onPagina(pagina + 1)}>
             <ChevronRight aria-hidden="true" size={16} />
           </button>
-          <button type="button" className="visor-boton" aria-label="Achicar la página" disabled={ampliacion === 0} onClick={() => setAmpliacion(ampliacion - 1)}>
+          <button type="button" className="boton-chico is-icono" aria-label="Achicar la página" disabled={ampliacion === 0} onClick={() => setAmpliacion(ampliacion - 1)}>
             <ZoomOut aria-hidden="true" size={16} />
           </button>
-          <button type="button" className="visor-boton" aria-label="Agrandar la página" disabled={ampliacion === AMPLIACIONES.length - 1} onClick={() => setAmpliacion(ampliacion + 1)}>
+          <button type="button" className="boton-chico is-icono" aria-label="Agrandar la página" disabled={ampliacion === AMPLIACIONES.length - 1} onClick={() => setAmpliacion(ampliacion + 1)}>
             <ZoomIn aria-hidden="true" size={16} />
           </button>
         </div>

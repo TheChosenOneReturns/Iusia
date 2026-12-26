@@ -40,14 +40,14 @@ export function RecognizedPayments({ rows, errors, disabled, onChange }: {
               value={row.concepto} error={errorOf(index, 'concepto')} onChange={(concepto) => edit(row.id, { concepto })} />
           </div>
           <button type="button" aria-label={`Quitar pago reconocido ${index + 1}`} title="Quitar pago reconocido"
-            className="col-span-2 inline-flex min-h-11 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:col-span-1 sm:mt-6 sm:size-12 sm:justify-center sm:px-0"
+            className="boton-texto is-peligro col-span-2 sm:col-span-1 sm:mt-6.5 sm:size-11 sm:px-0"
             onClick={() => onChange(rows.filter(({ id }) => id !== row.id))}
           >
             <X aria-hidden="true" size={16} /> <span className="sm:sr-only">Quitar</span>
           </button>
         </div>
       ))}
-      <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+      <button type="button" className={secondaryButton + ' justify-self-start'}
         onClick={() => onChange([...rows, { id: Math.max(-1, ...rows.map(({ id }) => id)) + 1, periodo: '', monto: '', concepto: '' }])}
       >
         <Plus aria-hidden="true" size={16} /> Agregar pago reconocido

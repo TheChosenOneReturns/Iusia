@@ -58,7 +58,7 @@ export function DecisionDeLaBase({ resultado, base, vigente }: {
           </label>
           <textarea id="conciliacion-motivo" rows={3} maxLength={600} value={actual.motivo} aria-invalid={Boolean(falta)}
             aria-describedby={falta ? 'conciliacion-motivo-falta' : undefined}
-            className="wizard-control w-full min-w-0 rounded-lg border px-3 py-2 text-base text-slate-950"
+            className="wizard-control w-full min-w-0"
             onChange={(event) => setDecision({ ...actual, motivo: event.target.value })} />
           {falta && (
             <p id="conciliacion-motivo-falta" className="m-0 text-sm font-medium text-rose-900">

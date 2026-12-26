@@ -47,7 +47,7 @@ export const delEstudio: Record<string, Recorrido> = {
     pasos: [
       { objetivo: '[aria-labelledby="clientes-lista"]', escenita: 'cliente', titulo: 'Una persona, todos sus casos', texto: 'La ficha guarda el contacto y junta los casos de la misma persona, para no buscarlos uno por uno.' },
       { objetivo: '[aria-labelledby="clientes-lista"] .casos-controles', titulo: 'Se busca por nombre o por CUIL', texto: 'Si dos clientes se llaman igual, la lista te avisa.' },
-      { objetivo: '.pagina-encabezado .inicio-primario', titulo: 'Sumar un cliente', texto: 'Con el nombre alcanza. También podés crearlo al decir de quién es un caso ya guardado.' },
+      { objetivo: '.pagina-encabezado .boton-principal', titulo: 'Sumar un cliente', texto: 'Con el nombre alcanza. También podés crearlo al decir de quién es un caso ya guardado.' },
     ],
   },
   '/clientes/:id': {
@@ -61,7 +61,7 @@ export const delEstudio: Record<string, Recorrido> = {
     titulo: 'Agenda',
     pasos: [
       { vista: '.agenda-controles .casos-pestana:first-child', objetivo: '[aria-labelledby="agenda-lista"]', escenita: 'agenda', titulo: 'Qué hay que hacer y para cuándo', texto: 'Primero lo vencido, después lo de hoy y lo que viene. Al marcarla, la tarea queda hecha, con tu nombre.' },
-      { objetivo: '.pagina-encabezado .inicio-primario', opcional: true, titulo: 'Anotar una tarea', texto: 'Puede ser de un caso y tener quien la haga. La fecha la ponés vos: Iusia no calcula plazos.' },
+      { objetivo: '.pagina-encabezado .boton-principal', opcional: true, titulo: 'Anotar una tarea', texto: 'Puede ser de un caso y tener quien la haga. La fecha la ponés vos: Iusia no calcula plazos.' },
       { objetivo: '#agenda-de', opcional: true, titulo: 'Las tuyas o las de todos', texto: 'También podés ver las que quedaron sin nadie a cargo.' },
       { vista: '.agenda-controles .casos-pestana:last-child', objetivo: '[aria-labelledby="agenda-lista"]', tema: 'las tareas hechas', titulo: 'Las que ya se hicieron', texto: 'Quedan guardadas, con quién las hizo y cuándo. Si marcaste una sin querer, se desmarca.' },
     ],
@@ -83,7 +83,7 @@ export const delEstudio: Record<string, Recorrido> = {
     pasos: [
       { objetivo: 'main .state-empty', opcional: true, titulo: 'Primero hace falta un resultado', texto: 'Cuando calcules algo, acá se arma el documento para entregar.' },
       { vista: '[aria-label="Qué se imprime"] button:first-child', objetivo: '[aria-label="Qué se imprime"]', opcional: true, recorre: '[aria-label="Qué se imprime"] button', titulo: 'Para el cliente o para el expediente', texto: 'Una hoja simple, el informe técnico con sus normas o los dos juntos.' },
-      { vista: '[aria-label="Qué se imprime"] button:first-child', objetivo: '.entrega .inicio-primario', opcional: true, titulo: 'Imprimir o guardar en PDF', texto: 'Si el caso está guardado, queda anotado qué se entregó y cuándo.' },
+      { vista: '[aria-label="Qué se imprime"] button:first-child', objetivo: '.entrega .boton-principal', opcional: true, titulo: 'Imprimir o guardar en PDF', texto: 'Si el caso está guardado, queda anotado qué se entregó y cuándo.' },
     ],
   },
   '/guia': {

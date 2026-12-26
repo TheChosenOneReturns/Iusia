@@ -45,7 +45,7 @@ export function CriteriosAplicados({ criterios, escenarios }: CriteriosAplicados
           <StatusPill tone="positive" icon={BadgeCheck}>Todos validados</StatusPill>
         ))}
       </div>
-      <p className="m-0 text-xs text-slate-600">
+      <p className="m-0 text-sm text-slate-600">
         Estas decisiones se aplicaron al cálculo, aunque no hayan cambiado el monto.
         {pendientes > 0 && ' Antes de entregar el informe, consultá con un previsionalista los criterios sin validar.'}
       </p>
@@ -66,14 +66,14 @@ export function CriteriosAplicados({ criterios, escenarios }: CriteriosAplicados
               </summary>
               <div className="trace-body">
                 {criterio.escenarios.length ? (
-                  <p className="m-0 text-xs font-semibold text-slate-700">{criterio.escenarios.join(' · ')}</p>
+                  <p className="m-0 text-sm font-semibold text-slate-700">{criterio.escenarios.join(' · ')}</p>
                 ) : null}
                 {revision.motivo && <p className="callout-banner is-warning m-0">{revision.motivo}</p>}
                 <p className="m-0 text-sm text-slate-800">{criterio.descripcion}</p>
                 <div className="min-w-0 justify-self-start">
                   <NormBadge norma={criterio.norma} fuenteUrl={revision.fuente} fuente={revision.fuente ? 'Consultar fuente' : 'Sin enlace a la fuente'} />
                 </div>
-                <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+                <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
                   <code className="min-w-0 [overflow-wrap:anywhere]">{criterio.id}</code>
                   {revision.issue && <span>Consulta #{revision.issue}</span>}
                   {revision.pr && <span>PR #{revision.pr}</span>}

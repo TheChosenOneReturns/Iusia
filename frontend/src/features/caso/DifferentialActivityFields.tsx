@@ -47,7 +47,7 @@ function ActivityCard({ detail, sex }: { detail: ActivityDetail; sex: string }) 
         ))}
       </dl>
       <div className="grid gap-2">
-        <h3 className="m-0 text-sm font-semibold text-slate-900">Reglas</h3>
+        <h3 className="m-0 subtitulo text-slate-900">Reglas</h3>
         <ul aria-label="Reglas" className="m-0 grid gap-2.5 list-none p-0 text-sm text-slate-700">
           {detail.reglas.map((rule) => <li key={rule.regla} className="grid gap-1"><RuleText rule={rule} /></li>)}
         </ul>
@@ -56,7 +56,7 @@ function ActivityCard({ detail, sex }: { detail: ActivityDetail; sex: string }) 
         <div className="actividad-dato">
           <FileCheck2 aria-hidden="true" size={18} strokeWidth={1.75} className="actividad-dato-icono" />
           <div className="grid min-w-0 gap-2">
-            <h3 className="m-0 text-sm font-semibold text-slate-900">Cómo se prueba</h3>
+            <h3 className="m-0 subtitulo text-slate-900">Cómo se prueba</h3>
             <ul aria-label="Cómo se prueba" className="m-0 grid gap-2.5 list-none p-0 text-sm text-slate-700">
               {detail.prueba.map((rule) => <li key={rule.regla} className="grid gap-1"><RuleText rule={rule} /></li>)}
             </ul>
@@ -67,11 +67,11 @@ function ActivityCard({ detail, sex }: { detail: ActivityDetail; sex: string }) 
         <div className="actividad-dato">
           <BadgePercent aria-hidden="true" size={18} strokeWidth={1.75} className="actividad-dato-icono" />
           <div className="grid min-w-0 gap-1 text-sm text-slate-700">
-            <h3 className="m-0 text-sm font-semibold text-slate-900">
+            <h3 className="m-0 subtitulo text-slate-900">
               {detail.modalidad === 'autonomo' ? 'Aporte adicional' : 'Contribución adicional'}
             </h3>
             <RuleText rule={detail.contribucion_adicional} />
-            <p className="m-0 text-xs text-slate-600">
+            <p className="m-0 text-sm text-slate-600">
               {detail.modalidad === 'autonomo'
                 ? 'Es un dato informativo: no entra en el cálculo.'
                 : 'Es un dato informativo: no entra en el cálculo. Si el empleador la ingresó, el servicio figura como diferencial en sus declaraciones juradas.'}

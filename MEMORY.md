@@ -27,6 +27,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-25 · humano/t254-planillas-y-graficos · las piezas, una sola vez (T-254, pedido por el humano)
+
+- **Contexto:** sigue en la misma rama. El humano preguntó qué cambiar para que todo sea más coherente y aprobó unificar antes de subir. Las reglas están en DESIGN.md §21.1bt.
+- **Decisión:** los tamaños de letra, las esquinas, las sombras y los colores que se repiten viven en `styles/tema.css`. Los botones son cuatro (`styles/botones.css`): `boton-principal`, `boton`, `boton-chico` y `boton-texto`. Reemplazan a `inicio-primario`, `inicio-secundario`, `casos-accion` y a los sueltos de cada pantalla.
+- **Decisión:** la placa del resultado es la misma en las once pantallas de cálculo, con el paso siguiente adentro (`NextStep`, `.placa-sigue`) y «Entregar» encima, en el renglón del título.
+- **Decisión:** lo que se lee va a 14 píxeles y los títulos de tarjeta, con la letra de la casa. `font-serif` ahora es Newsreader: en Derecho salía la letra del sistema.
+- **Arreglo:** al bajar por un resultado, la barra de arriba tapaba las pestañas de las secciones y no se podían tocar.
+- **Control nuevo:** `tests/unit/medidas.test.ts` falla si vuelve a aparecer una medida, un botón o un título a mano. `npm run test:visual` compara cada pantalla con su captura anterior, que queda en cada PC. `/dev/piezas` muestra todas las piezas, solo en desarrollo.
+- **Papel:** en la hoja impresa la letra va en puntos. La planilla de movilidad de 61 meses baja de 5 hojas a 3.
+- **Pruebas:** la de la mesa mide el campo dentro de la página y no de la ventana, porque «Cambiar datos» todavía puede estar bajando. La de Derecho con cuatro evaluaciones espera hasta 60 s: con el servidor recién arrancado pasaba los 30.
+- **Verificación:**
+  - Tipos, lint y build, con el paquete principal en 498,4 kB. 1.209 pruebas unitarias.
+  - En Chrome: 171 recorridos con Prism, 109 con FastAPI, 20 del piloto y 11 de clientes. Las 22 capturas se repiten iguales, y una esquina cambiada a propósito las hace fallar.
+  - Mirada a 1440 y 390 px, en claro y oscuro, sin desborde, y las hojas de Movilidad y Liquidación en A4.
+- **No verificado:** Safari y Firefox, ni con un lector de pantalla.
+- **Pendiente para la otra parte:** antes de escribir un botón, un título o una medida, mirar `/dev/piezas`. Los nombres viejos ya no existen.
+
 ### 2026-12-25 · humano/t254-planillas-y-graficos · planillas, gráficos y recorrido (T-254, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sin cambios de contrato ni de motor, y sin dependencias nuevas. Las reglas están en DESIGN.md §21.1bs.

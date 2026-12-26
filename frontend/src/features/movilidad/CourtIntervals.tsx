@@ -8,7 +8,7 @@ import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { TramosTimeline } from './TramosTimelinePanel'
 import type { VentanaTemporal } from './tramosTimeline'
 
-const removeButton = 'inline-flex min-h-9 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100'
+const removeButton = 'boton-chico'
 
 /** Ajustes de la regla del título: un porcentaje por mes del tramo. La API aplica cada uno; acá solo se cargan. */
 function TitleAdjustments({ prefix, tramo, adjustments, errors, onChange }: {
@@ -39,7 +39,7 @@ function TitleAdjustments({ prefix, tramo, adjustments, errors, onChange }: {
             <CaseInput id={`${prefix}-ajuste-${key}-porcentaje`} label={`Porcentaje del ajuste ${index + 1}`} inputMode="decimal" required
               value={adjustment.porcentaje} error={errorOf(index, 'porcentaje')} onChange={(porcentaje) => edit(index, { porcentaje })} />
             <button type="button" aria-label={`Quitar ajuste ${index + 1}`} title="Quitar ajuste"
-              className="mt-6 grid size-12 place-items-center rounded-md text-slate-700 hover:bg-slate-100"
+              className="boton-texto is-peligro mt-6.5 size-11 px-0"
               onClick={() => onChange(adjustments.filter((_, current) => current !== index))}
             >
               <X aria-hidden="true" size={16} />
@@ -47,7 +47,7 @@ function TitleAdjustments({ prefix, tramo, adjustments, errors, onChange }: {
           </div>
         )
       })}
-      <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+      <button type="button" className={secondaryButton + ' justify-self-start'}
         onClick={() => onChange([...adjustments, { id: Math.max(-1, ...adjustments.map(({ id }) => id ?? -1)) + 1, periodo: '', porcentaje: '' }])}
       >
         <Plus aria-hidden="true" size={16} /> Agregar ajuste
@@ -130,7 +130,7 @@ export function CourtIntervals({ intervals, errors, disabled, description, venta
           </fieldset>
         )
       })}
-      <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+      <button type="button" className={secondaryButton + ' justify-self-start'}
         onClick={() => onChange([...intervals, { id: nextId.current++, desde: '', hasta: '', formula: '' }])}
       >
         <Plus aria-hidden="true" size={16} /> Agregar tramo

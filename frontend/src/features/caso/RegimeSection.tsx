@@ -31,7 +31,7 @@ export function RegimeSection({ id, as: Heading = 'h2', regimen, pill, titulo, d
       <dl className="m-0 grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {details.map(([label, value, kind]) => (
           <div key={label} className={kind === 'percent' ? 'verdict-kpi is-official' : 'verdict-kpi'}>
-            <dt className="text-xs font-medium text-slate-600">{label}</dt>
+            <dt className="text-sm font-medium text-slate-600">{label}</dt>
             {kind === 'money'
               ? <dd className="m-0 text-base"><MoneyDisplay amount={String(value)} /></dd>
               : <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">{regimeText(value, kind)}</dd>}

@@ -105,7 +105,7 @@ function GuardarResultadoAction() {
       ) : (
         <button
           type="button"
-          className="inicio-primario"
+          className="boton-principal"
           onClick={() => void save()}
           aria-disabled={busy || !canSave}
           title={soloEnCopia ? 'Este caso es de solo lectura: el resultado se guarda en una copia.' : canSave ? 'Guardar este resultado dentro del caso' : 'Con la suscripción vencida no se guardan cambios.'}
@@ -151,7 +151,7 @@ function HaberBreakdown({ result, embedded = false }: { result: HaberInicialResu
             </thead>
             <tbody>
               {rows.map(({ label, years, amount, kind }) => (
-                <tr key={label} className={kind === 'subtotal' ? 'bg-teal-50/50' : undefined}>
+                <tr key={label} className={kind === 'subtotal' ? 'bg-slate-50' : undefined}>
                   <th
                     scope="row"
                     className={`text-start ${
@@ -261,7 +261,7 @@ function InitialComparison({
         <div className="comparacion-cabecera-interna">
           <div className="grid gap-1">
             <h2 id="comparacion-haber" className="surface-heading m-0">Comparación de criterios</h2>
-            <p className="m-0 text-xs text-slate-600">
+            <p className="m-0 text-sm text-slate-600">
               Misma historia laboral evaluada con coeficientes oficiales ANSES y con el criterio judicial ISBIC.
             </p>
           </div>
@@ -301,7 +301,7 @@ function InitialComparison({
                 </div>
                 <div className="col-span-full">
                   <dt>Tope aplicado</dt>
-                  <dd className="text-xs font-medium text-slate-700">{topeAplicado[res.tope_aplicado]}</dd>
+                  <dd className="text-sm font-medium text-slate-700">{topeAplicado[res.tope_aplicado]}</dd>
                 </div>
               </dl>
             </article>
@@ -664,7 +664,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
           >
             <div className="result-primary grid gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="haber-total-heading" className="m-0 text-sm font-semibold text-white/90">
+                <h2 id="haber-total-heading" className="placa-rotulo m-0">
                   Haber inicial bruto informado
                 </h2>
                 <div className="flex flex-wrap gap-1.5">
@@ -706,7 +706,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
                     <span>Por el régimen general sí cumple lo evaluado: <MoneyDisplay amount={viaGeneral.haber} weight="semibold" /> por mes.</span>
                   </p>
                   {puedeUsarGeneral && (
-                    <button type="button" className="verdict-next-link no-print" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
+                    <button type="button" className="boton is-on-ink no-print" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
                       {cambiando ? 'Calculando…' : 'Calcular por el régimen general'} <ArrowRight aria-hidden="true" size={15} />
                     </button>
                   )}
@@ -732,22 +732,22 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
                 <Reparto rotulo="De qué está hecho el haber" partes={partesDelHaber(result)} pie={pieDelHaber(result)} />
               )}
               <HaberChain result={result} onCobroClick={() => openAndScroll('cobro-mensual-section')} />
-              {!embedded && <div className="verdict-next no-print">
-                <ShellLink to="/movilidad" state={{ versionDatos: result.version_datos, haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: criterion ? `haber inicial (${criteria[criterion]})` : 'haber inicial', treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona, regimen_especial: regimenDelResultado(result) }} className="verdict-next-link">
+              {!embedded && <div className="placa-sigue no-print">
+                <ShellLink to="/movilidad" state={{ versionDatos: result.version_datos, haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: criterion ? `haber inicial (${criteria[criterion]})` : 'haber inicial', treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona, regimen_especial: regimenDelResultado(result) }} className="boton-principal is-on-ink">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
-                <ShellLink to="/comparativo" className="verdict-next-link">
+                <ShellLink to="/comparativo" className="boton-texto is-on-ink">
                   <Scale aria-hidden="true" size={15} /> Comparar escenarios
                 </ShellLink>
-                <ShellLink to="/conciliacion" className="verdict-next-link">
+                <ShellLink to="/conciliacion" className="boton-texto is-on-ink">
                   <GitCompareArrows aria-hidden="true" size={15} /> Comparar con lo que otorgó ANSES
                 </ShellLink>
                 {canCompare && (
-                  <button type="button" className="verdict-next-link" onClick={() => void compare()} aria-disabled={comparing}>
+                  <button type="button" className="boton-texto is-on-ink" onClick={() => void compare()} aria-disabled={comparing}>
                     <Scale aria-hidden="true" size={15} /> {comparing ? 'Calculando…' : `Comparar con ${criteria[otherCriterion]}`}
                   </button>
                 )}
-                {compareError && <p role="alert" className="m-0 text-xs text-white">{compareError}</p>}
+                {compareError && <p role="alert" className="m-0 text-sm text-white">{compareError}</p>}
               </div>}
             </div>
 
@@ -761,7 +761,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
               items={anchorItems}
               onSelect={openAndScroll}
               trailing={moduleIds.length > 0 && (
-                <button type="button" className="section-anchors-toggle" onClick={toggleAllModules}>
+                <button type="button" className="boton-chico section-anchors-toggle" onClick={toggleAllModules}>
                   {anyClosed ? 'Expandir todo' : 'Contraer todo'}
                 </button>
               )}
@@ -832,8 +832,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
                       <div className="flex items-center gap-2">
                         <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
                         {result.requisitos.length > 0
-                          ? <h3 className="m-0 text-sm font-semibold">Advertencias del cálculo</h3>
-                          : <h2 id="advertencias-haber" className="m-0 text-sm font-semibold">Advertencias del cálculo</h2>}
+                          ? <h3 className="m-0 subtitulo">Advertencias del cálculo</h3>
+                          : <h2 id="advertencias-haber" className="m-0 subtitulo">Advertencias del cálculo</h2>}
                       </div>
                       <ul className="m-0 grid gap-1 ps-5">
                         {result.advertencias.map((advertencia, index) => <li key={index}>{advertencia}</li>)}
@@ -895,7 +895,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
               >
                 <div className="p-4 sm:p-6">
                   <AccessRoutes result={result} usarGeneral={puedeUsarGeneral && (
-                    <button type="button" className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
+                    <button type="button" className="boton-principal justify-self-start" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
                       {cambiando ? 'Calculando…' : 'Calcular por el régimen general'}
                     </button>
                   )} />
@@ -994,7 +994,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
                   <dl className="m-0 grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
                     {differentialDetails(result.regimen_diferencial).map(([label, value, kind]) => (
                       <div key={label} className="verdict-kpi is-official">
-                        <dt className="text-xs font-medium text-slate-600">{label}</dt>
+                        <dt className="text-sm font-medium text-slate-600">{label}</dt>
                         <dd className={kind === 'text'
                           ? 'm-0 text-sm font-semibold text-slate-950'
                           : 'm-0 text-base font-semibold tabular-amount text-slate-950'}>
@@ -1061,7 +1061,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false, 
           </div>
           <Link
             to="/caso"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary no-underline hover:bg-primary-hover"
+            className="boton-principal"
           >
             Comenzar carga del caso <ArrowRight aria-hidden="true" size={15} />
           </Link>

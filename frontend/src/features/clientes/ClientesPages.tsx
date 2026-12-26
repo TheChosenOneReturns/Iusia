@@ -51,7 +51,7 @@ export function ClientesPage() {
   const visibles = buscarClientes(clientes ?? [], texto)
   const guarda = puedeGuardar(session.sesion)
   const nuevo = (etiqueta: string) => (
-    <button type="button" className="inicio-primario" disabled={!clientes || !guarda} onClick={() => setCreando(true)}>{etiqueta}</button>
+    <button type="button" className="boton-principal" disabled={!clientes || !guarda} onClick={() => setCreando(true)}>{etiqueta}</button>
   )
 
   return (
@@ -67,9 +67,9 @@ export function ClientesPage() {
           <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="clientes-buscar">
             Buscar por nombre o CUIL
             <input id="clientes-buscar" type="search" value={texto} onChange={(event) => setTexto(event.target.value)}
-              className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950" />
+              className="wizard-control" />
           </label>
-          <p role="status" className="m-0 self-end text-xs text-slate-600">
+          <p role="status" className="m-0 self-end text-sm text-slate-600">
             {clientes ? `${visibles.length} de ${clientes.length} ${clientes.length === 1 ? 'cliente' : 'clientes'}` : ''}
           </p>
         </div>
@@ -188,7 +188,7 @@ function VincularCasos({ cliente, casos, onListo, onClose }: { cliente: Cliente;
               <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="vincular-buscar">
                 Buscar caso por nombre
                 <input id="vincular-buscar" type="search" value={texto} autoComplete="off" onChange={(event) => setTexto(event.target.value)}
-                  className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
+                  className="wizard-control" />
               </label>
               <fieldset className="cliente-opciones">
                 <legend className="sr-only">Casos sin cliente</legend>
@@ -205,9 +205,9 @@ function VincularCasos({ cliente, casos, onListo, onClose }: { cliente: Cliente;
           )}
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
             {sueltos.length > 0 && (
-              <button type="submit" className="inicio-primario" aria-disabled={busy || elegidos.length === 0}>
+              <button type="submit" className="boton-principal" aria-disabled={busy || elegidos.length === 0}>
                 {busy ? 'Vinculando…' : elegidos.length > 1 ? `Vincular ${elegidos.length} casos` : 'Vincular'}
               </button>
             )}
@@ -246,8 +246,8 @@ function BorrarCliente({ cliente, onListo, onClose }: { cliente: Cliente; onList
           </p>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="inicio-secundario" onClick={cerrar}>Cancelar</button>
-            <button type="button" className="casos-accion is-peligro" aria-disabled={busy} onClick={() => void borrar()}>
+            <button type="button" className="boton" onClick={cerrar}>Cancelar</button>
+            <button type="button" className="boton-chico is-peligro" aria-disabled={busy} onClick={() => void borrar()}>
               <Trash2 aria-hidden="true" size={15} /> {busy ? 'Borrando…' : 'Borrar cliente'}
             </button>
           </div>
@@ -339,7 +339,7 @@ export function ClientePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="cliente-datos" className="surface-heading m-0">Datos</h2>
           <span className="flex flex-wrap items-center gap-1.5">
-            <button type="button" className="casos-accion" disabled={!guarda} onClick={() => setDialogo('editar')}><Pencil aria-hidden="true" size={15} /> Editar</button>
+            <button type="button" className="boton-chico" disabled={!guarda} onClick={() => setDialogo('editar')}><Pencil aria-hidden="true" size={15} /> Editar</button>
             {session.sesion?.rol === 'titular' && (
               <RowMenu label="Más acciones del cliente">
                 <button type="button" className="fila-menu-opcion" onClick={() => setDialogo('borrar')}><Trash2 aria-hidden="true" size={15} /> Borrar cliente</button>
@@ -360,8 +360,8 @@ export function ClientePage() {
           <h2 id="cliente-casos" className="surface-heading m-0">Casos</h2>
           {guarda && (
             <span className="flex flex-wrap gap-2">
-              <button type="button" className="inicio-secundario" onClick={() => setDialogo('vincular')}><Link2 aria-hidden="true" size={16} /> Vincular un caso</button>
-              <button type="button" className="inicio-primario" onClick={() => void nuevoCaso()}>Nuevo caso <ArrowRight aria-hidden="true" size={16} /></button>
+              <button type="button" className="boton" onClick={() => setDialogo('vincular')}><Link2 aria-hidden="true" size={16} /> Vincular un caso</button>
+              <button type="button" className="boton-principal" onClick={() => void nuevoCaso()}>Nuevo caso <ArrowRight aria-hidden="true" size={16} /></button>
             </span>
           )}
         </div>
@@ -398,7 +398,7 @@ export function ClientePage() {
                       <td data-celda="modificado" className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
                       <td data-celda="acciones">
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
-                          <button type="button" className="casos-accion" onClick={() => void abrir(caso)} aria-label={`Abrir ${caso.nombre}`}><FolderOpen aria-hidden="true" size={15} /> Abrir</button>
+                          <button type="button" className="boton-chico" onClick={() => void abrir(caso)} aria-label={`Abrir ${caso.nombre}`}><FolderOpen aria-hidden="true" size={15} /> Abrir</button>
                           {guarda && caso.permisos.editar && (
                             <RowMenu label={`Más acciones de ${caso.nombre}`}>
                               <button type="button" className="fila-menu-opcion" onClick={() => void desvincular(caso)}><Link2Off aria-hidden="true" size={15} /> Quitar de este cliente</button>

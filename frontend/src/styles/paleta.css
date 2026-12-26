@@ -7,10 +7,10 @@
   margin: 12dvh auto auto;
   padding: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
+  border-radius: var(--radio-2);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 24px 64px light-dark(rgb(20 24 60 / 0.22), rgb(0 0 0 / 0.6));
+  box-shadow: var(--sombra-3);
   overflow: hidden;
 }
 
@@ -40,7 +40,7 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--letra-media);
 }
 
 .command-palette-search input:focus-visible {
@@ -58,7 +58,7 @@
   margin: 0.5rem 0 0.25rem;
   padding-inline: 0.625rem;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
 }
 
@@ -68,9 +68,9 @@
   gap: 0.625rem;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.625rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   color: var(--text-secondary);
-  font-size: 0.9375rem;
+  font-size: var(--letra-dato);
   cursor: pointer;
 }
 
@@ -117,4 +117,4 @@
     scale: 0.98;
   }
 }
-.command-palette-pregunta { display: block; color: var(--text-muted); font-size: 0.8125rem; }
+.command-palette-pregunta { display: block; color: var(--text-muted); font-size: var(--letra-chica); }

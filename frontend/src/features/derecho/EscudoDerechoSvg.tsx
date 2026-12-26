@@ -1,18 +1,11 @@
 import { useId } from 'react'
 
-export type EscudoDerechoEstado =
-  | 'preparando'
-  | 'evaluando'
-  | 'cumple'
-  | 'solo_alternativa'
-  | 'sin_derecho'
+export type EscudoDerechoEstado = 'preparando' | 'evaluando'
 
 export interface EscudoDerechoSvgProps {
   estado: EscudoDerechoEstado
   datosListos?: boolean
   serviciosCargados?: boolean
-  variant?: 'carga' | 'veredicto'
-  className?: string
 }
 
 const outerShield = 'M80 20c14 8 29 10 42 9v38c0 28-17 48-42 60-25-12-42-32-42-60V29c13 1 28-1 42-9Z'
@@ -24,27 +17,23 @@ const medallionOuter = 'M59 68a21 21 0 1 0 42 0a21 21 0 1 0-42 0'
 
 /**
  * Emblema SVG animado exclusivo de «Derecho a jubilarse». Usa `pathLength={100}` para que los trazos se dibujen en
- * secuencia progresiva tanto en el bucle suave de carga como al revelarse el veredicto (`cumple`, `solo_alternativa`,
- * `sin_derecho`), sobre un trazo guía tenue y con respeto estricto a `prefers-reduced-motion` y modo liviano.
+ * secuencia progresiva mientras se cargan los datos, sobre un trazo guía tenue y con respeto estricto a
+ * `prefers-reduced-motion` y modo liviano. El veredicto usa la placa de las demás pantallas (DESIGN.md §21.1bt).
  */
 export function EscudoDerechoSvg({
   estado,
   datosListos = false,
   serviciosCargados = false,
-  variant = 'carga',
-  className = '',
 }: EscudoDerechoSvgProps) {
   const uid = useId().replace(/:/g, '')
-  const width = variant === 'veredicto' ? 128 : 94
-  const height = variant === 'veredicto' ? 116 : 85
-  const showSparkles = estado === 'cumple' || (variant === 'carga' && datosListos && serviciosCargados)
+  const showSparkles = datosListos && serviciosCargados
 
   return (
     <svg
-      className={`derecho-svg is-${estado} is-${variant} ${className}`.trim()}
+      className="derecho-svg is-carga"
       viewBox="0 0 160 144"
-      width={width}
-      height={height}
+      width={94}
+      height={85}
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"
@@ -53,7 +42,6 @@ export function EscudoDerechoSvg({
       aria-hidden="true"
       focusable="false"
       data-estado={estado}
-      data-variant={variant}
     >
       <defs>
         <radialGradient id={`der-aura-${uid}`} cx="50%" cy="48%" r="50%">
@@ -77,31 +65,25 @@ export function EscudoDerechoSvg({
       </defs>
 
       <circle className="derecho-svg-aura" cx="80" cy="70" r="58" fill={`url(#der-aura-${uid})`} stroke="none" />
-      {variant === 'carga' && (
-        <ellipse className="derecho-svg-sombra" cx="80" cy="134" rx="40" ry="4" fill="currentColor" stroke="none" />
-      )}
+      <ellipse className="derecho-svg-sombra" cx="80" cy="134" rx="40" ry="4" fill="currentColor" stroke="none" />
 
       {/* Aro exterior de guilloché y arcos de avance (pathLength=100) */}
       <g className="derecho-svg-anillo-grupo">
         <circle className="derecho-svg-anillo" cx="80" cy="70" r="52" strokeWidth="1" strokeDasharray="2.8 3.6" opacity="0.48" />
-        {variant === 'carga' && (
-          <>
-            <path
-              className="derecho-svg-progreso"
-              data-activo={datosListos || undefined}
-              d="M78 14a56 56 0 0 0-54 56 56 56 0 0 0 54 56"
-              pathLength={100}
-              strokeWidth="2"
-            />
-            <path
-              className="derecho-svg-progreso"
-              data-activo={serviciosCargados || undefined}
-              d="M82 14a56 56 0 0 1 54 56 56 56 0 0 1-54 56"
-              pathLength={100}
-              strokeWidth="2"
-            />
-          </>
-        )}
+        <path
+          className="derecho-svg-progreso"
+          data-activo={datosListos || undefined}
+          d="M78 14a56 56 0 0 0-54 56 56 56 0 0 0 54 56"
+          pathLength={100}
+          strokeWidth="2"
+        />
+        <path
+          className="derecho-svg-progreso"
+          data-activo={serviciosCargados || undefined}
+          d="M82 14a56 56 0 0 1 54 56 56 56 0 0 1-54 56"
+          pathLength={100}
+          strokeWidth="2"
+        />
         {estado === 'evaluando' && (
           <circle
             className="derecho-svg-pulso"
@@ -141,42 +123,13 @@ export function EscudoDerechoSvg({
         <path className="derecho-trazo derecho-trazo-4" pathLength={100} strokeWidth="1.2" d={medallionOuter} opacity="0.68" />
         <circle cx="80" cy="68" r="17" strokeWidth="0.9" strokeDasharray="2 2.4" opacity="0.46" />
 
-        {/* Trazo progresivo 5: símbolo central según estado */}
-        {(estado === 'preparando' || estado === 'evaluando') && (
-          <path
-            className="derecho-trazo derecho-trazo-5 derecho-svg-simbolo is-balanza"
-            pathLength={100}
-            strokeWidth="1.45"
-            d="M80 55v24M71 79h18M68 61h24M68 61l-4 9h8l-4-9ZM92 61l-4 9h8l-4-9Z"
-          />
-        )}
-
-        {estado === 'cumple' && (
-          <path
-            className="derecho-trazo derecho-trazo-5 derecho-svg-simbolo derecho-svg-check"
-            pathLength={100}
-            strokeWidth="2.8"
-            d="M69 68.5 76.5 76 92 60"
-          />
-        )}
-
-        {estado === 'solo_alternativa' && (
-          <path
-            className="derecho-trazo derecho-trazo-5 derecho-svg-simbolo derecho-svg-ruta"
-            pathLength={100}
-            strokeWidth="1.85"
-            d="M80 80V66c0-5 5-8 11-8M80 68c-2-4-5-6-10-6M87 54l4 4-4 4"
-          />
-        )}
-
-        {estado === 'sin_derecho' && (
-          <path
-            className="derecho-trazo derecho-trazo-5 derecho-svg-simbolo derecho-svg-pendiente"
-            pathLength={100}
-            strokeWidth="1.6"
-            d="M72 57h16M72 79h16M74 57c0 6 6 9 6 11s-6 5-6 11M86 57c0 6-6 9-6 11s6 5 6 11"
-          />
-        )}
+        {/* Trazo progresivo 5: la balanza */}
+        <path
+          className="derecho-trazo derecho-trazo-5 derecho-svg-simbolo is-balanza"
+          pathLength={100}
+          strokeWidth="1.45"
+          d="M80 55v24M71 79h18M68 61h24M68 61l-4 9h8l-4-9ZM92 61l-4 9h8l-4-9Z"
+        />
       </g>
 
       <g className="derecho-svg-destellos" data-visible={showSparkles || undefined} stroke="none" fill="currentColor">

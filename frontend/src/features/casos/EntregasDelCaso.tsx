@@ -33,7 +33,7 @@ function Lista({ casoId, entregas }: { casoId: string; entregas: Entrega[] }) {
             <StatusPill tone={vigente ? 'official' : 'prescribed'}>{vigente ? 'Del último cálculo' : 'De un cálculo anterior'}</StatusPill>
             {recuperable && (
               <span className="entregas-acciones">
-                <ShellLink to={ruta} aria-label={`Abrir ${cual}`} className="cuenta-corriente-accion"><FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> Abrir</ShellLink>
+                <ShellLink to={ruta} aria-label={`Abrir ${cual}`} className="boton-chico"><FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> Abrir</ShellLink>
                 <CopiarEnlace corto ruta={ruta} de={cual} />
               </span>
             )}

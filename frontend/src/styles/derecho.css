@@ -1,47 +1,6 @@
 /* Derecho a jubilarse (`DerechoPage`). */
 
 /* ── Derecho a jubilarse (/derecho): veredicto previo SÍ / NO, KPIs y flujo al haber o moratoria */
-.derecho-veredicto {
-  display: grid;
-  gap: 1rem;
-  padding: clamp(1.125rem, 2.5vw, 1.75rem);
-  border-radius: 1rem;
-  border-color: rgb(255 255 255 / 0.14);
-  color: #fff;
-  background:
-    radial-gradient(46rem 22rem at 105% -15%, rgb(56 217 169 / 0.24), transparent 62%),
-    linear-gradient(135deg, #1b1544 0%, #152e3a 100%);
-}
-
-.derecho-veredicto.is-alternativa {
-  background:
-    radial-gradient(46rem 22rem at 105% -15%, rgb(245 158 11 / 0.22), transparent 62%),
-    linear-gradient(135deg, #1b1544 0%, #2b2448 100%);
-}
-
-.derecho-veredicto.is-sin-derecho {
-  background:
-    radial-gradient(46rem 22rem at 105% -15%, rgb(244 63 94 / 0.24), transparent 62%),
-    linear-gradient(135deg, #251536 0%, #1b173c 100%);
-}
-
-.derecho-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.625rem;
-}
-
-.derecho-acciones .verdict-next-link.is-principal {
-  border-color: rgb(255 255 255 / 0.32);
-  background: rgb(255 255 255 / 0.94);
-  color: #16143a;
-  font-weight: 600;
-}
-
-.derecho-acciones .verdict-next-link.is-principal:hover {
-  background: #fff;
-}
 
 /* T-216 · Haber estimado: lo segundo que se pregunta, debajo del veredicto. */
 .derecho-estimacion {
@@ -51,7 +10,7 @@
 }
 .derecho-estimacion-importe {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-size: var(--letra-frase);
   font-weight: 450;
   line-height: 1.1;
   color: var(--text-primary);
@@ -64,9 +23,9 @@
   padding-block-start: 1rem;
   border-block-start: 1px solid var(--border-subtle);
 }
-.derecho-estimacion-datos dt { color: var(--text-secondary); font-size: 0.875rem; }
+.derecho-estimacion-datos dt { color: var(--text-secondary); font-size: var(--letra-base); }
 .derecho-estimacion-datos dd { margin: 0; }
-.derecho-estimacion-datos dd + dd { color: var(--text-secondary); font-size: 0.8125rem; }
+.derecho-estimacion-datos dd + dd { color: var(--text-secondary); font-size: var(--letra-base); }
 .derecho-estimacion-base { display: grid; grid-template-columns: minmax(0, 24rem); justify-items: start; gap: 0.75rem; }
 .derecho-estimacion-base > :not(button) { inline-size: 100%; }
 
@@ -81,7 +40,7 @@
   display: flex;
   overflow: hidden;
   block-size: 0.625rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: light-dark(rgb(20 24 60 / 0.08), rgb(255 255 255 / 0.1));
 }
 
@@ -117,22 +76,11 @@
   border-block-end: 1px solid var(--border-subtle);
 }
 
-.derecho-veredicto-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1rem 1.5rem;
-}
-
 .derecho-svg {
   flex: none;
   color: var(--hue);
   overflow: visible;
 }
-
-.derecho-svg.is-cumple { color: #38d9a9; }
-.derecho-svg.is-solo_alternativa { color: #f59e0b; }
-.derecho-svg.is-sin_derecho { color: #fb7185; }
 
 .derecho-svg-sombra { opacity: 0.14; }
 .derecho-svg-base { opacity: 0.16; }
@@ -150,24 +98,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .derecho-veredicto-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .derecho-veredicto-grid .derecho-svg {
-    inline-size: 76px;
-    block-size: 69px;
-  }
-
   .derecho-cabecera-svg {
     align-items: flex-start;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-movimiento="liviano"]) .derecho-veredicto {
-    animation: slide-up 240ms var(--ease-out) both;
-  }
 
   :root:not([data-movimiento="liviano"]) .derecho-barra > span {
     transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -200,11 +136,6 @@
     animation: derecho-ciclo 8.4s cubic-bezier(0.42, 0, 0.2, 1) var(--trazo-delay, 0s) infinite;
   }
 
-  :root:not([data-movimiento="liviano"]) .derecho-svg.is-veredicto .derecho-trazo {
-    stroke-dashoffset: 102;
-    animation: derecho-dibuja 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--trazo-delay, 0s) both;
-  }
-
   :root:not([data-movimiento="liviano"]) .derecho-trazo-1 { --trazo-delay: 0s; }
   :root:not([data-movimiento="liviano"]) .derecho-trazo-2 { --trazo-delay: 0.14s; }
   :root:not([data-movimiento="liviano"]) .derecho-trazo-3 { --trazo-delay: 0.28s; }
@@ -225,12 +156,6 @@
 
   :root:not([data-movimiento="liviano"]) .derecho-svg-brillo {
     animation: derecho-brillo-pasa 5.6s var(--ease-out) infinite;
-  }
-
-  :root:not([data-movimiento="liviano"]) .derecho-svg.is-veredicto .derecho-svg-cuerpo {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: derecho-asienta 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   :root:not([data-movimiento="liviano"]) .derecho-svg-destello {
@@ -265,19 +190,4 @@
   94%, 100% { stroke-dashoffset: -102; opacity: 0; }
 }
 
-@keyframes derecho-dibuja {
-  from { stroke-dashoffset: 102; opacity: 0.25; }
-  to { stroke-dashoffset: 0; opacity: 1; }
-}
 
-@media print {
-  .derecho-veredicto {
-    border: 1px solid #414868;
-    background: none !important;
-  }
-
-  .derecho-veredicto * {
-    border-color: #8a90a8;
-    color: #000 !important;
-  }
-}

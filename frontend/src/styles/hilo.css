@@ -19,12 +19,11 @@ html:has(.case-bar) {
   gap: 0.375rem;
   padding: 0.25rem;
   border: 1px solid light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.14));
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: light-dark(rgb(255 255 255 / 0.92), rgb(24 18 54 / 0.92));
   backdrop-filter: blur(18px) saturate(1.4);
   box-shadow:
-    0 14px 36px -14px light-dark(rgb(20 24 60 / 0.24), rgb(0 0 0 / 0.65)),
-    0 2px 8px -2px light-dark(rgb(20 24 60 / 0.1), rgb(0 0 0 / 0.4));
+    var(--sombra-2);
 }
 
 .case-thread {
@@ -47,11 +46,11 @@ html:has(.case-bar) {
   min-block-size: 2.25rem;
   padding: 0.25rem 0.75rem 0.25rem 0.5rem;
   border: 1px solid light-dark(rgb(20 24 60 / 0.1), rgb(255 255 255 / 0.12));
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.08));
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -104,11 +103,10 @@ html:has(.case-bar) {
   margin: 0;
   padding: 0.5rem;
   border: 1px solid var(--panel-border);
-  border-radius: 1rem;
+  border-radius: var(--radio-2);
   background: var(--surface-overlay);
   box-shadow:
-    0 24px 54px -18px light-dark(rgb(20 24 60 / 0.26), rgb(0 0 0 / 0.72)),
-    0 4px 12px -6px light-dark(rgb(20 24 60 / 0.12), rgb(0 0 0 / 0.45));
+    var(--sombra-2);
   list-style: none;
   transform-origin: bottom left;
   transition:
@@ -138,9 +136,9 @@ html:has(.case-bar) {
   inline-size: 100%;
   min-block-size: 2.375rem;
   padding: 0.375rem 0.625rem;
-  border-radius: 0.6875rem;
+  border-radius: var(--radio-1);
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
@@ -157,7 +155,7 @@ a.case-thread-link:hover {
   inline-size: 1.0625rem;
   block-size: 1.0625rem;
   border: 1.5px solid var(--border-strong);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   flex-shrink: 0;
 }
 
@@ -188,10 +186,10 @@ a.case-thread-link:hover {
   margin-inline-start: auto;
   padding: 0.0625rem 0.4375rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-accent-bg);
   color: var(--tone-accent-text);
-  font-size: 0.6875rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
 }
 
@@ -248,10 +246,10 @@ a.case-thread-link:hover {
   gap: 0.25rem;
   padding: 0.0625rem 0.4375rem;
   border: 1px solid var(--tone-warning-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-warning-bg);
   color: var(--tone-warning-text);
-  font-size: 0.6875rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
 }
 
@@ -262,10 +260,10 @@ a.case-thread-link:hover {
   min-block-size: 2.25rem;
   padding: 0.25rem 0.8125rem;
   border: 1px solid var(--tone-accent-accent);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.1));
   color: var(--tone-accent-text);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -287,7 +285,7 @@ a.case-thread-link:hover {
 
 .case-autosave {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   white-space: nowrap;
 }
 
@@ -364,9 +362,9 @@ a.case-thread-link:hover {
   min-block-size: 2.25rem;
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--tone-warning-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-warning-bg);
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   cursor: pointer;
 }
@@ -388,7 +386,7 @@ a.case-thread-link:hover {
 .case-autosave[data-estado="lectura"] {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--tone-warning-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-warning-bg);
   color: var(--tone-warning-text);
   font-weight: 600;

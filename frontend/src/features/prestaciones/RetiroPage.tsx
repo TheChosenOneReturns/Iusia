@@ -88,7 +88,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
       <div id="retiro-veredicto" className="surface min-w-0 overflow-hidden scroll-mt-16">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="retiro-result" ref={heading} tabIndex={-1} className="m-0 scroll-mt-5 text-sm font-semibold text-white/90">
+            <h2 id="retiro-result" ref={heading} tabIndex={-1} className="placa-rotulo m-0 scroll-mt-5">
               Haber del retiro por invalidez
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -117,47 +117,47 @@ export function RetiroResult({ result, focusResult, siguiente }: {
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
             {' · '}Datos <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
           </p>
+          {siguiente}
         </div>
 
         <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-3">
           <div className="verdict-kpi is-official">
-            <dt className="text-xs font-medium text-slate-600">Ingreso base</dt>
+            <dt className="text-sm font-medium text-slate-600">Ingreso base</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={result.ingreso_base} /></dd>
           </div>
           <div className="verdict-kpi is-official">
-            <dt className="text-xs font-medium text-slate-600">Porcentaje aplicado</dt>
+            <dt className="text-sm font-medium text-slate-600">Porcentaje aplicado</dt>
             <dd className="m-0 text-lg font-semibold tabular-amount text-slate-950">
               {result.porcentaje_aplicado.replace('.', ',')} %
             </dd>
           </div>
           {result.meses_computados !== undefined && (
             <div className="verdict-kpi">
-              <dt className="text-xs font-medium text-slate-600">Meses computados</dt>
+              <dt className="text-sm font-medium text-slate-600">Meses computados</dt>
               <dd className="m-0 text-lg font-semibold tabular-amount text-slate-950">{result.meses_computados}</dd>
             </div>
           )}
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Haber sin topes</dt>
+            <dt className="text-sm font-medium text-slate-600">Haber sin topes</dt>
             <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_sin_topes} weight="medium" /></dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Haber mínimo de referencia</dt>
+            <dt className="text-sm font-medium text-slate-600">Haber mínimo de referencia</dt>
             <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_minimo} weight="normal" /></dd>
           </div>
           <div className="verdict-kpi">
-            <dt className="text-xs font-medium text-slate-600">Haber máximo de referencia</dt>
+            <dt className="text-sm font-medium text-slate-600">Haber máximo de referencia</dt>
             <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_maximo} weight="normal" /></dd>
           </div>
           {result.total_mensual !== undefined && (
             <div className="verdict-kpi is-official">
-              <dt className="text-xs font-medium text-slate-600">Cobro del mes de alta, {monthlyConcepts(result)}</dt>
+              <dt className="text-sm font-medium text-slate-600">Cobro del mes de alta, {monthlyConcepts(result)}</dt>
               <dd className="m-0 text-lg"><a href="#retiro-cobro-section"><MoneyDisplay amount={result.total_mensual} /></a></dd>
             </div>
           )}
         </dl>
       </div>
 
-      {siguiente}
 
       <SectionAnchorNav items={anchorItems} />
 

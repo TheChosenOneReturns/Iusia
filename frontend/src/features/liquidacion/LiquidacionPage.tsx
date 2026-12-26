@@ -644,7 +644,7 @@ export function LiquidacionPage() {
             onRemove={(id) => edit({ cobrado: draft.cobrado.filter((row) => row.id !== id) })}
             onRemoveAll={() => edit({ cobrado: [] })}
           />
-          <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+          <button type="button" className={secondaryButton + ' justify-self-start'}
             onClick={() => addPayments([{ periodo: '', monto: '' }], 'manual')}
           >
             <Plus aria-hidden="true" size={16} /> Agregar haber percibido
@@ -731,7 +731,7 @@ export function LiquidacionPage() {
             </button>
           )}
           <button type="submit" aria-disabled={calculation.isPending || reading}
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
+            className="boton-principal"
           >
             {step === 0 ? 'Continuar' : calculation.isPending ? 'Calculando…' : 'Calcular liquidación'} <ArrowRight aria-hidden="true" size={16} />
           </button>

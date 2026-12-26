@@ -5,6 +5,15 @@
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  /* `font-serif` es la letra de la casa y no la del sistema. */
+  --font-serif: var(--font-display);
+
+  /* Las utilidades de Tailwind usan las mismas medidas que las hojas. */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  --text-xl: 1.375rem;
 
   /*
    * Escala neutral y de marca que usan las utilidades de Tailwind
@@ -121,10 +130,50 @@
   --panel-border: light-dark(#e0dbee, #2a244d);
   --topbar-border: light-dark(#e4e0f0, #221c43);
 
-  /* Sombras: tinta índigo muy diluida; en oscuro, ninguna. */
+  /*
+   * Medidas comunes (DESIGN.md §6 y §21.1bt). Ninguna hoja escribe un tamaño de letra, una esquina o una sombra a mano:
+   * lo controla `tests/unit/medidas.test.ts`.
+   */
+  --letra-rotulo: 0.75rem; /* chips, cuentas y ejes: nunca una oración */
+  --letra-chica: 0.8125rem; /* ayudas de una línea y botones chicos */
+  --letra-base: 0.875rem; /* lo que se lee */
+  --letra-dato: 0.9375rem; /* importes y nombres en una lista */
+  --letra-media: 1rem;
+  --letra-grande: 1.125rem;
+  --letra-titulo: clamp(1.1875rem, 1.05rem + 0.6vw, 1.375rem); /* el título de una tarjeta */
+  --letra-bloque: clamp(1.375rem, 1.2rem + 0.8vw, 1.6875rem); /* el de un tramo de la pantalla */
+  --letra-frase: clamp(1.5rem, 1.2rem + 1.5vw, 2.3rem); /* un resultado que es una frase */
+  --letra-pantalla: clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem);
+  --letra-portada: clamp(2.125rem, 1.4rem + 2.2vw, 3.375rem);
+  --letra-importe: clamp(2.35rem, 1.5rem + 3.1vw, 4rem);
+
+  --radio-1: 0.625rem; /* controles y recuadros adentro de una tarjeta */
+  --radio-dentro: calc(var(--radio-1) - 0.1875rem); /* una pieza pegada al borde de un control */
+  --radio-2: 0.875rem; /* tarjetas */
+  --radio-3: 1.25rem; /* placas de tinta y diálogos */
+  --radio-total: 9999px;
+
+  /* Los colores de adentro de una placa de tinta: cada parte de un importe lleva el suyo, siempre el mismo. */
+  --tinta-verde: #5fd6b0;
+  --tinta-oro: #e6c27a;
+  --tinta-lila: #c7a6ff;
+  --tinta-lila-clara: #c9b5ff;
+  --tinta-rosa: #ff9dbb;
+  --tinta-celeste: #86c5ff;
+  --tinta-pie: #1c1144; /* los totales de una planilla */
+  --violeta: #6b2fd6;
+  --violeta-noche: #170f36;
+  /* Los de la hoja impresa. */
+  --hoja-tinta: #35246f;
+  --hoja-texto: #414868;
+  --hoja-linea: #8a90a8;
+
+  /* Sombras: tinta índigo muy diluida; en oscuro, las apoyadas no tienen. */
+  --sombra-1: 0 1px 2px var(--shadow-color-soft), 0 12px 32px -8px var(--shadow-color-wide); /* apoyado */
+  --sombra-2: 0 14px 36px -14px light-dark(rgb(20 24 60 / 0.24), rgb(0 0 0 / 0.65)), 0 2px 8px -2px light-dark(rgb(20 24 60 / 0.1), rgb(0 0 0 / 0.4)); /* flota */
+  --sombra-3: 0 1px 2px var(--shadow-color-soft), 0 2.25rem 4rem -2rem color-mix(in oklab, #170f36 62%, transparent); /* placas y diálogos */
   --shadow-color-soft: light-dark(rgb(34 18 80 / 0.05), transparent);
   --shadow-color-wide: light-dark(rgb(34 18 80 / 0.06), transparent);
-  --panel-shadow: 0 1px 2px var(--shadow-color-soft), 0 12px 32px -8px var(--shadow-color-wide);
 
   /* Foco */
   --focus-ring: light-dark(#5a23c4, #c4b2ff);

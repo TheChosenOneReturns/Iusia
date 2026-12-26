@@ -52,7 +52,7 @@ function Hechas({ de }: { de: string }) {
       {!datos && !error && <CalculatingState label="Trayendo las tareas hechas" />}
       {datos?.filas.length === 0 && <p className="m-0 text-slate-700">{de === TODAS ? 'Todavía no hay tareas hechas.' : 'No hay tareas hechas con ese responsable.'}</p>}
       {datos && <ListaDeTareas hoy={datos.hoy} grupos={[{ id: 'hechas', filas: datos.filas }]} onCambio={poner} onBorrada={quitar} onRecargar={() => void recargar()} />}
-      {cursor && <button type="button" className="inicio-secundario justify-self-center" aria-disabled={buscando} onClick={() => void mas()}>{buscando ? 'Trayendo…' : 'Ver más'}</button>}
+      {cursor && <button type="button" className="boton justify-self-center" aria-disabled={buscando} onClick={() => void mas()}>{buscando ? 'Trayendo…' : 'Ver más'}</button>}
     </>
   )
 }
@@ -98,7 +98,7 @@ export function AgendaPage() {
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader icon={CalendarDays} title="Agenda" vineta="reloj"
-        actions={guarda && <button type="button" className="inicio-primario" disabled={!datos} onClick={() => setCreando(true)}>Nueva tarea</button>}>
+        actions={guarda && <button type="button" className="boton-principal" disabled={!datos} onClick={() => setCreando(true)}>Nueva tarea</button>}>
         Qué hay que hacer en los casos de {session.sesion?.estudio.nombre ?? 'tu estudio'}, para cuándo y quién se ocupa. Las fechas las pone cada persona: Iusia no calcula plazos.
       </PageHeader>
       {!guarda && <p className="callout-banner is-warning m-0">La suscripción del estudio está vencida: podés ver la agenda y completar tareas, pero no crear ni cambiarlas.</p>}
@@ -116,7 +116,7 @@ export function AgendaPage() {
               Responsable
               <span className="campo-desplegable">
                 <select id="agenda-de" value={de} onChange={(event) => setDe(event.target.value)}
-                  className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                  className="wizard-control w-full min-w-0">
                   <option value={TODAS}>Todas las personas</option>
                   {yo && <option value={yo}>Mis tareas</option>}
                   <option value={SIN_RESPONSABLE}>Sin responsable</option>
@@ -137,9 +137,9 @@ export function AgendaPage() {
                 {pendientes.length === 0 && <span className="agenda-sello" aria-hidden="true">Al día</span>}
                 <p role="status" className="m-0">{resumen || (pendientes.length > 0 ? 'Nada vencido ni para esta semana.' : 'No queda nada pendiente.')}</p>
                 {varias && sueltas > 0 && de !== SIN_RESPONSABLE && (
-                  <button type="button" className="casos-accion" onClick={() => setDe(SIN_RESPONSABLE)}>Ver {cuantas(sueltas, 'tarea', 'tareas')} sin responsable</button>
+                  <button type="button" className="boton-chico" onClick={() => setDe(SIN_RESPONSABLE)}>Ver {cuantas(sueltas, 'tarea', 'tareas')} sin responsable</button>
                 )}
-                {de === SIN_RESPONSABLE && <button type="button" className="casos-accion" onClick={() => setDe(TODAS)}>Ver todas</button>}
+                {de === SIN_RESPONSABLE && <button type="button" className="boton-chico" onClick={() => setDe(TODAS)}>Ver todas</button>}
               </div>
             )}
             {datos && filas.length === 0 && (

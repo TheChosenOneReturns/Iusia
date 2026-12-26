@@ -147,7 +147,7 @@ function Causas({ explicacion, desde, hasta, onVerMeses }: {
     }] : []),
   ]
   return (
-    <section aria-labelledby="conciliacion-causas" className="surface billetera grid gap-4">
+    <section aria-labelledby="conciliacion-causas" className="surface placa grid gap-4">
       <div className="grid gap-1">
         <h2 id="conciliacion-causas" className="surface-heading m-0">De dónde sale la diferencia</h2>
         <p className="m-0 text-sm text-slate-700">
@@ -259,7 +259,7 @@ function Meses({ meses, resumen, filtro, onFiltro }: {
         </table>
       </DataTableRegion>
       {elegidos.length > MESES_A_LA_VISTA && (
-        <button type="button" className="no-print payment-ledger-toggle" aria-expanded={todos} onClick={() => setTodos(!todos)}>
+        <button type="button" className="no-print boton-texto payment-ledger-toggle" aria-expanded={todos} onClick={() => setTodos(!todos)}>
           {todos ? `Mostrar solo los primeros ${MESES_A_LA_VISTA}` : `Mostrar los ${elegidos.length - MESES_A_LA_VISTA} meses restantes`}
         </button>
       )}
@@ -288,13 +288,15 @@ function Controles({ controles }: { controles: ConciliacionResultado['controles_
 }
 
 /** El resultado de comparar el detalle del beneficio con el caso (DESIGN.md §21.1aw). Todos los importes son de la API. */
-export function ConciliacionResults({ resultado, procedencias, vigente, children }: {
+export function ConciliacionResults({ resultado, procedencias, vigente, entregar, children }: {
   resultado: ConciliacionResultado
   /** De dónde salió cada dato del documento, si el formulario sigue siendo el que se comparó. */
   procedencias?: DetalleBorrador['procedencias']
   vigente: boolean
   /** La decisión del profesional: va después de los datos y antes de la auditoría. */
   children?: ReactNode
+  /** «Entregar», en el renglón del título: encima de la placa, como en las demás pantallas. */
+  entregar?: ReactNode
 }) {
   const titulo = useRef<HTMLHeadingElement>(null)
   const { explicacion } = resultado
@@ -316,10 +318,16 @@ export function ConciliacionResults({ resultado, procedencias, vigente, children
 
   return (
     <div className="report-print grid min-w-0 gap-5">
+      {entregar && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="surface-heading m-0">Resultado de la comparación</h2>
+          {entregar}
+        </div>
+      )}
       <section aria-labelledby="conciliacion-veredicto" className="surface overflow-hidden">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 ref={titulo} tabIndex={-1} id="conciliacion-veredicto" className="m-0 text-sm font-semibold text-white/90">{veredicto}</h2>
+            <h2 ref={titulo} tabIndex={-1} id="conciliacion-veredicto" className="placa-rotulo m-0">{veredicto}</h2>
             <div className="flex flex-wrap gap-1.5">
               <StatusPill tone="ink">Datos {formatPeriodo(resultado.version_datos)}</StatusPill>
               <StatusPill tone="ink">{resultado.origen_promedio === 'simulado' ? 'Promedio simulado' : 'Promedio reconstruido'}</StatusPill>
@@ -338,16 +346,16 @@ export function ConciliacionResults({ resultado, procedencias, vigente, children
         {haberes?.informado !== undefined && haberes.calculado !== undefined && (
           <dl className="verdict-kpis m-0 sm:grid-cols-3">
             <div className="verdict-kpi">
-              <dt className="text-xs font-medium text-slate-600">Haber en el documento</dt>
+              <dt className="text-sm font-medium text-slate-600">Haber en el documento</dt>
               <dd className="m-0 text-lg"><MoneyDisplay amount={haberes.informado} /></dd>
             </div>
             <div className="verdict-kpi">
-              <dt className="text-xs font-medium text-slate-600">Haber que calcula Iusia</dt>
+              <dt className="text-sm font-medium text-slate-600">Haber que calcula Iusia</dt>
               <dd className="m-0 text-lg"><MoneyDisplay amount={haberes.calculado} /></dd>
             </div>
             {explicacion && (
               <div className="verdict-kpi">
-                <dt className="text-xs font-medium text-slate-600">Sin explicar</dt>
+                <dt className="text-sm font-medium text-slate-600">Sin explicar</dt>
                 <dd className="m-0 text-lg"><MoneyDisplay amount={explicacion.sin_explicar} /></dd>
               </div>
             )}

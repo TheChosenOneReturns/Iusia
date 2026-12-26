@@ -10,7 +10,7 @@ import { isNoData } from '../../lib/apiErrors'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 
 export const submitBenefit =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
+  'boton-principal'
 
 export function BenefitMessages({ error, failed, nombres, puedeCorregir, onCorregir }: {
   error?: components['schemas']['Error']
@@ -65,7 +65,7 @@ export function BenefitEvidence({ result }: {
         <section id="benefit-warnings-section" className="callout-banner is-warning scroll-mt-16" aria-labelledby="benefit-warnings">
           <div className="flex items-center gap-2">
             <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
-            <h3 id="benefit-warnings" className="m-0 text-sm font-semibold">Advertencias del cálculo</h3>
+            <h3 id="benefit-warnings" className="m-0 subtitulo">Advertencias del cálculo</h3>
           </div>
           <ul className="m-0 grid gap-1 ps-5">
             {result.advertencias.map((warning, index) => <li key={index}>{warning}</li>)}

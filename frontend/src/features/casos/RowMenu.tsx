@@ -20,7 +20,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
   }, [open])
   return (
     <span ref={root} className="fila-menu">
-      <button type="button" className="casos-accion is-icono" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="boton-chico is-icono" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
         <MoreHorizontal aria-hidden="true" size={16} />
       </button>
       {open && <span role="group" aria-label={label} className="fila-menu-lista" onClick={() => setOpen(false)}>{children}</span>}

@@ -111,7 +111,7 @@ export function CompletarHaberes({ periodoAlta, fechaLiquidacion, cobrado, conSu
     <section aria-labelledby="completar-haberes-titulo" className="atajo-carga completar-haberes">
       <span className="atajo-carga-icono" aria-hidden="true"><TrendingUp size={18} strokeWidth={1.75} /></span>
       <div className="grid min-w-0 gap-0.5">
-        <h3 id="completar-haberes-titulo" className="m-0 text-sm font-semibold text-slate-900">Completar con lo que pagó ANSES</h3>
+        <h3 id="completar-haberes-titulo" className="m-0 subtitulo text-slate-900">Completar con lo que pagó ANSES</h3>
         <p className="m-0 text-sm text-slate-700">
           {listo
             ? `${enPeriodo(periodoAlta, hasta)}, con la movilidad legal y el haber mínimo de cada mes.`

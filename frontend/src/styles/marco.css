@@ -28,7 +28,7 @@
   gap: 0.75rem;
   color: #fff;
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: var(--letra-bloque);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -71,7 +71,7 @@
   position: relative;
   min-block-size: 2.75rem;
   padding: 0.4375rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   color: var(--text-on-ink-soft);
   font-weight: 500;
   line-height: 1.25;
@@ -119,7 +119,7 @@
   background: transparent;
   color: var(--text-on-ink-label);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-out);
 }
@@ -161,11 +161,11 @@
   inset-inline-start: calc(100% + 0.625rem);
   inset-block-start: 50%;
   padding: 0.375rem 0.625rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-dentro);
   background: var(--surface-overlay);
   color: var(--text-primary);
-  box-shadow: 0 4px 16px light-dark(rgb(20 24 60 / 0.16), rgb(0 0 0 / 0.5));
-  font-size: 0.8125rem;
+  box-shadow: var(--sombra-2);
+  font-size: var(--letra-chica);
   font-weight: 500;
   white-space: nowrap;
   opacity: 0;
@@ -194,10 +194,10 @@
   block-size: 2.75rem;
   margin-inline-start: 0;
   border: 1px solid var(--panel-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-topbar-translucent);
   backdrop-filter: blur(12px);
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--sombra-1);
   color: var(--text-primary);
   cursor: pointer;
 }
@@ -209,7 +209,7 @@
 .app-topbar-brand .brand-mark {
   inline-size: 2rem;
   block-size: 2rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
 }
 
 .app-search-btn {
@@ -219,11 +219,11 @@
   min-block-size: 2.375rem;
   padding: 0.25rem 0.5rem 0.25rem 0.75rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--surface-paper);
   color: var(--text-muted);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
@@ -236,11 +236,11 @@
 .app-search-kbd {
   padding: 0.0625rem 0.375rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.3125rem;
+  border-radius: var(--radio-dentro);
   background: var(--surface-recessed);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--letra-rotulo);
 }
 
 /* Barra inferior en móvil. */
@@ -259,7 +259,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: var(--letra-chica);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -290,7 +290,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0 1.25rem 1.25rem 0;
+  border-radius: 0 var(--radio-3) var(--radio-3) 0;
   background: var(--surface-ink);
   color: var(--text-on-ink);
   overflow: auto;
@@ -313,7 +313,7 @@
   inline-size: 2.5rem;
   block-size: 0.25rem;
   margin-block-end: 0.75rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--rail-divider);
 }
 
@@ -323,7 +323,7 @@
   inline-size: 2.75rem;
   block-size: 2.75rem;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: transparent;
   color: var(--text-on-ink-soft);
   cursor: pointer;
@@ -342,7 +342,7 @@
   padding: 1rem 0.75rem 0;
   border-block-start: 1px solid var(--rail-divider);
   color: var(--text-on-ink-soft);
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -377,7 +377,7 @@
     inline-size: 100%;
     block-size: auto;
     max-block-size: 85dvh;
-    border-radius: 1.25rem 1.25rem 0 0;
+    border-radius: var(--radio-3) var(--radio-3) 0 0;
   }
 
   .nav-drawer-handle {
@@ -447,12 +447,12 @@
   gap: 0.375rem;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--tone-accent-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-accent-bg);
   backdrop-filter: blur(12px);
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--sombra-1);
   color: var(--tone-accent-text);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 600;
   text-decoration: none;
 }
@@ -472,11 +472,10 @@
   gap: 0.375rem;
   padding: 0.25rem;
   border: 1px solid light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.14));
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: light-dark(rgb(255 255 255 / 0.48), rgb(18 14 42 / 0.5));
   box-shadow:
-    0 10px 30px -12px light-dark(rgb(20 24 60 / 0.18), rgb(0 0 0 / 0.55)),
-    0 2px 8px -2px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.34));
+    var(--sombra-2);
 }
 
 /* El vidrio va en una capa aparte: en la barra misma, los menús que se abren desde ella medirían lo que mide la barra. */
@@ -510,7 +509,7 @@
 
 .app-connection {
   position: relative;
-  font-size: 0.8125rem;
+  font-size: var(--letra-chica);
 }
 
 .app-connection summary {
@@ -521,7 +520,7 @@
   min-block-size: 2rem;
   padding: 0.3125rem 0.75rem;
   border: 1px solid var(--tone-positive-border);
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-positive-bg);
   color: var(--tone-positive-text);
   font-weight: 600;
@@ -567,9 +566,9 @@
   margin-block-start: 0.5rem;
   padding: 0.75rem;
   border: 1px solid var(--panel-border);
-  border-radius: 0.625rem;
+  border-radius: var(--radio-1);
   background: var(--surface-paper);
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--sombra-1);
   color: var(--color-slate-800);
   overflow-wrap: break-word;
 }
@@ -644,7 +643,7 @@
   inset-inline-start: 0;
   inline-size: var(--slider-w, 0);
   block-size: var(--slider-h, 0);
-  border-radius: 0.5rem;
+  border-radius: var(--radio-1);
   background: var(--rail-link-active);
   translate: var(--slider-x, 0) var(--slider-y, 0);
   opacity: 0;
@@ -687,7 +686,7 @@
   inset-block: 0;
   inset-inline-start: 50%;
   inline-size: 3.25rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--tone-accent-bg);
   translate: -50% 0;
 }
@@ -793,7 +792,7 @@
 
   .app-connection-short {
     display: inline;
-    font-size: 0.75rem;
+    font-size: var(--letra-rotulo);
   }
 
   /* El punto del servidor no pide nada: en el teléfono ese lugar es del buscador y la guía. */
@@ -927,7 +926,7 @@
 
 .app-nav-group-label {
   color: var(--text-on-ink-label);
-  font-size: 0.75rem;
+  font-size: var(--letra-rotulo);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -972,7 +971,7 @@
   translate: -50% 0;
   inline-size: 0.3125rem;
   block-size: 0.3125rem;
-  border-radius: 9999px;
+  border-radius: var(--radio-total);
   background: var(--hue-tinta);
 }
 
@@ -993,7 +992,7 @@
 }
 
 .app-nav-link {
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
 }
 
 /* Colapsar el riel: una manija redonda en su borde, no un ítem más del menú. */
@@ -1077,7 +1076,7 @@
   .app-rail .app-nav-link {
     min-block-size: 2.125rem;
     padding: 0.3125rem 0.6875rem;
-    font-size: 0.84375rem;
+    font-size: var(--letra-chica);
   }
 
   /* La columna va entera o no va: AppShell mide el lugar libre bajo el menú (--grabado-h) y la muestra solo si
@@ -1119,7 +1118,7 @@
     margin: 0;
     padding: 0;
     border: 1px solid color-mix(in oklab, var(--text-on-ink-accent) 34%, transparent);
-    border-radius: 9999px;
+    border-radius: var(--radio-total);
     background: linear-gradient(180deg, #2c1b6b 0%, var(--ink-night) 100%);
     color: var(--text-on-ink-soft);
     box-shadow: 0 8px 22px -8px rgb(8 4 28 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.1);
@@ -1139,7 +1138,7 @@
     min-block-size: 2.5rem;
     margin-inline: auto;
     padding: 0;
-    border-radius: 0.625rem;
+    border-radius: var(--radio-1);
   }
 
   .app-rail .app-nav-link svg {
@@ -1176,11 +1175,11 @@
     inset-inline-start: calc(100% + 0.625rem);
     inset-block-start: 50%;
     padding: 0.375rem 0.625rem;
-    border-radius: 0.375rem;
+    border-radius: var(--radio-dentro);
     background: var(--surface-overlay);
     color: var(--text-primary);
-    box-shadow: 0 4px 16px light-dark(rgb(20 24 60 / 0.16), rgb(0 0 0 / 0.5));
-    font-size: 0.8125rem;
+    box-shadow: var(--sombra-2);
+    font-size: var(--letra-chica);
     font-weight: 500;
     white-space: nowrap;
     opacity: 0;
@@ -1275,7 +1274,7 @@
   position: absolute;
   z-index: -1;
   inset: 0 -0.625rem;
-  background: #c9b5ff;
+  background: var(--tinta-lila-clara);
   opacity: 0.07;
   contain: strict;
   pointer-events: none;
@@ -1310,7 +1309,7 @@
   .app-rail-inner::before { display: none; }
 }
 
-.app-brand .nombre-iusia { font-size: 1.5rem; }
+.app-brand .nombre-iusia { font-size: var(--letra-bloque); }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .app-brand:hover .nombre-iusia-ius { animation: nombre-destello 1s cubic-bezier(0.45, 0.05, 0.4, 1) both; }

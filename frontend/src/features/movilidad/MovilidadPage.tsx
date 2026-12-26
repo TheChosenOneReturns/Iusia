@@ -451,7 +451,7 @@ export function MovilidadPage() {
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la movilidad" />}
         <button type="submit" aria-disabled={ocupado}
-          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
+          className="boton-principal justify-self-end"
         >
           {calculation.isPending ? 'Calculando…' : 'Calcular movilidad'} <ArrowRight aria-hidden="true" size={16} />
         </button>

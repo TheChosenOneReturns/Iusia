@@ -220,20 +220,20 @@ function IndicesGraficoPanel({
       </div>
 
       {comparadas.length > 1 && (
-        <p id="indices-metrica-motivo" className="m-0 text-xs text-slate-600">
+        <p id="indices-metrica-motivo" className="m-0 text-sm text-slate-600">
           Con tres series o más se compara la variación mensual, porque los niveles tienen bases distintas. Para volver al nivel, quitá una.
         </p>
       )}
       {anyExtraPending && (
-        <p role="status" className="m-0 text-xs text-slate-600">Cargando serie para comparar…</p>
+        <p role="status" className="m-0 text-sm text-slate-600">Cargando serie para comparar…</p>
       )}
       {failedExtras.length > 0 && (
-        <p role="status" className="m-0 text-xs text-danger">
+        <p role="status" className="m-0 text-sm text-danger">
           No se pudo cargar para comparar: {failedExtras.join(', ')}.
         </p>
       )}
       {aligned && aligned.missingOverlap.length > 0 && (
-        <p role="status" className="m-0 text-xs text-slate-600">
+        <p role="status" className="m-0 text-sm text-slate-600">
           En este rango ({formatPeriodo(enRango[0].periodo)} a {formatPeriodo(enRango[enRango.length - 1].periodo)}) no hay períodos superpuestos para {aligned.missingOverlap.join(', ')}. Probá «Toda la serie» en el selector de período.
         </p>
       )}
@@ -347,7 +347,7 @@ export function IndicesPage() {
         <label className="indices-rango">
           <span className="text-sm font-semibold text-slate-800">Período</span>
           <div className="campo-desplegable min-w-44">
-            <select value={meses} onChange={(event) => setMeses(Number(event.target.value))} className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-base">
+            <select value={meses} onChange={(event) => setMeses(Number(event.target.value))} className="wizard-control w-full min-w-0">
               {RANGOS.map((rango) => <option key={rango.meses} value={rango.meses}>{rango.etiqueta}</option>)}
             </select>
             <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
@@ -415,7 +415,7 @@ export function IndicesPage() {
               </table>
             </div>
             {filas.length > VISIBLES && (
-              <button type="button" className="inicio-secundario justify-self-start" aria-expanded={todas} onClick={() => setTodas(!todas)}>
+              <button type="button" className="boton justify-self-start" aria-expanded={todas} onClick={() => setTodas(!todas)}>
                 {todas ? 'Ver los últimos 12 meses' : `Ver los ${filas.length} meses`}
               </button>
             )}

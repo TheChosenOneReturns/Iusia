@@ -106,8 +106,7 @@ export function ConciliacionPage() {
 
   return (
     <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
-      <PageHeader icon={GitCompareArrows} title="Comparar con ANSES" vineta="balanza"
-        actions={resultado && !cambio && <ExportToolbar buildReport={() => conciliacionReport(resultado, apiEnv.mode === 'mock')} />}>
+      <PageHeader icon={GitCompareArrows} title="Comparar con ANSES" vineta="balanza">
         En qué difiere lo que otorgó ANSES de lo que calcula Iusia, desde qué mes y por qué.
       </PageHeader>
 
@@ -117,7 +116,7 @@ export function ConciliacionPage() {
           <p className="m-0 text-sm text-slate-700">
             Hacen falta los servicios y las remuneraciones, o el promedio. Con las remuneraciones se compara mes por mes.
           </p>
-          <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
+          <Link to="/caso" className="boton-principal justify-self-start">Ir a la carga del caso</Link>
         </div>
       ) : (
         <Mesa mesa={mesa} id="conciliacion" rehacer="Volver a comparar"
@@ -169,7 +168,7 @@ export function ConciliacionPage() {
 
           <section aria-labelledby="detalle-meses" className="grid min-w-0 gap-3">
             <div className="grid gap-1">
-              <h2 id="detalle-meses" className="m-0 text-sm font-semibold text-slate-900">Los meses del promedio</h2>
+              <h2 id="detalle-meses" className="m-0 surface-heading">Los meses del promedio</h2>
               <p className="m-0 text-sm text-slate-700">
                 {caso.promedio_actualizado
                   ? 'El caso tiene el promedio cargado a mano, así que no se puede comparar mes por mes. Con las remuneraciones en la carga, sí.'
@@ -186,7 +185,7 @@ export function ConciliacionPage() {
               onEdit={(id, cambioDeFila) => editar(editarMes(borrador, id, cambioDeFila))}
               onRemove={(id) => editar({ ...borrador, meses: borrador.meses.filter((fila) => fila.id !== id) })}
               onRemoveAll={() => editar({ ...borrador, meses: [] })} />
-            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+            <button type="button" className={secondaryButton + ' justify-self-start'}
               onClick={() => editar({ ...borrador, meses: [...borrador.meses, { id: siguienteId(borrador.meses), periodo: '', tipo: 'dependencia', monto: '', coeficiente: '', actualizada: '' }] })}>
               <Plus aria-hidden="true" size={16} /> Agregar un mes
             </button>
@@ -212,7 +211,7 @@ export function ConciliacionPage() {
           {comparacion.isError && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
-          <button type="submit" className="inicio-primario justify-self-end" aria-disabled={comparacion.isPending}>
+          <button type="submit" className="boton-principal justify-self-end" aria-disabled={comparacion.isPending}>
             {comparacion.isPending ? 'Comparando…' : 'Comparar con ANSES'}
           </button>
         </form>}>
@@ -227,7 +226,9 @@ export function ConciliacionPage() {
               <p className="m-0">{cambio} Lo que ves es de antes: volvé a comparar.</p>
             </div>
           )}
-          <ConciliacionResults resultado={resultado} vigente={!cambio} procedencias={cambio ? undefined : borrador.procedencias}>
+          <ConciliacionResults resultado={resultado} vigente={!cambio}
+            entregar={!cambio && <ExportToolbar buildReport={() => conciliacionReport(resultado, apiEnv.mode === 'mock')} />}
+            procedencias={cambio ? undefined : borrador.procedencias}>
             <DecisionDeLaBase resultado={resultado} base={comparada} vigente={!cambio} />
           </ConciliacionResults>
         </>

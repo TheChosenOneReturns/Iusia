@@ -143,7 +143,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
           </dl>
         )}
         <fieldset className="mt-2 grid gap-1.5 border-0 p-0">
-          <legend className="text-xs font-semibold uppercase tracking-wide text-slate-600">Formato de descarga en Excel</legend>
+          <legend className="text-sm font-semibold uppercase tracking-wide text-slate-600">Formato de descarga en Excel</legend>
           {vistasExcel.map((opcion) => (
             <label key={opcion.id} className="flex items-start gap-2 text-sm">
               <input
@@ -168,7 +168,7 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
         </fieldset>
       </div>
       <div className="remuneraciones-export-accion">
-        <button type="button" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60" onClick={() => void descargar()} aria-disabled={estado === 'armando'}>
+        <button type="button" className="boton-principal" onClick={() => void descargar()} aria-disabled={estado === 'armando'}>
           <Download aria-hidden="true" size={16} />
           {estado === 'armando' ? 'Armando la planilla…' : 'Descargar en Excel'}
         </button>

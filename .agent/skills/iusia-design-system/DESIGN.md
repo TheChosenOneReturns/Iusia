@@ -1200,7 +1200,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Anclas** (`SectionAnchorNav`) | Pestañas de los apartados de un resultado; marcan el que está a la vista |
 | **Casos recientes** | Tres filas al pie de Inicio, con sesión |
 | **Hilo del caso** | Abajo a la izquierda: etapas con estado y enlaces, y «Guardar caso» |
-| **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
+| **Botón** | Cuatro clases: `.boton-principal`, `.boton`, `.boton-chico` y `.boton-texto` (§21.1bt) |
+| **Placa** (`.result-primary`) | El resultado, igual en todas las pantallas: rótulo, importe o frase, fundamento y qué sigue (§21.1bt) |
+| **Siguiente paso** | Botón blanco al pie de la placa (`NextStep` o `.placa-sigue`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
 | **Panel de entrega** | Formato, alcance y la portada arriba de los papeles en abanico; al cambiar el alcance llega otra |
 | **Diálogo** (`Dialogo`) | `<dialog>` nativo, para acciones destructivas, reingresar a la sesión, resolver un conflicto o ver el fundamento. Nunca la primera opción |
@@ -2295,7 +2297,7 @@ Las piezas están en `features/casos/` (`senales.ts`, `ActividadDeCasos`, `Entre
 
 Lo pidió el humano: que la información se lea como en la presentación (`sitio/`).
 
-- **La billetera** (`.result-primary`, y `.surface.billetera` para lo que no tiene un importe propio): el importe, de qué está hecho, lo que queda en la mano y qué hacer después van en una sola tarjeta de tinta, con el grabado del módulo atrás. Adentro rige `color-scheme: dark`: los tokens toman su valor de noche solos, así que una pieza común sirve sin variantes.
+- **La billetera** (`.result-primary`, y `.surface.placa` para lo que no tiene un importe propio): el importe, de qué está hecho, lo que queda en la mano y qué hacer después van en una sola tarjeta de tinta, con el grabado del módulo atrás. Adentro rige `color-scheme: dark`: los tokens toman su valor de noche solos, así que una pieza común sirve sin variantes.
 - **`Reparto`** muestra de qué está hecho un importe: una barra repartida y cada parte con su valor. Las partes que salen de un paso de la trazabilidad se tocan y abren su cuenta, su norma y su fuente. Lo que se distingue además del color va rayado (los intereses). La usan Haber inicial, Liquidación, Calculadoras, Retiro y Pensión; en la pensión, cada persona lleva su medallón y quien no tiene derecho queda en gris, con el motivo.
 - **Los escenarios** (`.carrera`) son renglones: el nombre, el importe y una barra con el capital y los intereses. Cada uno se abre y ahí está su detalle, que antes se repetía más abajo.
 - **Comparar con ANSES** dibuja la diferencia como una escalera (`Cascada`), del haber que otorgó al que calcula Iusia. La escala no empieza en cero y se dice.
@@ -2342,6 +2344,31 @@ Lo pidió el humano: que las planillas y los gráficos se parezcan a la presenta
 - **Las vías que no se cumplen** (En qué régimen encuadra) van plegadas y al final, para no cortar la fila de las demás.
 - Con la guía abierta no pliega ni calcula: la guía muestra cada paso.
 - Una pantalla de cálculo nueva usa `useMesa` con los datos que determinan el resultado y una lectura corta para el pie.
+
+### 21.1bt Las piezas, una sola vez (T-254)
+
+Lo pidió el humano al mirar el rediseño: que todo sea más coherente. Había 49 formas de botón, 43 combinaciones de letra, 33 de tarjeta y 6 de campo. Ahora cada cosa tiene una y se mira en **`/dev/piezas`** (solo en desarrollo).
+
+**Las medidas** viven en `styles/tema.css`. Ninguna hoja escribe un tamaño, una esquina o una sombra a mano:
+
+- **Letra:** `--letra-rotulo` (12, solo sellos, cuentas y ejes), `-chica` (13, rótulos y normas), `-base` (14, **todo lo que se lee**), `-dato` (15), `-media` (16, los campos), `-grande`, `-titulo`, `-bloque`, `-frase`, `-pantalla`, `-portada` e `-importe`.
+- **Esquinas:** `--radio-1` (controles y recuadros), `--radio-2` (tarjetas), `--radio-3` (placas y diálogos) y `--radio-total`. `--radio-dentro` es para la pieza pegada al borde de un control.
+- **Sombras:** `--sombra-1` (apoyado), `--sombra-2` (flota) y `--sombra-3` (placas y diálogos). Un campo no lleva sombra.
+
+**Los títulos** son dos: `.surface-heading`, el de la tarjeta, con la letra de la casa (Newsreader), y `.subtitulo`, el de adentro, con la de la interfaz.
+
+**Los botones** son cuatro (`styles/botones.css`). El principal de un formulario va a la derecha; en el teléfono, a lo ancho. Sobre la tinta el principal es blanco. El rojo es para lo que no se deshace: sacar una fila queda en gris hasta que se señala.
+
+**La placa del resultado** tiene siempre el mismo orden: el rótulo a la izquierda y los sellos a la derecha; el importe, o la frase si no hay uno (`.placa-frase`); de qué está hecho; «Ver fundamento»; y al pie qué sigue (`.placa-sigue`). «Entregar» va en el renglón del título, encima de la placa.
+
+**Cada color, un papel:** el violeta es lo que se toca; el del módulo dice dónde estás (íconos, líneas, barras) y no tiñe recuadros, porque el rosado de Liquidación parecía un error; verde, ocre y rojo solo dicen cómo está algo.
+
+**Lo que se controla solo:**
+
+- `tests/unit/medidas.test.ts` falla con un tamaño, una esquina, un botón o un título escritos a mano, y si aumentan los colores sueltos.
+- `npm run test:visual` compara cada pantalla con su captura anterior. Las capturas quedan en cada PC: antes de tocar un estilo, `npm run test:visual -- --update-snapshots`.
+
+**Quedan aparte a propósito:** la barra de arriba, el hilo del caso, el almanaque y la guía, que flotan sobre la pantalla y tienen su propia forma.
 
 ### 21.2 Pendiente
 
