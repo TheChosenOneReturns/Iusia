@@ -6,6 +6,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { flushSync } from 'react-dom'
 
 export type ChartTone = 'primary' | 'official' | 'judicial' | 'amber' | 'rose' | 'muted'
 export type StrokePattern = 'solid' | 'dashed' | 'dotted' | 'dashdot'
@@ -97,9 +98,19 @@ export function useChartInteraction(
       })
     })
     observer.observe(element)
+    // En papel, el dibujo toma el ancho de la hoja: el de la pantalla puede ser una columna angosta al lado de la planilla.
+    const enPapel = () => {
+      cancelAnimationFrame(raf)
+      flushSync(() => setSize({ width: 700, height: 300 }))
+    }
+    const enPantalla = () => setSize({ width: Math.round(element.clientWidth), height: Math.round(element.clientHeight) })
+    window.addEventListener('beforeprint', enPapel)
+    window.addEventListener('afterprint', enPantalla)
     return () => {
       cancelAnimationFrame(raf)
       observer.disconnect()
+      window.removeEventListener('beforeprint', enPapel)
+      window.removeEventListener('afterprint', enPantalla)
     }
   }, [])
 

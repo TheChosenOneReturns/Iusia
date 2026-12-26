@@ -177,7 +177,7 @@
 .iusia-chart-zone.is-amber { fill: color-mix(in oklab, var(--tone-warning-accent) 14%, transparent); }
 .iusia-chart-zone-label { fill: var(--text-on-ink-soft); font-size: 0.75rem; }
 .iusia-chart-marker line { stroke-width: 1.25; stroke-dasharray: 2 4; opacity: 0.9; }
-.iusia-chart-marker-label { fill: var(--text-on-ink-soft); font-size: 0.75rem; font-weight: 600; }
+.iusia-chart-marker-label { fill: var(--text-on-ink-soft); font-size: 0.75rem; font-weight: 600; paint-order: stroke; stroke: var(--lamina-fondo); stroke-width: 5px; stroke-linejoin: round; }
 .iusia-chart-crosshair { stroke: rgb(255 255 255 / 0.55); stroke-width: 1; stroke-dasharray: 3 3; }
 .iusia-chart-crosshair[data-fijo] { stroke: #fff; stroke-dasharray: none; }
 .iusia-chart-hover-band { fill: rgb(255 255 255 / 0.08); }
@@ -211,7 +211,7 @@
 .regleta-tira input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--focus-ring-on-ink); }
 .regleta-atajos { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .regleta-atajos button { min-block-size: 2rem; padding: 0.2rem 0.8rem; border-radius: 99px; color: var(--text-on-ink-soft); font-size: 0.8125rem; font-weight: 600; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-.regleta-atajos button:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+@media (hover: hover) { .regleta-atajos button:hover { background: rgb(255 255 255 / 0.1); color: #fff; } }
 .regleta-atajos button[aria-pressed="true"] { background: rgb(255 255 255 / 0.16); color: #fff; }
 @media (pointer: coarse) { .regleta-atajos button { min-block-size: 2.75rem; } }
 
@@ -413,6 +413,10 @@
 }
 @media (forced-colors: active) {
   .lamina-grafico { border: 1px solid CanvasText; }
-  .lamina-grafico :is(text, tspan) { fill: CanvasText !important; }
+  .lamina-grafico :is(text, tspan) { fill: CanvasText !important; stroke: none !important; }
   .lamina-renglones line { stroke: GrayText; }
+  .regleta-tira { border: 1px solid CanvasText; }
+  .regleta-tira path { stroke: CanvasText; }
+  .regleta-ventana { border: 2px solid Highlight; }
+  .regleta-atajos button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

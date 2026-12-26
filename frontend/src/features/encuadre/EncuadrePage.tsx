@@ -105,6 +105,8 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
       },
     })
   }
+  // Las que no se cumplen van plegadas y ocupan todo el ancho: al final, para no cortar la fila de las demás.
+  const vias = [...(resultado?.vias ?? [])].sort((a, b) => Number(estadoDeVia(a) === 'no_cumple') - Number(estadoDeVia(b) === 'no_cumple'))
   const tope = Math.max(0, ...(resultado?.vias ?? []).filter((via) => estadoDeVia(via) !== 'no_cumple').map(({ haber }) => Number(haber ?? 0)))
   const errorDeEleccion = eleccion.isError
     ? 'No pudimos comunicarnos con el servidor de cálculo.'
@@ -205,7 +207,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
           </div>
           {errorDeEleccion && <p role="alert" className="callout-banner is-danger m-0">{mensajeLegible(errorDeEleccion)}</p>}
           <div className="moratoria-opciones">
-            {resultado.vias.map((via) => (
+            {vias.map((via) => (
               <ViaDelEncuadre key={via.codigo} via={via} mayor={via.codigo === resultado.mayor_haber} tope={tope} accion={via.solicitud && (
                 <button type="button" className="no-print inline-flex min-h-11 items-center gap-2 justify-self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 aria-disabled:opacity-60"
                   aria-disabled={eleccion.isPending} onClick={() => elegir(via)}>

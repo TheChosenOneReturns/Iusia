@@ -390,8 +390,8 @@ export function ComparativoPage() {
   // Cada comparación queda en el registro del caso: acá se vuelve a comparar a mano.
   const mesa = useMesa({
     resultado, claves: [elegido, serie, borrador.cobrado === 'liquidacion' ? liquidacion?.cobrado : undefined], calculando: comparacion.isPending,
-    // Al volver a un caso con la comparación vieja, los datos se ven abiertos: hay que comparar otra vez.
-    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi || motivoDesactualizado) || comparacion.isError,
+    conErrores: Object.keys(errores).length > 0 || Boolean(errorApi) || comparacion.isError,
+    vencido: Boolean(motivoDesactualizado),
   })
 
   const igualQueEnLiquidacion = (campo: 'fecha_reclamo' | 'fecha_liquidacion') =>

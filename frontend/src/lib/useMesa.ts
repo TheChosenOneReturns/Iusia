@@ -13,7 +13,7 @@ const distintas = (unas: readonly unknown[], otras: readonly unknown[]) => unas.
  *
  * Con la guía abierta no pliega nada ni calcula solo: ella muestra cada paso.
  */
-export function useMesa({ resultado, claves, calculando, conErrores, recalcular }: {
+export function useMesa({ resultado, claves, calculando, conErrores, vencido = false, recalcular }: {
   /** El resultado a la vista; sin él, no hay cálculo hecho. */
   resultado: unknown
   /** Los datos que lo determinan. Se comparan por identidad: un borrador editado es otro objeto. */
@@ -21,6 +21,8 @@ export function useMesa({ resultado, claves, calculando, conErrores, recalcular 
   calculando: boolean
   /** Hay algo para corregir en los datos: no se pliegan. */
   conErrores: boolean
+  /** El resultado dejó de valer por algo que cambió en otra pantalla: los datos tampoco se pliegan. */
+  vencido?: boolean
   /** Rehace la cuenta sin avisar errores. Devuelve `false` si con esos datos no se puede calcular. */
   recalcular?: () => boolean
 }) {
@@ -64,8 +66,8 @@ export function useMesa({ resultado, claves, calculando, conErrores, recalcular 
   }, [viejo, calculando, rastro.vuelta])
 
   return {
-    hay, viejo, automatico, calculando, falta: viejo && falta, seRehace: Boolean(recalcular),
-    plegada: hay && !abierta && !viejo && !conErrores && !guiada,
+    hay, viejo, automatico, calculando, falta: viejo && falta, rechazada: viejo && conErrores, seRehace: Boolean(recalcular),
+    plegada: hay && !abierta && !viejo && !conErrores && !vencido && !guiada,
     aLaVista: hay && !guiada,
     abrir: useCallback(() => setAbierta(true), []),
     plegar: useCallback(() => setAbierta(false), []),

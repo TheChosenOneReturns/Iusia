@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, renderHook, screen, within } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -119,7 +119,7 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     await screen.findByRole('button', { name: 'Abrir solicitud descargada' })
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
-    expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false)
+    await waitFor(() => expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false))
     expect(await screen.findByRole('heading', { name: 'Haber inicial', level: 1 }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Etapas del caso' })).toHaveTextContent('Movilidad')
   })

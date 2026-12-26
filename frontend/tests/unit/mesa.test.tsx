@@ -82,6 +82,16 @@ describe('El ida y vuelta entre los datos y el resultado', () => {
     expect(pedidos).toEqual([])
   })
 
+  it('si al calcular a mano hay un error, el pie lo dice y lo de antes sigue atenuado', async () => {
+    const user = persona()
+    render(<Cuenta previo="$ 100" />)
+    await user.click(screen.getByRole('button', { name: 'Cambiar datos' }))
+    await user.clear(screen.getByLabelText('Dato'))
+    await user.click(screen.getByRole('button', { name: 'Calcular' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Hay un dato para corregir')
+    expect(screen.getByRole('button', { name: 'Ver el resultado' })).toBeDisabled()
+  })
+
   it('un cambio mientras se calcula no da por buena la respuesta anterior', async () => {
     const user = persona()
     render(<Cuenta previo="$ 100" />)

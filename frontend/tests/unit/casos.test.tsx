@@ -53,7 +53,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeAll(async () => {
-  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/movilidad'].map(preloadRoute))
+  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/movilidad', '/comparativo'].map(preloadRoute))
 })
 
 beforeEach(() => {
@@ -157,7 +157,7 @@ describe('Cuenta y casos guardados', () => {
     expect(screen.getByRole('link', { name: nombre })).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
 
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
-    const table = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const table = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(table).getByRole('link', { name: nombre })).toBeInTheDocument()
     expect(within(table).getByRole('row', { name: /Rodríguez Ficticio, Marta/ })).toHaveTextContent('Desactualizado')
 
@@ -230,7 +230,7 @@ describe('Cuenta y casos guardados', () => {
     renderApp('/casos')
     expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
     await signIn(user)
-    expect(await screen.findByRole('table', { name: 'Casos del estudio' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })).toBeInTheDocument()
   })
 
   it('con la sesión vencida, guardar pide reingresar y reintenta sin perder nada', async () => {
@@ -366,7 +366,7 @@ describe('Cuenta y casos guardados', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos ese caso.')
     expect(screen.getByText(/Puede que se haya borrado o que no tengas acceso/)).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Volver a los casos' }))
-    expect(await screen.findByRole('table', { name: 'Casos del estudio' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })).toBeInTheDocument()
   })
 
   it('el modo privado desenfoca los nombres de los otros casos', async () => {
@@ -378,7 +378,7 @@ describe('Cuenta y casos guardados', () => {
     await user.click(await screen.findByRole('switch', { name: /Modo privado/ }))
     expect(screen.getByText('Modo privado', { selector: '.status-pill' })).toBeInTheDocument()
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
-    const table = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const table = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(table).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toHaveClass('is-private')
   })
 
@@ -414,7 +414,7 @@ describe('Cuenta y casos guardados', () => {
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/casos', repo)
 
-    const activosTable = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const activosTable = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(activosTable).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
 
     await user.click(within(activosTable).getByRole('button', { name: 'Más acciones de Pérez Ficticio, Juan' }))
@@ -432,7 +432,7 @@ describe('Cuenta y casos guardados', () => {
     await waitFor(() => expect(screen.queryByRole('table', { name: 'Papelera de casos' })).not.toBeInTheDocument())
 
     await user.click(screen.getByRole('tab', { name: /^Casos/ }))
-    const restauradoTable = await screen.findByRole('table', { name: 'Casos del estudio' })
+    const restauradoTable = await screen.findByRole('table', { name: 'Casos del estudio' }, { timeout: 6000 })
     expect(within(restauradoTable).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
   })
 

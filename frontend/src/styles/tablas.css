@@ -112,6 +112,10 @@
 .data-table tfoot th[scope="row"] { inset-inline-start: 0; z-index: 3; }
 .data-table tfoot tr > :first-child { border-start-start-radius: 0.75rem; border-end-start-radius: 0.75rem; }
 .data-table tfoot tr > :last-child { border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; }
+/* La última puede estar solo en papel: la punta va en la última que se ve. */
+@media screen {
+  .table-card:not([data-all-columns]) .data-table tfoot tr > :not(.col-papel):not(:has(~ :not(.col-papel))) { border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem; }
+}
 
 /* El gráfico y su planilla: una pieza. Con lugar, uno al lado del otro y el gráfico acompaña al bajar. */
 .pliego { display: grid; gap: 1.25rem; min-inline-size: 0; container: pliego / inline-size; }
@@ -649,6 +653,16 @@
 @media print {
   .con-barra::before, .fila-anio { display: none !important; }
   .data-table tbody td.con-barra { min-inline-size: 0 !important; }
+
+  /* Los totales, en negro y una sola vez, al final: en tinta se perdían sin los gráficos de fondo. */
+  .data-table tfoot { display: table-row-group; color-scheme: light; }
+  .data-table tfoot :is(th, td), .data-table tfoot :is(th, td) * { background: none !important; color: #111 !important; }
+  .data-table tfoot tr > * { border-block-start: 1.5pt solid #111 !important; border-radius: 0 !important; }
+
+  /* La norma de cada mes, en un renglón. La fórmula va aparte solo si la norma no la nombra. */
+  .celda-norma p { display: inline; }
+  .celda-norma .celda-formula[data-nombrada] { display: none; }
+  .celda-norma :is(.celda-formula:not([data-nombrada]), p:has(+ .celda-fuente))::after { content: ' · '; }
 
   .table-toolbar {
     display: none !important;

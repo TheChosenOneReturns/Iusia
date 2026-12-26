@@ -12,6 +12,7 @@ test('compara los escenarios con el backend real y Liquidación reproduce el tot
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
+  await page.waitForURL('**/haber-inicial')
   await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
 
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
@@ -76,6 +77,7 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(solicitud.value.haber_inicial)),
   })
+  await page.waitForURL('**/haber-inicial')
   await expect(page.getByRole('heading', { name: 'Haber inicial', level: 1 })).toBeVisible()
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
   await page.getByLabel(/^Fecha del reclamo administrativo/).fill('2026-03-31')
@@ -109,6 +111,7 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
   await expect(page.getByText(/estimado con «ISBIC hasta 02\/2009»/)).toBeVisible()
 
   // Lleva a 1 escenario y comprueba 200 OK.
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.getByRole('button', { name: 'Quitar escenario Cálculo legal' }).click()
   await page.getByRole('region', { name: 'Confirmar eliminación de Cálculo legal' })
     .getByRole('button', { name: 'Confirmar eliminación' }).click()
@@ -118,6 +121,7 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
   expect((await respUno).status()).toBe(200)
 
   // Sube a 8 escenarios: válido en backend y UI deshabilita agregar/duplicar.
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   for (let i = 0; i < 7; i += 1) {
     await page.getByRole('button', { name: 'Agregar escenario' }).click()
   }

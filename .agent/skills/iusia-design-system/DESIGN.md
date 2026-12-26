@@ -2329,6 +2329,8 @@ Lo pidió el humano: que las planillas y los gráficos se parezcan a la presenta
 - La escala usa la misma unidad en todas sus marcas. Los cuatro colores se controlaron sobre la tinta, también para quien no distingue algunos.
 - **La regleta** acerca un tramo desde 19 meses: dos controles accesibles y «Últimos 12, 24, 36».
 - **El gráfico y su planilla se siguen** (`mesLeido`): el mes que se recorre en uno se marca en el otro. Tocar el gráfico fija el mes y abre su año. Desde 78rem van uno al lado del otro.
+- **Los nombres de las leyes** (`Hitos`) van en hasta tres renglones y se dibujan después de todas las líneas, con aire alrededor.
+- **En papel** el dibujo toma el ancho de la hoja (`beforeprint`), los totales salen una sola vez al final y en negro, y la norma de cada mes va en un renglón. Con colores forzados, los textos van sin contorno.
 
 **La mesa** (`Mesa`, `useMesa`), en las diez pantallas de cálculo:
 
@@ -2336,6 +2338,8 @@ Lo pidió el humano: que las planillas y los gráficos se parezcan a la presenta
 - Con los datos abiertos, el importe acompaña al pie con «Ver el resultado». Al cambiar un dato, el resultado anterior queda atenuado y sin poder usarse, y la cuenta se rehace sola a los 850 ms. Si falta un dato lo dice ahí, sin marcar errores.
 - **No es recalcular en silencio** (§22): lo dispara quien está editando y se ve. Un caso que se abre desactualizado sigue esperando un clic.
 - **Comparar escenarios y Comparar con ANSES no se rehacen solas:** cada comparación queda en el registro del caso o lleva una decisión del profesional. El pie ofrece «Volver a comparar».
+- **`conErrores` y `vencido` no son lo mismo:** con errores, el pie dice «Hay un dato para corregir»; vencido es un resultado que dejó de valer por algo que cambió en otra pantalla, y se avisa ahí.
+- **Las vías que no se cumplen** (En qué régimen encuadra) van plegadas y al final, para no cortar la fila de las demás.
 - Con la guía abierta no pliega ni calcula: la guía muestra cada paso.
 - Una pantalla de cálculo nueva usa `useMesa` con los datos que determinan el resultado y una lectura corta para el pie.
 

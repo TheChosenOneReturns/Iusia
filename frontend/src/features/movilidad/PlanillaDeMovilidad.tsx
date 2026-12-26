@@ -168,9 +168,9 @@ export function PlanillaDeMovilidad({ rows, previousRows, conSentencia, anchorPe
                         {conSentencia && <div><StatusPill tone={row.isJudicial ? 'judicial' : 'official'}>{row.scenario}</StatusPill></div>}
                       </th>
                       <td className="col-p2 celda-norma">
-                        <p className="celda-formula" data-repetida={anterior?.formula === row.formula || undefined}>{formulaNames[row.formula]}</p>
+                        <p className="celda-formula" data-repetida={anterior?.formula === row.formula || undefined} data-nombrada={row.norma.startsWith(formulaNames[row.formula]) || undefined}>{formulaNames[row.formula]}</p>
                         <p>{row.norma.startsWith(prefijo) ? <><span data-repetida>{prefijo}</span>{row.norma.slice(prefijo.length)}</> : row.norma}</p>
-                        <p className="celda-fuente">{row.fuente}</p>
+                        {!row.norma.toLowerCase().includes(row.fuente.toLowerCase()) && <p className="celda-fuente">{row.fuente}</p>}
                       </td>
                       <td key={cellChange(row, 'movilidad').key} data-cero={esCero(row.movilidad) || undefined}
                         className={`text-end whitespace-nowrap tabular-amount${cellChange(row, 'movilidad').className}`}>

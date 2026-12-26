@@ -471,7 +471,8 @@ export function LiquidacionPage() {
         Las diferencias e intereses de cada mes, entre lo que fijó el fallo y lo que se cobró.
       </PageHeader>
 
-      <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/liquidacion" />
+      {/* Lo que se está cambiando acá se rehace solo y lo dice el pie: un aviso arriba correría el formulario al escribir. */}
+      <AvisoResultadosDesactualizados items={mesa.viejo ? desactualizados.filter(({ etapa }) => etapa !== 'liquidacion') : desactualizados} rutaActual="/liquidacion" />
       <ResumenDeDatos registros={registros} destino="liquidacion" origen={draft.origen}
         haber={draft.haber_inicial_judicial} periodo={draft.periodo_alta} liquidacion={draft} />
 

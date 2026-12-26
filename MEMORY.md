@@ -27,6 +27,26 @@ Reglas:
 
 ## Claude
 
+### 2026-12-25 · humano/t254-planillas-y-graficos · planillas, gráficos y recorrido (T-254, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sin cambios de contrato ni de motor, y sin dependencias nuevas. Las reglas están en DESIGN.md §21.1bs.
+- **Decisión:** `Mesa` y `useMesa` ordenan las pantallas de cálculo. Al calcular, los datos se pliegan en un renglón; al cambiar uno, el resultado anterior queda atenuado y la cuenta se rehace sola a los 850 ms, con el importe a la vista.
+- **Decisión:** Comparar escenarios y Comparar con ANSES se vuelven a comparar a mano, porque cada comparación queda en el registro del caso o lleva una decisión del profesional.
+- **Decisión:** la liquidación dibuja los importes por mes y el índice en dos paneles, nunca con dos escalas en el mismo gráfico.
+- **Decisión:** las planillas dicen una vez lo que no cambia, pliegan los años de una serie larga y se siguen con su gráfico (`mesLeido`). En papel van todos los meses y todas las columnas.
+- **Arreglo:** al pasar por una fila, la lectura del gráfico de arriba cambiaba de alto y corría la tabla: el toque caía en otro mes. `useLugarDeLectura` guarda el lugar de la más alta.
+- **Arreglo:** en Retiro y Pensión, el resultado anterior quedaba a la vista sin aviso después de cambiar un dato.
+- **Pruebas:** la de la regla del título buscaba el tramo antes de salir de Movilidad y pasaba sin mirar Liquidación. Ahora lo busca donde va.
+- **Arreglo:** en Movilidad y Liquidación, al cambiar un dato aparecía arriba el aviso de resultado desactualizado y corría el formulario mientras se escribía. Lo dice el pie. El aviso queda para lo que se calculó en otra pantalla.
+- **Arreglo de impresión:** el gráfico toma el ancho de la hoja, los totales van una sola vez y en negro, la norma de cada mes va en un renglón (la movilidad de 61 meses baja de 8 hojas a 5) y ya no sale una hoja en blanco al final.
+- **Pruebas:** `casos.test.tsx` precarga también `/comparativo`. Sin eso, Vitest entregaba la pantalla a medio cargar. Con ocho procesos, volver a pedir una pantalla ya cargada tarda hasta 3 s: el paso a Casos espera 6. En el navegador no pasa ninguna de las dos cosas.
+- **Verificación:**
+  - Tipos, lint y build, con el paquete principal en 498,4 kB. 1.202 pruebas unitarias.
+  - En Chrome: 171 recorridos con Prism (los de la guía incluidos), 109 con FastAPI, 20 del piloto y 11 de clientes. Con seis navegadores a la vez esta PC da vencimientos falsos; con cuatro, ninguno.
+  - Capturas a 1440 y 390 px, en claro, oscuro, colores forzados y movimiento reducido, sin desborde. En A4, la liquidación de 35 meses y la movilidad de 61.
+- **No verificado:** Safari y Firefox, ni con un lector de pantalla.
+- **Pendiente para la otra parte:** una pantalla de cálculo nueva usa `useMesa`, y un gráfico nuevo, `.lamina-grafico`. En una prueba que cambia un dato después de calcular hay que tocar «Cambiar datos».
+
 ### 2026-12-24 · humano/t253-componentes-al-dia · componentes al día (T-253, pedido por el humano)
 
 - **Contexto:** el humano aprobó actualizar los componentes con fallas publicadas. Después del cambio, `npm audit` da cero en `frontend/` y en `sitio/`.

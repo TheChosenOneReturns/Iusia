@@ -319,7 +319,8 @@ export function MovilidadPage() {
         Un haber mes por mes, por ley o como manda una sentencia.
       </PageHeader>
 
-      <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/movilidad" />
+      {/* Lo que se está cambiando acá se rehace solo y lo dice el pie: un aviso arriba correría el formulario al escribir. */}
+      <AvisoResultadosDesactualizados items={mesa.viejo ? desactualizados.filter(({ etapa }) => etapa !== 'movilidad') : desactualizados} rutaActual="/movilidad" />
       <ResumenDeDatos registros={registros} destino="movilidad" origen={draft.origen}
         haber={draft.haber} periodo={draft.periodo_base} />
 

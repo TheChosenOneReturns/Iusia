@@ -17,7 +17,11 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await page.locator('#derecho-sexo').selectOption('varon')
   await nacimiento.fill('1960-01-15')
   const primera = await evaluar()
-  const corregir = () => page.getByRole('button', { name: 'Atrás', exact: true }).click()
+  // Con la respuesta a la vista, los datos están plegados.
+  const corregir = async () => {
+    await page.getByRole('button', { name: 'Cambiar datos' }).click()
+    await page.getByRole('button', { name: 'Atrás', exact: true }).click()
+  }
   // Mientras se integra #404, una versión anterior del servicio debe conservar
   // la carga sin emitir una conclusión. Registrar que el resto quedó sin probar.
   if (primera.status() === 404) {
@@ -43,8 +47,8 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await corregir()
   await page.getByText('Otras jubilaciones, pensiones o retiros', { exact: true }).click()
   await page.locator('#otras_prestaciones').fill('50000')
-  await expect(titulo).toHaveCount(0)
-  await expect(page.getByText(/Volvé a evaluar el derecho/)).toBeVisible()
+  // Lo de antes queda sin poder usarse hasta que llega la evaluación nueva.
+  await expect(page.locator('.mesa-resultado')).toHaveAttribute('inert', '')
   expect((await evaluar()).ok()).toBe(true)
   await expect(via).toContainText('Faltan requisitos')
   await expect(via).toContainText('Declara $ 50.000,00 por mes de otras prestaciones')

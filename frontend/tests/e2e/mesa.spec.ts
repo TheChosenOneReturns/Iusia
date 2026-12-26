@@ -23,10 +23,14 @@ test('los datos se pliegan al calcular y la cuenta se rehace al cambiar uno', as
   await expect(pie.getByRole('button', { name: 'Ver el resultado' })).toBeEnabled()
 
   const haber = page.getByLabel(/^Haber de partida/)
+  const lugar = (await haber.boundingBox())!.y
   const rehecha = page.waitForRequest((pedido) => pedido.url().endsWith('/v1/movilidad') && pedido.method() === 'POST')
   await haber.fill('1300000')
   await expect(pie).toHaveAttribute('data-viejo', 'true')
   await expect(page.locator('.mesa-resultado')).toHaveAttribute('inert', '')
+  // Lo dice el pie: ningún aviso corre el formulario mientras se escribe.
+  await expect(page.getByText(/quedó desactualizado/)).toHaveCount(0)
+  expect((await haber.boundingBox())!.y).toBeCloseTo(lugar, 0)
   expect((await rehecha).postDataJSON()).toMatchObject({ haber: '1300000.00' })
   await expect(pie).not.toHaveAttribute('data-viejo')
   // Quien está cargando sigue en su campo.

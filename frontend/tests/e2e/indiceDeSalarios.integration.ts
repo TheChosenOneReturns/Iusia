@@ -8,14 +8,18 @@ test('el índice de salarios da el ejemplo, avisa las reservas y no cruza de una
   await expect(page.getByText(/El INDEC pide tomar con reservas/)).toHaveCount(0)
 
   const calcular = page.getByRole('button', { name: 'Actualizar importes', exact: true }).last()
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.getByLabel(/^Período de destino/).fill('2010-06')
   await calcular.click()
   await expect(page.getByText(/La cuenta usa índices de salarios de 2007 a 2015\. El INDEC pide tomar con reservas/)).toBeVisible()
 
+  await page.getByRole('button', { name: 'Cambiar datos' }).click()
   await page.getByLabel(/^Período de destino/).fill('2020-06')
   await calcular.click()
   await expect(page.getByText(/Desde 2016-10 está la serie actual, y el INDEC no publicó un empalme entre las dos/)).toBeVisible()
-  await expect(page.getByRole('table', { name: 'Cada importe actualizado' })).toHaveCount(0)
+  // La última cuenta que sí dio queda atenuada y sin poder usarse, y el pie dice por qué.
+  await expect(page.locator('.mesa-resultado')).toHaveAttribute('inert', '')
+  await expect(page.locator('.mesa-lectura')).toContainText('Hay un dato para corregir')
 })
 
 test('el índice de remuneraciones también se ofrece en la calculadora', async ({ page }) => {

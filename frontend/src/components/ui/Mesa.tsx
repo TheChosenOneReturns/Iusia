@@ -73,7 +73,7 @@ export function Mesa({ mesa, id, datos, lectura, rehacer = 'Volver a calcular', 
       {mesa.aLaVista && !plegada && leida && (
         <div className="mesa-lectura no-print" data-viejo={viejo || undefined}>
           <span role="status">
-            <small>{!viejo ? leida.rotulo : calculando ? 'Rehaciendo la cuenta' : falta ? 'Falta un dato para rehacerla' : mesa.seRehace ? 'Cambiaste un dato' : 'Es de antes del cambio'}</small>
+            <small>{!viejo ? leida.rotulo : calculando ? 'Rehaciendo la cuenta' : mesa.rechazada ? 'Hay un dato para corregir' : falta ? 'Falta un dato para rehacerla' : mesa.seRehace ? 'Cambiaste un dato' : 'Es de antes del cambio'}</small>
             <b key={leida.valor}>{leida.valor}</b>
           </span>
           {viejo && !mesa.seRehace ? (
