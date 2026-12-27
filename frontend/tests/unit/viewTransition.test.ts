@@ -14,13 +14,19 @@ vi.mock('../../src/routes', async (importOriginal) => {
 
 import * as routes from '../../src/routes'
 import { setThemePreference } from '../../src/lib/theme'
-import { navigateWithTransition, salirConTransicion } from '../../src/lib/viewTransition'
+import { estaSaliendo, navigateWithTransition, salirConTransicion } from '../../src/lib/viewTransition'
 
 const flushMicrotasks = async () => {
   for (let i = 0; i < 6; i += 1) await Promise.resolve()
 }
 
+/** Con movimiento permitido, entrar y salir cruzan la puerta (lib/puerta.ts). */
+const conMovimiento = () => {
+  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+}
+
 afterEach(() => {
+  delete (window as { matchMedia?: unknown }).matchMedia
   preloadControl.override = null
   document.body.innerHTML = ''
   delete document.documentElement.dataset.navDirection
@@ -52,7 +58,8 @@ describe('View Transitions resilientes (DESIGN.md §9.3)', () => {
       document.body.innerHTML = '<div class="app-content"></div>'
     const navigate = vi.fn()
       navigateWithTransition(navigate, '/inicio', '/moratoria')
-      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/moratoria', undefined))
+      // Carga la pantalla de verdad: con la suite completa puede tardar más que el segundo de siempre.
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/moratoria', undefined), { timeout: 8000 })
       await vi.waitFor(() => expect(typeof rejectReady).toBe('function'))
       expect(document.documentElement.dataset.navDirection).toBe('down')
 
@@ -65,7 +72,7 @@ describe('View Transitions resilientes (DESIGN.md §9.3)', () => {
     }
   })
 
-  it('salirConTransicion maneja finished rechazado y limpia data-transicion y data-nav-direction', async () => {
+  it('salirConTransicion maneja finished rechazado, limpia los atributos y recién ahí avisa', async () => {
     let rejectFinished: ((reason?: unknown) => void) | undefined
     const unhandled: unknown[] = []
     const onUnhandled = (reason: unknown) => unhandled.push(reason)
@@ -82,10 +89,16 @@ describe('View Transitions resilientes (DESIGN.md §9.3)', () => {
         } as unknown as ViewTransition
       }) as typeof document.startViewTransition
 
-      document.body.innerHTML = '<div class="acceso"></div>'
-      salirConTransicion(async () => undefined, vi.fn())
+      document.body.innerHTML = '<div class="acceso"><div class="palacio-obra"></div></div>'
+      conMovimiento()
+      const alTerminar = vi.fn()
+      let saliendoAlMontar = false
+      salirConTransicion(() => { saliendoAlMontar = estaSaliendo() }, alTerminar)
       await vi.waitFor(() => expect(typeof rejectFinished).toBe('function'))
-      expect(document.documentElement.dataset.transicion).toBe('acceso')
+      expect(document.documentElement.dataset.transicion).toBe('salir')
+      // El acceso se monta ya terminado: la captura muestra la sala entera.
+      expect(saliendoAlMontar).toBe(true)
+      expect(alTerminar).not.toHaveBeenCalled()
       expect(document.documentElement.dataset.navDirection).toBe('up')
 
       rejectFinished?.(new DOMException('Abort', 'AbortError'))
@@ -93,6 +106,8 @@ describe('View Transitions resilientes (DESIGN.md §9.3)', () => {
         expect(document.documentElement.dataset.transicion).toBeUndefined()
         expect(document.documentElement.dataset.navDirection).toBeUndefined()
       })
+      expect(estaSaliendo()).toBe(false)
+      expect(alTerminar).toHaveBeenCalledTimes(1)
       expect(unhandled).toEqual([])
     } finally {
       process.off('unhandledRejection', onUnhandled)
@@ -123,25 +138,40 @@ describe('View Transitions resilientes (DESIGN.md §9.3)', () => {
 
     document.body.innerHTML = '<div class="app-content"></div>'
     const navigate = vi.fn()
+    conMovimiento()
     navigateWithTransition(navigate, '/inicio', '/moratoria')
     navigateWithTransition(navigate, '/inicio', '/caso', undefined, { tipo: 'acceso' })
 
     resolveSecond()
-    await flushMicrotasks()
-    expect(startSpy).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1))
     expect(navigate).toHaveBeenCalledWith('/caso', undefined)
-    expect(document.documentElement.dataset.transicion).toBe('acceso')
+    expect(document.documentElement.dataset.transicion).toBe('entrar')
 
     // La primera precarga termina tarde: no debe disparar su transición ni limpiar los atributos activos.
     resolveFirst()
     await flushMicrotasks()
     expect(startSpy).toHaveBeenCalledTimes(1)
-    expect(document.documentElement.dataset.transicion).toBe('acceso')
+    expect(document.documentElement.dataset.transicion).toBe('entrar')
 
     finishSecond()
     await flushMicrotasks()
     expect(document.documentElement.dataset.transicion).toBeUndefined()
     expect(document.documentElement.dataset.navDirection).toBeUndefined()
+  })
+
+  it('si otra navegación se adelanta al salir, la pantalla igual queda sin cuenta', async () => {
+    document.startViewTransition = vi.fn() as unknown as typeof document.startViewTransition
+    const irAlAcceso = vi.fn()
+    const alTerminar = vi.fn()
+    let soltarPrecarga!: () => void
+    preloadControl.override = (path) => (path === '/ingresar' ? new Promise<void>((listo) => { soltarPrecarga = listo }) : Promise.resolve())
+    salirConTransicion(irAlAcceso, alTerminar)
+    navigateWithTransition(vi.fn(), '/caso', '/caso')
+    expect(irAlAcceso).not.toHaveBeenCalled()
+    soltarPrecarga()
+    await vi.waitFor(() => expect(irAlAcceso).toHaveBeenCalledTimes(1))
+    expect(alTerminar).toHaveBeenCalledTimes(1)
+    expect(document.startViewTransition).not.toHaveBeenCalled()
   })
 
   it('setThemePreference limpia data-theme-transition aunque finished rechace', async () => {

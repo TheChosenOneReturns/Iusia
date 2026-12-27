@@ -1,56 +1,324 @@
 /* Acceso: ingresar, crear la cuenta y recuperar la contraseña (`AccesoPages`). */
 
-/* Acceso: tinta con la roseta a la izquierda y el formulario sobre papel (DESIGN.md §11.3). */
-.acceso {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-block-size: 100dvh;
-  background: var(--surface-canvas);
-}
+/* La escena llega hasta el borde: no guarda lugar para la barra de desplazamiento. */
+:root:has(.acceso) { scrollbar-gutter: auto; background: var(--ink-night); }
 
-.acceso-tinta {
+/* ── La sala (DESIGN.md §11.1): una sola escena de noche en los dos temas. La marca, los carteles y el palacio a la
+   izquierda; la tarjeta a la derecha, con el mazo grabado detrás. */
+.acceso {
   position: relative;
   isolation: isolate;
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  background: var(--ink-night);
+  /* Todo se mide con el palacio: `--eje` es el centro del templo y `--u`, una unidad del dibujo (2400 × 900, con la punta del
+     frontón a 582 del pie). El templo ocupa dos tercios del alto y el ala derecha llega siempre al borde. */
+  --eje: 26%;
+  --u: max(66dvh / 582, 74vw / 1740);
+  /* Cómo llegan la tarjeta y el mazo; al volver de la aplicación ya están. */
+  --llega: 1500ms;
+  --llega-tras: 260ms;
+}
+
+.acceso[data-vuelta] { --llega: 1ms; --llega-tras: 0ms; }
+
+/* En la computadora la escena queda quieta aunque el formulario sea más alto que la pantalla. */
+.acceso-tinta {
+  position: fixed;
+  isolation: isolate;
+  z-index: -1;
+  inset: 0;
   overflow: hidden;
   color: var(--text-on-ink-accent);
+  background:
+    var(--grano),
+    radial-gradient(56% 58% at 27% 26%, var(--sala-luz) 0%, transparent 72%),
+    radial-gradient(46% 60% at 88% 70%, var(--sala-luz-baja) 0%, transparent 74%),
+    linear-gradient(180deg, var(--sala-cielo) 0%, var(--ink-night) 74%);
 }
 
-.acceso-tinta-contenido {
+.acceso-aurora {
+  position: absolute;
+  z-index: -2;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 42% at 24% 28%, rgb(138 92 246 / 0.3) 0%, transparent 72%),
+    radial-gradient(36% 38% at 72% 66%, rgb(20 184 166 / 0.14) 0%, transparent 74%);
+  will-change: transform, opacity;
+}
+
+/* La marca corona el frontón, con los rayos detrás; los carteles cuelgan delante de las columnas. */
+.acceso-identidad,
+.carteles {
+  position: absolute;
+  inset-inline-start: var(--eje);
+  translate: -50% 0;
+}
+
+.acceso-identidad {
+  inset-block-end: calc(600 * var(--u));
   display: grid;
   justify-items: center;
-  gap: 1.25rem;
-  padding: 2rem;
-  text-align: center;
+  gap: clamp(0.5rem, 1.6vh, 1rem);
 }
 
-.acceso-lema {
-  max-inline-size: 22ch;
-  margin: 0;
-  color: var(--text-on-ink);
-  font-family: var(--font-display);
-  font-size: var(--letra-frase);
-  line-height: 1.2;
-  text-wrap: balance;
-}
+.acceso-identidad .marca { inline-size: clamp(4rem, 12.5vh, 7rem); block-size: auto; aspect-ratio: 1; }
 
-.acceso-papel {
+.acceso-sello {
+  position: relative;
   display: grid;
   place-items: center;
-  padding: clamp(1.5rem, 4vw, 3rem);
 }
+
+/* El nombre, solo: grande, con un resplandor y un filete grabado bajo IUS. */
+.acceso-nombre-grande {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--letra-marca);
+  font-weight: 450;
+  line-height: 1;
+}
+
+.acceso-nombre-grande .nombre-iusia { letter-spacing: 0.09em; }
+
+.acceso-nombre-grande .nombre-iusia-ius {
+  position: relative;
+  filter: drop-shadow(0 0 0.35em rgb(201 181 255 / 0.42));
+}
+
+.acceso-nombre-grande .nombre-iusia-ius::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.02em 0.11em;
+  inset-block-end: 0;
+  block-size: max(2px, 0.05em);
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #e4d8ff 18%, #fff 50%, #e4d8ff 82%, transparent);
+}
+
+/* El palacio llena la escena, de borde a borde, y se apaga apenas detrás de la tarjeta. */
+.acceso-palacio {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(var(--eje) - 640 * var(--u));
+  inline-size: calc(2400 * var(--u));
+  aspect-ratio: 2400 / 900;
+  pointer-events: none;
+}
+
+/* ── Los carteles: tres fojas apiladas que van pasando ── */
+.carteles {
+  inset-block-start: calc(100% - 392 * var(--u));
+  display: grid;
+  gap: 1.125rem;
+  inline-size: min(40vw, 26.5rem);
+}
+
+.carteles-pila {
+  position: relative;
+  display: grid;
+  padding-block-start: 1.75rem;
+  cursor: pointer;
+}
+
+.cartel {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.25rem;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 7.75rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid rgb(201 181 255 / 0.3);
+  border-radius: var(--radio-2);
+  background: var(--sala-foja);
+  box-shadow: var(--sombra-3);
+  color: var(--text-on-ink);
+  text-align: start;
+  transform-origin: 50% 100%;
+  transition: transform 620ms var(--ease-out), background-color 420ms var(--ease-out);
+}
+
+.cartel[data-lugar="0"] { z-index: 3; }
+.cartel[data-lugar="1"] { z-index: 2; transform: translateY(-1rem) scale(0.945) rotate(-2deg); background: var(--sala-foja-segunda); }
+.cartel[data-lugar="2"] { z-index: 1; transform: translateY(-1.875rem) scale(0.89) rotate(2.4deg); background: var(--sala-foja-ultima); }
+
+.cartel-texto { display: grid; gap: 0.3rem; }
+.cartel-texto strong { color: #fff; font-family: var(--font-display); font-size: var(--letra-bloque); font-weight: 450; line-height: 1.1; }
+.cartel-texto span { color: var(--text-on-ink-soft); font-size: var(--letra-base); line-height: 1.4; }
+.cartel[data-lugar]:not([data-lugar="0"]) :is(.cartel-texto, .cartel-lamina) { opacity: 0; }
+.cartel :is(.cartel-texto, .cartel-lamina) { transition: opacity 420ms var(--ease-out); }
+
+.cartel-lamina { display: grid; block-size: 5.25rem; align-items: center; }
+.cartel-lamina svg { inline-size: 100%; block-size: 100%; overflow: visible; }
+
+/* El haber: sus tres partes, con el color que llevan en la aplicación. */
+.cartel-partes { display: flex; flex-wrap: wrap; align-items: end; row-gap: 0.4rem; }
+.cartel-partes i { block-size: 1.375rem; border-inline-end: 2px solid var(--sala-foja); border-radius: 4px; background: var(--parte); transform-origin: 0 50%; }
+.cartel-partes i:nth-of-type(1), .cartel-partes small:nth-of-type(1) { --parte: var(--tinta-verde); }
+.cartel-partes i:nth-of-type(2), .cartel-partes small:nth-of-type(2) { --parte: var(--tinta-oro); }
+.cartel-partes i:nth-of-type(3), .cartel-partes small:nth-of-type(3) { --parte: var(--tinta-lila); }
+.cartel-partes small { inline-size: 33%; color: var(--parte); font-size: var(--letra-chica); font-weight: 600; }
+
+/* La movilidad: una escalera que sube. */
+.cartel-trazo { fill: none; stroke: var(--tinta-lila); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.cartel-sombra { fill: rgb(199 166 255 / 0.16); }
+
+/* La trazabilidad: una foja con su sello. */
+.cartel-foja { position: relative; display: grid; align-content: center; gap: 0.5rem; block-size: 100%; padding: 0.75rem; border-radius: 6px; background: var(--text-on-ink); rotate: 2deg; }
+.cartel-foja s { block-size: 4px; border-radius: 9px; background: var(--tinta-lila-clara); }
+.cartel-foja s:nth-of-type(2) { inline-size: 72%; background: var(--violeta); }
+.cartel-foja s:nth-of-type(3) { inline-size: 48%; }
+.cartel-lamina .cartel-sello { position: absolute; inset: auto -0.5rem -0.625rem auto; inline-size: 3.25rem; block-size: 3.25rem; }
+.cartel-sello circle { fill: #0b7a60; stroke: var(--tinta-verde); stroke-width: 2; }
+.cartel-sello circle + circle { fill: none; stroke-width: 1; stroke-dasharray: 2 3; }
+.cartel-sello .cartel-trazo { stroke: #fff; stroke-width: 4; }
+
+/* Cuánto falta para que pase la foja. */
+.carteles-marcas { display: flex; justify-content: center; gap: 0.5rem; }
+.carteles-marcas i { position: relative; overflow: hidden; inline-size: 1.75rem; block-size: 4px; border-radius: 99px; background: rgb(201 181 255 / 0.28); transition: inline-size 420ms var(--ease-out); }
+.carteles-marcas i[data-activa] { inline-size: 3.5rem; }
+.carteles-marcas i[data-activa]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tinta-lila-clara); transform-origin: 0 50%; }
+
+/* ── El mazo del fondo ── */
+/* La escena guarda la proporción de 1040 × 700 y crece con la pantalla. El martillo gira alrededor de la mano, a la
+   derecha. */
+.sala-mazo {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: clamp(0.75rem, 5vh, 4rem);
+  inset-inline-start: 41.5%;
+  inline-size: clamp(44rem, 60vw, 74rem);
+  aspect-ratio: 1040 / 700;
+  pointer-events: none;
+}
+
+.sala-mazo img { position: absolute; block-size: auto; max-inline-size: none; }
+.sala-base { inset-inline-start: 0; inset-block-end: 0; inline-size: 42.3%; }
+.sala-martillo { inset-inline-start: 0; inset-block-end: 13.7%; inline-size: 100%; transform-origin: 96.15% 50%; transform: rotate(21deg); }
+
+/* La onda que abre el golpe, desde la base. */
+.sala-onda {
+  position: absolute;
+  inset-inline-start: 21.15%;
+  inset-block-end: 14.9%;
+  inline-size: 86%;
+  aspect-ratio: 3 / 1;
+  border: 2px solid #e4d8ff;
+  border-radius: 50%;
+  opacity: 0;
+  translate: -50% 50%;
+  scale: 0.2;
+}
+
+/* ── La tarjeta ── */
+.acceso-papel {
+  position: relative;
+  grid-column: 2;
+  display: grid;
+  place-items: center;
+  padding: clamp(4.25rem, 9vh, 5.5rem) clamp(1.25rem, 4vw, 3rem) clamp(1.5rem, 4vh, 3rem);
+}
+
+.acceso-papel-tema {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: clamp(0.875rem, 2vw, 1.375rem);
+  inset-inline-end: clamp(0.875rem, 2vw, 1.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.acceso-sonido {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 1px solid rgb(201 181 255 / 0.34);
+  border-radius: var(--radio-total);
+  background: var(--sala-foja);
+  color: var(--text-on-ink-accent);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.acceso-sonido:hover { background: var(--sala-foja-segunda); }
+.acceso-sonido[aria-pressed="false"] { color: var(--text-on-ink-label); }
 
 .acceso-formulario {
   display: grid;
-  gap: 1rem;
-  inline-size: min(100%, 26rem);
+  gap: 1.125rem;
+  inline-size: min(100%, 28rem);
 }
+
+.acceso-card {
+  position: relative;
+  padding: clamp(2rem, 4vw, 2.75rem) clamp(1.375rem, 3vw, 2.375rem) clamp(1.5rem, 3vw, 2.125rem);
+  border: 1px solid light-dark(rgb(255 255 255 / 0.7), rgb(201 181 255 / 0.28));
+  border-radius: var(--radio-3);
+  background: var(--surface-paper);
+  box-shadow: var(--sombra-3), 0 0 0 6px rgb(201 181 255 / 0.09);
+}
+
+/* La orla de seguridad, arriba, como en un título de valores. */
+.acceso-card::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline: clamp(1.375rem, 3vw, 2.375rem);
+  block-size: 0.75rem;
+  background: linear-gradient(90deg, var(--tone-accent-accent), var(--tone-official-accent));
+  opacity: 0.5;
+  mask: url("../assets/grabados/orla.svg") 0 0 / 60px 12px repeat-x;
+  pointer-events: none;
+}
+
+/* El sello de la sala: «Ha lugar» o «No ha lugar», estampado en la tarjeta. */
+.acceso-resuelto {
+  position: absolute;
+  inset-block-start: 2.25rem;
+  inset-inline-end: 1.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 2.5px solid currentColor;
+  border-radius: 6px;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  color: var(--tone-official-text);
+  font-family: var(--font-display);
+  font-size: var(--letra-dato);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  rotate: -7deg;
+  mask: var(--tinta-irregular) 0 0 / 220px repeat;
+  pointer-events: none;
+}
+
+.acceso-resuelto[data-tipo="rechaza"] { color: var(--tone-danger-text); }
 
 .acceso-campo {
   position: relative;
   display: flex;
 }
+
+.acceso-campo input { min-block-size: 3rem; }
+
+.acceso-campo-icono {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.8125rem;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.acceso-campo[data-con-icono] input { padding-inline-start: 2.5rem; }
+.acceso-campo:has(input:focus) .acceso-campo-icono { color: var(--tone-accent-accent); }
 
 .acceso-ver {
   position: absolute;
@@ -79,194 +347,13 @@
   gap: 0.375rem;
 }
 
-.acceso-requisitos li[data-ok] {
-  color: var(--tone-positive-text);
-}
-
-@media (width < 48rem) {
-  .acceso {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .acceso-papel {
-    place-items: start center;
-  }
-
-  .acceso-lema {
-    display: none;
-  }
-}
-.acceso-tinta {
-  background:
-    radial-gradient(60rem 28rem at 105% -20%, rgb(139 108 245 / 0.28), transparent 60%),
-    radial-gradient(40rem 24rem at 110% 120%, rgb(63 214 168 / 0.18), transparent 60%),
-    var(--hero-ink);
-}
-
-/* Acceso en móvil: la franja de tinta suma la banda del holograma al pie. */
-@media (width < 48rem) {
-  .acceso-tinta::after {
-    position: absolute;
-    z-index: -1;
-    inset: auto 0 0;
-    block-size: 3rem;
-    background: var(--iridiscente-lineal);
-    opacity: 0.35;
-    mask: url("../assets/guilloche/banda.svg") center bottom / 640px auto repeat-x;
-  }
-}
-
-/* Sobre la tinta, el martillo toma un poco de luz para no perderse en la noche. */
-.acceso-tinta .mazo {
-  filter: brightness(1.14) drop-shadow(0 0 14px rgb(201 181 255 / 0.22));
-}
-
-/* ── Acceso: la noche violeta con el tribunal grabado, la marca que se levanta y el mazo */
-.acceso-tinta {
-  background:
-    var(--grano),
-    radial-gradient(80% 55% at 50% 28%, #4a24a3 0%, transparent 70%),
-    linear-gradient(180deg, #22124f 0%, var(--ink-night) 70%);
-}
-
-@media (width >= 48rem) {
-  .acceso-tinta { place-items: start center; }
-  .acceso-tinta-contenido { padding-block-start: clamp(4rem, 15vh, 9.5rem); }
-}
+.acceso-requisitos li[data-ok] { color: var(--tone-positive-text); }
 
 .acceso-enviar {
   justify-self: stretch;
   justify-content: center;
-  min-block-size: 3rem;
+  min-block-size: 3.25rem;
   font-size: var(--letra-dato);
-}
-
-/* En el formulario, sobre papel: el mazo descansa junto al título y golpea al ingresar. */
-.acceso-mazo {
-  justify-self: start;
-  margin-block-end: -0.5rem;
-}
-
-.acceso-identidad {
-  display: grid;
-  justify-items: center;
-  gap: 0.875rem;
-}
-
-.acceso-nombre-grande {
-  margin: 0;
-  color: #fff;
-  font-family: var(--font-display);
-  font-weight: 450;
-  line-height: 1;
-}
-
-@media (width < 48rem) {
-  .acceso-identidad { grid-auto-flow: column; align-items: center; gap: 0.75rem; }
-  .acceso-identidad .marca { inline-size: 3rem; block-size: 3rem; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
-  .acceso-lema { animation: veredicto-dato 600ms var(--ease-out) 1240ms both; }
-}
-
-/* ── Acceso: el palacio en panorámica llena el panel a cualquier ancho; el cielo y las alas cubren los costados.
-   La altura manda (auto 100%): el edificio crece con la pantalla y los costados nunca quedan vacíos. */
-
-/* En móvil la franja de tinta crece para el palacio, que reemplaza a la banda del holograma. */
-@media (width < 48rem) {
-  .acceso-tinta {
-    min-block-size: clamp(14rem, 36vh, 18rem);
-    place-items: start center;
-  }
-
-  .acceso-tinta::after { content: none; }
-  .acceso-tinta-contenido { padding-block-start: clamp(1.75rem, 6vh, 2.75rem); }
-}
-
-/* ══ El palacio que se construye en el acceso (§11.1) ═══════
-   El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
-   v5.8 · La luz del lienzo: cada contorno se graba con un cometa en la punta (dibujo.ts reparte las líneas como un frente
-   de plumas, 2026-12-08), una luz rasante cruza mientras se construye y
-   detrás del templo sube una lumbre que termina en el sello del frontón.
-   El contenedor no apila: la lumbre, el lienzo y la rasante van detrás del texto del panel, y la rasante se mezcla con
-   la tinta de fondo y con las líneas (el papel apenas se aclara y lo grabado brilla). */
-.acceso-palacio {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 55%;
-  pointer-events: none;
-}
-
-@media (width < 48rem) {
-  .acceso-palacio { block-size: 80%; }
-}
-
-@media (forced-colors: active), print {
-  .acceso-palacio { display: none; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .acceso-tinta[data-paused] .sello-rueda { animation-play-state: paused; }
-}
-
-/* ══ Los aros del sello (§11.1, 2026-12-08): la roseta de guilloché vuelve al acceso, centrada en la marca ═══════
-   Tres aros que se trazan como con un espirógrafo, con un cometa en la punta, y después giran cada uno a su ritmo.
-   Cada aro gira en su propia capa (transform), así el giro va en la tarjeta gráfica y no repinta. */
-.acceso-sello {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .acceso-tinta[data-paused] .aro-giro { animation-play-state: paused; }
-}
-
-/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS. */
-.acceso-nombre-grande {
-  font-size: var(--letra-portada);
-  letter-spacing: 0;
-}
-
-.acceso-nombre-grande .nombre-iusia { letter-spacing: 0.09em; }
-
-.acceso-nombre-grande .nombre-iusia-ius {
-  position: relative;
-  filter: drop-shadow(0 0 0.35em rgb(201 181 255 / 0.42));
-}
-
-.acceso-nombre-grande .nombre-iusia-ius::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0.02em 0.11em;
-  inset-block-end: 0;
-  block-size: max(2px, 0.05em);
-  border-radius: 1px;
-  background: linear-gradient(90deg, transparent, #e4d8ff 18%, #fff 50%, #e4d8ff 82%, transparent);
-}
-
-@media (width < 48rem) {
-  .acceso-nombre-grande { font-size: var(--letra-bloque); }
-  .acceso-nombre-grande .nombre-iusia-ius::after { inset-block-end: -0.14em; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .acceso-tinta[data-obra] .nombre-iusia-ius {
-    animation: nombre-destello 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) 5.7s both;
-  }
-
-  .acceso-tinta[data-obra] .nombre-iusia-ius::after {
-    animation: nombre-filete 900ms cubic-bezier(0.3, 0.6, 0.35, 1) 1.25s both;
-  }
-}
-
-@keyframes nombre-filete {
-  from { transform: scaleX(0); opacity: 0; }
-  to { transform: none; opacity: 1; }
 }
 
 .acceso-google {
@@ -282,215 +369,170 @@
 /* Lo que ocupa el botón mientras se averigua si el servidor lo tiene: así no corre el resto. */
 .acceso-google.is-placeholder { min-block-size: calc(3rem + 0.75rem + 1.25rem); }
 
-/* ── El fondo, los pilares y la tarjeta ── */
-.acceso-aurora {
-  position: absolute;
-  z-index: -2;
-  inset: -25%;
-  pointer-events: none;
-  background:
-    radial-gradient(45% 42% at 28% 28%, rgb(138 92 246 / 0.34) 0%, transparent 72%),
-    radial-gradient(42% 38% at 76% 62%, rgb(20 184 166 / 0.22) 0%, transparent 74%);
-  will-change: transform, opacity;
-}
-
+/* ── Movimiento ── */
 @media (prefers-reduced-motion: no-preference) {
-  .acceso-aurora {
-    animation: acceso-aurora-deriva 18s ease-in-out infinite alternate;
-  }
+  .acceso-aurora { animation: acceso-aurora-deriva 18s ease-in-out infinite alternate; }
+  .acceso-tinta[data-paused] :is(.acceso-aurora, .sello-rueda, .aro-giro, .sala-martillo, .carteles-marcas i::after) { animation-play-state: paused; }
 
-  .acceso-tinta[data-paused] .acceso-aurora {
-    animation-play-state: paused;
-  }
+  .acceso:not([data-vuelta]) .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
+  /* Al volver esperan a que termine el cruce: están justo en el camino de la cámara. */
+  .carteles { animation: veredicto-dato 620ms var(--ease-out) var(--llegan-carteles, 1300ms) both; }
+  .acceso[data-vuelta] { --llegan-carteles: 120ms; }
+  :root[data-transicion] .acceso[data-vuelta] .carteles { animation-play-state: paused; }
+  /* Lo que la tarjeta y el martillo hacen al resolver se suma a su llegada: si la reemplazara, al terminar volverían a entrar. */
+  .acceso-card { animation: acceso-card-entra min(520ms, var(--llega)) var(--ease-out) backwards; }
+
+  .acceso-tinta[data-obra] .nombre-iusia-ius { animation: nombre-destello 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) 5.7s both; }
+  .acceso-tinta[data-obra] .nombre-iusia-ius::after { animation: nombre-filete 900ms cubic-bezier(0.3, 0.6, 0.35, 1) 1.25s both; }
+
+  /* La foja de adelante sale hacia un lado, pasa por detrás de las otras y queda última. */
+  .cartel[data-paso] { animation: cartel-pasa 760ms cubic-bezier(0.5, 0, 0.2, 1); }
+  .cartel[data-lugar="0"] .cartel-partes i { animation: cartel-crece 700ms var(--ease-out) 260ms backwards; }
+  .cartel[data-lugar="0"] .cartel-partes i:nth-of-type(2) { animation-delay: 420ms; }
+  .cartel[data-lugar="0"] .cartel-partes i:nth-of-type(3) { animation-delay: 580ms; }
+  .cartel[data-lugar="0"] .cartel-trazo { animation: cartel-traza 1100ms cubic-bezier(0.4, 0.05, 0.3, 1) 300ms backwards; }
+  .cartel[data-lugar="0"] .cartel-sombra { animation: cartel-aparece 600ms ease 1100ms backwards; }
+  .cartel[data-lugar="0"] .cartel-sello { animation: cartel-sella 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 420ms backwards; }
+  .cartel[data-lugar="0"] .cartel-sello .cartel-trazo { animation-duration: 380ms; animation-delay: 780ms; }
+
+  .carteles[data-pasan] .carteles-marcas i[data-activa]::after { animation: cartel-crece 5200ms linear backwards; }
+  .carteles:has(.carteles-pila:hover) .carteles-marcas i::after { animation-play-state: paused; }
+
+  /* El mazo llega desde arriba y queda en guardia, con un vaivén apenas. */
+  .sala-base { animation: sala-base-llega min(900ms, var(--llega)) var(--ease-out) var(--llega-tras) backwards; }
+  .sala-martillo { animation: sala-llega var(--llega) cubic-bezier(0.2, 0.8, 0.25, 1) var(--llega-tras) backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate; }
+
+  .sala-mazo[data-hace="admite"] .sala-martillo { animation: sala-llega var(--llega) cubic-bezier(0.2, 0.8, 0.25, 1) var(--llega-tras) backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate, sala-golpe 1500ms cubic-bezier(0.3, 0, 0.5, 1) forwards; }
+  .sala-mazo[data-hace="admite"] .sala-base { animation: sala-acusa 700ms 415ms both; }
+  .sala-mazo[data-hace="admite"] .sala-onda { animation: sala-onda 1100ms cubic-bezier(0.15, 0.7, 0.3, 1) 420ms both; }
+  .sala-mazo[data-hace="admite"] .sala-onda.es-segunda { animation-delay: 560ms; }
+  .sala-mazo[data-hace="rechaza"] .sala-martillo { animation: sala-llega var(--llega) cubic-bezier(0.2, 0.8, 0.25, 1) var(--llega-tras) backwards, sala-guardia 7s ease-in-out 1.8s infinite alternate, sala-orden 1300ms cubic-bezier(0.6, 0, 1, 0.7); }
+
+  .acceso[data-resuelve="admite"] .acceso-card { animation: acceso-card-entra min(520ms, var(--llega)) var(--ease-out) backwards, acceso-recibe 520ms 415ms; }
+  .acceso[data-resuelve="rechaza"] .acceso-card { animation: acceso-card-entra min(520ms, var(--llega)) var(--ease-out) backwards, acceso-niega 460ms 140ms; }
+  /* Con el golpe se corren los carteles y se ve la puerta del palacio, que se ilumina (palacio.css): por ahí se entra. */
+  .acceso[data-resuelve="admite"] .carteles .cartel { animation: cartel-se-corre 460ms cubic-bezier(0.5, 0, 0.75, 0) 400ms forwards; }
+  .acceso[data-resuelve="admite"] .cartel[data-lugar="0"] { --corre: -70%, 1rem; --gira: -9deg; }
+  .acceso[data-resuelve="admite"] .cartel[data-lugar="1"] { --corre: 64%, 0.5rem; --gira: 9deg; }
+  .acceso[data-resuelve="admite"] .cartel[data-lugar="2"] { --corre: -12%, -5rem; --gira: 4deg; }
+  .acceso[data-resuelve="admite"] .carteles-marcas { opacity: 0; transition: opacity 200ms ease 400ms; }
+
+  .acceso-resuelto { animation: acceso-estampa 300ms cubic-bezier(0.3, 1.4, 0.5, 1) 430ms both; }
+  .acceso-resuelto[data-tipo="rechaza"] { animation-delay: 360ms; }
 }
 
 @keyframes acceso-aurora-deriva {
-  from {
-    transform: translate3d(-2%, -1.5%, 0) scale(1);
-    opacity: 0.78;
-  }
-  to {
-    transform: translate3d(2.5%, 2%, 0) scale(1.06);
-    opacity: 1;
-  }
+  from { transform: translate3d(-2%, -1.5%, 0) scale(1); opacity: 0.78; }
+  to { transform: translate3d(2.5%, 2%, 0) scale(1.06); opacity: 1; }
 }
 
-.acceso-pilares {
-  position: relative;
-  display: grid;
-  inline-size: min(100%, 24rem);
-  min-block-size: 3.75rem;
-  margin-block-start: 0.25rem;
-}
-
-.acceso-pilar {
-  grid-area: 1 / 1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6875rem 0.9375rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: var(--radio-2);
-  background: rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(12px);
-  color: var(--text-on-ink);
-  text-align: start;
-  opacity: 0;
-  transform: translateY(8px) scale(0.985);
-  pointer-events: none;
-  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
-}
-
-.acceso-pilar[data-activo] {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-
-.acceso-pilar-icono {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: var(--radio-1);
-  background: rgb(255 255 255 / 0.14);
-  color: #e9ddff;
-}
-
-.acceso-pilar-texto {
-  display: grid;
-  gap: 0.125rem;
-  min-inline-size: 0;
-  font-size: var(--letra-chica);
-  line-height: 1.3;
-}
-
-.acceso-pilar-texto strong {
-  color: #fff;
-  font-size: var(--letra-chica);
-  font-weight: 600;
-}
-
-.acceso-pilar-texto span {
-  color: rgb(235 230 255 / 0.82);
-}
-
-@media (width < 48rem) {
-  .acceso-pilares {
-    display: none;
-  }
-}
-
-.acceso-papel {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
-.acceso-papel-fondo {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 45% at 85% 15%, color-mix(in oklab, var(--tone-accent-accent) 11%, transparent) 0%, transparent 70%),
-    radial-gradient(55% 45% at 15% 85%, color-mix(in oklab, var(--tone-official-accent) 9%, transparent) 0%, transparent 72%);
-}
-
-.acceso-papel-tema {
-  position: absolute;
-  inset-block-start: clamp(0.875rem, 2vw, 1.375rem);
-  inset-inline-end: clamp(0.875rem, 2vw, 1.5rem);
-  z-index: 2;
-}
-
-.acceso-card {
-  position: relative;
-  inline-size: min(100%, 27.5rem);
-  padding: clamp(1.5rem, 3.2vw, 2.25rem);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radio-3);
-  background: color-mix(in oklab, var(--surface-paper) 92%, var(--surface-canvas));
-  box-shadow:
-    var(--sombra-2);
-  overflow: hidden;
-}
-
-.acceso-card::before {
-  content: "";
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 3px;
-  background: linear-gradient(90deg, var(--tone-accent-accent), var(--tone-official-accent));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .acceso-card {
-    animation: acceso-card-entra 420ms var(--ease-out) both;
-  }
+@keyframes nombre-filete {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 @keyframes acceso-card-entra {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.99);
+  from { opacity: 0; transform: translateY(1.25rem) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* La tarjeta acusa el golpe. */
+@keyframes acceso-recibe {
+  0% { transform: none; }
+  18% { transform: translateY(5px) scale(0.994); }
+  100% { transform: none; }
+}
+
+@keyframes acceso-niega {
+  0%, 100% { transform: none; }
+  15%, 60% { transform: translateX(-6px); }
+  38%, 80% { transform: translateX(6px); }
+}
+
+@keyframes acceso-estampa {
+  from { opacity: 0; transform: scale(1.9); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cartel-pasa {
+  0% { z-index: 4; transform: none; }
+  46% { z-index: 4; transform: translate(58%, 0.75rem) rotate(8deg); }
+  47% { z-index: 0; }
+  100% { z-index: 1; transform: translateY(-1.875rem) scale(0.89) rotate(2.4deg); }
+}
+
+@keyframes cartel-crece { from { transform: scaleX(0); } }
+@keyframes cartel-traza { from { stroke-dashoffset: 1; } }
+@keyframes cartel-aparece { from { opacity: 0; } }
+@keyframes cartel-sella { from { opacity: 0; transform: scale(2) rotate(-24deg); } }
+
+@keyframes cartel-se-corre { to { opacity: 0; transform: translate(var(--corre)) rotate(var(--gira)); } }
+
+@keyframes sala-base-llega { from { opacity: 0; transform: translateY(2.5rem); } }
+@keyframes sala-llega { from { opacity: 0; transform: rotate(44deg); } }
+@keyframes sala-guardia { from { transform: rotate(21deg); } to { transform: rotate(22.6deg); } }
+
+/* El impacto, a los 420 ms (28 %): toma impulso, cae, rebota y se queda. Sin 0 %, sale de donde lo dejó el vaivén. */
+@keyframes sala-golpe {
+  14% { transform: rotate(29deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.7); }
+  28% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1); }
+  38% { transform: rotate(5deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  48% { transform: rotate(0deg); }
+  55% { transform: rotate(1.2deg); }
+  62%, 100% { transform: rotate(0deg); }
+}
+
+/* Dos golpes cortos, separados por ENTRE_GOLPES_MS (sonido.ts): a los 160 y a los 370 ms. Sin 0 % ni 100 %, sale
+   del vaivén y vuelve a él sin un salto. */
+@keyframes sala-orden {
+  12.3% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1); }
+  20% { transform: rotate(8deg); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
+  28.5% { transform: rotate(0deg); }
+  38% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+}
+
+@keyframes sala-acusa {
+  0% { transform: none; }
+  16% { transform: translateY(7px) scaleY(0.94); }
+  100% { transform: none; }
+}
+
+@keyframes sala-onda {
+  0% { opacity: 0; scale: 0.2; }
+  12% { opacity: 0.85; }
+  100% { opacity: 0; scale: 2.3; }
+}
+
+/* ── En el teléfono: la marca arriba, el mazo asoma detrás y golpea el borde de la tarjeta ── */
+@media (width < 60rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 
-.acceso-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
+  .acceso { --eje: 50%; --u: 112vw / 720; --alto: clamp(12.5rem, 30vh, 16rem); }
+  .acceso-tinta { position: absolute; }
+  .acceso-identidad { inset: clamp(1.25rem, 3vh, 2rem) auto auto 1.25rem; translate: none; grid-auto-flow: column; align-items: center; gap: 0.875rem; }
+  .acceso-identidad .marca { inline-size: 3rem; }
+  .acceso-nombre-grande { --letra-marca: 2.25rem; }
+  .acceso-nombre-grande .nombre-iusia-ius::after { inset-block-end: -0.14em; }
+  .carteles, .aros { display: none; }
 
-.acceso-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--tone-accent-border);
-  border-radius: var(--radio-total);
-  background: var(--tone-accent-bg);
-  color: var(--tone-accent-text);
-  font-size: var(--letra-rotulo);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.acceso-campo-icono {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0.8125rem;
-  display: grid;
-  place-items: center;
-  color: var(--text-muted);
-  pointer-events: none;
-  transition: color var(--dur-fast) var(--ease-out);
-}
-
-.acceso-campo[data-con-icono] input {
-  padding-inline-start: 2.5rem;
-}
-
-.acceso-campo:has(input:focus-visible) .acceso-campo-icono,
-.acceso-campo:has(input:focus) .acceso-campo-icono {
-  color: var(--tone-accent-accent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .acceso-aurora,
-  .acceso-card {
-    animation: none;
+  .acceso-papel {
+    grid-column: 1;
+    grid-row: 2;
+    place-items: start center;
+    padding-block-start: var(--alto);
   }
 
-  .acceso-pilar {
-    transition: none;
-  }
+  /* La punta del frontón asoma debajo del nombre; el resto del templo sigue detrás de la tarjeta. */
+  .acceso-palacio { inset-block: calc(4.75rem - 318 * var(--u)) auto; }
+  /* Se pierde hacia abajo, a los costados de la tarjeta. Va en cada capa: en el palacio entero taparía el mazo. */
+  .acceso-palacio :is(.palacio, .palacio-lumbre) { mask: linear-gradient(#000 66%, transparent 97%); }
+  /* La base queda detrás de la tarjeta: el martillo golpea en su borde. El tamaño sale del lugar que queda debajo del nombre. */
+  .sala-mazo { --ancho: calc((var(--alto) - 5rem) * 1.83); inset-block: calc(var(--alto) - var(--ancho) * 0.545) auto; inset-inline-start: max(24%, 50% - 9rem); inline-size: var(--ancho); }
+}
+
+@media (forced-colors: active), print {
+  .acceso-palacio, .sala-mazo, .carteles { display: none; }
 }

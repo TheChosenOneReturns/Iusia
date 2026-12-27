@@ -67,76 +67,118 @@
   animation-duration: var(--dur-base);
 }
 
-/* Acceso ⇄ plataforma (DESIGN.md §9.3). Al ingresar, el panel de tinta del acceso se encoge hasta volverse el
-   riel y la balanza viaja al logo; al salir, el riel se abre de nuevo en el panel. Los nombres solo existen
-   durante esta transición ([data-transicion="acceso"]), así no tocan las navegaciones de todos los días. */
+/* Acceso ⇄ plataforma (DESIGN.md §9.3): se entra y se sale por la puerta del palacio. La fachada, la luz y la aplicación las
+   mueve `lib/puerta.ts`. Acá va lo que viaja aparte: lo que está más cerca que la fachada (la tarjeta y el mazo) pasa por
+   el costado, la marca vuela al menú y el menú llega a recibirla. El nombre no viaja: es blanco, y sobre la luz se perdería. Los nombres solo existen durante el cruce
+   ([data-transicion]), y todo dura lo mismo (--cruce). */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-transicion="acceso"] :is(.acceso-tinta, .app-rail) {
-    view-transition-name: tinta;
+  :root[data-transicion] .palacio-umbral { view-transition-name: luz; }
+  :root[data-transicion] .palacio-umbral.es-claro { view-transition-name: claro; }
+  :root[data-transicion] .sala-mazo { view-transition-name: mazo; }
+  :root[data-transicion] .acceso-card { view-transition-name: credencial; }
+  :root[data-transicion] .app-rail { view-transition-name: riel; }
+  :root[data-transicion] .app-bottom-bar { view-transition-name: barra; }
+  :root[data-transicion] :is(.acceso-marca, .app-rail .brand-mark) { view-transition-name: marca; }
+  :root[data-transicion] .acceso-nombre-grande { view-transition-name: nombre; }
+  /* Lo demás va dentro de la captura de la aplicación. */
+  :root[data-transicion] :is(.app-content, .app-nav-slider, .app-nav-groups, .app-bottom-slider, .app-bottom-items) { view-transition-name: none !important; }
+
+  :root[data-transicion]::view-transition { background: var(--ink-night); }
+
+  :root[data-transicion]:is(*, #_)::view-transition-group(root),
+  :root[data-transicion]:is(*, #_)::view-transition-old(root),
+  :root[data-transicion]:is(*, #_)::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+    transform-origin: var(--puerta-x, 26%) var(--puerta-y, 75%);
   }
 
-  :root[data-transicion="acceso"] :is(.acceso-marca, .app-rail .brand-mark) {
-    view-transition-name: marca;
+  /* La fachada va siempre adelante de la aplicación; detrás de las dos, el fondo de la aplicación, que llega un poco más chica. */
+  :root[data-transicion]::view-transition-image-pair(root) { background: var(--surface-canvas); }
+  :root[data-transicion="entrar"]::view-transition-old(root) { z-index: 1; }
+  :root[data-transicion="salir"]::view-transition-old(root) { z-index: 0; }
+  :root[data-transicion="entrar"]:is(*, #_)::view-transition-new(root),
+  :root[data-transicion="salir"]:is(*, #_)::view-transition-old(root) { transform-origin: var(--puerta-x, 26%) 50%; }
+
+  /* La luz de la puerta: un óvalo alto que se apaga hacia afuera, centrado en ella (las medidas, en `puerta.ts`; acá, a un
+     cuarto). Y la misma
+     luz con un claro en el medio, para abrirse: tapa la pantalla entera desde cualquier lugar donde esté la puerta. */
+  :root[data-transicion]::view-transition-group(luz),
+  :root[data-transicion]::view-transition-group(claro) {
+    z-index: 1;
+    inset: calc(var(--puerta-y, 75vh) - 12.5vmax) auto auto calc(var(--puerta-x, 26vw) - 7.75vmax);
+    inline-size: 15.5vmax;
+    block-size: 25vmax;
+    animation: none;
+    transform: scale(0);
+    /* Se dibuja una vez, al tamaño chico, y se agranda esa imagen. */
+    will-change: transform, opacity;
+    --l: var(--sala-umbral);
+    background: radial-gradient(closest-side, var(--sala-umbral-centro) 7%, var(--l) 28%, color-mix(in srgb, var(--l) 88%, transparent) 38%, color-mix(in srgb, var(--l) 60%, transparent) 54%, color-mix(in srgb, var(--l) 30%, transparent) 70%, color-mix(in srgb, var(--l) 9%, transparent) 86%, transparent);
+  }
+  :root[data-transicion]::view-transition-group(claro) {
+    inset: calc(var(--puerta-y, 75vh) - 27.5vmax) auto auto calc(var(--puerta-x, 26vw) - 27.5vmax);
+    inline-size: 55vmax;
+    block-size: 55vmax;
+    background: radial-gradient(ellipse 8.5vmax 12.5vmax, transparent 12%, color-mix(in srgb, var(--l) 26%, transparent) 34%, color-mix(in srgb, var(--l) 74%, transparent) 62%, var(--l));
+  }
+  :root[data-transicion]::view-transition-image-pair(luz),
+  :root[data-transicion]::view-transition-image-pair(claro) { display: none; }
+
+  :root[data-transicion]::view-transition-group(mazo) { z-index: 2; }
+  :root[data-transicion]::view-transition-group(base) { z-index: 3; }
+  :root[data-transicion]::view-transition-group(credencial) { z-index: 4; }
+  :root[data-transicion]::view-transition-group(riel),
+  :root[data-transicion]::view-transition-group(barra) { z-index: 5; }
+  :root[data-transicion]::view-transition-group(marca) { z-index: 6; }
+  /* Se mueve el grupo entero y no la foto: el vidrio de la barra (backdrop-filter) queda en el grupo. */
+  :root[data-transicion]::view-transition-old(*):only-child,
+  :root[data-transicion]::view-transition-new(*):only-child { animation: none; }
+
+  :root[data-transicion="entrar"] {
+    &::view-transition-group(marca) { animation-duration: calc(0.7 * var(--cruce)); animation-timing-function: cubic-bezier(0.6, 0, 0.15, 1); }
+    &::view-transition-group(nombre) { animation: nombre-pasa calc(0.24 * var(--cruce)) ease-in both; }
+    &::view-transition-group(mazo) { animation: mazo-pasa calc(0.46 * var(--cruce)) cubic-bezier(0.55, 0, 0.9, 0.6) both; }
+    &::view-transition-group(credencial),
+    &::view-transition-group(base) { animation: credencial-pasa calc(0.42 * var(--cruce)) cubic-bezier(0.55, 0, 0.9, 0.6) both; }
+    &::view-transition-group(riel) { animation: riel-llega calc(0.42 * var(--cruce)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.46 * var(--cruce)) both; }
+    &::view-transition-group(barra) { animation: barra-llega calc(0.38 * var(--cruce)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.56 * var(--cruce)) both; }
   }
 
-  /* El menú viaja dentro del riel: sin capas propias, aparece con él. */
-  :root[data-transicion="acceso"] .app-rail :is(.app-nav-slider, .app-nav-groups) {
-    view-transition-name: none;
+  :root[data-transicion="salir"] {
+    &::view-transition-group(marca) { animation-duration: calc(0.94 * var(--cruce)); animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+    &::view-transition-group(riel) { animation: riel-llega calc(0.34 * var(--cruce)) cubic-bezier(0.8, 0, 0.8, 0.2) reverse both; }
+    &::view-transition-group(barra) { animation: barra-llega calc(0.34 * var(--cruce)) cubic-bezier(0.8, 0, 0.8, 0.2) reverse both; }
+    /* Con «reverse» la curva también se da vuelta: arranca rápido y se posa. */
+    &::view-transition-group(mazo) { animation: mazo-pasa calc(0.48 * var(--cruce)) cubic-bezier(0.55, 0, 0.9, 0.5) calc(0.5 * var(--cruce)) reverse both; }
+    &::view-transition-group(credencial),
+    &::view-transition-group(base) { animation: credencial-pasa calc(0.46 * var(--cruce)) cubic-bezier(0.55, 0, 0.9, 0.5) calc(0.54 * var(--cruce)) reverse both; }
+    &::view-transition-group(nombre) { animation: nombre-pasa calc(0.2 * var(--cruce)) ease-in calc(0.8 * var(--cruce)) reverse both; }
   }
 
-  :root[data-transicion="acceso"]::view-transition-group(tinta) {
-    overflow: clip;
-    background: var(--surface-ink);
-    animation-duration: 720ms;
-    animation-timing-function: var(--ease-in-out);
-  }
-
-  /* Cada captura a su tamaño, pegada arriba a la izquierda: el panel se recorta al encogerse, no se deforma. */
-  :root[data-transicion="acceso"]::view-transition-old(tinta),
-  :root[data-transicion="acceso"]::view-transition-new(tinta) {
-    block-size: 100%;
-    inline-size: auto;
-    object-fit: none;
-    object-position: left top;
-  }
-
-  :root[data-transicion="acceso"]::view-transition-old(tinta) {
-    animation: acceso-sale 260ms var(--ease-exit) both;
-  }
-
-  :root[data-transicion="acceso"]::view-transition-new(tinta) {
-    animation: acceso-entra 380ms var(--ease-out) 340ms both;
-  }
-
-  :root[data-transicion="acceso"]::view-transition-group(marca) {
-    animation-duration: 720ms;
-    animation-timing-function: var(--ease-in-out);
-  }
-
-  :root[data-transicion="acceso"]::view-transition-new(contenido) {
-    animation-delay: 260ms;
-  }
-
-  :root[data-transicion="acceso"]::view-transition-old(root),
-  :root[data-transicion="acceso"]::view-transition-new(root) {
-    animation-duration: 360ms;
+  /* Mientras la cámara espera, lo que viaja aparte también. */
+  :root[data-cruce] {
+    &::view-transition-group(*), &::view-transition-old(*), &::view-transition-new(*) { animation-play-state: paused !important; }
   }
 }
 
 @media (prefers-reduced-motion: no-preference) and (max-width: 61.99rem) {
-  /* Sin riel, la balanza viaja al logo de la barra superior. */
-  :root[data-transicion="acceso"] .app-topbar-brand .brand-mark {
-    view-transition-name: marca;
-  }
+  /* Sin riel, la marca viaja al logo de la barra superior. */
+  :root[data-transicion] .app-topbar-brand .brand-mark { view-transition-name: marca; }
+  /* La tarjeta tapa la puerta: baja entera y la deja a la vista, con la base del mazo, que asoma detrás de su borde. El
+     martillo sube, por encima de quien entra. El margen es por el teléfono acostado, donde la pantalla está desplazada. */
+  :root[data-transicion] .sala-base { view-transition-name: base; }
+  :root[data-transicion] { --tarjeta-pasa: 0 calc(100vh + 18rem); --tarjeta-crece: 1; --mazo-pasa: 34vw -62vh; }
 }
 
-@keyframes acceso-sale {
-  to { opacity: 0; }
-}
-
-@keyframes acceso-entra {
-  from { opacity: 0; }
-}
+/* Están más cerca que la fachada: pasan primero, creciendo hacia el costado. */
+@keyframes credencial-pasa { 85% { opacity: 1; } to { opacity: 0; translate: var(--tarjeta-pasa, 62vw 8%); scale: var(--tarjeta-crece, 1.4); } }
+/* El final transparente es por las ondas del golpe, que son anchas: que no quede ninguna sobre la aplicación. */
+@keyframes mazo-pasa { 80% { opacity: 1; } to { opacity: 0; translate: var(--mazo-pasa, 78vw 30%); scale: 1.7; } }
+@keyframes nombre-pasa { to { opacity: 0; translate: 0 -40%; scale: 1.12; } }
+/* Con lugar para la manija, que asoma del borde. */
+@keyframes riel-llega { from { translate: calc(-100% - 2rem) 0; } }
+@keyframes barra-llega { from { translate: 0 110%; } }
 
 /* La hoja que sale y la que entra solo se deslizan y se funden: así la transición va entera en la tarjeta gráfica.
    Desplazamientos cortos y limpios evitan tirones y recorte pesado en cualquier navegador. */

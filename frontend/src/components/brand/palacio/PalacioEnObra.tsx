@@ -9,7 +9,7 @@ const PIEZAS = piezasDeLaObra(PALACIO)
 /** Lo que dura la obra entera, en segundos: después ya no queda nada que dibujar. */
 const FIN = Math.max(...PIEZAS.map((pieza) => pieza.inicio + pieza.duracion))
 /** El sello del frontón (scripts/generar-grabados.mjs): la luz se asienta ahí cuando termina de grabarse. */
-const SELLO = { x: 1200, y: 122, r: 25 }
+const SELLO = { x: 640, y: 382, r: 25 }
 const FIN_DEL_SELLO = Math.max(...PALACIO.fases.filter((fase) => fase.id === 'sello').map((fase) => fase.inicio + fase.duracion))
 
 /**
@@ -25,7 +25,6 @@ const VISTA_DEL_SELLO = `${SELLO.x - 30} ${SELLO.y - 30} 60 60`
 
 const lienzo = {
   viewBox: `0 0 ${PALACIO.ancho} ${PALACIO.alto}`,
-  preserveAspectRatio: 'xMidYMax slice',
   focusable: 'false' as const,
   fill: 'none',
   strokeLinecap: 'round' as const,
@@ -52,7 +51,7 @@ const cometa = (pieza: Pieza, capa: (typeof COMETA)[number]): CSSProperties =>
 
 /**
  * El palacio grabado del acceso, que se construye (DESIGN.md §11.1). Es el mismo dibujo de `palacio.svg` (templo con
- * dos alas, explanada, urnas y faroles), separado en fases de obra por `scripts/generar-grabados.mjs`: trazado y
+ * dos alas, explanada, urnas, faroles y un cielo alto), separado en fases de obra por `scripts/generar-grabados.mjs`: trazado y
  * explanada, escalinata y zócalos, columnas desde el centro, pilastras y ventanas, entablamento y áticos, frontón con
  * su sello y, al final, el cielo renglón por renglón.
  *
@@ -123,8 +122,8 @@ export function PalacioEnObra({ animar, className }: { animar: boolean; classNam
         )}
       </div>
       {/*
-        El sello del frontón, en limpio: un medallón ubicado sobre el dibujo con unidades del contenedor. Cada aro gira
-        en su propia capa, en la tarjeta gráfica, y brilla al pasar por una luz quieta, como los aros de la marca.
+        El sello del frontón, en limpio: un medallón ubicado sobre el dibujo. Cada aro gira en su propia capa, en la
+        tarjeta gráfica, y brilla al pasar por una luz quieta, como los aros de la marca.
       */}
       <div className="sello-capa">
         <div className="sello-medallon" style={{ animationDelay: `${FIN_DEL_SELLO - 0.4}s` }}>
@@ -146,6 +145,11 @@ export function PalacioEnObra({ animar, className }: { animar: boolean; classNam
           })}
         </div>
       </div>
+      {/* La puerta: por acá se entra y se sale (lib/viewTransition.ts mide dónde quedó). */}
+      <span className="palacio-puerta" />
+      {/* De acá sale la luz que llena la pantalla al cruzarla, y el claro por el que se abre (movimiento.css). No se ven. */}
+      <span className="palacio-umbral" />
+      <span className="palacio-umbral es-claro" />
       <span className="palacio-rasante" />
       <span className="palacio-rasante palacio-rasante-velo" />
     </div>

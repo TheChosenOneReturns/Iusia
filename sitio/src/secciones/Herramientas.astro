@@ -1,5 +1,5 @@
 ---
-/** Las doce preguntas. En la computadora, la respuesta aparece al costado; en el teléfono, debajo de su pregunta. */
+/** Las doce consultas. En la computadora, la respuesta aparece al costado; en el teléfono, debajo de su pregunta. */
 import Grabado from '../componentes/Grabado.astro'
 import Muestra from '../componentes/Muestra.astro'
 import { TODAS } from '../contenido/herramientas'
@@ -8,8 +8,8 @@ const PRIMERA = 'haber-inicial'
 <section id="preguntas" class="seccion es-papel es-pantalla herramientas" data-tono="haber" aria-labelledby="preguntas-titulo" data-herramientas>
   <div class="ancho">
     <div class="cabeza">
-      <h2 id="preguntas-titulo">Las doce preguntas de siempre</h2>
-      <p class="bajada">El caso se carga una vez. Cada herramienta responde una.</p>
+      <h2 id="preguntas-titulo">Doce herramientas para la práctica previsional</h2>
+      <p class="bajada">El caso se carga una sola vez. Cada herramienta responde una consulta.</p>
     </div>
     <ol class="lista">
       {TODAS.map((h) => (
@@ -88,11 +88,11 @@ const PRIMERA = 'haber-inicial'
   .tarjeta :global(.a-mano) { --tinta-a-mano: var(--tono-luz); }
   button :global(.a-mano) { --tinta-a-mano: var(--tono); }
   .nombre { color: var(--tono-luz); font-weight: 600; }
-  .corta { max-width: 24rem; margin-bottom: 1.7rem; font-size: 1.25rem; line-height: 1.35; }
+  .corta { max-width: 24rem; margin-bottom: 1.7rem; font-size: 1.32rem; line-height: 1.35; }
   .tarjeta .enlace { justify-self: start; margin-top: 1.8rem; color: #fff; }
 
   @media (width >= 60rem) {
-    .ancho { --reparto: 43%; }
+    .ancho { --reparto: 46%; }
     .cabeza, .lista { width: var(--reparto); }
     [data-abierta] button { translate: 0.9rem 0; }
     /* La respuesta ocupa todo el alto, al lado del título y de las preguntas. */
@@ -105,8 +105,9 @@ const PRIMERA = 'haber-inicial'
   }
   @keyframes gira { from { rotate: -10deg; scale: 0.9; } }
   @media (width >= 62rem) and (height >= 35rem) {
-    .lista { margin-top: calc(var(--u) * 1.7); }
-    button { padding-block: calc(var(--u) * 0.26); font-size: max(1.28rem, var(--u) * 2.02); }
+    h2 { font-size: calc(var(--u) * 3.6); }
+    .lista { margin-top: calc(var(--u) * 1.5); }
+    button { padding-block: calc(var(--u) * 0.12); font-size: max(1.24rem, var(--u) * 2.02); }
     .tarjeta { padding: calc(var(--u) * 2.7); }
     .corta { margin-bottom: calc(var(--u) * 1.5); } .tarjeta .enlace { margin-top: calc(var(--u) * 1.5); }
   }

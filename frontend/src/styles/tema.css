@@ -146,6 +146,7 @@
   --letra-pantalla: clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem);
   --letra-portada: clamp(2.125rem, 1.4rem + 2.2vw, 3.375rem);
   --letra-importe: clamp(2.35rem, 1.5rem + 3.1vw, 4rem);
+  --letra-marca: min(clamp(2.25rem, 1.35rem + 3.9vw, 5rem), 9.5vh); /* el nombre, en el acceso */
 
   --radio-1: 0.625rem; /* controles y recuadros adentro de una tarjeta */
   --radio-dentro: calc(var(--radio-1) - 0.1875rem); /* una pieza pegada al borde de un control */
@@ -164,6 +165,15 @@
   --tinta-pie: #1c1144; /* los totales de una planilla */
   --violeta: #6b2fd6;
   --violeta-noche: #170f36;
+  /* La sala del acceso: la noche con luz y las fojas, de la que se lee a la última. */
+  --sala-luz: #4a24a3;
+  --sala-luz-baja: #33197d;
+  --sala-cielo: #22124f;
+  --sala-umbral: light-dark(#f4f2fa, #7a56e4); /* la luz de la puerta cuando llena la pantalla */
+  --sala-umbral-centro: light-dark(#ffffff, #e2d8ff);
+  --sala-foja: #2a1868;
+  --sala-foja-segunda: #4a30a4;
+  --sala-foja-ultima: #6a4bd0;
   /* Los de la hoja impresa. */
   --hoja-tinta: #35246f;
   --hoja-texto: #414868;

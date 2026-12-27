@@ -154,7 +154,7 @@ El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sen
 - **La columna** (`Marca.tsx`, en blanco): ábaco, equino, fuste con tres estrías (en el morado del sello), basa y plinto. Leída como letra es una «I» con serifas; leída como figura, una columna dórica. Se dibuja en una grilla de 64 y no depende de ninguna fuente.
 - **El nombre:** «IUSIA» en mayúsculas romanas de Newsreader, con `letter-spacing: 0.07em` (`components/brand/NombreIusia.tsx`). **IUS va resaltado**, porque *ius* es el derecho: en 620, blanco con un degradé lila. IA va en 360, en `--text-on-ink-label`. Va siempre sobre tinta, y el lector de pantalla lee «Iusia» de corrido.
   - Un destello tornasolado cruza IUS al pasar el puntero por la marca.
-  - En el acceso suma un resplandor y un filete grabado bajo IUS. Desde el 2026-12-08 el acceso no lleva la etimología («*Ius*: el derecho, en latín»): el nombre y el lema bastan (pedido del humano). `MarcaConNombre` la conserva como opción.
+  - En el acceso suma un resplandor y un filete grabado bajo IUS. Desde el 2026-12-08 el acceso no lleva la etimología («*Ius*: el derecho, en latín»): el nombre basta (pedido del humano). Desde el 2026-12-26 tampoco lleva el lema. `MarcaConNombre` la conserva como opción.
 
 | Uso | Forma | Color |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 
 | Grabado | Qué es | Dónde |
 | --- | --- | --- |
-| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada con enlosado en perspectiva, urnas y faroles, en panorámica (2400 × 640). En el acceso se construye por fases (§11.1) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
+| `palacio.svg` | El templo con dos alas de ventanas en arco, una fila de faroles, el cielo rayado y una explanada con enlosado en perspectiva (2400 × 900). El eje del templo está en 640, a la izquierda: a la derecha quedan el ala larga y el cielo, detrás del mazo y de la tarjeta. En el acceso se construye por fases (§11.1) | El acceso: **llena la pantalla**. Su escala es `--u` y su eje, `--eje` (§21.1bv) |
 | `columna.svg` | Una columna sola sobre su pedestal, la «I» de *ius* | El pie del riel |
 | `balanza.svg` | La balanza nivelada con un sol de rayos detrás y laureles | La tarjeta del menú de la cuenta |
 | `biblioteca.svg` | Tres estantes de códigos, con el fondo del mueble rayado | La portada de Cuenta, repetida a lo ancho y más intensa a la derecha |
@@ -590,7 +590,7 @@ Cuatro personas propias, planas, con la paleta de Iusia. Dan calidez a los **mom
 - **Sin mascota** ni objetos con cara. Si hacen falta, se suman personas.
 - **Colores planos:** sin degradés ni sombreado de volumen. La única sombra es la del piso.
 - **Brazos con codo** (dos tramos, `@property --hombro` y `--codo`). **Los ojos no siguen al puntero.**
-- **Nunca junto a tablas, montos, trazabilidad ni formularios.** Sin confeti. El único sonido de Iusia es el mazo (§15.6).
+- **Nunca junto a tablas, montos, trazabilidad ni formularios.** Sin confeti. Los únicos sonidos de Iusia son los de la sala (§15.6).
 - Entrada una vez por sesión (`entradas.ts`) y festejo una vez, con la única curva con rebote del sistema.
 - **Código:** `components/elenco/Elenco.tsx`, cargado con `ElencoDiferido.tsx` en su propio chunk (19 KB) y con una reserva del mismo tamaño. La galería está en `/dev/elenco` (solo en desarrollo).
 - **Esqueleto común:** viewBox de 120 × 172, piso en y = 168 y hombros en (41,5 · 84) y (78,5 · 84).
@@ -688,7 +688,7 @@ Se abre desde la persona en la barra superior. Es un diálogo no modal (`Account
 - **Tarjeta de la persona**, sobre la noche con la balanza grabada: iniciales, nombre, correo, estudio y rol, y **Ver mi cuenta** a todo el ancho.
 - **Renglones** con el ícono en un círculo, el texto y, a la derecha, una flecha, un atajo o el valor actual: **Perfil y contraseña**, **Estudio y suscripción** (con el estudio y el estado de la suscripción), **Pantalla y sonido** (con el tema elegido) y **Buscar en Iusia** (`Ctrl K`). Separado, **Salir**.
 - Al pie, la versión de los datos oficiales y el servidor.
-- **Pantalla y sonido** abre su propia vista dentro del menú, con «Volver»: el tema como tres opciones con su descripción y dos interruptores, **Sonido del mazo** (encenderlo lo hace sonar una vez) y **Modo privado**.
+- **Pantalla y sonido** abre su propia vista dentro del menú, con «Volver»: el tema como tres opciones con su descripción y dos interruptores, **Sonidos de la sala** (encenderlo lo hace sonar una vez) y **Modo privado**.
 - **Teclado:** al abrir, el foco va a «Ver mi cuenta»; Escape vuelve de la subvista y, en la principal, cierra y devuelve el foco a la persona. Un clic afuera o navegar lo cierran.
 - **Movimiento:** entra desde la esquina con una escala leve (240 ms) y sale en 140 ms; los renglones llegan en cascada (30 ms) y la subvista se desliza de costado. Con movimiento reducido, sin desplazamientos.
 
@@ -791,7 +791,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     - El trazo va en el holograma de la casa (jade, cian, violeta, lila y pervinca) al 30 %. Los aros se desvanecen hacia abajo (máscara del 44 % al 76 %), así rodean la marca sin pasar por detrás del nombre ni del lema.
     - Ocupan `clamp(20rem, 32vw, 27rem)`; en el teléfono, 11,5rem alrededor de la marca chica.
     - Con movimiento reducido aparecen trazados y quietos. Con la pestaña oculta, el giro se pausa. Al imprimir y con colores forzados no están.
-  - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
+  - En toda la pantalla (desde la T-256; antes, el 55 % de abajo), **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), más tenue detrás del nombre. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
     1. las líneas de trazado (horizonte y eje), que después quedan tenues;
     2. la explanada con su enlosado en perspectiva;
     3. la escalinata y los zócalos;
@@ -818,15 +818,15 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
       - **El sello en limpio** (desde el 2026-12-08). Dentro del palacio, el sello queda bajo el desvanecido del cielo y al 40 %: se veía como una mancha borrosa.
         - Ahora sus aros (las tres epitrocoides y el círculo) van también en un medallón propio, nítido y sin máscara. Aparece con la luz del sello: crece hasta 1,14 y se asienta.
         - Cada aro gira en su capa, a 26, 35, 44 y 53 s por vuelta y alternando el sentido. Brilla al pasar por la misma luz quieta que los aros de la marca, con un halo lila.
-        - El medallón se ubica sobre el dibujo con unidades de contenedor (`.sello-capa`, `container-type: size`), con la misma cuenta que `xMidYMax slice`: unidad = máx(ancho / 2400, alto / 640), centro horizontal y 518 unidades sobre el pie. Medido a 1440, 1920, 768, 844 y 390 px de ancho, cae justo sobre el sello (0 px de diferencia).
+        - El medallón se ubica sobre el dibujo en porcentajes de su lienzo de 2400 × 900 (`.sello-medallon`): como el palacio ya no se recorta, no hace falta calcular su escala aparte.
         - El contenedor no va en `.palacio-obra`: la contención armaría un contexto de apilado propio, el palacio pasaría por delante del texto y la luz rasante dejaría de mezclarse con el fondo.
         - Primero se probó girarlo dentro del SVG del palacio: costaba un 12 % del hilo principal con la página quieta, aun a pasos (`steps()`). En capas, 0,5 %.
       - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido o en modo liviano (§15.5) no hay luces ni recorrido: el palacio aparece terminado, y la lumbre y el sello, quietos. Si el modo liviano se activa a mitad de la obra, el palacio se completa de una vez.
     - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido), que se pide al montar el acceso: así está listo cuando llega su turno. Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
     - Sin cartel.
-  - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
+  - A la derecha, el formulario, en una tarjeta de papel sobre la escena. El mazo ya no va junto al título: es parte del fondo (§21.1bv).
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario. Los aros rodean la marca chica (11,5rem) y se desvanecen antes del formulario.
+- **Móvil:** la misma escena en vertical. La marca y el nombre van arriba, el templo queda centrado y el mazo cuelga entre el nombre y la tarjeta (§21.1bv). El palacio se pierde a los costados del formulario.
   - Revisado el 2026-12-08 en 360 × 640, 390 × 844 («Ingresar» y «Crear cuenta»), el teléfono acostado (844 × 390) y la tableta (768 × 1024): sin desborde horizontal.
   - Con la CPU cuatro veces más lenta, la obra va a unos 22 cuadros por segundo en el teléfono. Lo que pesa es pintar el palacio, no los aros: sacarlos cambia de 21 a 23. Pasadas más grandes ganan poco (26) y pierden detalle, así que se dejaron como están.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
@@ -837,7 +837,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - Al tocarlo, el navegador se va a Google y vuelve a `volver` con la sesión abierta. Si algo falla, vuelve a `/ingresar#error=…`: el aviso va arriba del formulario, en tono de peligro, y el fragmento sale de la barra.
   - En crear cuenta, debajo dice que con Google no hace falta contraseña y que continuar es aceptar los términos.
   - En el reingreso con la sesión vencida, una cuenta sin contraseña ve solo este botón. Google se abre en una ventana aparte (`/ingreso-google` avisa y se cierra), porque ir y volver recargaría la pantalla y se perdería lo cargado. Si se elige otra cuenta no sigue: lo dice, cierra esa sesión y espera la cuenta del caso.
-- **Transición al ingresar:** el mazo golpea (380 ms), el panel de tinta se encoge hasta volverse el riel y el sello viaja al del riel (§15).
+- **Transición al ingresar:** el mazo del fondo golpea, la tarjeta recibe el sello «Ha lugar», el panel de tinta se encoge hasta volverse el riel y el sello viaja al del riel (§15).
 - Hay un lugar reservado para las passkeys.
 
 ### 11.2 Inicio
@@ -1370,7 +1370,7 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - el fondo de seguridad entra enseguida, en 600 ms (antes, 1,4 s); el filete y la viñeta arrancan cuando la hoja ya entró, a los 420 y 450 ms;
   - sin View Transition, `.pantalla[data-entra]` con un fundido corto;
   - nunca `view-transition-name` en el título.
-- **Acceso ⇄ plataforma:** el mazo golpea, el panel de tinta se vuelve el riel (720 ms) y el sello viaja al del riel.
+- **Acceso ⇄ plataforma:** se entra y se sale **por la puerta del palacio** (1.250 ms al entrar y 1.050 al salir, `lib/puerta.ts`). Al entrar, la cámara avanza hacia la puerta, su luz crece hasta llenar la pantalla y de esa luz se abre la aplicación; al salir, el mismo camino hacia atrás. El sello viaja al del riel. Las reglas, en §21.1bv.
 - **La marca se levanta** (acceso, 1,4 s): el sello aparece girando apenas, el plinto y la basa suben, el fuste crece desde abajo, se trazan las estrías, el equino y el ábaco bajan, el sello se imprime con una onda lila y un brillo lo cruza.
 - **Tablas:** las primeras 12 filas, escalonadas cada 20 ms; los filtros, con View Transition por fila hasta 60 filas; la marca de recálculo, en 1,2 s.
 - **Retroalimentación:**
@@ -1441,9 +1441,20 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 - **Dibujo (v5.5):** el martillo de Figma «Se levanta la sesión · Martillo de juez» (archivo `K0LHbdMTKBNi2NH8YCV7ad`, nodo `2:2`): cabeza torneada, banda, mango y el estrado con su sombra y el eco. Se usan las piezas exportadas (`src/assets/mazo/`) con su geometría, recoloreadas a la casa: **el nogal pasa a madera violeta** (tono 266°, misma luminosidad) y **el latón a plata lila** (tono 254°, más clara que la madera); la sombra es noche violeta y el eco, lila claro sobre la cara del estrado. La escena mide 448 × 324 y se escala entera. Sobre la noche toma un poco de luz (`brightness` y un halo lila).
 - **Golpe** (1,4 s, el balanceo de Figma en un solo golpe): en reposo descansa a 20° sobre el estrado; toma impulso hasta 13° más (230 ms), cae seco y **golpea a los 420 ms** (`IMPACTO_MS`), rebota (−11°, −19°, −17,6°) y vuelve. En el impacto el estrado se aplasta (94 %), el martillo tiembla 2 px y el eco se abre desde el estrado.
 - **En el veredicto**, el mazo descansa a la derecha (124 px). Con un resultado nuevo golpea, y con el golpe la cifra se revela: el revelado, la rúbrica y los datos se corren para empezar en el impacto. Debajo de 44rem no se dibuja, pero suena.
-- **En el acceso**, golpea en silencio cuando el sello se imprime y con sonido al ingresar.
+- **En el acceso** no se usa esta pieza: el mazo es un grabado de la escena (`MazoDeFondo`, §21.1bv).
 
-**El sonido** (`lib/sonido.ts`) se sintetiza con Web Audio, sin archivos:
+**Los sonidos de la sala** (`lib/sonido.ts`) se sintetizan con Web Audio, sin archivos de audio. Lo que los arma está en `lib/sintesis.ts`, que llega con el primer gesto de la persona:
+
+| Sonido | Cuándo | Cómo es |
+| --- | --- | --- |
+| **Mazo** (`golpeDeMazo`) | Llega un resultado | El golpe de abajo |
+| **Admisión** | Se inicia la sesión | El golpe y, detrás, un acorde grave que se apaga en la sala (1,2 s) |
+| **Orden** | Un aviso de error, o un formulario con datos por corregir | Dos golpes secos y más graves, a 210 ms, y un tono que baja |
+| **Sello** | Un aviso de que algo se guardó | Un sello de goma que apoya y se despega |
+| **Aviso** | Un aviso informativo | Un toque agudo en la madera |
+| **Foja** | Se pasa a mano un cartel del acceso | Un roce de papel |
+
+El golpe tiene cuatro partes:
 
 - un **chasquido** de ruido (pasaaltos 700 Hz, banda 2,5 kHz, 32 ms);
 - el **cuerpo de la madera:** seis senoidales amortiguadas (196, 418, 702, 1063, 1724 y 2790 Hz, de 30 a 170 ms), cada una con una caída de afinación de 5 % al golpear;
@@ -1452,9 +1463,12 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 
 **Reglas:**
 
-- Suena solo como respuesta a algo que hizo la persona (un cálculo, ingresar, «Probar»). Nunca al cargar una pantalla, nunca en bucle.
+- Suena solo como respuesta a algo que hizo la persona (un cálculo, ingresar, guardar, «Probar»). Nunca al cargar una pantalla, nunca en bucle.
+- El sonido acompaña y no informa: lo que dice está siempre escrito, en la pantalla y para el lector.
+- Dos sonidos a menos de 280 ms no se pisan: vale el primero. Uno que llega más de 350 ms tarde no suena.
+- `showToast` ya suena según su tono, y `ErrorSummary`, cuando aparecen errores: una pantalla nueva no tiene que hacer nada. `sonoro={false}` lo calla donde ya sonó otra cosa.
 - El audio se desbloquea con el primer gesto (`prepararSonido`), porque el resultado llega después del clic.
-- **Cuenta › Preferencias › Sonido del mazo** lo apaga; la elección se recuerda en el equipo. Está encendido por defecto.
+- **Cuenta › Preferencias › Sonidos de la sala** los apaga, y también el botón del acceso, junto al tema; la elección se recuerda en el equipo. Están encendidos por defecto.
 - Con la pestaña oculta no suena. Dos golpes a menos de 150 ms se cuentan como uno.
 - Con movimiento reducido, el mazo no se mueve: solo suena y se ve el eco.
 - Sin Web Audio (tests, navegadores viejos) no hace nada.
@@ -2407,6 +2421,46 @@ Lo pidió el humano al ver el resultado del haber: «no me gusta que se desplieg
 
 **«Datos del cálculo»**, en Movilidad, Liquidación y Comparar escenarios, abre una hoja aparte y no empuja el formulario.
 
+### 21.1bv La sala: el acceso y sus sonidos (T-256)
+
+Pedido del humano: solo el nombre a la izquierda, carteles más dinámicos, el mazo como fondo que se mueve al ingresar y sonidos «al estilo judicial».
+
+- **Una sola escena** (`styles/acceso.css`, `.acceso`): la noche violeta ocupa toda la pantalla en los dos temas, con el palacio a la izquierda y el mazo entre el palacio y la tarjeta. El tema cambia solo la tarjeta.
+- **La marca** va sola: el sello con sus aros e IUSIA. Sin lema.
+- **Los carteles** (`Carteles.tsx`) son tres fojas apiladas: haber inicial, movilidad y sentencias, trazabilidad. Cada una lleva su lámina, que se dibuja al quedar al frente.
+  - Pasan solas cada siete segundos, con una marca que se llena abajo. La que sale se corre y vuelve a la pila por detrás.
+  - El puntero encima las detiene; un toque pasa a la siguiente, con el roce del papel. Dan tres vueltas y quedan quietas.
+  - Son un adorno: van dentro de `aria-hidden`. Con movimiento reducido o en modo liviano, queda la primera. No van en el teléfono.
+- **El mazo** (`MazoDeFondo.tsx`) es un grabado propio, de `scripts/generar-mazo.mjs`: la cabeza torneada con su banda, el mango y la base. La tarjeta tapa parte del mango, así se lee detrás.
+  - En reposo está alzado 21° y apenas se mece.
+  - **Admite:** toma impulso, cae, la base responde con dos ondas y la tarjeta queda sellada con «Ha lugar». Ahí empieza la transición.
+  - **Rechaza:** dos golpes cortos, a 210 ms, y el sello «No ha lugar». El mensaje de siempre dice qué pasó; el sello no reemplaza nada. Se borra al corregir un campo.
+  - Cada movimiento se suma a la lista de `animation` y no la reemplaza: si la llegada sale de la lista, vuelve a correr al terminar y la tarjeta parpadea. Los golpes no dicen de dónde salen ni adónde vuelven, así empalman con el vaivén.
+  - En el teléfono cuelga entre el nombre y la tarjeta, y golpea en su borde. Su tamaño sale del lugar que queda.
+- **El palacio llena la escena.** Pedido del humano: «está muy chico, queda un poco raro». El templo corona su eje con la marca, los carteles cuelgan entre sus columnas y el ala derecha llega al borde, detrás del mazo y de la tarjeta.
+  - Todo se mide con dos valores de `.acceso`: `--eje`, el centro del templo (26 % del ancho; en el teléfono, la mitad), y `--u`, lo que mide una unidad del dibujo. Un elemento nuevo de la escena se ubica con ellos, así sigue al palacio en cualquier pantalla.
+  - En una ventana baja, la escena queda fija y se desplaza solo la tarjeta.
+- **Entrar y salir por la puerta** (`lib/puerta.ts`, bajo `:root[data-transicion]` en `movimiento.css`). Pedido del humano: una transición mejor, y que la salida no «amague a romperse».
+  - **Entrar:** al admitir, la puerta se ilumina. La fachada se acerca y la luz, un óvalo alto como la puerta, crece hasta taparla. Ahí cambian las pantallas. Después la luz se abre desde la puerta hacia los bordes, y adentro está Iusia.
+  - **Salir:** la sesión se cierra primero en el servidor. Después, el camino inverso. Los carteles vuelven al terminar. «Saliste de tu cuenta.» se lee con el acceso ya a la vista.
+  - **La fachada y la aplicación nunca se ven juntas:** cambian mientras la luz tapa todo. Una prueba lo controla en cuatro medidas de pantalla. La primera versión mostraba la aplicación por el hueco de la puerta: los textos quedaban cortados y las columnas, borrosas.
+  - **La fachada se acerca hasta 4,5 veces.** Más cerca, sus líneas se ven borrosas.
+  - **Lo que está más cerca pasa por el costado**, cada cosa en su capa: la tarjeta, el mazo y su base. En el teléfono la tarjeta tapa la puerta, así que baja y la deja a la vista, con la base del mazo; el martillo sube.
+  - **El menú llega a recibir al sello:** el riel entra desde la izquierda y la barra del teléfono, desde abajo. El nombre no viaja, porque es blanco y sobre la luz se perdería.
+  - **Los colores de la luz** son `--sala-umbral` y `--sala-umbral-centro`. En claro va hacia el papel de la aplicación; en oscuro, del lila al violeta, para que la puerta brille y no se apague.
+  - **Solo se mueven tamaños y transparencias**, que lleva la tarjeta gráfica aunque el navegador esté montando Inicio. La luz se dibuja a un cuarto de su tamaño y se agranda: dibujada entera, se perdía la primera mitad del cruce.
+  - Al volver, el palacio se monta terminado (`data-vuelta`): se fotografía la sala entera, no una a medio construir.
+  - **Espera a estar lista.** El cruce arranca en pausa, con la puerta encendida, y avanza tras 90 ms sin cuadros largos (1,7 s como máximo).
+  - Con el teléfono acostado la puerta queda debajo de la pantalla: se cruza por el borde.
+  - Al terminar, el cruce suelta sus animaciones: si quedaran puestas, la navegación siguiente heredaría sus medidas.
+  - Salir gana siempre. Si otra navegación se adelanta mientras se prepara el cruce, la pantalla pasa igual al acceso, sin transición: la sesión ya está cerrada.
+  - Con movimiento reducido o en modo liviano no hay puerta: las pantallas se funden.
+- **Con movimiento reducido** la escena está quieta: queda el sello, y el sonido si está encendido.
+- **Los colores** de la escena son `--sala-*` y el tamaño del nombre, `--letra-marca` (tema.css).
+- **Medido** en producción: 165 cuadros por segundo en reposo y más de 120 al golpear.
+  - El palacio más grande cuesta lo mismo que el anterior: 97 cuadros por segundo mientras se construye (antes, 91) y 25 con la CPU cuatro veces más lenta, igual que antes.
+  - Entrar y salir van a 165, con el peor cuadro en 12 ms, y a 42 con la CPU cuatro veces más lenta. La espera previa es de 0,1 a 0,2 s. La primera vez que un equipo abre Iusia, la placa de video prepara todo y la espera llega a 1,7 s.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -2424,7 +2478,7 @@ Lo pidió el humano al ver el resultado del haber: «no me gusta que se desplieg
 - Abreviar montos.
 - Emojis.
 - **La marca con el espectro, con degradés o en otro color que no sea morado Iusia.**
-- Un sonido que no responda a un gesto de la persona, o cualquier sonido además del mazo.
+- Un sonido que no responda a un gesto de la persona, o cualquiera que no sea de la sala (§15.6).
 - El violeta en un dato judicial: lo judicial es azul de sello.
 - Gradientes de color fuera del holograma, glassmorphism sobre datos y tarjetas idénticas repetidas sin jerarquía.
 - Un color de denominación en un estado o una advertencia, o en un gráfico para distinguir una serie de otra. Vale cuando hay una sola magnitud: la carrera de los escenarios y las fechas de cese (T-250).

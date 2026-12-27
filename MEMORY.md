@@ -27,6 +27,26 @@ Reglas:
 
 ## Claude
 
+### 2026-12-26 · humano/t256-presentacion-e-ingreso · el sitio más serio y el acceso como una sala (T-256, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/` y `sitio/`.
+- **Decisión (sitio):** cada sección ocupa una pantalla entera y, al soltar la rueda o el teclado, la página se acomoda en la más cercana (`guiones/acomodar.ts`). El `scroll-snap` del navegador no sirve: con la rueda volvía atrás.
+- **Decisión (sitio):** la letra es más grande y la redacción, formal e impersonal, sin tuteo. Un texto nuevo del sitio sigue ese tono (`sitio/DESIGN.md`). La aplicación conserva el voseo.
+- **Decisión (acceso):** una sola escena de noche en los dos temas, con el nombre solo, tres carteles que pasan y un mazo grabado de fondo. Al ingresar, golpea y la tarjeta queda sellada con «Ha lugar»; si no se admite, da dos golpes cortos y sella «No ha lugar» (DESIGN.md §21.1bv).
+- **Decisión (palacio):** el grabado pasa a 2400 × 900 y llena la escena. Todo lo de la sala se ubica con dos medidas de `.acceso`: `--eje`, el centro del templo, y `--u`, una unidad del dibujo.
+- **Decisión (entrar y salir):** se entra y se sale por la puerta del palacio (`lib/puerta.ts`): su luz crece hasta tapar la pantalla, ahí se cambia de pantalla, y se abre. `data-transicion` vale ahora `entrar` o `salir`. Con movimiento reducido o en modo liviano, las pantallas se funden.
+- **Decisión:** para salir de la cuenta se usa `useSalir()` (`lib/casos/useSalir.ts`). Primero cierra la sesión en el servidor y después empieza la transición. Antes era al revés y la pantalla quedaba congelada a la mitad. Si la sesión no se puede cerrar, lo avisa y no sale.
+- **Decisión (sonidos):** `sonar()` de `lib/sonido.ts` tiene cinco: admisión, orden, sello, aviso y foja. `showToast` y `ErrorSummary` ya suenan solos: una pantalla nueva no hace nada. La preferencia pasa a llamarse «Sonidos de la sala» y también se cambia desde el acceso.
+- **Decisión:** lo que arma los sonidos (`lib/sintesis.ts`) llega aparte, con el primer gesto. El paquete principal queda en 498,3 kB, a 1,7 kB del aviso de Vite.
+- **Contratos:** sin cambios.
+- **Verificación:**
+  - Tipos, lint, build de la aplicación y del sitio, y su revisión. 1.240 pruebas unitarias, con el tiempo límite en 15 s porque la PC estaba en uso; una del recorrido venció igual y pasa sola.
+  - En Chrome: 42 del sitio, 183 recorridos con Prism y 11 del estudio con cuentas y FastAPI. No se corrieron los de integración ni el piloto: no cambia ningún cálculo.
+  - El acceso se miró a 360, 390, 700, 820, 1000, 1366, 1536 y 1920 px, en claro y oscuro, acostado y con movimiento reducido. El golpe, el rechazo, la entrada y la salida, cuadro por cuadro, en computadora y en teléfono.
+  - Entrar y salir van a 165 cuadros por segundo, y a 42 con la CPU cuatro veces más lenta. La primera vez que un equipo abre Iusia, la entrada espera hasta 1,7 s con la puerta encendida.
+  - Los sonidos se midieron fuera de línea: ninguno satura (pico de 0,78) ni pasa de 1,2 s. Nadie los escuchó en otro equipo.
+- **Pendiente para la otra parte:** revisar el PR cuando se abra. Las propiedades y los colores de la escena son `--sala-*` en tema.css.
+
 ### 2026-12-26 · humano/t254-planillas-y-graficos · módulos en lugar de menús que se despliegan (T-255, pedido por el humano)
 
 - **Contexto:** sigue en la misma rama. El humano mostró el resultado del haber: «no me gusta que se desplieguen esos menús así sin más». Las reglas están en DESIGN.md §21.1bu, y `/dev/piezas` muestra cada pieza.

@@ -8,19 +8,19 @@ const { conEnlace = false } = Astro.props
   <Grabado dibujo="escudo" class="lamina" />
   <div class="ancho">
     <div class="cabeza">
-      <h2 id="privacidad-titulo">La Historia Laboral se lee en tu computadora</h2>
-      <p class="bajada">El archivo no se sube. A Iusia llegan los datos que elegís guardar, y quedan cifrados.</p>
-      {conEnlace && <p class="mas"><a href="/privacidad-y-seguridad/" class="enlace">Todo lo que Iusia hace con los datos</a></p>}
+      <h2 id="privacidad-titulo">La Historia Laboral se lee en el propio equipo</h2>
+      <p class="bajada">El archivo no se envía. Iusia recibe únicamente los datos que se confirman y los guarda cifrados.</p>
+      {conEnlace && <p class="mas"><a href="/privacidad-y-seguridad/" class="enlace">Tratamiento de los datos</a></p>}
     </div>
     <div class="cruce" data-entra aria-hidden="true">
-      <div class="lado"><b>Tu computadora</b><div class="archivo"><i></i><i></i><i></i><i></i><i></i><span></span></div></div>
+      <div class="lado"><b>Equipo del usuario</b><div class="archivo"><i></i><i></i><i></i><i></i><i></i><span></span></div></div>
       <div class="linea"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><svg class="limite" viewBox="0 0 20 300" preserveAspectRatio="none"><path pathLength="1" d="M11 4C4 60 16 110 9 160S14 250 8 296" /></svg></div>
       <div class="lado es-iusia"><b>Iusia</b><div class="caja"><svg viewBox="0 0 48 48"><path d="M15 22v-6a9 9 0 0 1 18 0v6" /><rect x="10" y="22" width="28" height="19" rx="5" /></svg></div></div>
     </div>
     <ul>
-      <li><h3>Sin tu clave</h3><p>Iusia no pide la clave de la Seguridad Social ni entra a ANSES por vos.</p></li>
-      <li><h3>Cada persona ve lo suyo</h3><p>Los casos son del estudio. Los reservados, de quien los lleva y de quienes elija.</p></li>
-      <li><h3>Si alguien mira la pantalla</h3><p>El modo privado desenfoca los nombres de los demás casos.</p></li>
+      <li><h3>Sin claves de terceros</h3><p>Iusia no solicita la clave de la Seguridad Social ni ingresa a los sistemas de ANSES.</p></li>
+      <li><h3>Acceso por integrante</h3><p>Los casos son del estudio. Los reservados se limitan a su responsable, a quienes designe y al titular.</p></li>
+      <li><h3>Modo privado</h3><p>Desenfoca los nombres de los demás casos ante la presencia de terceros.</p></li>
     </ul>
   </div>
 </section>
@@ -58,7 +58,7 @@ const { conEnlace = false } = Astro.props
     .ancho { display: grid; grid-template: 'cabeza cruce' auto 'puntos puntos' auto / minmax(0, 0.86fr) minmax(0, 1fr); gap: calc(var(--u) * 3.6) clamp(2rem, 4.4vw, 4.6rem); align-items: center; }
     .cabeza { grid-area: cabeza; } .cruce { grid-area: cruce; margin-top: 0; } ul { grid-area: puntos; margin-top: 0; padding-top: calc(var(--u) * 2.4); border-top: 1px solid rgb(201 181 255 / 0.22); }
     .lado { min-height: calc(var(--u) * 24); } .archivo, .caja { width: calc(var(--u) * 9.6); } .limite { height: calc(var(--u) * 21); } .linea i { width: 2.4rem; margin-left: -1.2rem; }
-    li p { font-size: max(1.04rem, var(--u) * 1.2); }
+    li p { font-size: max(1.1rem, var(--u) * 1.34); }
   }
   @media (width < 52rem) { .limite { height: 11rem; } ul { grid-template-columns: 1fr; } .cruce { grid-template-columns: 1fr minmax(2.6rem, 0.5fr) 1fr; } .lado { min-height: 13rem; padding: 1rem 0.5rem; } .lado b { font-size: 1rem; text-align: center; line-height: 1.2; } .archivo, .caja { width: 5.6rem; padding: 0.7rem; } .caja { padding: 0; } .caja svg { width: 4.8rem; } .linea i { width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; } }
 </style>

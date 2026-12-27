@@ -39,7 +39,8 @@ export interface SessionValue {
   ingresarConGoogle(volver: string): Promise<void>
   /** Si el servidor tiene el ingreso con Google configurado; `undefined` mientras se averigua. */
   google: boolean | undefined
-  salir(): Promise<void>
+  /** Cierra la sesión en el servidor. Con `alCerrar`, quien llama decide cuándo termina en la pantalla (la transición). */
+  salir(alCerrar?: (terminar: () => void) => void): Promise<void>
   /** Toma una sesión que ya abrió el servidor: al verificar el correo o al aceptar una invitación. */
   establecer(sesion: Sesion): void
   /** Vuelve a pedir la sesión, por ejemplo después de cambiar el nombre de la cuenta o del estudio. */

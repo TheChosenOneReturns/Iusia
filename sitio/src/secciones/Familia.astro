@@ -16,8 +16,8 @@ const forma = familia.formas[inicio]
 <section class="seccion es-papel es-pantalla familia" data-tono="pension" aria-labelledby="familia-titulo" data-familia data-forma={inicio}>
   <Grabado dibujo="arbol" class="lamina" />
   <div class="ancho">
-    <h2 id="familia-titulo">¿Cuánto le toca a cada familiar?</h2>
-    <p class="bajada">Falleció una persona jubilada que cobraba {pesos(familia.haber_base)}. Tocá para sumar o sacar a alguien y mirá cómo se reparte.</p>
+    <h2 id="familia-titulo">La pensión, distribuida entre los beneficiarios</h2>
+    <p class="bajada">Causante jubilado, con un haber de {pesos(familia.haber_base)}. Al incorporar o excluir a un familiar, la distribución se vuelve a calcular.</p>
     <ul class="personas">
       {PERSONAS.map(({ clave, nombre, edad, retrato }, i) => {
         const parte = forma.partes.find((p) => p.etiqueta === clave)!
@@ -26,15 +26,15 @@ const forma = familia.formas[inicio]
           <button type="button" aria-pressed={mayor ? 'false' : 'true'}>
             <span class="medalla"><Grabado dibujo={retrato} class="retrato" /></span>
             <span class="quien"><b>{nombre}</b><small>{edad}</small></span>
-            <span class="cambia">{mayor ? 'Tiene una incapacidad' : 'Está'}</span>
+            <span class="cambia">{mayor ? 'Con incapacidad' : 'Incluir'}</span>
           </button>
           <p class="cifra display" data-importe>{pesos(parte.haber)}</p>
-          <p class="por-que" data-por-que>{mayor ? 'Tiene más de 18 años' : `Le toca el ${parte.porcentaje_aplicado} %`}</p>
+          <p class="por-que" data-por-que>{mayor ? 'Mayor de 18 años' : `Le corresponde el ${parte.porcentaje_aplicado} %`}</p>
         </li>
       })}
     </ul>
     <div class="torta" aria-hidden="true">{PERSONAS.map(({ clave }) => { const parte = forma.partes.find((p) => p.etiqueta === clave); return <i style={`--p:${parte?.porcentaje_aplicado ?? 0}`}></i> })}</div>
-    <p class="resumen" aria-live="polite" data-resumen>Entre todos cobran {pesos(forma.total)}: el 90 % de lo que cobraba.</p>
+    <p class="resumen" aria-live="polite" data-resumen>La pensión del grupo es de {pesos(forma.total)}: el 90 % del haber del causante.</p>
   </div>
 </section>
 
@@ -63,13 +63,13 @@ const forma = familia.formas[inicio]
         importe.textContent = nuevo
         if (seMueve()) importe.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(-10% -5% -20% 0)'], translate: ['0 0.6rem', '0 0'] }, { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
       }
-      persona.querySelector('[data-por-que]')!.textContent = !parte ? 'No está' : cobra ? `Le toca el ${redondo(parte.porcentaje_aplicado)} %` : 'Tiene más de 18 años'
+      persona.querySelector('[data-por-que]')!.textContent = !parte ? 'Sin incluir' : cobra ? `Le corresponde el ${redondo(parte.porcentaje_aplicado)} %` : 'Mayor de 18 años'
       tajadas[i]!.style.setProperty('--p', parte?.porcentaje_aplicado ?? '0')
     })
     const cuanto = Number(forma.total) / Number(familia.haber_base) * 100
     resumen.textContent = forma.prorrata
-      ? `Pasaban del 100 %, así que cada parte baja en la misma proporción. Cobran ${pesos(forma.total)}, ni un centavo más.`
-      : cuanto === 0 ? 'Así no hay nadie con derecho a la pensión.' : `Entre todos cobran ${pesos(forma.total)}: el ${Math.round(cuanto)} % de lo que cobraba.`
+      ? `La suma supera el 100 %: cada parte se reduce en la misma proporción. La pensión del grupo es de ${pesos(forma.total)}.`
+      : cuanto === 0 ? 'Ninguna persona incluida tiene derecho a la pensión.' : `La pensión del grupo es de ${pesos(forma.total)}: el ${Math.round(cuanto)} % del haber del causante.`
   }
   personas.forEach((persona) => persona.querySelector('button')!.addEventListener('click', (toque) => {
     const boton = toque.currentTarget as HTMLElement
@@ -113,10 +113,10 @@ const forma = familia.formas[inicio]
   .torta i:nth-child(2) { background: color-mix(in srgb, var(--tono) 78%, #fff); } .torta i:nth-child(3) { background: color-mix(in srgb, var(--tono) 60%, #fff); } .torta i:nth-child(4) { background: color-mix(in srgb, var(--tono) 78%, #000); }
   .resumen { margin-top: 1rem; max-width: 44rem; min-height: 3.1em; font-size: 1.25rem; font-weight: 500; }
   @media (width >= 62rem) and (height >= 35rem) {
-    h2 { max-width: none; } .bajada { max-width: 60rem; }
-    .personas { margin-top: calc(var(--u) * 2.2); } button { gap: calc(var(--u) * 0.55); } .medalla { width: calc(var(--u) * 11.4); }
-    .quien { font-size: max(1.12rem, var(--u) * 1.35); } [data-importe] { margin-top: calc(var(--u) * 0.95); font-size: calc(var(--u) * 2.75); }
-    .torta { height: calc(var(--u) * 4.6); margin-top: calc(var(--u) * 1.5); } .resumen { margin-top: calc(var(--u) * 0.8); max-width: none; min-height: 1.5em; font-size: max(1.08rem, var(--u) * 1.3); }
+    h2 { max-width: none; }
+    .personas { margin-top: calc(var(--u) * 2.2); } button { gap: calc(var(--u) * 0.55); } .medalla { width: calc(var(--u) * 10.4); }
+    .bajada { max-width: none; } .quien { font-size: max(1.12rem, var(--u) * 1.35); } [data-importe] { margin-top: calc(var(--u) * 0.95); font-size: calc(var(--u) * 2.75); }
+    .torta { height: calc(var(--u) * 4.2); margin-top: calc(var(--u) * 1.5); } .resumen { margin-top: calc(var(--u) * 0.8); max-width: none; min-height: 1.5em; font-size: max(1.08rem, var(--u) * 1.3); }
   }
   @media (width < 60rem) {
     /* El texto cambia de largo: con el alto reservado, lo de abajo no se corre. */

@@ -35,8 +35,8 @@ describe('El palacio que se construye en el acceso (DESIGN.md §11.1)', () => {
     }
     // Giran a su ritmo, alternando el sentido.
     expect([...aros].map((aro) => (aro as HTMLElement).style.getPropertyValue('--sentido'))).toEqual(['normal', 'reverse', 'normal', 'reverse'])
-    // El cuadro del sello en el lienzo: 60 unidades alrededor de (1200, 122).
-    expect(medallon.querySelector('svg')).toHaveAttribute('viewBox', '1170 92 60 60')
+    // El cuadro del sello en el lienzo de 2400 × 900: 60 unidades alrededor de (640, 382), el eje del templo.
+    expect(medallon.querySelector('svg')).toHaveAttribute('viewBox', '610 352 60 60')
   })
 
   describe('la luz que dibuja', () => {

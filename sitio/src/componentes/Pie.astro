@@ -5,7 +5,7 @@ import Marca from './Marca.astro'
 ---
 <footer class="es-noche pie">
   <div class="ancho">
-    <div class="identidad"><Marca tamano={40} /><p>Cálculo previsional argentino que se defiende número por número.</p></div>
+    <div class="identidad"><Marca tamano={40} /><p>Cálculo previsional argentino, con fundamento en cada importe.</p></div>
     <nav aria-label="Herramientas"><h2>Herramientas</h2><ul class="dos">{TODAS.map(({ ruta, nombre }) => <li><a href={ruta}>{nombre}</a></li>)}</ul></nav>
     <nav aria-label="El sitio"><h2>Iusia</h2><ul>
       {NAVEGACION.map(({ href, texto }) => <li><a href={href}>{texto}</a></li>)}

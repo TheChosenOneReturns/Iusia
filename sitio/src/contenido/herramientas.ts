@@ -11,18 +11,18 @@ export const foto = (nombre: string): ImageMetadata => fotos[`../imagenes/${nomb
 
 /** El orden es el de un caso: qué puede pedir, cuánto le toca, cuánto le deben. */
 const HERRAMIENTAS = [
-  { slug: 'derecho-a-jubilarse', tono: 'derecho', grabado: 'escudo', nombre: 'Derecho a jubilarse', pregunta: '¿Ya se puede jubilar?', corta: 'Si cumple, qué le falta y qué otras vías tiene.', pantalla: '/derecho', foto: 'derecho', alt: 'Cumple los requisitos evaluados para la jubilación ordinaria' },
-  { slug: 'que-regimen-conviene', tono: 'encuadre', grabado: 'legajos', nombre: 'En qué régimen encuadra', pregunta: '¿Qué régimen le conviene?', corta: 'Todas las vías posibles, con lo que paga cada una.', pantalla: '/encuadre', foto: 'encuadre', alt: 'El régimen docente paga $ 1.312.000,00 y el general, $ 905.182,22' },
-  { slug: 'moratoria', tono: 'moratoria', grabado: 'reloj-arena', nombre: 'Moratoria', pregunta: '¿Le faltan aportes?', corta: 'Cuántos meses faltan y cuáles se pueden regularizar.', pantalla: '/moratoria', foto: 'moratoria', alt: 'Faltan 28 meses con aportes y con el plan se completan' },
-  { slug: 'haber-inicial', tono: 'haber', grabado: 'balanza', nombre: 'Haber inicial', pregunta: '¿Cuánto va a cobrar?', corta: 'El haber, lo que queda en la mano y de dónde sale cada peso.', pantalla: '/haber-inicial', foto: 'haber', alt: 'Haber inicial de $ 1.387.099,73, con lo que queda en la mano' },
-  { slug: 'comparar-con-anses', tono: 'anses', grabado: 'sello', nombre: 'Comparar con ANSES', pregunta: '¿ANSES lo calculó bien?', corta: 'Cuánta diferencia hay por mes y por qué.', pantalla: '/conciliacion', foto: 'anses-causas', alt: 'De dónde sale la diferencia: un mes que falta, un aguinaldo sin restar y un año menos' },
-  { slug: 'retiro-por-invalidez', tono: 'retiro', grabado: 'faro', nombre: 'Retiro por invalidez', pregunta: '¿No puede seguir trabajando?', corta: 'El ingreso base, el retiro y sus requisitos.', pantalla: '/retiro-invalidez', foto: 'retiro', alt: 'Retiro por invalidez de $ 1.555.420,85' },
-  { slug: 'pension-por-fallecimiento', tono: 'pension', grabado: 'arbol', nombre: 'Pensión por fallecimiento', pregunta: '¿Cuánto le toca a cada familiar?', corta: 'Quién tiene derecho, qué parte le corresponde y por qué.', pantalla: '/pension', foto: 'pension', alt: 'La parte de cada beneficiario de una pensión' },
-  { slug: 'movilidad', tono: 'movilidad', grabado: 'reloj', nombre: 'Movilidad', pregunta: '¿Cuánto tendría que cobrar hoy?', corta: 'El haber de cada mes, por ley o como manda una sentencia.', pantalla: '/movilidad', foto: 'movilidad', alt: 'El haber mes a mes, de $ 640.000,00 a $ 871.938,22' },
-  { slug: 'comparar-escenarios', tono: 'comparativo', grabado: 'sello', nombre: 'Comparar escenarios', pregunta: '¿Conviene reclamar?', corta: 'Qué está en juego con cada criterio, en un solo cuadro.', pantalla: '/comparativo', foto: 'comparativo', alt: 'El retroactivo del mismo caso con cada criterio' },
-  { slug: 'liquidacion-de-sentencias', tono: 'liquidacion', grabado: 'monedas', nombre: 'Liquidación de sentencias', pregunta: '¿Cuánto le deben?', corta: 'Diferencias, aguinaldo e intereses, contra lo que cobró.', pantalla: '/liquidacion', foto: 'liquidacion-meses', alt: 'El detalle mensual de una liquidación, con diferencias e intereses' },
-  { slug: 'calculadoras', tono: 'calculadoras', grabado: 'abaco', nombre: 'Calculadoras', pregunta: '¿Cuánto es ese importe hoy?', corta: 'Intereses, actualización y monedas anteriores.', pantalla: '/calculadoras', foto: 'calculadoras', alt: 'Un importe de $ 100.000,00 con sus intereses: $ 197.091,10' },
-  { slug: 'indices-oficiales', tono: 'indices', grabado: 'abaco', nombre: 'Índices oficiales', pregunta: '¿Cuánto valía el índice?', corta: 'Siete series, comparadas y con su fuente.', pantalla: '/indices', foto: 'indices', alt: 'Variación mensual del IPC y del RIPTE' },
+  { slug: 'derecho-a-jubilarse', tono: 'derecho', grabado: 'escudo', nombre: 'Derecho a jubilarse', pregunta: '¿Reúne los requisitos para jubilarse?', corta: 'Requisitos cumplidos, pendientes y otras vías posibles.', pantalla: '/derecho', foto: 'derecho', alt: 'Cumple los requisitos evaluados para la jubilación ordinaria' },
+  { slug: 'que-regimen-conviene', tono: 'encuadre', grabado: 'legajos', nombre: 'En qué régimen encuadra', pregunta: '¿En qué régimen encuadra?', corta: 'Todas las vías posibles, con el haber de cada una.', pantalla: '/encuadre', foto: 'encuadre', alt: 'El haber por el régimen docente es de $ 1.312.000,00 y por el general, de $ 905.182,22' },
+  { slug: 'moratoria', tono: 'moratoria', grabado: 'reloj-arena', nombre: 'Moratoria', pregunta: '¿Cuántos aportes faltan?', corta: 'Meses pendientes y períodos que pueden regularizarse.', pantalla: '/moratoria', foto: 'moratoria', alt: 'Faltan 28 meses con aportes y con el plan se completan' },
+  { slug: 'haber-inicial', tono: 'haber', grabado: 'balanza', nombre: 'Haber inicial', pregunta: '¿Cuál es el haber inicial?', corta: 'El haber, el neto estimado y el fundamento de cada importe.', pantalla: '/haber-inicial', foto: 'haber', alt: 'Haber inicial de $ 1.387.099,73, con el neto estimado' },
+  { slug: 'comparar-con-anses', tono: 'anses', grabado: 'sello', nombre: 'Comparar con ANSES', pregunta: '¿Es correcto el haber otorgado?', corta: 'La diferencia mensual y sus causas.', pantalla: '/conciliacion', foto: 'anses-causas', alt: 'Las causas de la diferencia: un mes no computado, un aguinaldo sin deducir y un año omitido' },
+  { slug: 'retiro-por-invalidez', tono: 'retiro', grabado: 'faro', nombre: 'Retiro por invalidez', pregunta: '¿Cuánto corresponde por invalidez?', corta: 'El ingreso base, el retiro y sus requisitos.', pantalla: '/retiro-invalidez', foto: 'retiro', alt: 'Retiro por invalidez de $ 1.555.420,85' },
+  { slug: 'pension-por-fallecimiento', tono: 'pension', grabado: 'arbol', nombre: 'Pensión por fallecimiento', pregunta: '¿Qué parte corresponde a cada beneficiario?', corta: 'Derecho, porcentaje e importe de cada beneficiario.', pantalla: '/pension', foto: 'pension', alt: 'La parte de cada beneficiario de una pensión' },
+  { slug: 'movilidad', tono: 'movilidad', grabado: 'reloj', nombre: 'Movilidad', pregunta: '¿Cuál es el haber actualizado?', corta: 'El haber de cada mes, según la ley o la sentencia.', pantalla: '/movilidad', foto: 'movilidad', alt: 'El haber mes a mes, de $ 640.000,00 a $ 871.938,22' },
+  { slug: 'comparar-escenarios', tono: 'comparativo', grabado: 'sello', nombre: 'Comparar escenarios', pregunta: '¿Qué resulta de cada criterio?', corta: 'El resultado de cada criterio, en un solo cuadro.', pantalla: '/comparativo', foto: 'comparativo', alt: 'El retroactivo del mismo caso con cada criterio' },
+  { slug: 'liquidacion-de-sentencias', tono: 'liquidacion', grabado: 'monedas', nombre: 'Liquidación de sentencias', pregunta: '¿Cuánto se adeuda?', corta: 'Diferencias, aguinaldo e intereses sobre lo percibido.', pantalla: '/liquidacion', foto: 'liquidacion-meses', alt: 'El detalle mensual de una liquidación, con diferencias e intereses' },
+  { slug: 'calculadoras', tono: 'calculadoras', grabado: 'abaco', nombre: 'Calculadoras', pregunta: '¿Cuánto vale hoy un importe?', corta: 'Intereses, actualización y monedas anteriores.', pantalla: '/calculadoras', foto: 'calculadoras', alt: 'Un importe de $ 100.000,00 con sus intereses: $ 197.091,10' },
+  { slug: 'indices-oficiales', tono: 'indices', grabado: 'abaco', nombre: 'Índices oficiales', pregunta: '¿Cuál fue el índice de cada mes?', corta: 'Siete series oficiales, comparables entre sí.', pantalla: '/indices', foto: 'indices', alt: 'Variación mensual del IPC y del RIPTE' },
 ] as const
 
 export type Slug = (typeof HERRAMIENTAS)[number]['slug']
@@ -40,73 +40,73 @@ interface Texto {
 
 const TEXTOS: Record<Slug, Texto> = {
   'derecho-a-jubilarse': {
-    descripcion: 'Si la persona ya se puede jubilar, qué le falta y qué otras vías tiene, con una estimación del primer haber en la primera consulta.',
-    bajada: 'Para la primera consulta: si ya cumple, qué le falta y cuánto cobraría, antes de cargar el caso completo.',
+    descripcion: 'Requisitos para jubilarse, condiciones pendientes y otras vías posibles, con una estimación del primer haber en la primera consulta.',
+    bajada: 'Para la primera consulta: requisitos cumplidos, pendientes y haber estimado, antes de cargar el caso completo.',
     resuelve: [
-      'Con la fecha, el sexo, el nacimiento y los trabajos alcanza. Iusia evalúa la edad y los servicios, suma los años por hijos y la compensación por exceso de edad, y dice si cumple.',
-      'Si cumple una vía, estima el primer haber y lo que quedaría en mano. Si no cumple, dice cuántos años faltan y qué otras vías tiene, como la edad avanzada o la PUAM.',
+      'Bastan la fecha de evaluación, el sexo, el nacimiento y los servicios. Iusia evalúa la edad y los aportes, suma los años por hijos y la compensación por exceso de edad, e informa si se cumplen los requisitos.',
+      'Cuando se cumple una vía, estima el primer haber y el neto. En caso contrario, informa los años pendientes y las otras vías posibles, como la edad avanzada o la PUAM.',
     ],
     incluye: [
-      'Requisitos uno por uno, con lo que se exige y lo que tiene.',
-      'Prueba con otro promedio, sin volver a cargar nada.',
-      'Los trabajos desde la Historia Laboral, desde una planilla o a mano.',
+      'Cada requisito, con lo exigido y lo acreditado.',
+      'Estimación con distintos promedios, sin repetir la carga.',
+      'Servicios desde la Historia Laboral, desde una planilla o en forma manual.',
       'La consulta queda guardada con el caso y sirve para el cálculo completo.',
     ],
     preguntas: [
       {
-        pregunta: '¿Sirve si todavía no tengo los sueldos?',
-        respuesta: 'Sí. Para saber si cumple no hacen falta. Para estimar el haber podés escribir un promedio actualizado y probar con otros.',
+        pregunta: '¿Se puede usar sin las remuneraciones?',
+        respuesta: 'Sí. Para evaluar los requisitos no son necesarias. Para estimar el haber se puede indicar un promedio actualizado y compararlo con otros.',
       },
       {
-        pregunta: '¿Asegura que ANSES la otorgue?',
-        respuesta: 'No. Es una evaluación con los datos declarados: ANSES verifica los servicios y resuelve. El resultado lo dice.',
+        pregunta: '¿Garantiza el otorgamiento por parte de ANSES?',
+        respuesta: 'No. Es una evaluación con los datos declarados: ANSES verifica los servicios y resuelve. El resultado lo advierte.',
       },
     ],
   },
   'que-regimen-conviene': {
-    descripcion: 'Todas las vías de jubilación posibles para el mismo caso: cuáles se cumplen, qué falta en las demás y cuánto paga cada una.',
-    bajada: 'Todas las vías posibles para la misma persona: cuáles cumple, qué le falta en las demás y cuánto paga cada una.',
+    descripcion: 'Todas las vías de jubilación posibles para el mismo caso: cuáles se cumplen, qué falta en las demás y el haber de cada una.',
+    bajada: 'Todas las vías posibles para la misma persona: las que cumple, lo pendiente en las demás y el haber de cada una.',
     resuelve: [
-      'Sirve cuando la persona trabajó en más de un régimen o no sabés cuál conviene. Con los servicios marcados en la carga, Iusia evalúa el régimen general, los especiales, la edad avanzada y la PUAM, y muestra los requisitos y el haber de cada vía.',
-      'La que más paga queda señalada como un dato, no como una recomendación: cada tarjeta dice con qué es incompatible y qué hay que confirmar.',
+      'Corresponde cuando la persona prestó servicios en más de un régimen o el encuadre es dudoso. Con los servicios marcados en la carga, Iusia evalúa el régimen general, los especiales, la edad avanzada y la PUAM, y muestra los requisitos y el haber de cada vía.',
+      'La de mayor haber se señala como un dato, no como una recomendación: cada vía indica sus incompatibilidades y lo que debe confirmarse.',
     ],
     incluye: [
       'Docentes, docentes universitarios, investigadores, magistrados y servicio exterior.',
       'Servicios diferenciales, como construcción, rural o tareas penosas, dentro del régimen general.',
       'La jubilación de la Ley 27.675 si hay un diagnóstico cargado.',
-      'El cálculo completo de cualquiera de las vías, con un clic.',
+      'Acceso directo al cálculo completo de cualquiera de las vías.',
     ],
     preguntas: [
       {
-        pregunta: '¿Hay que cargar el caso de nuevo para cada régimen?',
+        pregunta: '¿Es necesario repetir la carga para cada régimen?',
         respuesta: 'No. Se carga una vez. Si alguno de los servicios es de un régimen especial, Iusia pide solo la remuneración de ese cargo.',
       },
       {
-        pregunta: '¿Qué pasa si falta un dato?',
-        respuesta: 'La vía lo dice. «Falta un dato» no significa que no cumpla: lo completás y volvés a comparar.',
+        pregunta: '¿Qué ocurre si falta un dato?',
+        respuesta: 'La vía lo indica. «Falta un dato» no equivale a incumplimiento: una vez completado, se vuelve a comparar.',
       },
     ],
   },
   'comparar-con-anses': {
     descripcion: 'El detalle del beneficio que otorgó ANSES contra el cálculo de Iusia: cuánta diferencia hay por mes, desde qué mes y por qué causa.',
-    bajada: 'Lo que dice el detalle del beneficio, al lado de la cuenta de Iusia. Si no coinciden, te dice cuánto y por qué.',
+    bajada: 'El detalle del beneficio, junto al cálculo de Iusia. Cuando no coinciden, se informan el importe y las causas.',
     resuelve: [
-      'Cargás el caso y los números que informa ANSES: el haber, sus componentes, los años y los meses que tomó. Iusia compara las dos cuentas y reparte la diferencia por causa: un mes que falta, un aguinaldo sin restar, un tope, otro índice, un año de menos.',
+      'Se cargan el caso y los datos que informa ANSES: el haber, sus componentes, los años y los meses computados. Iusia compara ambos cálculos y distribuye la diferencia por causa: un mes no computado, un aguinaldo sin deducir, un tope, otro índice o un año omitido.',
       'La tabla mes por mes empieza por los que no coinciden. También controla que los datos del documento cierren entre sí.',
     ],
     incluye: [
-      'Los datos del documento a mano o desde una planilla. No hace falta cargarlos todos.',
+      'Carga manual o desde una planilla. No es necesario completar todos los datos.',
       'La parte que ninguna causa explica, a la vista.',
-      'Tu decisión sobre la diferencia, con el motivo escrito, guardada con el caso.',
+      'La decisión del profesional sobre la diferencia, con su motivo, guardada con el caso.',
     ],
     preguntas: [
       {
-        pregunta: '¿Tengo que copiar todo el detalle del beneficio?',
-        respuesta: 'No. Completá lo que tengas. Lo que el documento no informa queda señalado como no comparado.',
+        pregunta: '¿Es necesario transcribir todo el detalle del beneficio?',
+        respuesta: 'No. Se completan los datos disponibles. Lo que el documento no informa queda señalado como no comparado.',
       },
       {
         pregunta: '¿Qué significa «sin explicar»?',
-        respuesta: 'Es la parte del haber informado que no sale de los propios datos del documento. Si es grande, conviene revisar la carga o buscar qué falta.',
+        respuesta: 'Es la parte del haber informado que no surge de los datos del documento. Si es significativa, corresponde revisar la carga o el documento.',
       },
     ],
   },
@@ -115,7 +115,7 @@ const TEXTOS: Record<Slug, Texto> = {
     bajada: 'PBU, PC y PAP de la Ley 24.241, con los regímenes especiales y diferenciales, el suplemento del 82 % del SMVM y el bono del mes.',
     resuelve: [
       'Con la Historia Laboral cargada, o con un promedio en modo simulación, Iusia evalúa los requisitos de edad y servicios, actualiza las remuneraciones con el índice de la Secretaría de Seguridad Social y arma el haber con sus tres componentes, los topes del alta y el cobro del mes.',
-      'Si el caso no cumple la prestación pedida, lo dice y muestra las otras vías posibles, como la edad avanzada o la PUAM, con su haber. Y si un tope que la Corte declaró inconstitucional en un caso cambia el haber, informa cuánto daría sin él.',
+      'Si el caso no cumple la prestación solicitada, lo informa y muestra las otras vías posibles, como la edad avanzada o la PUAM, con su haber. Y si un tope que la Corte declaró inconstitucional en un caso cambia el haber, informa cuánto daría sin él.',
     ],
     incluye: [
       'Regímenes especiales: docente, docente universitario, investigador, magistrado y servicio exterior.',
@@ -130,8 +130,8 @@ const TEXTOS: Record<Slug, Texto> = {
         respuesta: 'Sí. El resultado informa el haber, el suplemento del art. 125 bis de la Ley 24.241 cuando corresponde y el bono previsional del mes, cada uno con su fórmula y su norma, y el total del mes.',
       },
       {
-        pregunta: '¿Qué pasa si el caso no cumple los requisitos?',
-        respuesta: 'El resultado lo dice requisito por requisito y muestra las otras vías de acceso posibles, como la jubilación por edad avanzada o la PUAM, cada una con su haber y sus requisitos.',
+        pregunta: '¿Qué ocurre si el caso no cumple los requisitos?',
+        respuesta: 'El resultado lo informa requisito por requisito y muestra las otras vías de acceso posibles, como la jubilación por edad avanzada o la PUAM, cada una con su haber y sus requisitos.',
       },
     ],
   },
@@ -155,7 +155,7 @@ const TEXTOS: Record<Slug, Texto> = {
       },
       {
         pregunta: '¿Quién declara la condición de aportante?',
-        respuesta: 'La persona que carga el caso. Iusia no la deduce de los servicios, y el resultado lo avisa.',
+        respuesta: 'La persona que carga el caso. Iusia no la deduce de los servicios, y el resultado lo advierte.',
       },
     ],
   },
@@ -173,7 +173,7 @@ const TEXTOS: Record<Slug, Texto> = {
     ],
     preguntas: [
       {
-        pregunta: '¿Qué pasa si los porcentajes superan el 100 %?',
+        pregunta: '¿Qué ocurre si los porcentajes superan el 100 %?',
         respuesta: 'Cada parte se reduce en la misma proporción, para que la suma sea el 100 % del haber base (Ley 24.241 art. 98). La trazabilidad muestra la prorrata y la fórmula de cada beneficiario.',
       },
       {
@@ -183,8 +183,8 @@ const TEXTOS: Record<Slug, Texto> = {
     ],
   },
   moratoria: {
-    descripcion: 'Cuántos meses faltan para los 30 años de servicios y cuáles se pueden regularizar con las Leyes 24.476 y 27.705, con la deuda y la cuota.',
-    bajada: 'Los meses que faltan y cuáles se pueden regularizar, régimen por régimen, con su deuda y su cuota.',
+    descripcion: 'Los meses pendientes para los 30 años de servicios y los que se pueden regularizar con las Leyes 24.476 y 27.705, con la deuda y la cuota.',
+    bajada: 'Los meses pendientes y los que se pueden regularizar, régimen por régimen, con su deuda y su cuota.',
     resuelve: [
       'Con los servicios del caso, Iusia cuenta los meses con aportes, calcula cuántos faltan para los 360 y, para cada régimen, cuántos meses se pueden regularizar, si está disponible y por qué.',
       'Cuando se puede valuar con los datos cargados, informa la deuda, las cuotas y la cuota. Los meses del plan se suman a la carga del caso para volver a calcular el haber.',
@@ -197,11 +197,11 @@ const TEXTOS: Record<Slug, Texto> = {
     preguntas: [
       {
         pregunta: '¿Los meses regularizados suman al haber?',
-        respuesta: 'Cuentan para el requisito de servicios. No suman a la PC ni a la PAP (Ley 27.705 arts. 7 y 17), y el resultado lo avisa.',
+        respuesta: 'Cuentan para el requisito de servicios. No suman a la PC ni a la PAP (Ley 27.705 arts. 7 y 17), y el resultado lo advierte.',
       },
       {
         pregunta: '¿Calcula la deuda de la Ley 24.476?',
-        respuesta: 'Todavía no: se valúa con el aporte de la categoría mínima de autónomos a junio de 1994, actualizado, y esos valores no están cargados. Informa los meses que se pueden regularizar.',
+        respuesta: 'No por el momento: se valúa con el aporte de la categoría mínima de autónomos a junio de 1994, actualizado, y esos valores no están cargados. Informa los meses que se pueden regularizar.',
       },
     ],
   },
@@ -233,12 +233,12 @@ const TEXTOS: Record<Slug, Texto> = {
     bajada: 'Diferencias, aguinaldo, prescripción e intereses a tasa pasiva del BCRA, con los pagos a cuenta y el aporte al INSSJP.',
     resuelve: [
       'Con el haber de la sentencia y lo que pagó ANSES, Iusia calcula la diferencia de cada mes con su aguinaldo, aplica la prescripción bienal desde el reclamo y el tope del haber máximo, salvo que se haya declarado inconstitucional, y suma los intereses a tasa pasiva del BCRA hasta la fecha de liquidación.',
-      'Imputa los pagos a cuenta primero a los intereses y después al capital (Código Civil y Comercial art. 903), descuenta el aporte al INSSJP si se pide y avisa cuando la quita del tope llega al 15 % de Rapisarda.',
+      'Imputa los pagos a cuenta primero a los intereses y después al capital (Código Civil y Comercial art. 903), descuenta el aporte al INSSJP si se pide y advierte cuando la quita del tope llega al 15 % de Rapisarda.',
     ],
     incluye: [
-      'Piso legal: en los tramos recalculados, ningún mes paga menos que la movilidad legal.',
+      'Piso legal: en los tramos recalculados, ningún mes queda por debajo de la movilidad legal.',
       'Suplemento cobrado, subsidios y pagos ya reconocidos.',
-      'Lo cobrado, completado con la movilidad legal en un clic.',
+      'Lo percibido, completado con la movilidad legal de forma automática.',
       'Tabla mensual y planilla de Excel.',
     ],
     preguntas: [
@@ -248,38 +248,38 @@ const TEXTOS: Record<Slug, Texto> = {
       },
       {
         pregunta: '¿Descuenta Ganancias?',
-        respuesta: 'No. El resultado lo avisa en cada liquidación.',
+        respuesta: 'No. El resultado lo advierte en cada liquidación.',
       },
     ],
   },
   'comparar-escenarios': {
-    descripcion: 'Qué paga cada criterio y cada fallo para el mismo caso: cálculo legal, ISBIC, Badaro y Ley 27.426, con el retroactivo de cada uno.',
-    bajada: 'Qué paga cada criterio y cada fallo para el mismo caso, en un solo cuadro.',
+    descripcion: 'El resultado de cada criterio y cada fallo para el mismo caso: cálculo legal, ISBIC, Badaro y Ley 27.426, con el retroactivo de cada uno.',
+    bajada: 'El resultado de cada criterio y cada fallo para el mismo caso, en un solo cuadro.',
     resuelve: [
-      'Con la carga del caso, Iusia propone los escenarios que aplican, los liquida contra lo que pagó ANSES, o contra el cálculo legal, y los pone lado a lado: haber inicial, haber del último mes, diferencia mensual, capital, intereses y total.',
-      'Los escenarios que no aplican quedan a la vista con su motivo. Cada uno dice qué cambia y con qué norma, y se pasa a la liquidación con un clic.',
+      'Con la carga del caso, Iusia propone los escenarios que aplican, los liquida contra lo que pagó ANSES, o contra el cálculo legal, y los presenta en paralelo: haber inicial, haber del último mes, diferencia mensual, capital, intereses y total.',
+      'Los escenarios que no aplican quedan a la vista con su motivo. Cada uno indica qué cambia y con qué norma, y se traslada directamente a la liquidación.',
     ],
     incluye: [
       'Cálculo legal, ISBIC hasta 02/2009, Badaro, Ley 27.426 en 2020 y hasta 06/2024, y sin tope.',
-      'El escenario que más paga, señalado.',
+      'El escenario de mayor importe, señalado.',
     ],
     preguntas: [
       {
         pregunta: '¿El comparativo agrega criterios propios?',
-        respuesta: 'No: compone cálculos que ya existen, el haber inicial con cada criterio y la liquidación con cada tramo, y cada escenario dice qué cambia y con qué norma.',
+        respuesta: 'No: compone cálculos que ya existen, el haber inicial con cada criterio y la liquidación con cada tramo, y cada escenario indica qué cambia y con qué norma.',
       },
       {
-        pregunta: '¿Qué pasa si no sé lo que pagó ANSES?',
-        respuesta: 'Se estima con el cálculo legal: su haber inicial con los topes y la movilidad legal de cada mes. El resultado lo avisa, y con lo que cobró de verdad el retroactivo es exacto.',
+        pregunta: '¿Qué ocurre si se desconoce lo que pagó ANSES?',
+        respuesta: 'Se estima con el cálculo legal: su haber inicial con los topes y la movilidad legal de cada mes. El resultado lo advierte. Con los importes percibidos, el retroactivo es exacto.',
       },
     ],
   },
   calculadoras: {
     descripcion: 'Intereses a tasa pasiva del BCRA y actualización de importes con IPC, RIPTE o ISBIC, con el coeficiente y la fuente de cada importe.',
-    bajada: 'Intereses a tasa pasiva y actualización de importes con las series oficiales, para el trabajo de todos los días.',
+    bajada: 'Intereses a tasa pasiva y actualización de importes con las series oficiales, para el trabajo cotidiano.',
     resuelve: [
       'Intereses: hasta 600 importes con su fecha, llevados a la fecha de liquidación con la tasa pasiva del BCRA, con la misma cuenta que los intereses de la liquidación.',
-      'Actualización: hasta 600 importes por período, llevados a otro mes con el IPC del INDEC, el RIPTE o el ISBIC. No es la movilidad legal, y el resultado lo avisa.',
+      'Actualización: hasta 600 importes por período, llevados a otro mes con el IPC del INDEC, el RIPTE o el ISBIC. No es la movilidad legal, y el resultado lo advierte.',
     ],
     incluye: [
       'Coeficiente con seis decimales e importes al centavo.',
@@ -292,7 +292,7 @@ const TEXTOS: Record<Slug, Texto> = {
       },
       {
         pregunta: '¿La actualización reemplaza a la movilidad?',
-        respuesta: 'No. Es una herramienta de cálculo con una serie oficial; para el haber se usa la movilidad o la liquidación, y el resultado lo avisa.',
+        respuesta: 'No. Es una herramienta de cálculo con una serie oficial; para el haber se usa la movilidad o la liquidación, y el resultado lo advierte.',
       },
     ],
   },
@@ -309,7 +309,7 @@ const TEXTOS: Record<Slug, Texto> = {
     ],
     preguntas: [
       {
-        pregunta: '¿De dónde salen las series?',
+        pregunta: '¿Cuál es la fuente de las series?',
         respuesta: 'El IPC, del INDEC, y el RIPTE, de la Secretaría de Seguridad Social, por la API de Series de Tiempo de datos.gob.ar; la tasa pasiva, de la API del BCRA, y el ISBIC, de la serie oficial de la Secretaría de Seguridad Social.',
       },
       {

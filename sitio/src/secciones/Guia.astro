@@ -1,19 +1,19 @@
 ---
-/** La guía interactiva de Iusia: en cada pantalla, la pluma señala y explica. Los textos son los de la aplicación. */
+/** La guía interactiva de Iusia: en cada pantalla, la pluma señala y explica. Los textos resumen los de la aplicación. */
 const PANTALLAS = [
-  { id: 'inicio', nombre: 'Inicio', titulo: 'Empezá por lo que tenés', texto: 'Elegí qué te trajeron: Iusia abre la pantalla que corresponde.' },
-  { id: 'casos', nombre: 'Casos', titulo: 'Qué está esperando algo', texto: 'Los casos detenidos, sin entregar o calculados con datos anteriores. Tocá un número para ver solo esos.' },
-  { id: 'papelera', nombre: 'La papelera', titulo: 'La papelera guarda 10 días', texto: 'Un caso que movés acá se puede restaurar, con todo lo que tenía.' },
-  { id: 'agenda', nombre: 'Agenda', titulo: 'Qué hay que hacer y para cuándo', texto: 'Al marcarla, la tarea queda hecha, con tu nombre. La fecha la ponés vos.' },
-  { id: 'haber', nombre: 'Un resultado', titulo: 'De dónde sale', texto: 'La fórmula, la norma y el valor oficial que se usó.' },
-  { id: 'cuenta', nombre: 'Tu cuenta', titulo: 'Para compartir la pantalla', texto: 'El modo privado desenfoca los nombres de los demás casos. Sirve si tenés un cliente al lado.' },
+  { id: 'inicio', nombre: 'Inicio', titulo: 'Inicio según el documento', texto: 'Al elegir el documento recibido, Iusia abre la pantalla que corresponde.' },
+  { id: 'casos', nombre: 'Casos', titulo: 'Casos que requieren atención', texto: 'Los detenidos, los pendientes de entrega y los calculados con datos anteriores. Cada número filtra la lista.' },
+  { id: 'papelera', nombre: 'La papelera', titulo: 'La papelera conserva 10 días', texto: 'Durante ese plazo, un caso se puede restaurar con todo su contenido.' },
+  { id: 'agenda', nombre: 'Agenda', titulo: 'Tareas y vencimientos', texto: 'Al cumplir una tarea queda registrado quién la realizó. Las fechas las fija el usuario.' },
+  { id: 'haber', nombre: 'Un resultado', titulo: 'Fundamento del importe', texto: 'La fórmula, la norma y el valor oficial que se aplicó.' },
+  { id: 'cuenta', nombre: 'La cuenta', titulo: 'Modo privado', texto: 'Desenfoca los nombres de los demás casos cuando la pantalla está a la vista de terceros.' },
 ] as const
 ---
 <section id="guia" class="seccion es-papel es-pantalla guia" aria-labelledby="guia-titulo" data-guia>
   <div class="ancho">
     <div class="cabeza">
-      <h2 id="guia-titulo">Una pluma te muestra cómo se usa</h2>
-      <p class="bajada">El botón «Guía» explica la pantalla que estés mirando: señala, abre y escribe, sin tocar tus datos. Elegí una y mirá.</p>
+      <h2 id="guia-titulo">Una guía interactiva en cada pantalla</h2>
+      <p class="bajada">El botón «Guía» explica la pantalla en uso: señala, abre y escribe, sin modificar los datos del caso.</p>
     </div>
     <div class="mesa">
       <div class="pantallas" role="tablist" aria-label="Pantallas" aria-orientation="vertical">
@@ -22,12 +22,12 @@ const PANTALLAS = [
       <div class="ventana" id="guia-ventana" role="tabpanel" aria-labelledby="guia-inicio" data-pantalla="inicio">
         <div class="barra" aria-hidden="true"><b>IUSIA</b><span>Guía</span></div>
         <div class="lienzo" aria-hidden="true">
-          <div class="pantalla" data-id="inicio"><p class="t">¿Qué te trajeron?</p><div class="tarjetas"><span data-senala>Una Historia Laboral</span><span>Un detalle de ANSES</span><span>Una sentencia</span></div><p class="t es-chico">Tus casos</p><div class="fila"><b>Pérez Ficticio, Juan</b><em>Calculado</em></div><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div></div>
+          <div class="pantalla" data-id="inicio"><p class="t">Documento recibido</p><div class="tarjetas"><span data-senala>Una Historia Laboral</span><span>Un detalle de ANSES</span><span>Una sentencia</span></div><p class="t es-chico">Casos</p><div class="fila"><b>Pérez Ficticio, Juan</b><em>Calculado</em></div><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div></div>
           <div class="pantalla" data-id="casos"><div class="numeros" data-senala><span><b>2</b>detenidos</span><span><b>1</b>sin entregar</span><span><b>1</b>con datos anteriores</span></div><div class="fila"><b>Pérez Ficticio, Juan</b><em>Sin entregar</em></div><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila"><b>Rodríguez Ficticio, Marta</b><em>Datos anteriores</em></div></div>
           <div class="pantalla" data-id="papelera"><p class="t es-chico">Casos</p><div class="fila"><b>Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila viaja"><b>Pérez Ficticio, Juan</b><em>Calculado</em></div><div class="cesto" data-senala><b>Papelera</b><small>quedan 10 días</small><span>Restaurar</span></div></div>
           <div class="pantalla" data-id="agenda"><p class="t es-chico">Para hoy</p><div class="fila tarea" data-senala><i></i><b>Pedir la certificación de servicios</b></div><p class="t es-chico">En los próximos 7 días</p><div class="fila tarea"><i></i><b>Llevar la documentación a la UDAI</b></div><div class="fila tarea"><i></i><b>Presentar la liquidación</b></div></div>
           <div class="pantalla" data-id="haber"><div class="veredicto"><small>Haber inicial</small><strong class="display cifra">$ 1.387.099,73</strong><span data-senala>Ver fundamento</span></div><div class="ficha"><b>Ley 24.241 art. 125</b><small>entre el mínimo y el máximo del mes</small></div></div>
-          <div class="pantalla" data-id="cuenta"><div class="fila interruptor" data-senala><b>Modo privado</b><i></i></div><p class="t es-chico">Tus casos</p><div class="fila"><b class="nombre">Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila"><b class="nombre">Rodríguez Ficticio, Marta</b><em>Calculado</em></div><div class="fila"><b class="nombre">Pérez Ficticio, Juan</b><em>Calculado</em></div></div>
+          <div class="pantalla" data-id="cuenta"><div class="fila interruptor" data-senala><b>Modo privado</b><i></i></div><p class="t es-chico">Casos</p><div class="fila"><b class="nombre">Gómez Ficticia, Ana</b><em>Borrador</em></div><div class="fila"><b class="nombre">Rodríguez Ficticio, Marta</b><em>Calculado</em></div><div class="fila"><b class="nombre">Pérez Ficticio, Juan</b><em>Calculado</em></div></div>
           <svg class="marca-de-tinta"><path pathLength="1" /></svg>
         </div>
         <div class="dice" aria-live="polite"><h3 data-dice-titulo>{PANTALLAS[0].titulo}</h3><p data-dice-texto>{PANTALLAS[0].texto}</p></div>
@@ -134,7 +134,7 @@ const PANTALLAS = [
     .ancho { display: grid; grid-template: 'cabeza ventana' auto 'pantallas ventana' 1fr / minmax(0, 0.56fr) minmax(0, 1fr); gap: calc(var(--u) * 2.2) clamp(2rem, 4.4vw, 4.6rem); }
     .mesa { display: contents; } .cabeza { grid-area: cabeza; } .pantallas { grid-area: pantallas; margin-inline-start: -1.2rem; gap: calc(var(--u) * 0.2); } .ventana { grid-area: ventana; }
     .pantallas button { padding-block: calc(var(--u) * 0.6); font-size: max(1.1rem, var(--u) * 1.4); }
-    .lienzo { height: calc(var(--u) * 33); } .dice { min-height: calc(var(--u) * 9.4); padding-block: calc(var(--u) * 1.3); } .dice h3 { font-size: max(1.45rem, var(--u) * 1.9); } .dice p { font-size: max(1.05rem, var(--u) * 1.24); }
+    .lienzo { height: calc(var(--u) * 29.5); } .dice { min-height: calc(var(--u) * 8.6); padding-block: calc(var(--u) * 1.1); } .dice h3 { font-size: max(1.45rem, var(--u) * 1.9); } .dice p { font-size: max(1.05rem, var(--u) * 1.24); }
     .fila { padding-block: calc(var(--u) * 0.75); }
   }
   @media (width < 60rem) {

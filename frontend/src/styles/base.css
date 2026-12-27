@@ -109,7 +109,7 @@ html {
 /* Durante una transición entre pantallas el ancho no puede cambiar: si aparece la barra a mitad de camino (la
    pantalla nueva carga contenido), Chromium corta la transición. Donde el gutter ya reserva el lugar, no cambia
    nada; donde no (algunos modos de emulación), la barra queda fija mientras dura. */
-:root[data-nav-direction] {
+:root:is([data-nav-direction], [data-transicion]) {
   overflow-y: scroll;
 }
 

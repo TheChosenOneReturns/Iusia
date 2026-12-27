@@ -11,6 +11,8 @@ async function ingresar(page: Page) {
   await page.getByLabel('Correo').fill(cuenta.correo)
   await page.getByLabel('Contraseña', { exact: true }).fill(cuenta.contrasena)
   await page.getByRole('button', { name: 'Ingresar' }).click()
+  // El golpe del mazo y el cruce de la puerta; con el servidor en frío, además se compila la pantalla que llega.
+  await expect(page.locator('.acceso')).toHaveCount(0, { timeout: 15_000 })
 }
 
 // DESIGN.md §16, V4.3: ingresa, crea un caso, calcula, sale, vuelve y lo retoma (sin recargar: el mock vive en memoria).
@@ -62,3 +64,45 @@ test('sin cuenta lleva al acceso y vuelve a la pantalla pedida', async ({ page }
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Movilidad' })).toBeVisible()
 })
+
+// DESIGN.md §21.1bv: se entra y se sale por la puerta del palacio, y ninguna de las dos deja rastros ni pantallas a medio armar.
+for (const [medida, tamano] of [['computadora', { width: 1366, height: 768 }], ['teléfono', { width: 390, height: 844 }]] as const) {
+  test(`entra y sale por la puerta del palacio en ${medida}`, async ({ page }) => {
+    const fallas: string[] = []
+    page.on('pageerror', (error) => fallas.push(error.message))
+    await page.setViewportSize(tamano)
+    await page.addInitScript(() => {
+      localStorage.setItem('iusia-animaciones', 'completas')
+      const pasos: string[] = []
+      Object.assign(window, { pasos })
+      new MutationObserver(() => {
+        const ahora = document.documentElement.dataset.transicion ?? 'quieta'
+        if (pasos.at(-1) !== ahora) pasos.push(ahora)
+      }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-transicion'] })
+    })
+    const pasos = () => page.evaluate(() => (window as unknown as { pasos: string[] }).pasos)
+    // Ni atributos ni animaciones puestas: la navegación siguiente las heredaría.
+    const rastros = () => page.evaluate(() => [
+      ...Object.keys(document.documentElement.dataset).filter((d) => ['transicion', 'cruce', 'navDirection'].includes(d)),
+      ...document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? '').filter((p) => p.startsWith('::view-transition')),
+    ])
+
+    await page.goto('/ingresar')
+    await ingresar(page)
+    await expect(page.getByRole('button', { name: /^Cuenta/ })).toBeVisible()
+    await expect.poll(pasos).toEqual(['entrar', 'quieta'])
+    expect(await rastros()).toEqual([])
+
+    await page.getByRole('button', { name: /^Cuenta/ }).click()
+    await page.getByRole('dialog', { name: 'Tu cuenta' }).getByRole('button', { name: 'Salir' }).click()
+    await expect.poll(pasos).toEqual(['entrar', 'quieta', 'salir', 'quieta'])
+    expect(await rastros()).toEqual([])
+    // La sala vuelve entera: el palacio terminado, el nombre a la vista y el formulario listo para usar.
+    await expect(page.locator('.acceso[data-vuelta] .palacio-obra')).toBeVisible()
+    await expect(page.locator('.acceso-identidad')).toBeInViewport()
+    await expect(page.getByText('Saliste de tu cuenta.')).toBeVisible()
+    await ingresar(page)
+    await expect(page.getByRole('button', { name: /^Cuenta/ })).toBeVisible()
+    expect(fallas).toEqual([])
+  })
+}

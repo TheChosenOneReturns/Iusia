@@ -9,30 +9,30 @@ import Entrega from '../secciones/Entrega.astro'
 import Respaldo from '../secciones/Respaldo.astro'
 const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Trazabilidad', ruta: '/trazabilidad/' }]
 ---
-<Sitio titulo="Trazabilidad y constancias · Iusia" descripcion="Cada importe de Iusia viene con su fórmula, su norma y su fuente. Las constancias quedan selladas y firmadas: se verifican sin cuenta." migas={migas}>
-  <Portada migas={migas} titulo="Cada importe dice de dónde sale" bajada="Un cálculo previsional se discute número por número. Iusia deja escrita la cuenta y sella lo que calculó, para que cualquiera lo pueda comprobar." grabado="sello" />
+<Sitio titulo="Trazabilidad y constancias · Iusia" descripcion="Cada importe de Iusia incluye su fórmula, su norma y su fuente. Las constancias quedan selladas y firmadas: se verifican sin cuenta." migas={migas}>
+  <Portada migas={migas} titulo="El origen de cada importe, documentado" bajada="Un cálculo previsional se controvierte importe por importe. Iusia deja constancia del desarrollo y sella el resultado para que pueda verificarse." grabado="sello" />
   <Respaldo />
   <section class="seccion paso" aria-labelledby="paso-titulo">
     <div class="ancho">
-      <div><h2 id="paso-titulo">«Ver fundamento», al lado del importe</h2><p class="bajada">Abre el paso que lo explica: la fórmula con sus números, el artículo que la manda y los valores oficiales que se usaron, con el enlace para ir a leerlos.</p><p class="bajada">Si la norma admite más de una lectura, el resultado dice cuál se usó y si un profesional ya la validó.</p></div>
+      <div><h2 id="paso-titulo">«Ver fundamento», junto a cada importe</h2><p class="bajada">Muestra el paso que lo explica: la fórmula con sus valores, el artículo que la establece y los datos oficiales aplicados, con el enlace a su publicación.</p><p class="bajada">Si la norma admite más de una lectura, el resultado indica cuál se aplicó y si un profesional la validó.</p></div>
       <Image src={foto('fundamento')} alt="El fundamento de un importe en Iusia: la fórmula, la norma y el valor oficial" class="captura" widths={[480, 800, 1100, 1400]} sizes="(width < 60rem) 92vw, 46rem" />
     </div>
   </section>
   <Entrega />
   <section class="seccion es-noche" aria-labelledby="sello-titulo">
     <div class="ancho">
-      <h2 id="sello-titulo">Qué guarda el sello</h2>
+      <h2 id="sello-titulo">Contenido del sello</h2>
       <ul class="puntos">
-        <li><h3>Lo que se calculó</h3><p>Al guardar un caso, Iusia vuelve a hacer la cuenta y guarda lo que entró y lo que salió, tal cual.</p></li>
-        <li><h3>Con qué datos</h3><p>Queda la versión de Iusia y la huella de cada tabla oficial que usó.</p></li>
-        <li><h3>En orden</h3><p>Cada constancia se encadena con la anterior del estudio y se firma. No se puede modificar.</p></li>
-        <li><h3>Sin datos personales</h3><p>La verificación pública dice qué cálculo es, cuándo se hizo y si la firma vale. No muestra nombres ni importes.</p></li>
-        <li><h3>Se puede rehacer</h3><p>«Reproducir» repite la cuenta con los datos de hoy y dice si da lo mismo.</p></li>
-        <li><h3>Se puede comparar</h3><p>Entre dos constancias, muestra qué cambió: los datos del caso, los oficiales o el resultado.</p></li>
+        <li><h3>El cálculo</h3><p>Al guardar un caso, Iusia repite el cálculo y conserva los datos de entrada y el resultado sin modificaciones.</p></li>
+        <li><h3>Los datos oficiales</h3><p>Se registran la versión de Iusia y la huella de cada tabla oficial utilizada.</p></li>
+        <li><h3>La secuencia</h3><p>Cada constancia se encadena con la anterior del estudio y se firma. No admite modificaciones.</p></li>
+        <li><h3>Sin datos personales</h3><p>La verificación pública informa qué cálculo es, su fecha y si la firma es válida. No muestra nombres ni importes.</p></li>
+        <li><h3>Reproducción</h3><p>«Reproducir» repite el cálculo con los datos vigentes e informa si el resultado coincide.</p></li>
+        <li><h3>Comparación</h3><p>Entre dos constancias, muestra qué se modificó: los datos del caso, los oficiales o el resultado.</p></li>
       </ul>
     </div>
   </section>
-  <Llamado titulo="Que cada número se pueda defender" bajada="Cargá un caso y abrí su cuenta completa, paso por paso." />
+  <Llamado titulo="Fundamento verificable en cada importe" bajada="Cada resultado incluye su desarrollo completo, paso por paso." />
 </Sitio>
 
 <style>

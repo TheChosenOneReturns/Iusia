@@ -1,22 +1,22 @@
 ---
-/** «¿Conviene reclamar?»: el mismo caso con cada criterio. Los acordeones son `<details>` con el mismo nombre: se abre uno. */
+/** Los criterios: el mismo caso con cada criterio. Los acordeones son `<details>` con el mismo nombre: se abre uno. */
 import datos from '../datos/escenarios.json'
 import Grabado from '../componentes/Grabado.astro'
 import { diferencia, pesos } from '../contenido/formato'
 const mayor = Math.max(...datos.escenarios.map((e) => Number(e.totales.total)))
 const CLARO: Record<string, string> = {
   'Cálculo legal': 'Lo que liquida ANSES: el índice oficial, el tope del haber máximo y la movilidad de cada ley.',
-  'ISBIC hasta 02/2009': 'Los sueldos hasta febrero de 2009 se actualizan con el índice de la industria y la construcción, como en Elliff y Blanco. Después, con el oficial.',
+  'ISBIC hasta 02/2009': 'Las remuneraciones hasta febrero de 2009 se actualizan con el índice de la industria y la construcción, como en Elliff y Blanco. Después, con el oficial.',
   'ISBIC y Ley 27.426 en 2020': 'Suma la fórmula de la Ley 27.426 durante 2020, en lugar de los aumentos por decreto de ese año.',
-  'ISBIC y Ley 27.426 hasta 06/2024': 'Extiende la Ley 27.426 hasta junio de 2024, como en Galleta. Ningún mes paga menos que la movilidad legal.',
+  'ISBIC y Ley 27.426 hasta 06/2024': 'Extiende la Ley 27.426 hasta junio de 2024, como en Galleta. Ningún mes queda por debajo de la movilidad legal.',
 }
 ---
 <section class="seccion es-papel es-pantalla reclamo" data-tono="comparativo" aria-labelledby="reclamo-titulo" data-reclamo>
   <Grabado dibujo="monedas" class="lamina" />
   <div class="ancho">
     <div class="cabeza">
-      <h2 id="reclamo-titulo">¿Conviene reclamar? Miralo antes de presentar</h2>
-      <p class="bajada">El mismo caso, liquidado con cada criterio. Lo que está en juego queda a la vista.</p>
+      <h2 id="reclamo-titulo">El resultado de cada criterio, antes de presentar</h2>
+      <p class="bajada">El mismo caso, liquidado con cada criterio y reunido en un solo cuadro.</p>
     </div>
     <div class="carrera" data-entra>
       {datos.escenarios.map((e, i) => (
@@ -25,12 +25,12 @@ const CLARO: Record<string, string> = {
           <div class="detalle"><p>{CLARO[e.nombre] ?? e.descripcion}</p><dl>
             <div><dt>Haber en noviembre de 2026</dt><dd class="cifra">{pesos(e.haber_final)}</dd></div>
             <div><dt>Diferencia por mes</dt><dd class="cifra">{diferencia(e.diferencia_mensual)}</dd></div>
-            <div><dt>De eso, intereses</dt><dd class="cifra">{pesos(e.totales.intereses)}</dd></div>
+            <div><dt>Intereses incluidos</dt><dd class="cifra">{pesos(e.totales.intereses)}</dd></div>
           </dl></div>
         </details>
       ))}
     </div>
-    <p class="nota">Iusia calcula cada camino; elegirlo es trabajo tuyo. Si un criterio no corresponde al caso, lo saca y dice por qué.</p>
+    <p class="nota">Iusia calcula cada alternativa; la elección es del profesional. Los criterios que no corresponden al caso se excluyen, con su motivo.</p>
   </div>
 </section>
 
@@ -67,8 +67,8 @@ const CLARO: Record<string, string> = {
   @media (width >= 62rem) and (height >= 35rem) {
     .ancho { display: grid; grid-template: 'cabeza carrera' 1fr 'nota carrera' 1fr / minmax(0, 0.62fr) minmax(0, 1fr); column-gap: clamp(2.5rem, 5.6vw, 6rem); }
     .cabeza { grid-area: cabeza; align-self: end; } .carrera { grid-area: carrera; margin-top: 0; } .nota { grid-area: nota; margin-top: calc(var(--u) * 1.6); padding-top: 0; border: 0; }
-    details:first-of-type { border-top: 0; } summary { padding-block: calc(var(--u) * 1.05); } .nombre { font-size: max(1.12rem, var(--u) * 1.5); } summary b { font-size: calc(var(--u) * 2.9); } i { height: calc(var(--u) * 1.5); }
-    .detalle { grid-template-columns: 1fr; gap: calc(var(--u) * 0.9); padding-bottom: calc(var(--u) * 1.3); } .detalle > p { font-size: max(1.05rem, var(--u) * 1.2); } dt { font-size: 1rem; } dd { font-size: 1.15rem; }
+    details:first-of-type { border-top: 0; } summary { padding-block: calc(var(--u) * 1.05); } .nombre { font-size: max(1.16rem, var(--u) * 1.6); } summary b { font-size: calc(var(--u) * 2.9); } i { height: calc(var(--u) * 1.5); }
+    .detalle { grid-template-columns: 1fr; gap: calc(var(--u) * 0.9); padding-bottom: calc(var(--u) * 1.3); } .detalle > p { font-size: max(1.08rem, var(--u) * 1.28); } dt { font-size: 1rem; } dd { font-size: 1.15rem; }
   }
   @media (width < 60rem) { .detalle, dl { grid-template-columns: 1fr; } dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } }
 </style>

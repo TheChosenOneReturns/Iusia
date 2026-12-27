@@ -106,10 +106,11 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
     setEstado('sin-sesion')
   }, [cerrarCaso])
 
-  const salir = useCallback(async () => {
+  const salir = useCallback(async (alCerrar?: (terminar: () => void) => void) => {
     const created = await obtenerRepo()
     await created.sesion.salir()
-    terminar()
+    if (alCerrar) alCerrar(terminar)
+    else terminar()
   }, [obtenerRepo, terminar])
 
   const refrescar = useCallback(async () => {

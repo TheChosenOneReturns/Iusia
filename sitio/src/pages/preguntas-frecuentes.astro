@@ -6,12 +6,12 @@ import { paginaDePreguntas } from '../contenido/sitio'
 import Sitio from '../layouts/Sitio.astro'
 const migas = [{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Preguntas frecuentes', ruta: '/preguntas-frecuentes/' }]
 ---
-<Sitio titulo="Preguntas frecuentes · Iusia" descripcion="Qué calcula Iusia, de dónde salen los datos oficiales, qué pasa con la Historia Laboral, cómo se comprueba una constancia y cómo se trabaja en equipo." migas={migas} datos={[paginaDePreguntas(PREGUNTAS_GENERALES)]}>
-  <Portada migas={migas} titulo="Preguntas frecuentes" bajada="Lo que conviene saber antes de cargar el primer caso." grabado="pluma" />
+<Sitio titulo="Preguntas frecuentes · Iusia" descripcion="Qué calcula Iusia, de dónde salen los datos oficiales, qué tratamiento recibe la Historia Laboral, cómo se comprueba una constancia y cómo se trabaja en equipo." migas={migas} datos={[paginaDePreguntas(PREGUNTAS_GENERALES)]}>
+  <Portada migas={migas} titulo="Preguntas frecuentes" bajada="Información útil antes de cargar el primer caso." grabado="pluma" />
   <section class="seccion es-papel" aria-label="Preguntas y respuestas">
     <div class="ancho"><dl>{PREGUNTAS_GENERALES.map(({ pregunta, respuesta }) => <div><dt>{pregunta}</dt><dd>{respuesta}</dd></div>)}</dl></div>
   </section>
-  <Llamado titulo="Lo demás se ve usándolo" bajada="Creá tu cuenta y dejá que la guía te muestre." />
+  <Llamado titulo="Evaluación con un caso propio" bajada="La cuenta incluye 30 días de prueba y una guía interactiva en cada pantalla." />
 </Sitio>
 
 <style>
